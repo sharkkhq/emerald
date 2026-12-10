@@ -1,6 +1,6 @@
 // user/emerald/session/emerald.asm — Emerald Desktop Session Coordinator (`emerald.exe`)
 // Normative Spec: docs/spec/14-emerald-architecture.md §2, §5, §6
-// Dual-Arch (`sysv_x64` + `aapcs64`), 100% PIC, Strict W^X GEX_KIND_USER, 0% Idle CPU Single-Port Loop.
+// Dual-Arch (`sysv_x64` + `aapcs64`), 100% PIC, Strict W^X EXE_KIND_USER, 0% Idle CPU Single-Port Loop.
 //
 // Strict Single Responsibility (Anti-Systemd):
 //   Runs in its own isolated child Job spawned by PID 1 `overseer.exe`.
@@ -31,7 +31,7 @@ import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "std/mem.asm" as mem
 import "std/str.asm" as str
-import "std/abi/gex.asm" as gex_abi
+import "exe/abi/exe.asm" as exe_abi
 import "std/toml.asm" as toml
 import "user/lib/system_calls.asm" as usys
 import "user/lib/grd1.asm" as grd1
@@ -670,11 +670,11 @@ region text, exec, align=16
                 dst_va = 0
 
                 if do_seal ~= 0 then
-                    if src_l <u gex_abi.GexHeader.SIZE then
+                    if src_l <u exe_abi.ExeHeader.SIZE then
                         goto .fail
                     end
-                    t0:32 = mem32[src_p + gex_abi.GexHeader.magic]
-                    movi @t1, gex_abi.GEX_MAGIC
+                    t0:32 = mem32[src_p + exe_abi.ExeHeader.magic]
+                    movi @t1, exe_abi.EXE_MAGIC
                     if t0:32 ~= t1:32 then
                         goto .fail
                     end
