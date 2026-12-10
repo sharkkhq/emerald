@@ -1,4 +1,4 @@
-// user/rayquaza/common/panel_ui.hydro — Shared Pantheon Panel & Dock UI Primitives (Hydro -> Portable .asm)
+// user/emerald/common/panel_ui.hydro — Shared Pantheon Panel & Dock UI Primitives (Hydro -> Portable .asm)
 // Reused by Wingull (`wingull_core.hydro`) and Pelipper (`pelipper_core.hydro`).
 // Direct `// hydro:` FFI to `user/lib/gfx/*.asm` — zero `_gfx_*` bridge thunks.
 
@@ -7,7 +7,7 @@ import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/font.asm" as font
-import "user/gvec/vector.asm" as vec
+import "user/vex/vector.asm" as vec
 
 export const CARET_UP: u32   = 0
 export const CARET_DOWN: u32 = 1
@@ -213,7 +213,7 @@ region text
         end
     end
 
-    // ---- Rounded Surfaces, Pixels, Carets, Typography & GVEC Icons ----
+    // ---- Rounded Surfaces, Pixels, Carets, Typography & VEX Icons ----
 
     export function fill_box(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32)
         if r.w <= 0 or r.h <= 0 then return end

@@ -1,25 +1,25 @@
-// user/rayquaza/session/rayquaza.asm — Rayquaza Desktop Session Coordinator (`rayquaza.gex`)
-// Normative Spec: docs/spec/14-rayquaza-architecture.md §2, §5, §6
+// user/emerald/session/emerald.asm — Emerald Desktop Session Coordinator (`emerald.exe`)
+// Normative Spec: docs/spec/14-emerald-architecture.md §2, §5, §6
 // Dual-Arch (`sysv_x64` + `aapcs64`), 100% PIC, Strict W^X GEX_KIND_USER, 0% Idle CPU Single-Port Loop.
 //
 // Strict Single Responsibility (Anti-Systemd):
-//   Runs in its own isolated child Job spawned by PID 1 `overseer.gex`.
+//   Runs in its own isolated child Job spawned by PID 1 `overseer.exe`.
 //   Coordinates ONLY the graphical session:
-//     - Carves/shares immutable RO VmObjs for fonts.gfnt, icons.gvp, rayquaza.grd, and sealed exec milotic.gex
-//     - Spawns porygon.gex, wingull.gex, pelipper.gex, and optional Terminal.app in isolated child Jobs
+//     - Carves/shares immutable RO VmObjs for fonts.glyf, icons.vpk, emerald.grd, and sealed exec milotic.exe
+//     - Spawns porygon.exe, wingull.exe, pelipper.exe, and optional Terminal.app in isolated child Jobs
 //     - Loads & persists /Settings/desktop.toml via std/toml.asm (zero custom config parsers!)
-//     - Launches /Applications/*.app directory bundles & legacy GRD1 bundles (both runtime="gex" and isolated runtime="kahlua" on shared milotic.gex)
+//     - Launches /Applications/*.app directory bundles & legacy GRD1 bundles (both runtime="exe" and isolated runtime="kahlua" on shared milotic.exe)
 //       with strict least-privilege capability slots (Slots 3..6 + explicit app.toml Slot 7 & Slot 8 grants only)
-//     - Handles SHELL_POWER_OFF by killing session child Jobs cleanly and sending "power off" to overseer.gex
+//     - Handles SHELL_POWER_OFF by killing session child Jobs cleanly and sending "power off" to overseer.exe
 //
-// Pre-Wired Handles (from overseer.gex):
+// Pre-Wired Handles (from overseer.exe):
 //   Slot 0..2: Self Proc / Self VmSpace / Self Job
 //   Slot 3:    HANDLE_DISPLAY      (DEV_KIND_DISPLAY)
 //   Slot 4:    HANDLE_INPUT        (optional DEV_KIND_INPUT)
 //   Slot 5:    HANDLE_INITRD       (RO initrd GRD1 VmObj)
-//   Slot 6:    HANDLE_GFS_ROOT     (optional Storage Protocol v1 ChannelEnd to storage.gex)
+//   Slot 6:    HANDLE_GFS_ROOT     (optional Storage Protocol v1 ChannelEnd to storage.exe)
 //   Slot 7:    HANDLE_SHELL_IO     (optional ByteStream console bridge for Terminal.app)
-//   Slot 8:    HANDLE_OVERSEER_CTL (ChannelEnd to overseer.gex — ONLY for "power off")
+//   Slot 8:    HANDLE_OVERSEER_CTL (ChannelEnd to overseer.exe — ONLY for "power off")
 //   Slot 9:    HANDLE_SERIAL       (optional serial log ByteStream)
 
 import "l0/types.asm" as typ
@@ -39,11 +39,11 @@ import "user/gfs/protocol/storage_protocol.asm" as sproto
 import "user/lib/storage.asm" as storage
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/lib/rayquaza/client.asm" as window
-import "user/lib/rayquaza/runtime.asm" as rt
-import "user/gfnt/core/ipc_proto.asm" as gfnt_proto
-import "user/rayquaza/session/session_core.asm" as core
+import "user/lib/emerald/protocol.asm" as proto
+import "user/lib/emerald/client.asm" as window
+import "user/lib/emerald/runtime.asm" as rt
+import "user/glyf/core/ipc_proto.asm" as glyf_proto
+import "user/emerald/session/session_core.asm" as core
 
 export _start
 
@@ -243,7 +243,7 @@ contract spawn_panel_service
     stack_net 0
 end
 
-contract launch_bare_gex_from_initrd
+contract launch_bare_exe_from_initrd
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
@@ -331,18 +331,18 @@ struct SessionState, layout=c
     fs_port_h:         u64      // +0x008 private GFS CoW commit Port
     initrd_va:         u64      // +0x010 mapped RO initrd GRD1 VA
     initrd_bytes:      u64      // +0x018 initrd total byte length
-    assets_vmo:        u64      // +0x020 rayquaza.grd RO VmObj (or HANDLE_INITRD fallback)
-    assets_va:         u64      // +0x028 mapped RO rayquaza.grd VA (0 if using initrd)
-    assets_bytes:      u64      // +0x030 rayquaza.grd byte length
-    fonts_vmo:         u64      // +0x038 shared RO VmObj of fonts.gfnt
-    icons_vmo:         u64      // +0x040 shared RO VmObj of icons.gvp / core_icons.gvp
-    milotic_vmo:       u64      // +0x048 shared sealed exec VmObj of milotic.gex
+    assets_vmo:        u64      // +0x020 emerald.grd RO VmObj (or HANDLE_INITRD fallback)
+    assets_va:         u64      // +0x028 mapped RO emerald.grd VA (0 if using initrd)
+    assets_bytes:      u64      // +0x030 emerald.grd byte length
+    fonts_vmo:         u64      // +0x038 shared RO VmObj of fonts.glyf
+    icons_vmo:         u64      // +0x040 shared RO VmObj of icons.vpk / core_icons.vpk
+    milotic_vmo:       u64      // +0x048 shared sealed exec VmObj of milotic.exe
     porygon_job:       u64      // +0x050 Porygon child Job
-    porygon_ctl:       u64      // +0x058 Rayquaza <-> Porygon privileged ShellControl channel
+    porygon_ctl:       u64      // +0x058 Emerald <-> Porygon privileged ShellControl channel
     wingull_job:       u64      // +0x060 Wingull child Job
-    wingull_ctl:       u64      // +0x068 Rayquaza <-> Wingull shell channel
+    wingull_ctl:       u64      // +0x068 Emerald <-> Wingull shell channel
     pelipper_job:      u64      // +0x070 Pelipper child Job
-    pelipper_ctl:      u64      // +0x078 Rayquaza <-> Pelipper shell channel
+    pelipper_ctl:      u64      // +0x078 Emerald <-> Pelipper shell channel
     has_input:         u32      // +0x080
     has_gfs:           u32      // +0x084
     has_shell_io:      u32      // +0x088
@@ -351,8 +351,8 @@ struct SessionState, layout=c
     serial_can_dup:    u32      // +0x094 1 if HANDLE_SERIAL has RIGHT_DUP | RIGHT_TRANSFER
     assets_owned:      u32      // +0x098 1 if assets_vmo is a carved VMO, 0 if HANDLE_INITRD
     should_exit:       u32      // +0x09C
-    default_fonts_vmo: u64      // +0x0A0 permanent bundled RO VmObj of fonts.gfnt
-    default_fonts_len: u64      // +0x0A8 exact byte length of bundled fonts.gfnt
+    default_fonts_vmo: u64      // +0x0A0 permanent bundled RO VmObj of fonts.glyf
+    default_fonts_len: u64      // +0x0A8 exact byte length of bundled fonts.glyf
 end
 assert SessionState.SIZE == 0xB0
 assert SessionState.ALIGN == 8
@@ -362,30 +362,30 @@ assert SessionState.ALIGN == 8
 // ============================================================================
 
 region rodata, alloc, align=8
-    str_boot:           byte "[rayquaza] starting session\n", 0
-    str_ready:          byte "[rayquaza] desktop session online\n", 0
-    str_err_initrd:     byte "[rayquaza] ERROR: failed to map initrd\n", 0
-    str_err_porygon:    byte "[rayquaza] ERROR: failed to spawn porygon\n", 0
-    str_launch_pfx:     byte "[rayquaza] launching ", 0
-    str_launch_fail:    byte "[rayquaza] launch failed\n", 0
-    str_font_ok:        byte "[rayquaza] system font updated\n", 0
-    str_font_fail:      byte "[rayquaza] system font load failed\n", 0
-    str_poweroff:       byte "[rayquaza] shutting down desktop session\n", 0
+    str_boot:           byte "[emerald] starting session\n", 0
+    str_ready:          byte "[emerald] desktop session online\n", 0
+    str_err_initrd:     byte "[emerald] ERROR: failed to map initrd\n", 0
+    str_err_porygon:    byte "[emerald] ERROR: failed to spawn porygon\n", 0
+    str_launch_pfx:     byte "[emerald] launching ", 0
+    str_launch_fail:    byte "[emerald] launch failed\n", 0
+    str_font_ok:        byte "[emerald] system font updated\n", 0
+    str_font_fail:      byte "[emerald] system font load failed\n", 0
+    str_poweroff:       byte "[emerald] shutting down desktop session\n", 0
     str_verb_poff:      byte "power off", 0
     str_verb_reboot:    byte "reboot", 0
     str_nl:             byte "\n", 0
 
-    str_porygon_gex:    byte "porygon.gex", 0
-    str_wingull_gex:    byte "wingull.gex", 0
-    str_pelipper_gex:   byte "pelipper.gex", 0
-    str_milotic_gex:    byte "milotic.gex", 0
-    str_terminal_gex:   byte "terminal.gex", 0
+    str_porygon_exe:    byte "porygon.exe", 0
+    str_wingull_exe:    byte "wingull.exe", 0
+    str_pelipper_exe:   byte "pelipper.exe", 0
+    str_milotic_exe:    byte "milotic.exe", 0
+    str_terminal_exe:   byte "terminal.exe", 0
     str_terminal_app:   byte "/Applications/Terminal.app", 0
-    str_rayquaza_grd:   byte "rayquaza.grd", 0
-    str_fonts_gfnt:     byte "fonts.gfnt", 0
-    str_gfnt_cmd:       byte "System/Commands/gfnt.gex", 0
-    str_icons_gvp:      byte "icons.gvp", 0
-    str_core_icons:     byte "core_icons.gvp", 0
+    str_emerald_grd:    byte "emerald.grd", 0
+    str_fonts_glyf:     byte "fonts.glyf", 0
+    str_glyf_cmd:       byte "System/Commands/glyf.exe", 0
+    str_icons_vpk:      byte "icons.vpk", 0
+    str_core_icons:     byte "core_icons.vpk", 0
     str_app_toml:       byte "app.toml", 0
     str_settings_dir:   byte "Settings", 0
     str_desktop_path:   byte "Settings/desktop.toml", 0
@@ -498,7 +498,7 @@ region text, exec, align=16
             let in_min @ abi.arg0, in_sh @ abi.arg1, in_max @ abi.arg2
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
             movi @t0, typ.SYSPAGE_VA
-            t1 = mem64[t0 + spg.GroudonSysPage.mem_total_bytes]
+            t1 = mem64[t0 + spg.RubySysPage.mem_total_bytes]
             if_arch x86
                 mov ecx, @in_sh:32
                 shr @t1, cl
@@ -1038,8 +1038,8 @@ region text, exec, align=16
         end
 
     // load_system_font_from_gfs(path_ptr, path_len, role_hint) -> (ret0 = ro_vmo_h, ret1 = ok)
-    // Spawns a confined one-shot /System/Commands/gfnt.gex worker (32 MiB Job, ONLY Slot 3 ChannelEnd)
-    // with OP_CONVERT_SYSTEM + [input_vmo, default_fonts_vmo] to synthesize a verified 5-face sealed RO GFNT v2 pack.
+    // Spawns a confined one-shot /System/Commands/glyf.exe worker (32 MiB Job, ONLY Slot 3 ChannelEnd)
+    // with OP_CONVERT_SYSTEM + [input_vmo, default_fonts_vmo] to synthesize a verified 5-face sealed RO GLYF v2 pack.
     align 4
     load_system_font_from_gfs:
         do
@@ -1047,7 +1047,7 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(in_len: u64, clean_len: u64, gfnt_exec: u64, parent_end: u64, worker_end: u64, dup_def: u64, wait_port: u64, deadline: u64, rx_h: u64, ready_m: u64, raw_vmo: u64, raw_va: u64, raw_mlen: u64, req: u8[gfnt_proto.GfntRequest.SIZE], rep: u8[gfnt_proto.GfntReply.SIZE], desc: u8[ipc.ChanMsgDesc.SIZE], tx_grants: u8[2 * st.HandleGrant.SIZE], ev: u8[ipc.PortEvent.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(in_len: u64, clean_len: u64, glyf_exec: u64, parent_end: u64, worker_end: u64, dup_def: u64, wait_port: u64, deadline: u64, rx_h: u64, ready_m: u64, raw_vmo: u64, raw_va: u64, raw_mlen: u64, req: u8[glyf_proto.GlyfRequest.SIZE], rep: u8[glyf_proto.GlyfReply.SIZE], desc: u8[ipc.ChanMsgDesc.SIZE], tx_grants: u8[2 * st.HandleGrant.SIZE], ev: u8[ipc.PortEvent.SIZE]), align 16
                 in_p := a0
                 in_l := a1
                 rhint := a2
@@ -1055,7 +1055,7 @@ region text, exec, align=16
                 worker_job = 0
                 out_vmo = 0
                 t0 = 0
-                mem64[stack + frame.gfnt_exec] = t0
+                mem64[stack + frame.glyf_exec] = t0
                 mem64[stack + frame.parent_end] = t0
                 mem64[stack + frame.worker_end] = t0
                 mem64[stack + frame.dup_def] = t0
@@ -1072,7 +1072,7 @@ region text, exec, align=16
                     end
                 end
 
-                // 1. Default font fast-path ("", "default", "System/Fonts/default.gfnt")
+                // 1. Default font fast-path ("", "default", "System/Fonts/default.glyf")
                 a0 := in_p
                 a1 := in_l
                 invoke core.is_default_font_path
@@ -1132,13 +1132,13 @@ region text, exec, align=16
                 if r1 == 0 then
                     goto .cleanup
                 end
-                movi @t0, gfnt_proto.MAX_INPUT_BYTES
+                movi @t0, glyf_proto.MAX_INPUT_BYTES
                 if r1 >u t0 then
                     goto .cleanup
                 end
 
-                // 4. Load & W^X seal /System/Commands/gfnt.gex from GFS
-                addr @a0, str_gfnt_cmd
+                // 4. Load & W^X seal /System/Commands/glyf.exe from GeodeFS
+                addr @a0, str_glyf_cmd
                 a1 = 24
                 invoke load_gfs_file_vmo
                 if r0 == 0 then
@@ -1169,9 +1169,9 @@ region text, exec, align=16
                 a1 = mem64[stack + frame.ready_m]
                 a2 = 1                          // seal as VMO_F_SEALED_EXEC
                 invoke create_vmo_from_bytes
-                mem64[stack + frame.gfnt_exec] = r0
+                mem64[stack + frame.glyf_exec] = r0
 
-                // Immediately unmap & close raw GFS file VMO
+                // Immediately unmap & close raw GeodeFS file VMO
                 a0 = mem64[stack + frame.raw_vmo]
                 a1 = mem64[stack + frame.raw_va]
                 a2 = mem64[stack + frame.raw_mlen]
@@ -1181,7 +1181,7 @@ region text, exec, align=16
                 mem64[stack + frame.raw_va] = t0
                 mem64[stack + frame.raw_mlen] = t0
 
-                t0 = mem64[stack + frame.gfnt_exec]
+                t0 = mem64[stack + frame.glyf_exec]
                 if t0 == 0 then
                     goto .cleanup
                 end
@@ -1212,7 +1212,7 @@ region text, exec, align=16
                 a1 = mem64[t0 + 8]
                 mem64[stack + frame.worker_end] = a1
 
-                // 7. Spawn gfnt.gex with ONLY Slot 3 (HANDLE_GFNT_CTL = worker_end)
+                // 7. Spawn glyf.exe with ONLY Slot 3 (HANDLE_GLYF_CTL = worker_end)
                 addr @a0, grants_buf
                 a2 = 3
                 movi @a3, typ.RIGHT_ALL
@@ -1220,20 +1220,20 @@ region text, exec, align=16
                 invoke fill_grant
 
                 a0 := worker_job
-                a1 = mem64[stack + frame.gfnt_exec]
+                a1 = mem64[stack + frame.glyf_exec]
                 a2 = 1
                 invoke spawn_in_job
                 if r0 == 0 then
                     goto .cleanup
                 end
-                // worker_end moved into child; close proc handle & gfnt_exec immediately
+                // worker_end moved into child; close proc handle & glyf_exec immediately
                 t0 = 0
                 mem64[stack + frame.worker_end] = t0
                 a0 := r0
                 invoke close_if_nonzero
-                a0 = mem64[stack + frame.gfnt_exec]
+                a0 = mem64[stack + frame.glyf_exec]
                 t0 = 0
-                mem64[stack + frame.gfnt_exec] = t0
+                mem64[stack + frame.glyf_exec] = t0
                 invoke close_if_nonzero
 
                 // 8. Duplicate default_fonts_vmo for transfer (keeping permanent default_fonts_vmo intact)
@@ -1250,28 +1250,28 @@ region text, exec, align=16
                 end
                 mem64[stack + frame.dup_def] = r0
 
-                // 9. Build & send GfntRequest(OP_CONVERT_SYSTEM) + [in_vmo, dup_def]
+                // 9. Build & send GlyfRequest(OP_CONVERT_SYSTEM) + [in_vmo, dup_def]
                 addr_stack @a0, frame.req
-                a1 = gfnt_proto.GfntRequest.SIZE
+                a1 = glyf_proto.GlyfRequest.SIZE
                 invoke mem.zero
 
                 addr_stack @t0, frame.req
-                movi @t1, gfnt_proto.GFNT_MAGIC
-                mem32[t0 + gfnt_proto.GfntRequest.magic] = t1:32
-                t1 = gfnt_proto.OP_CONVERT_SYSTEM
-                mem16[t0 + gfnt_proto.GfntRequest.op] = t1
-                mem8[t0 + gfnt_proto.GfntRequest.role] = rhint
+                movi @t1, glyf_proto.GLYF_MAGIC
+                mem32[t0 + glyf_proto.GlyfRequest.magic] = t1:32
+                t1 = glyf_proto.OP_CONVERT_SYSTEM
+                mem16[t0 + glyf_proto.GlyfRequest.op] = t1
+                mem8[t0 + glyf_proto.GlyfRequest.role] = rhint
                 t1 = 0xFF
-                mem8[t0 + gfnt_proto.GfntRequest.slant] = t1
+                mem8[t0 + glyf_proto.GlyfRequest.slant] = t1
                 t1 = 0
-                mem16[t0 + gfnt_proto.GfntRequest.weight] = t1
+                mem16[t0 + glyf_proto.GlyfRequest.weight] = t1
                 t1 = 1                          // REP_SYSTEM_UI
-                mem16[t0 + gfnt_proto.GfntRequest.repertoire] = t1
+                mem16[t0 + glyf_proto.GlyfRequest.repertoire] = t1
                 t1 = mem64[stack + frame.in_len]
-                mem64[t0 + gfnt_proto.GfntRequest.in_len0] = t1
+                mem64[t0 + glyf_proto.GlyfRequest.in_len0] = t1
                 addr @t1, sst
                 a0 = mem64[t1 + SessionState.default_fonts_len]
-                mem64[t0 + gfnt_proto.GfntRequest.in_len1] = a0
+                mem64[t0 + glyf_proto.GlyfRequest.in_len1] = a0
 
                 // Populate 2 HandleGrants on stack
                 addr_stack @a0, frame.tx_grants
@@ -1292,7 +1292,7 @@ region text, exec, align=16
                 addr_stack @t0, frame.desc
                 addr_stack @t1, frame.req
                 mem64[t0 + ipc.ChanMsgDesc.bytes_ptr] = t1
-                t1 = gfnt_proto.GfntRequest.SIZE
+                t1 = glyf_proto.GlyfRequest.SIZE
                 mem32[t0 + ipc.ChanMsgDesc.bytes_len] = t1:32
                 addr_stack @t1, frame.tx_grants
                 mem64[t0 + ipc.ChanMsgDesc.handles_ptr] = t1
@@ -1352,7 +1352,7 @@ region text, exec, align=16
                 addr_stack @t0, frame.desc
                 addr_stack @t1, frame.rep
                 mem64[t0 + ipc.ChanMsgDesc.bytes_ptr] = t1
-                t1 = gfnt_proto.GfntReply.SIZE
+                t1 = glyf_proto.GlyfReply.SIZE
                 mem32[t0 + ipc.ChanMsgDesc.bytes_len] = t1:32
                 addr_stack @t1, frame.rx_h
                 mem64[t0 + ipc.ChanMsgDesc.handles_ptr] = t1
@@ -1397,7 +1397,7 @@ region text, exec, align=16
                 addr_stack @t0, frame.desc
                 addr_stack @t1, frame.rep
                 mem64[t0 + ipc.ChanMsgDesc.bytes_ptr] = t1
-                t1 = gfnt_proto.GfntReply.SIZE
+                t1 = glyf_proto.GlyfReply.SIZE
                 mem32[t0 + ipc.ChanMsgDesc.bytes_len] = t1:32
                 addr_stack @t1, frame.rx_h
                 mem64[t0 + ipc.ChanMsgDesc.handles_ptr] = t1
@@ -1428,38 +1428,38 @@ region text, exec, align=16
                 goto .cleanup
 
             .got_reply:
-                // Validate GfntReply: exact 32 B, 1 handle, magic=="GFNT", status==0,
+                // Validate GlyfReply: exact 32 B, 1 handle, magic=="GLYF", status==0,
                 // 48 <= out_len <= MAX_INPUT_BYTES, face_count==5, and rx_h is OBJ_VMOBJ with required RO+DUP+TRANSFER rights.
                 t0 := r0
                 movi @t1, 0xFFFFFFFF
                 t0 &= t1
                 t1 := r0
                 t1 >>= 32
-                if t0 ~= gfnt_proto.GfntReply.SIZE then
+                if t0 ~= glyf_proto.GlyfReply.SIZE then
                     goto .cleanup
                 end
                 if t1 ~= 1 then
                     goto .cleanup
                 end
                 addr_stack @t0, frame.rep
-                a0:32 = mem32[t0 + gfnt_proto.GfntReply.magic]
-                movi @a1, gfnt_proto.GFNT_MAGIC
+                a0:32 = mem32[t0 + glyf_proto.GlyfReply.magic]
+                movi @a1, glyf_proto.GLYF_MAGIC
                 if a0:32 ~= a1:32 then
                     goto .cleanup
                 end
-                a0:32 = mem32[t0 + gfnt_proto.GfntReply.status]
+                a0:32 = mem32[t0 + glyf_proto.GlyfReply.status]
                 if a0:32 ~= 0 then
                     goto .cleanup
                 end
-                a0 = mem64[t0 + gfnt_proto.GfntReply.out_len]
+                a0 = mem64[t0 + glyf_proto.GlyfReply.out_len]
                 if a0 <u 48 then
                     goto .cleanup
                 end
-                movi @a1, gfnt_proto.MAX_INPUT_BYTES
+                movi @a1, glyf_proto.MAX_INPUT_BYTES
                 if a0 >u a1 then
                     goto .cleanup
                 end
-                a0:32 = mem32[t0 + gfnt_proto.GfntReply.face_count]
+                a0:32 = mem32[t0 + glyf_proto.GlyfReply.face_count]
                 if a0:32 ~= 5 then
                     goto .cleanup
                 end
@@ -1506,7 +1506,7 @@ region text, exec, align=16
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.dup_def]
                 invoke close_if_nonzero
-                a0 = mem64[stack + frame.gfnt_exec]
+                a0 = mem64[stack + frame.glyf_exec]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.raw_vmo]
                 a1 = mem64[stack + frame.raw_va]
@@ -1558,7 +1558,7 @@ region text, exec, align=16
                     goto .finish_catalog
                 end
 
-                // Open /Applications directory on storage.gex
+                // Open /Applications directory on storage.exe
                 movi @a0, HANDLE_GFS_ROOT
                 addr @a1, sst
                 a1 += SessionState.fs_port_h
@@ -1983,7 +1983,7 @@ region text, exec, align=16
                 addr @t1, grants_buf
                 mem64[t0 + st.ProcSpawnDesc.grants_ptr] = t1
                 mem32[t0 + st.ProcSpawnDesc.grants_len] = gcnt:32
-                movi @t1, 65536                 // 64 KiB user stack (safe headroom for GVEC + FontService + Kahlua)
+                movi @t1, 65536                 // 64 KiB user stack (safe headroom for VEX + FontService + Kahlua)
                 mem64[t0 + st.ProcSpawnDesc.stack_bytes] = t1
 
                 a0 = sc.SYS_PROC_SPAWN
@@ -2116,8 +2116,8 @@ region text, exec, align=16
             ret
         end
 
-    // spawn_panel_service(gex_name_cstr, port_key, out_job_ptr, out_ctl_ptr) -> ret0 = 1 ok, 0 fail
-    // Spawns wingull.gex or pelipper.gex in its own isolated child Job with Slots 3..5 + Slot 7.
+    // spawn_panel_service(exe_name_cstr, port_key, out_job_ptr, out_ctl_ptr) -> ret0 = 1 ok, 0 fail
+    // Spawns wingull.exe or pelipper.exe in its own isolated child Job with Slots 3..5 + Slot 7.
     align 4
     spawn_panel_service:
         do
@@ -2186,7 +2186,7 @@ region text, exec, align=16
                 t0 = 0
                 mem64[stack + frame.pory_w] = t0        // moved to Porygon!
 
-                // 4. Create shell-control ChannelEnd pair & bind Rayquaza's end to master Port
+                // 4. Create shell-control ChannelEnd pair & bind Emerald's end to master Port
                 a0 = sc.SYS_CHAN_CREATE
                 movi @a1, HANDLE_SELF_JOB
                 a2 = 32
@@ -2322,10 +2322,10 @@ region text, exec, align=16
             ret
         end
 
-    // launch_bare_gex_from_initrd(name_cstr, grant_shell_io) -> ret0 = 1 ok, 0 fail
-    // Fallback for bare native binaries in initrd (e.g. terminal.gex if Terminal.app not packed yet)
+    // launch_bare_exe_from_initrd(name_cstr, grant_shell_io) -> ret0 = 1 ok, 0 fail
+    // Fallback for bare native binaries in initrd (e.g. terminal.exe if Terminal.app not packed yet)
     align 4
-    launch_bare_gex_from_initrd:
+    launch_bare_exe_from_initrd:
         do
             let gname @ abi.s0, want_io @ abi.s1, exec_h @ abi.s2, jh @ abi.s3, app_w @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
@@ -2483,9 +2483,9 @@ region text, exec, align=16
         end
 
     // launch_app_bundle(path_ptr, path_len) -> ret0 = 1 ok, 0 fail
-    // Loads .app bundle (GFS /Applications/<Name>.app directory bundle, legacy GRD1 file, or initrd fallback),
-    // parses app.toml via std/toml.asm, spawns either main.gex (runtime="gex") OR a fresh independent Proc+Job
-    // from shared RO milotic.gex (runtime="kahlua"), granting ONLY Slots 3..6 + explicit app.toml Slot 7 &
+    // Loads .app bundle (GeodeFS /Applications/<Name>.app directory bundle, legacy GRD1 file, or initrd fallback),
+    // parses app.toml via std/toml.asm, spawns either main.exe (runtime="exe") OR a fresh independent Proc+Job
+    // from shared RO milotic.exe (runtime="kahlua"), granting ONLY Slots 3..6 + explicit app.toml Slot 7 &
     // canonical Slot 8 capabilities!
     align 4
     launch_app_bundle:
@@ -2631,7 +2631,7 @@ region text, exec, align=16
                 addr @t0, manifest_buf
                 a0:32 = mem32[t0 + core.AppManifest.runtime]
                 if a0:32 == core.RUNTIME_KAHLUA then
-                    // Reuse SHARED sealed RO milotic.gex code VmObj — ZERO shared memory/failure domain!
+                    // Reuse SHARED sealed RO milotic.exe code VmObj — ZERO shared memory/failure domain!
                     addr @t1, sst
                     exec_h = mem64[t1 + SessionState.milotic_vmo]
                     if exec_h == 0 then
@@ -2639,8 +2639,8 @@ region text, exec, align=16
                     end
                     t1 = 0
                     mem64[stack + frame.own_exec] = t1
-                elseif a0:32 == core.RUNTIME_GEX then
-                    // Carve & seal native entry (e.g. main.gex) from the .app bundle
+                elseif a0:32 == core.RUNTIME_EXE then
+                    // Carve & seal native entry (e.g. main.exe) from the .app bundle
                     a0 := bundle_va
                     a1 = mem64[stack + frame.b_total]
                     addr @a2, manifest_buf
@@ -2657,7 +2657,7 @@ region text, exec, align=16
                     goto .fail
                 end
 
-                // Unmap bundle from rayquaza's VmSpace before transferring bundle_vmo to child!
+                // Unmap bundle from emerald's VmSpace before transferring bundle_vmo to child!
                 a0 = sc.SYS_VM_UNMAP
                 movi @a1, HANDLE_SELF_SPACE
                 a2 := bundle_va
@@ -2682,7 +2682,7 @@ region text, exec, align=16
                 addr @t0, manifest_buf
                 a0:32 = mem32[t0 + core.AppManifest.runtime]
                 if a0:32 == core.RUNTIME_KAHLUA then
-                    // Reuse SHARED sealed RO milotic.gex code VmObj — ZERO shared memory/failure domain!
+                    // Reuse SHARED sealed RO milotic.exe code VmObj — ZERO shared memory/failure domain!
                     addr @t1, sst
                     exec_h = mem64[t1 + SessionState.milotic_vmo]
                     if exec_h == 0 then
@@ -2690,8 +2690,8 @@ region text, exec, align=16
                     end
                     t1 = 0
                     mem64[stack + frame.own_exec] = t1
-                elseif a0:32 == core.RUNTIME_GEX then
-                    // Open manifest.entry (e.g. "main.gex") inside bundle_dir_id, copy into fresh W^X sealed VmObj
+                elseif a0:32 == core.RUNTIME_EXE then
+                    // Open manifest.entry (e.g. "main.exe") inside bundle_dir_id, copy into fresh W^X sealed VmObj
                     a0 = mem64[stack + frame.bundle_dir_id]
                     addr @t0, manifest_buf
                     a1 := t0
@@ -3129,7 +3129,7 @@ region text, exec, align=16
             ret
         end
 
-    // shutdown_session(is_reboot) — kills all session child Jobs cleanly & sends "power off" or "reboot" to overseer.gex!
+    // shutdown_session(is_reboot) — kills all session child Jobs cleanly & sends "power off" or "reboot" to overseer.exe!
     align 4
     shutdown_session:
         do
@@ -3199,7 +3199,7 @@ region text, exec, align=16
                     invoke usys.u_syscall5
                 end
 
-                // Notify PID 1 overseer.gex with "power off" or "reboot" over HANDLE_OVERSEER_CTL (Slot 8)
+                // Notify PID 1 overseer.exe with "power off" or "reboot" over HANDLE_OVERSEER_CTL (Slot 8)
                 addr @t0, sst
                 t1:32 = mem32[t0 + SessionState.has_overseer_ctl]
                 if t1:32 ~= 0 then
@@ -3448,7 +3448,7 @@ region text, exec, align=16
                     end
                 end
 
-                // Slot 6: HANDLE_GFS_ROOT (OBJ_CHANNEL_END to storage.gex; verify via get_volume_info)
+                // Slot 6: HANDLE_GFS_ROOT (OBJ_CHANNEL_END to storage.exe; verify via get_volume_info)
                 a0 = sc.SYS_HANDLE_INSPECT
                 movi @a1, HANDLE_GFS_ROOT
                 a2 = 0
@@ -3550,7 +3550,7 @@ region text, exec, align=16
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.initrd_va]
                 a1 = mem64[t0 + SessionState.initrd_bytes]
-                addr @a2, str_porygon_gex
+                addr @a2, str_porygon_exe
                 a3 = 1
                 invoke load_vmo_from_grd
                 if r0 == 0 then
@@ -3771,10 +3771,10 @@ region text, exec, align=16
             mem64[t0 + SessionState.initrd_va] = r0
             mem64[t0 + SessionState.initrd_bytes] = r1
 
-            // 4. Carve rayquaza.grd (or fall back to HANDLE_INITRD for Porygon's HANDLE_ASSETS)
+            // 4. Carve emerald.grd (or fall back to HANDLE_INITRD for Porygon's HANDLE_ASSETS)
             a0 := r0
             a1 := r1
-            addr @a2, str_rayquaza_grd
+            addr @a2, str_emerald_grd
             a3 = 0
             invoke load_vmo_from_grd
             if r0 ~= 0 then
@@ -3796,12 +3796,12 @@ region text, exec, align=16
                 mem64[t0 + SessionState.assets_vmo] = t1
             end
 
-            // 5. Prepare shared immutable RO VmObj for fonts.gfnt (rayquaza.grd -> initrd -> GFS)
+            // 5. Prepare shared immutable RO VmObj for fonts.glyf (emerald.grd -> initrd -> GeodeFS)
             ev_cnt = 0                  // temporarily tracks exact default_fonts_len
             addr @t0, sst
             a0 = mem64[t0 + SessionState.assets_va]
             a1 = mem64[t0 + SessionState.assets_bytes]
-            addr @a2, str_fonts_gfnt
+            addr @a2, str_fonts_glyf
             a3 = 0
             invoke load_vmo_from_grd
             if r0 ~= 0 then
@@ -3811,7 +3811,7 @@ region text, exec, align=16
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.initrd_va]
                 a1 = mem64[t0 + SessionState.initrd_bytes]
-                addr @a2, str_fonts_gfnt
+                addr @a2, str_fonts_glyf
                 a3 = 0
                 invoke load_vmo_from_grd
                 if r0 ~= 0 then
@@ -3831,7 +3831,7 @@ region text, exec, align=16
                 invoke usys.u_syscall5
                 r0 := ev_i
             else
-                addr @a0, str_fonts_gfnt
+                addr @a0, str_fonts_glyf
                 a1 = 10
                 invoke load_gfs_file_vmo
                 if r0 ~= 0 then
@@ -3843,16 +3843,16 @@ region text, exec, align=16
             mem64[t0 + SessionState.default_fonts_vmo] = r0
             mem64[t0 + SessionState.default_fonts_len] = ev_cnt
 
-            // 6. Prepare shared immutable RO VmObj for icons.gvp:
-            //    GFS /icons.gvp -> rayquaza.grd icons.gvp -> rayquaza.grd core_icons.gvp -> initrd icons.gvp -> initrd core_icons.gvp
-            addr @a0, str_icons_gvp
+            // 6. Prepare shared immutable RO VmObj for icons.vpk:
+            //    GeodeFS /icons.vpk -> emerald.grd icons.vpk -> emerald.grd core_icons.vpk -> initrd icons.vpk -> initrd core_icons.vpk
+            addr @a0, str_icons_vpk
             a1 = 9
             invoke load_gfs_file_vmo
             if r0 == 0 then
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.assets_va]
                 a1 = mem64[t0 + SessionState.assets_bytes]
-                addr @a2, str_icons_gvp
+                addr @a2, str_icons_vpk
                 a3 = 0
                 invoke load_vmo_from_grd
             end
@@ -3868,7 +3868,7 @@ region text, exec, align=16
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.initrd_va]
                 a1 = mem64[t0 + SessionState.initrd_bytes]
-                addr @a2, str_icons_gvp
+                addr @a2, str_icons_vpk
                 a3 = 0
                 invoke load_vmo_from_grd
             end
@@ -3883,11 +3883,11 @@ region text, exec, align=16
             addr @t0, sst
             mem64[t0 + SessionState.icons_vmo] = r0
 
-            // 7. Prepare shared SEALED executable VmObj for milotic.gex (shared code pages, isolated Jobs per Kahlua .app!)
+            // 7. Prepare shared SEALED executable VmObj for milotic.exe (shared code pages, isolated Jobs per Kahlua .app!)
             addr @t0, sst
             a0 = mem64[t0 + SessionState.initrd_va]
             a1 = mem64[t0 + SessionState.initrd_bytes]
-            addr @a2, str_milotic_gex
+            addr @a2, str_milotic_exe
             a3 = 1
             invoke load_vmo_from_grd
             addr @t0, sst
@@ -3904,7 +3904,7 @@ region text, exec, align=16
             end
 
             // 9. Spawn standalone Pantheon shell services (Wingull Top Bar + Pelipper Floating Dock)
-            addr @a0, str_wingull_gex
+            addr @a0, str_wingull_exe
             a1 = KEY_WINGULL_CTL
             addr @a2, sst
             a2 += SessionState.wingull_job
@@ -3912,7 +3912,7 @@ region text, exec, align=16
             a3 += SessionState.wingull_ctl
             invoke spawn_panel_service
 
-            addr @a0, str_pelipper_gex
+            addr @a0, str_pelipper_exe
             a1 = KEY_PELIPPER_CTL
             addr @a2, sst
             a2 += SessionState.pelipper_job
@@ -3920,7 +3920,7 @@ region text, exec, align=16
             a3 += SessionState.pelipper_ctl
             invoke spawn_panel_service
 
-            // 10. Load /Settings/desktop.toml (if GFS mounted), restore persisted system_font,
+            // 10. Load /Settings/desktop.toml (if GeodeFS mounted), restore persisted system_font,
             //     push appearance/prefs & discover /Applications/*.app catalog
             invoke load_desktop_toml
             addr @t0, desktop_cfg
@@ -3958,14 +3958,14 @@ region text, exec, align=16
             end
             invoke send_prefs_to_all
 
-            // 11. Launch Terminal.app (from /Applications/Terminal.app bundle or initrd terminal.gex fallback)
+            // 11. Launch Terminal.app (from /Applications/Terminal.app bundle or initrd terminal.exe fallback)
             addr @a0, str_terminal_app
             a1 = 26
             invoke launch_app_bundle
             if r0 == 0 then
-                addr @a0, str_terminal_gex
+                addr @a0, str_terminal_exe
                 a1 = 1
-                invoke launch_bare_gex_from_initrd
+                invoke launch_bare_exe_from_initrd
             end
 
             // Auto-launch Onboarding.app ONLY when /Applications/Onboarding.app exists on GFS AND onboarding_complete == 0

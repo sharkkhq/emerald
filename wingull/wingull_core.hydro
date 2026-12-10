@@ -1,10 +1,10 @@
-// user/rayquaza/wingull/wingull_core.hydro — Wingull 1:1 Pantheon Top Panel Core (Hydro -> Portable .asm)
-// Normative Spec: docs/spec/14-rayquaza-architecture.md §4, Plan 02 & Plan 03
+// user/emerald/wingull/wingull_core.hydro — Wingull 1:1 Pantheon Top Panel Core (Hydro -> Portable .asm)
+// Normative Spec: docs/spec/14-emerald-architecture.md §4, Plan 02 & Plan 03
 // Freestanding, zero syscalls, zero heap, pure integer, dual-arch portable (`sysv_x64` + `aapcs64`).
 //
 // Visual & Interaction Contract:
 //   - 28pt Pantheon Wingpanel: transparent top scrim + drop-shadowed white Inter SemiBold text
-//     and white-tinted symbolic GVEC icons when has_maximized == 0; solid #FF000000 when has_maximized == 1.
+//     and white-tinted symbolic VEX icons when has_maximized == 0; solid #FF000000 when has_maximized == 1.
 //   - Left: "Applications" -> dynamic SHELL_APP_CATALOG Launcher with Grid/Category toggle,
 //     live search, Up/Down/Left/Right + Enter keyboard navigation, and Esc close.
 //   - Center: Live clock ("Dec 8  HH:MM", respects 12h/24h) -> real Gregorian Calendar dropdown
@@ -19,8 +19,8 @@ import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/rayquaza/common/panel_ui.hydro" as ui
+import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/common/panel_ui.hydro" as ui
 
 // ============================================================================
 // Constants & Geometry (Logical Points)
@@ -1039,7 +1039,7 @@ region text
             return ZONE_NONE
 
         when POPOVER_QUICK then
-            // Exact coordinates preserved for test_rayquaza_e2e.py
+            // Exact coordinates preserved for test_emerald_e2e.py
             local qx: i32 = quick_card_x(st)
             if x < qx or x >= (qx + QUICK_W) or y < QUICK_Y or y >= (QUICK_Y + QUICK_H) then
                 return ZONE_NONE
@@ -2499,7 +2499,7 @@ region text
         ui.set_rect(&r, 0, 0, w_px, bar_h_px)
         ui.draw_text(env, &r, &ts, &st.clock_buf[0], st.clock_len as u64)
 
-        // 5. Right: Separate symbolic GVEC indicators (Network, Notifications, Quick Settings)
+        // 5. Right: Separate symbolic VEX indicators (Network, Notifications, Quick Settings)
         local rx_pt: i32 = st.width_pt - 96
         local ico_sz: i32 = ui.scale_px_min1(16, q)
         local ico_y: i32 = (bar_h_px - ico_sz) >> 1

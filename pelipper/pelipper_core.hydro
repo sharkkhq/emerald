@@ -1,11 +1,11 @@
-// user/rayquaza/pelipper/pelipper_core.hydro — Pelipper 1:1 elementary OS 8 Floating Frosted Dock Core
-// Normative Spec: docs/spec/14-rayquaza-architecture.md §4, Plan 02 & Plan 03
+// user/emerald/pelipper/pelipper_core.hydro — Pelipper 1:1 elementary OS 8 Floating Frosted Dock Core
+// Normative Spec: docs/spec/14-emerald-architecture.md §4, Plan 02 & Plan 03
 // Freestanding, zero syscalls, zero heap, pure integer, dual-arch portable (`sysv_x64` + `aapcs64`).
 //
 // Visual & Interaction Contract:
 //   - Centered floating frosted-glass capsule at the bottom of the surface with reserved transparent
 //     top headroom so hover tooltip pills and right-click context menus NEVER clip!
-//   - Full-color GVEC v1 icons from icons.gvp + crisp Inter tooltip pills above hovered icons.
+//   - Full-color VEX v1 icons from icons.vpk + crisp Inter tooltip pills above hovered icons.
 //   - Right-click context menu on pinned icons: New Window, Remove from Dock / Keep in Dock, Close Window.
 //   - Super+1..9 shortcut (SHELL_DOCK_SHORTCUT) activates or launches the corresponding dock slot.
 //   - Respects dock_intellihide from SHELL_SET_PREFS + drag-and-drop pinning via EVENT_DROP.
@@ -16,8 +16,8 @@ import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/rayquaza/common/panel_ui.hydro" as ui
+import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/common/panel_ui.hydro" as ui
 
 // ============================================================================
 // Constants & Geometry (Logical Points)
@@ -331,31 +331,31 @@ region text
         end
 
         // 0: Terminal
-        set_pin_app_id(&st.pins[0], "groudon.terminal", 16)
+        set_pin_app_id(&st.pins[0], "ruby.terminal", 13)
         set_pin_title(&st.pins[0], "Terminal", 8)
         set_pin_icon(&st.pins[0], "utilities-terminal", 18)
         set_pin_path(&st.pins[0], "/Applications/Terminal.app", 26)
 
         // 1: Files
-        set_pin_app_id(&st.pins[1], "groudon.files", 13)
+        set_pin_app_id(&st.pins[1], "ruby.files", 10)
         set_pin_title(&st.pins[1], "Files", 5)
         set_pin_icon(&st.pins[1], "system-file-manager", 19)
         set_pin_path(&st.pins[1], "/Applications/Files.app", 23)
 
         // 2: Settings (Klink)
-        set_pin_app_id(&st.pins[2], "groudon.settings", 16)
+        set_pin_app_id(&st.pins[2], "ruby.settings", 13)
         set_pin_title(&st.pins[2], "Settings", 8)
         set_pin_icon(&st.pins[2], "preferences-system", 18)
         set_pin_path(&st.pins[2], "/Applications/Settings.app", 26)
 
         // 3: Code
-        set_pin_app_id(&st.pins[3], "groudon.code", 12)
+        set_pin_app_id(&st.pins[3], "ruby.code", 9)
         set_pin_title(&st.pins[3], "Code", 4)
         set_pin_icon(&st.pins[3], "accessories-text-editor", 23)
         set_pin_path(&st.pins[3], "/Applications/Code.app", 22)
 
         // 4: Showcase
-        set_pin_app_id(&st.pins[4], "groudon.showcase", 16)
+        set_pin_app_id(&st.pins[4], "ruby.showcase", 13)
         set_pin_title(&st.pins[4], "Showcase", 8)
         set_pin_icon(&st.pins[4], "applications-development", 24)
         set_pin_path(&st.pins[4], "/Applications/Showcase.app", 26)

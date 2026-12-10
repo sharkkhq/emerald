@@ -5,8 +5,8 @@ import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/rayquaza/common/panel_ui.asm" as ui
+import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/common/panel_ui.asm" as ui
 BAR_HEIGHT_PT = 28
 LAUNCHER_HEIGHT_PT = 446
 CALENDAR_HEIGHT_PT = 402

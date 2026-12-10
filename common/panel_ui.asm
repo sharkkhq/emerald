@@ -5,7 +5,7 @@ import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/font.asm" as font
-import "user/gvec/vector.asm" as vec
+import "user/vex/vector.asm" as vec
 CARET_UP = 0
 CARET_DOWN = 1
 TEXT_SHADOW = 1

@@ -1,5 +1,5 @@
-// user/rayquaza/session/session_core.hydro — Rayquaza Desktop Session Coordinator Core (Hydro -> Portable .asm)
-// Normative Spec: docs/spec/14-rayquaza-architecture.md §2, §5, §6
+// user/emerald/session/session_core.hydro — Emerald Desktop Session Coordinator Core (Hydro -> Portable .asm)
+// Normative Spec: docs/spec/14-emerald-architecture.md §2, §5, §6
 // Freestanding, zero syscalls, zero heap, pure integer, dual-arch portable (`sysv_x64` + `aapcs64`).
 //
 // Reuses `std/toml.asm` exclusively for all TOML parsing (`app.toml` and `/Settings/desktop.toml`).
@@ -7,14 +7,14 @@
 import "std/toml.asm" as toml
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/math.asm" as math
-import "user/lib/rayquaza/protocol.asm" as proto
+import "user/lib/emerald/protocol.asm" as proto
 
 // ============================================================================
 // Constants & Structs
 // ============================================================================
 
 export const RUNTIME_INVALID: u32       = 0
-export const RUNTIME_GEX: u32           = 1
+export const RUNTIME_EXE: u32           = 1
 export const RUNTIME_KAHLUA: u32        = 2
 
 export const PERM_CONSOLE_STREAM: u32   = 1 << 0
@@ -238,7 +238,7 @@ region text
         cfg.system_font[0] = 0
     end
 
-    // Sanitizes a GFS font path: strips leading '/', trailing NUL/'/', rejects control chars
+    // Sanitizes a GeodeFS font path: strips leading '/', trailing NUL/'/', rejects control chars
     // (< 0x20 or DEL 0x7F), backslashes, double-quotes (for safe TOML serialization), and ".." traversal.
     // Returns sanitized length (1..out_cap-1) or 0 on empty/invalid path.
     export function sanitize_font_path(in_ptr: *const u8, in_len: u64, out_buf: *u8, out_cap: u64): u32
@@ -272,7 +272,7 @@ region text
         return copy_str(out_buf, out_cap, &in_ptr[start], slen)
     end
 
-    // Returns 1 ONLY if path is exact empty "", "default", or "System/Fonts/default.gfnt"
+    // Returns 1 ONLY if path is exact empty "", "default", or "System/Fonts/default.glyf"
     // (allowing optional leading '/'). Non-empty NUL-only or slash-only strings (e.g. "\0\0\0", "///") return 0.
     export function is_default_font_path(in_ptr: *const u8, in_len: u64): u32
         if (in_ptr as u64) == 0 or in_len == 0 then
@@ -294,7 +294,7 @@ region text
         if streq_ci(&in_ptr[start], slen, "default", 7) then
             return 1
         end
-        if streq_ci(&in_ptr[start], slen, "System/Fonts/default.gfnt", 25) then
+        if streq_ci(&in_ptr[start], slen, "System/Fonts/default.glyf", 25) then
             return 1
         end
         return 0
@@ -650,7 +650,7 @@ region text
     end
 
     function resolve_canonical_icon(out: *AppManifest)
-        if out.icon_len > 0 and not ends_with_ci(&out.icon[0], out.icon_len as u64, ".gvec", 5) then
+        if out.icon_len > 0 and not ends_with_ci(&out.icon[0], out.icon_len as u64, ".vex", 4) then
             return
         end
         local idp: *const u8 = &out.identifier[0]
@@ -658,29 +658,29 @@ region text
         local np: *const u8 = &out.name[0]
         local nl: u64 = out.name_len as u64
 
-        if streq_ci(idp, idl, "groudon.terminal", 16) or streq_ci(np, nl, "Terminal", 8) then
+        if streq_ci(idp, idl, "ruby.terminal", 13) or streq_ci(np, nl, "Terminal", 8) then
             out.icon_len = copy_str(&out.icon[0], 40, "utilities-terminal", 18)
-        elseif streq_ci(idp, idl, "groudon.files", 13) or streq_ci(np, nl, "Files", 5) then
+        elseif streq_ci(idp, idl, "ruby.files", 10) or streq_ci(np, nl, "Files", 5) then
             out.icon_len = copy_str(&out.icon[0], 40, "system-file-manager", 19)
-        elseif streq_ci(idp, idl, "groudon.settings", 16) or streq_ci(np, nl, "Settings", 8) or streq_ci(np, nl, "System Settings", 15) then
+        elseif streq_ci(idp, idl, "ruby.settings", 13) or streq_ci(np, nl, "Settings", 8) or streq_ci(np, nl, "System Settings", 15) then
             out.icon_len = copy_str(&out.icon[0], 40, "preferences-system", 18)
-        elseif streq_ci(idp, idl, "groudon.code", 12) or streq_ci(np, nl, "Code", 4) then
+        elseif streq_ci(idp, idl, "ruby.code", 9) or streq_ci(np, nl, "Code", 4) then
             out.icon_len = copy_str(&out.icon[0], 40, "accessories-text-editor", 23)
-        elseif streq_ci(idp, idl, "groudon.showcase", 16) or streq_ci(np, nl, "Showcase", 8) then
+        elseif streq_ci(idp, idl, "ruby.showcase", 13) or streq_ci(np, nl, "Showcase", 8) then
             out.icon_len = copy_str(&out.icon[0], 40, "applications-development", 24)
-        elseif streq_ci(idp, idl, "groudon.calculator", 18) or streq_ci(np, nl, "Calculator", 10) then
+        elseif streq_ci(idp, idl, "ruby.calculator", 15) or streq_ci(np, nl, "Calculator", 10) then
             out.icon_len = copy_str(&out.icon[0], 40, "accessories-calculator", 22)
-        elseif streq_ci(idp, idl, "groudon.monitor", 15) or streq_ci(np, nl, "System Monitor", 14) or streq_ci(np, nl, "Monitor", 7) then
+        elseif streq_ci(idp, idl, "ruby.monitor", 12) or streq_ci(np, nl, "System Monitor", 14) or streq_ci(np, nl, "Monitor", 7) then
             out.icon_len = copy_str(&out.icon[0], 40, "utilities-system-monitor", 24)
-        elseif streq_ci(idp, idl, "groudon.viewer", 14) or streq_ci(idp, idl, "groudon.photos", 14) or streq_ci(np, nl, "Photos", 6) or streq_ci(np, nl, "Image Viewer", 12) then
+        elseif streq_ci(idp, idl, "ruby.viewer", 11) or streq_ci(idp, idl, "ruby.photos", 11) or streq_ci(np, nl, "Photos", 6) or streq_ci(np, nl, "Image Viewer", 12) then
             out.icon_len = copy_str(&out.icon[0], 40, "multimedia-photo-viewer", 23)
-        elseif streq_ci(idp, idl, "groudon.onboarding", 18) or streq_ci(np, nl, "Onboarding", 10) or streq_ci(np, nl, "Welcome", 7) then
+        elseif streq_ci(idp, idl, "ruby.onboarding", 15) or streq_ci(np, nl, "Onboarding", 10) or streq_ci(np, nl, "Welcome", 7) then
             out.icon_len = copy_str(&out.icon[0], 40, "preferences-desktop", 19)
-        elseif streq_ci(idp, idl, "groudon.calendar", 16) or streq_ci(np, nl, "Calendar", 8) then
+        elseif streq_ci(idp, idl, "ruby.calendar", 13) or streq_ci(np, nl, "Calendar", 8) then
             out.icon_len = copy_str(&out.icon[0], 40, "office-calendar", 15)
-        elseif streq_ci(idp, idl, "groudon.browser", 15) or streq_ci(np, nl, "Web", 3) then
+        elseif streq_ci(idp, idl, "ruby.browser", 12) or streq_ci(np, nl, "Web", 3) then
             out.icon_len = copy_str(&out.icon[0], 40, "web-browser", 11)
-        elseif streq_ci(idp, idl, "groudon.mail", 12) or streq_ci(np, nl, "Mail", 4) then
+        elseif streq_ci(idp, idl, "ruby.mail", 9) or streq_ci(np, nl, "Mail", 4) then
             out.icon_len = copy_str(&out.icon[0], 40, "internet-mail", 13)
         elseif streq_ci(&out.category[0], out.category_len as u64, "Development", 11) then
             out.icon_len = copy_str(&out.icon[0], 40, "applications-development", 24)
@@ -758,8 +758,8 @@ region text
                 elseif streq(kp, kl, "icon", 4) then
                     out.icon_len = copy_str(&out.icon[0], 40, vp, vl)
                 elseif streq(kp, kl, "runtime", 7) then
-                    if streq(vp, vl, "gex", 3) then
-                        out.runtime = RUNTIME_GEX
+                    if streq(vp, vl, "exe", 3) then
+                        out.runtime = RUNTIME_EXE
                     elseif streq(vp, vl, "kahlua", 6) then
                         out.runtime = RUNTIME_KAHLUA
                     end
@@ -773,8 +773,8 @@ region text
             return 0
         end
         if out.entry_len == 0 then
-            if out.runtime == RUNTIME_GEX then
-                out.entry_len = copy_str(&out.entry[0], 32, "main.gex", 8)
+            if out.runtime == RUNTIME_EXE then
+                out.entry_len = copy_str(&out.entry[0], 32, "main.exe", 8)
             else
                 out.entry_len = copy_str(&out.entry[0], 32, "main.lua", 8)
             end

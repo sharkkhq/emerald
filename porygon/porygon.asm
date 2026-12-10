@@ -1,13 +1,13 @@
-// user/rayquaza/porygon/porygon.asm — Groudon Pure-CSD Bare-Metal Compositor & Window Manager
+// user/emerald/porygon/porygon.asm — Ruby Pure-CSD Bare-Metal Compositor & Window Manager
 // Pure Dual-Arch Kyogre Assembly (`sysv_x64` + `aapcs64`), 100% PIC, Strict W^X GEX_KIND_USER, `--no-simd`.
-// Spec: docs/spec/14-rayquaza-architecture.md
+// Spec: docs/spec/14-emerald-architecture.md
 //
 // Pre-Wired Handle Slots:
 //   Slot 0..2: Self Proc / Self VmSpace / Self Job
 //   Slot 3:    HANDLE_DISPLAY  (DEV_KIND_DISPLAY)
 //   Slot 4:    HANDLE_INPUT    (optional DEV_KIND_INPUT)
 //   Slot 5:    HANDLE_SHELL    (optional ChannelEnd for privileged ShellControl)
-//   Slot 6:    HANDLE_ASSETS   (optional RO GRD1 pack with wallpapers + core_icons.gvp)
+//   Slot 6:    HANDLE_ASSETS   (optional RO GRD1 pack with wallpapers + core_icons.vpk)
 //   Slot 7:    HANDLE_SERIAL   (optional serial log ByteStream)
 
 import "l0/types.asm" as typ
@@ -30,16 +30,16 @@ import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surface
 import "user/lib/gfx/blur_shadow.asm" as effects
-import "user/gvec/vector.asm" as vector
+import "user/vex/vector.asm" as vector
 import "user/lib/gfx/font.asm" as font
 import "user/lib/gfx/jpeg.asm" as jpeg
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/lib/rayquaza/client.asm" as window
-import "user/lib/rayquaza/runtime.asm" as rt
-import "user/rayquaza/porygon/state.asm" as pstate
-import "user/rayquaza/porygon/anim.asm" as anim
-import "user/rayquaza/porygon/compose.asm" as comp
-import "user/rayquaza/porygon/input.asm" as inp
+import "user/lib/emerald/protocol.asm" as proto
+import "user/lib/emerald/client.asm" as window
+import "user/lib/emerald/runtime.asm" as rt
+import "user/emerald/porygon/state.asm" as pstate
+import "user/emerald/porygon/anim.asm" as anim
+import "user/emerald/porygon/compose.asm" as comp
+import "user/emerald/porygon/input.asm" as inp
 
 export _start
 
@@ -816,7 +816,7 @@ region text, exec, align=16
             ret
         end
 
-    // handle_client_messages(slot_idx) — drains Rayquaza Protocol v1 messages from client channel
+    // handle_client_messages(slot_idx) — drains Emerald Protocol v1 messages from client channel
     align 4
     handle_client_messages:
         do
@@ -2155,7 +2155,7 @@ region text, exec, align=16
             movi @t1, pstate.HOT_CORNER_DEFAULT
             mem32[t0 + pstate.CompositorState.hot_corners] = t1:32
 
-            // 2. Probe optional handles, create master Port & init FontService from fonts.gfnt
+            // 2. Probe optional handles, create master Port & init FontService from fonts.glyf
             invoke init_optional_handles
             invoke comp.init_font_service
 
@@ -2181,7 +2181,7 @@ region text, exec, align=16
             mem32[t0 + pstate.CompositorState.pointer_px_y] = t1:32
             invoke pstate.recompute_work_area
 
-            // 4. Decode wallpaper & render GVEC v1 vector cursor
+            // 4. Decode wallpaper & render VEX v1 vector cursor
             invoke comp.load_wallpaper_for_theme
             invoke comp.render_cursor_bitmap
 

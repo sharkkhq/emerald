@@ -1,4 +1,4 @@
-// user/rayquaza/porygon/anim.asm — Porygon Monotonic-Clock Animation Engine (0% Idle CPU)
+// user/emerald/porygon/anim.asm — Porygon Monotonic-Clock Animation Engine (0% Idle CPU)
 // Pure Dual-Arch Kyogre Assembly (`sysv_x64` + `aapcs64`), 100% PIC, pure integer (`--no-simd`).
 // Zero bytes emitted on import.
 //
@@ -9,8 +9,8 @@ import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "user/lib/system_calls.asm" as usys
 import "user/lib/gfx/math.asm" as math
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/rayquaza/porygon/state.asm" as pstate
+import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/porygon/state.asm" as pstate
 
 // ============================================================================
 // Constants & Animation Track Layout

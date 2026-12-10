@@ -1,4 +1,4 @@
-// user/rayquaza/porygon/compose.asm — Porygon Wallpaper Loader, GVEC Vector Cursor, Composition & 2-Credit Scanout
+// user/emerald/porygon/compose.asm — Porygon Wallpaper Loader, VEX Vector Cursor, Composition & 2-Credit Scanout
 // Pure Dual-Arch Kyogre Assembly (`sysv_x64` + `aapcs64`), 100% PIC, pure integer (`--no-simd`).
 // Zero bytes emitted on import.
 
@@ -19,12 +19,12 @@ import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surface
 import "user/lib/gfx/blur_shadow.asm" as effects
-import "user/gvec/vector.asm" as vector
+import "user/vex/vector.asm" as vector
 import "user/lib/gfx/font.asm" as font
 import "user/lib/gfx/jpeg.asm" as jpeg
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/lib/rayquaza/runtime.asm" as rt
-import "user/rayquaza/porygon/state.asm" as pstate
+import "user/lib/emerald/protocol.asm" as proto
+import "user/lib/emerald/runtime.asm" as rt
+import "user/emerald/porygon/state.asm" as pstate
 
 // ============================================================================
 // Constants
@@ -32,15 +32,15 @@ import "user/rayquaza/porygon/state.asm" as pstate
 
 BLUR_SCRATCH_PX          = 8192       // 32 KiB scratch row (covers up to 8K displays)
 BLUR_CORNER_MAX_PX       = 48         // Max corner radius (px) saved for SDF-masked rounded blur (36 KiB BSS)
-CURSOR_SCRATCH_BYTES     = 524288     // 512 KiB temporary VMO for GVEC cursor rasterization
+CURSOR_SCRATCH_BYTES     = 524288     // 512 KiB temporary VMO for VEX cursor rasterization
 CURSOR_CACHE_SLOTS       = 8          // Up to 8 cached static cursor sprites at live scale_q16
 CURSOR_ANIM_MAX_FRAMES   = 32         // Maximum pre-rasterized frames per animated cursor
-CURSOR_ANIM_DEFAULT_MS   = 40         // Default frame delay (ms) if GVEC omits delay
+CURSOR_ANIM_DEFAULT_MS   = 40         // Default frame delay (ms) if VEX omits delay
 CURSOR_ANIM_MIN_MS       = 16         // Lower bound on animation timer interval (ms)
 NS_PER_MS                = 1000000    // Nanoseconds per millisecond
 RETRY_DELAY_NS           = 8000000    // 8 ms retry timer on ERR_AGAIN backpressure
 WALLPAPER_MAX_DIM        = 4096       // Maximum supported bitmap wallpaper dimension (W or H)
-WALLPAPER_GVEC_HEADROOM  = 2097152    // 2 MiB parser/rasterizer headroom beyond GVEC stage buffer
+WALLPAPER_VEX_HEADROOM   = 2097152    // 2 MiB parser/rasterizer headroom beyond VEX stage buffer
 
 struct AnimCursorCache, layout=c
     vmo:            u64                                 // +0x00 RW VmObj handle (0 if none)
@@ -104,7 +104,7 @@ contract decode_bmp_to_wallpaper
     stack_net 0
 end
 
-contract decode_gvec_to_wallpaper
+contract decode_vex_to_wallpaper
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
@@ -184,7 +184,7 @@ contract draw_fallback_cursor
     stack_net 0
 end
 
-contract compute_gvec_hotspot_px
+contract compute_vex_hotspot_px
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0, abi.ret1
     clobbers  abi.volatile_gp, flags
@@ -353,9 +353,9 @@ region rodata, align=8
     name_wp_dark_qoi:     byte "default_dark.qoi", 0
     name_wp_light:        byte "default_light.png", 0
     name_wp_dark:         byte "default_dark.png", 0
-    name_full_icons_gvp:  byte "icons.gvp", 0
-    name_icons_gvp:       byte "core_icons.gvp", 0
-    name_fonts_gfnt:      byte "fonts.gfnt", 0
+    name_full_icons_vpk:  byte "icons.vpk", 0
+    name_icons_vpk:       byte "core_icons.vpk", 0
+    name_fonts_glyf:      byte "fonts.glyf", 0
 
     name_cur_default:       byte "cursor-default", 0
     name_cur_pointer:       byte "cursor-pointer", 0
@@ -383,7 +383,7 @@ region rodata, align=8
     name_cur_zoom_out:      byte "cursor-zoom-out", 0
 
     // Fallback logical 24pt hotspot (hx, hy) pairs for CURSOR_DEFAULT (0) .. CURSOR_ZOOM_OUT (23)
-    // Used only if a GVEC cursor omits `hotspot` metadata or fails inspection.
+    // Used only if a VEX cursor omits `hotspot` metadata or fails inspection.
     cursor_hot_tbl:
         byte  7,  4     // 0:  CURSOR_DEFAULT
         byte  9,  5     // 1:  CURSOR_POINTER
@@ -489,7 +489,7 @@ region text, align=16
             ret
         end
 
-    // init_font_service() — initializes FontService from fonts.gfnt inside HANDLE_ASSETS (graceful no-op if absent)
+    // init_font_service() — initializes FontService from fonts.glyf inside HANDLE_ASSETS (graceful no-op if absent)
     align 4
     init_font_service:
         do
@@ -497,7 +497,7 @@ region text, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
             frame save abi.lr, abi.s0, abi.s1, align 16
-                addr @a0, name_fonts_gfnt
+                addr @a0, name_fonts_glyf
                 invoke grd1_find
                 if r0 ~= 0 then
                     if r1 >u 0 then
@@ -523,7 +523,7 @@ region text, align=16
         end
 
     // apply_font_vmo(new_vmo) -> ret0 = 1 ok (takes ownership of new_vmo), 0 fail (caller retains/closes new_vmo)
-    // Strictly atomic: validates & initializes new GFNT v2 pack before unmapping/closing previous custom font VMO.
+    // Strictly atomic: validates & initializes new GLYF v2 pack before unmapping/closing previous custom font VMO.
     align 4
     apply_font_vmo:
         do
@@ -541,7 +541,7 @@ region text, align=16
                 mem64[stack + frame.map_len] = t0
 
                 a0 := new_h
-                movi @a1, rt.MAGIC_GFNT
+                movi @a1, rt.MAGIC_GLYF
                 a2 = 48
                 a3 = 1
                 addr_stack @a4, frame.map_va
@@ -1579,10 +1579,10 @@ region text, align=16
             ret
         end
 
-    // decode_gvec_to_wallpaper(gvec_ptr, gvec_len) -> ret0 = 1 ok, 0 failed
-    // Renders GVEC v1 directly onto wallpaper_va at native (screen_w, screen_h) over a solid theme backdrop.
+    // decode_vex_to_wallpaper(vex_ptr, vex_len) -> ret0 = 1 ok, 0 failed
+    // Renders VEX v1 directly onto wallpaper_va at native (screen_w, screen_h) over a solid theme backdrop.
     align 4
-    decode_gvec_to_wallpaper:
+    decode_vex_to_wallpaper:
         do
             let src @ abi.s0, slen @ abi.s1, scr_vmo @ abi.s2, scr_va @ abi.s3, scr_w @ abi.s4, scr_h @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
@@ -1606,24 +1606,20 @@ region text, align=16
                 mem64[stack + frame.scr_sz] = t0
                 mem64[stack + frame.ok] = t0
 
-                // Verify "gvec " or "gvec\t" prefix
+                // Verify "vex " or "vex\t" prefix
                 t0 = mem8[src + 0]
-                if t0 ~= 'g' then
-                    goto .cleanup
-                end
-                t0 = mem8[src + 1]
                 if t0 ~= 'v' then
                     goto .cleanup
                 end
-                t0 = mem8[src + 2]
+                t0 = mem8[src + 1]
                 if t0 ~= 'e' then
                     goto .cleanup
                 end
-                t0 = mem8[src + 3]
-                if t0 ~= 'c' then
+                t0 = mem8[src + 2]
+                if t0 ~= 'x' then
                     goto .cleanup
                 end
-                t0 = mem8[src + 4]
+                t0 = mem8[src + 3]
                 if t0 ~= ' ' then
                     if t0 ~= 9 then
                         goto .cleanup
@@ -1657,9 +1653,9 @@ region text, align=16
                     goto .cleanup
                 end
 
-                // scr_sz = align_up(scr_w * scr_h * 4 + WALLPAPER_GVEC_HEADROOM, 4096)
+                // scr_sz = align_up(scr_w * scr_h * 4 + WALLPAPER_VEX_HEADROOM, 4096)
                 t0 <<= 2
-                movi @t1, WALLPAPER_GVEC_HEADROOM
+                movi @t1, WALLPAPER_VEX_HEADROOM
                 t0 += t1
                 t0 += 4095
                 movi @t1, typ.PAGE_MASK
@@ -1683,7 +1679,7 @@ region text, align=16
                 a4 := scr_w
                 invoke blit.surface_init
 
-                // Fill solid neutral/theme backdrop so transparent GVEC artwork renders cleanly
+                // Fill solid neutral/theme backdrop so transparent VEX artwork renders cleanly
                 addr @t0, pstate.comp
                 t1:32 = mem32[t0 + pstate.CompositorState.theme]
                 if t1:32 == color.THEME_DARK then
@@ -1889,7 +1885,7 @@ region text, align=16
         end
 
     // decode_image_to_wallpaper(data_ptr, data_len) -> ret0 = 1 ok, 0 failed
-    // Auto-detects format by magic bytes: PNG, JPEG, QOI, BMP, GVEC v1.
+    // Auto-detects format by magic bytes: PNG, JPEG, QOI, BMP, VEX v1.
     align 4
     decode_image_to_wallpaper:
         do
@@ -1936,20 +1932,17 @@ region text, align=16
                 if t1 == 'M' then
                     tail_invoke decode_bmp_to_wallpaper
                 end
-            // GVEC v1: "gvec " or "gvec\t"
-            elseif t0 == 'g' then
+            // VEX v1: "vex " or "vex\t"
+            elseif t0 == 'v' then
                 t1 = mem8[a0 + 1]
-                if t1 == 'v' then
+                if t1 == 'e' then
                     t1 = mem8[a0 + 2]
-                    if t1 == 'e' then
+                    if t1 == 'x' then
                         t1 = mem8[a0 + 3]
-                        if t1 == 'c' then
-                            t1 = mem8[a0 + 4]
-                            if t1 == ' ' then
-                                tail_invoke decode_gvec_to_wallpaper
-                            elseif t1 == 9 then
-                                tail_invoke decode_gvec_to_wallpaper
-                            end
+                        if t1 == ' ' then
+                            tail_invoke decode_vex_to_wallpaper
+                        elseif t1 == 9 then
+                            tail_invoke decode_vex_to_wallpaper
                         end
                     end
                 end
@@ -2018,7 +2011,7 @@ region text, align=16
                     invoke fill_fallback_wallpaper
                     goto .done
                 end
-                // Prefer lossless fast-decode QOI when present in rayquaza.grd, fallback to PNG
+                // Prefer lossless fast-decode QOI when present in emerald.grd, fallback to PNG
                 if which:32 == 1 then
                     addr @a0, name_wp_dark_qoi
                 else
@@ -2062,7 +2055,7 @@ region text, align=16
             tail_invoke load_builtin_wallpaper
         end
 
-    // load_custom_wallpaper(vmo_h, img_bytes) — maps RO image VmObj, decodes PNG/QOI/BMP/GVEC to wallpaper_va, unmaps & closes
+    // load_custom_wallpaper(vmo_h, img_bytes) — maps RO image VmObj, decodes PNG/QOI/BMP/VEX to wallpaper_va, unmaps & closes
     align 4
     load_custom_wallpaper:
         do
@@ -2215,7 +2208,7 @@ region text, align=16
         end
 
     // draw_fallback_cursor(cpx: u32, kind: u32, dst_pixels: *u32)
-    // Crisp geometric cursor sprites scaled to cpx when a .gvec icon isn't in the boot pack.
+    // Crisp geometric cursor sprites scaled to cpx when a .vex icon isn't in the boot pack.
     align 4
     draw_fallback_cursor:
         do
@@ -2558,11 +2551,11 @@ region text, align=16
             ret
         end
 
-    // compute_gvec_hotspot_px(doc_info_ptr, cpx, kind, scale_q16) -> (ret0=hx_px, ret1=hy_px)
-    // Scales GVEC DocumentInfo hotspot from canvas_w/h_q16 to rendered pixel size cpx;
-    // falls back to cursor_hot_tbl scaled by scale_q16 only if GVEC lacks hotspot metadata.
+    // compute_vex_hotspot_px(doc_info_ptr, cpx, kind, scale_q16) -> (ret0=hx_px, ret1=hy_px)
+    // Scales VEX DocumentInfo hotspot from canvas_w/h_q16 to rendered pixel size cpx;
+    // falls back to cursor_hot_tbl scaled by scale_q16 only if VEX lacks hotspot metadata.
     align 4
-    compute_gvec_hotspot_px:
+    compute_vex_hotspot_px:
         do
             let doc_p @ abi.s0, cpx @ abi.s1, kind @ abi.s2, sc_q @ abi.s3, hx @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
@@ -2737,7 +2730,7 @@ region text, align=16
         end
 
     // ensure_cursor_rendered(kind: u32)
-    // Supports all 24 upstream GVEC cursors with dynamic DocumentInfo hotspots,
+    // Supports all 24 upstream VEX cursors with dynamic DocumentInfo hotspots,
     // an 8-slot static sprite cache, and a dedicated pre-rasterized animated frame-strip VMO
     // (zero per-tick re-rasterization, invalidated cleanly on Retina scale_q16 changes).
     align 4
@@ -2885,7 +2878,7 @@ region text, align=16
                     a0 += 1
                 end
 
-                // 3. Cache MISS: look up GVEC asset in icons.gvp (fallback core_icons.gvp)
+                // 3. Cache MISS: look up VEX asset in icons.vpk (fallback core_icons.vpk)
                 scr_vmo = 0
                 scr_va = 0
                 rendered = 0
@@ -2894,10 +2887,10 @@ region text, align=16
                 mem64[stack + frame.hy_px] = t0
                 mem64[stack + frame.anim_ok] = t0
 
-                addr @a0, name_full_icons_gvp
+                addr @a0, name_full_icons_vpk
                 invoke grd1_find
                 if r0 == 0 then
-                    addr @a0, name_icons_gvp
+                    addr @a0, name_icons_vpk
                     invoke grd1_find
                 end
                 if r0 == 0 then
@@ -2918,7 +2911,7 @@ region text, align=16
                     goto .alloc_static_fallback
                 end
 
-                // Allocate temporary 512 KiB scratch VMO for GVEC inspect/frame_at/rasterization
+                // Allocate temporary 512 KiB scratch VMO for VEX inspect/frame_at/rasterization
                 movi @a0, CURSOR_SCRATCH_BYTES
                 invoke rt.alloc_rw_vmo
                 if r0 == 0 then
@@ -2953,7 +2946,7 @@ region text, align=16
                 t1 = 0
                 mem64[t0 + vector.RenderSpec.out_diag] = t1
 
-                // Inspect GVEC metadata (real canvas dimensions, hotspot, and frame_count!)
+                // Inspect VEX metadata (real canvas dimensions, hotspot, and frame_count!)
                 addr_stack @a0, frame.spec
                 addr_stack @a1, frame.doc_info
                 invoke vector.inspect
@@ -2962,7 +2955,7 @@ region text, align=16
                     a1 := cpx
                     a2 := kind
                     a3 = mem64[stack + frame.sc_q]
-                    invoke compute_gvec_hotspot_px
+                    invoke compute_vex_hotspot_px
                     mem64[stack + frame.hx_px] = r0
                     mem64[stack + frame.hy_px] = r1
 
@@ -3161,12 +3154,12 @@ region text, align=16
                     a1 := cpx
                     a2 := kind
                     a3 = mem64[stack + frame.sc_q]
-                    invoke compute_gvec_hotspot_px
+                    invoke compute_vex_hotspot_px
                     mem64[stack + frame.hx_px] = r0
                     mem64[stack + frame.hy_px] = r1
                 end
 
-                // 4. Static GVEC render into next round-robin static cache slot
+                // 4. Static VEX render into next round-robin static cache slot
             .alloc_static_fallback:
                 addr @t1, cursor_cache_next
                 a0:32 = mem32[t1]
@@ -6396,7 +6389,7 @@ region text, align=16
                 end
 
             .draw_cursor:
-                // 4. Composite active cached GVEC vector cursor (hotspot-adjusted)
+                // 4. Composite active cached VEX vector cursor (hotspot-adjusted)
                 addr @t0, pstate.comp
                 t1 = mem64[t0 + pstate.CompositorState.active_cursor_ptr]
                 if t1 ~= 0 then
@@ -6663,7 +6656,7 @@ region text, align=16
             end
 
             frame save abi.lr, abi.s0, abi.s1, align 16
-                // Ensure active dynamic GVEC cursor sprite matches current hover/grab state & scale
+                // Ensure active dynamic VEX cursor sprite matches current hover/grab state & scale
                 invoke pstate.resolve_effective_cursor
                 a0 := r0
                 invoke ensure_cursor_rendered

@@ -1,4 +1,4 @@
-// user/rayquaza/porygon/state.asm — Porygon Compositor State, Surface Table & Core Helpers
+// user/emerald/porygon/state.asm — Porygon Compositor State, Surface Table & Core Helpers
 // Pure Dual-Arch Kyogre Assembly (`sysv_x64` + `aapcs64`), 100% PIC, pure integer (`--no-simd`).
 // Zero bytes emitted on import.
 
@@ -13,9 +13,9 @@ import "std/mem.asm" as mem
 import "user/lib/system_calls.asm" as usys
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/lib/rayquaza/client.asm" as window
-import "user/lib/rayquaza/runtime.asm" as rt
+import "user/lib/emerald/protocol.asm" as proto
+import "user/lib/emerald/client.asm" as window
+import "user/lib/emerald/runtime.asm" as rt
 
 // ============================================================================
 // Pre-Wired Porygon Handle Slots & Port Correlation Keys
@@ -204,7 +204,7 @@ struct CompositorState, layout=c
     full_repaint:        u32        // +0x118
     dirty_count:         u32        // +0x11C
     dirty_rects:         u8[MAX_DIRTY_RECTS * devt.RectU32.SIZE] // +0x120 (256 B)
-    // Plan 06: Animations, Dynamic GVEC Cursors, Snap Ghosts, Alt+Tab, Prefs, Clipboard & DnD
+    // Plan 06: Animations, Dynamic VEX Cursors, Snap Ghosts, Alt+Tab, Prefs, Clipboard & DnD
     hot_corner_last_ns:  u64        // +0x220  monotonic ns of last hot-corner trigger
     drag_handle:         u64        // +0x228  optional transferred capability handle during GRAB_DRAG
     active_cursor_ptr:   u64        // +0x230  pointer to active cached cursor pixel buffer
@@ -241,15 +241,15 @@ struct CompositorState, layout=c
     overview_drag_start_x: i32      // +0x2AC  pointer px X when overview drag began
     overview_drag_start_y: i32      // +0x2B0  pointer px Y when overview drag began
     overview_dragging:   u32        // +0x2B4  1 once overview drag exceeded threshold
-    font_ready:          u32        // +0x2B8  1 once FontService initialized from fonts.gfnt
+    font_ready:          u32        // +0x2B8  1 once FontService initialized from fonts.glyf
     cursor_anim_armed:   u32        // +0x2BC  1 while one-shot KEY_CURSOR_ANIM_TIMER is armed
     cursor_anim_timer_id: u64       // +0x2C0  timer ID from SYS_PORT_TIMER (for immediate cancel on static switch)
     cursor_active_stride: u32       // +0x2C8  src_stride_px for active cursor (CURSOR_MAX_PX static, cpx animated)
     cursor_active_anim:  u32        // +0x2CC  1 while active cursor is animated (frame_count > 1)
-    // Wave 4A: Permanent default fallback font + live-swapped custom GFNT VMO tracking
-    default_font_ptr:    u64        // +0x2D0  pointer to bundled fonts.gfnt inside assets_va (kept forever)
-    default_font_len:    u64        // +0x2D8  byte length of bundled fonts.gfnt
-    custom_font_vmo:     u64        // +0x2E0  active live-swapped custom GFNT RO VmObj handle (0 if default)
+    // Wave 4A: Permanent default fallback font + live-swapped custom GLYF VMO tracking
+    default_font_ptr:    u64        // +0x2D0  pointer to bundled fonts.glyf inside assets_va (kept forever)
+    default_font_len:    u64        // +0x2D8  byte length of bundled fonts.glyf
+    custom_font_vmo:     u64        // +0x2E0  active live-swapped custom GLYF RO VmObj handle (0 if default)
     custom_font_va:      u64        // +0x2E8  mapped RO VA of custom_font_vmo
     custom_font_map_len: u64        // +0x2F0  page-aligned mapped length of custom_font_vmo
 end

@@ -1,4 +1,4 @@
-// user/rayquaza/porygon/input.asm — Porygon Hardware Input Drain, Hit-Testing, Focus, Grabs, Tiling & Hotkeys
+// user/emerald/porygon/input.asm — Porygon Hardware Input Drain, Hit-Testing, Focus, Grabs, Tiling & Hotkeys
 // Pure Dual-Arch Kyogre Assembly (`sysv_x64` + `aapcs64`), 100% PIC, pure integer (`--no-simd`).
 // Zero bytes emitted on import.
 
@@ -9,9 +9,9 @@ import "l0/errors.asm" as err
 import "std/mem.asm" as mem
 import "user/lib/system_calls.asm" as usys
 import "user/lib/gfx/math.asm" as math
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/rayquaza/porygon/state.asm" as pstate
-import "user/rayquaza/porygon/anim.asm" as anim
+import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/porygon/state.asm" as pstate
+import "user/emerald/porygon/anim.asm" as anim
 
 // ============================================================================
 // Constants

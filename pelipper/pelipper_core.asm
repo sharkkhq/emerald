@@ -6,8 +6,8 @@ import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/rayquaza/common/panel_ui.asm" as ui
+import "user/lib/emerald/protocol.asm" as proto
+import "user/emerald/common/panel_ui.asm" as ui
 DOCK_FLOAT_GAP_PT = 8
 DOCK_SIDE_MARGIN_PT = 12
 DOCK_RADIUS_PT = 14
@@ -1851,7 +1851,7 @@ init:
             a0 := t0
             addr.near @t0, _hstr_1115
             a1 := t0
-            t0 = 16
+            t0 = 13
             a2 := t0
             invoke set_pin_app_id
             t0 := r_s0
@@ -1907,7 +1907,7 @@ init:
             a0 := t0
             addr.near @t0, _hstr_1155
             a1 := t0
-            t0 = 13
+            t0 = 10
             a2 := t0
             invoke set_pin_app_id
             t0 := r_s0
@@ -1963,7 +1963,7 @@ init:
             a0 := t0
             addr.near @t0, _hstr_1195
             a1 := t0
-            t0 = 16
+            t0 = 13
             a2 := t0
             invoke set_pin_app_id
             t0 := r_s0
@@ -2019,7 +2019,7 @@ init:
             a0 := t0
             addr.near @t0, _hstr_1235
             a1 := t0
-            t0 = 12
+            t0 = 9
             a2 := t0
             invoke set_pin_app_id
             t0 := r_s0
@@ -2075,7 +2075,7 @@ init:
             a0 := t0
             addr.near @t0, _hstr_1275
             a1 := t0
-            t0 = 16
+            t0 = 13
             a2 := t0
             invoke set_pin_app_id
             t0 := r_s0
@@ -10302,7 +10302,7 @@ end
 
 region rodata
 _hstr_1115:
-    byte 103, 114, 111, 117, 100, 111, 110, 46, 116, 101, 114, 109, 105, 110, 97, 108, 0
+    byte 114, 117, 98, 121, 46, 116, 101, 114, 109, 105, 110, 97, 108, 0
 _hstr_1125:
     byte 84, 101, 114, 109, 105, 110, 97, 108, 0
 _hstr_1135:
@@ -10310,7 +10310,7 @@ _hstr_1135:
 _hstr_1145:
     byte 47, 65, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 115, 47, 84, 101, 114, 109, 105, 110, 97, 108, 46, 97, 112, 112, 0
 _hstr_1155:
-    byte 103, 114, 111, 117, 100, 111, 110, 46, 102, 105, 108, 101, 115, 0
+    byte 114, 117, 98, 121, 46, 102, 105, 108, 101, 115, 0
 _hstr_1165:
     byte 70, 105, 108, 101, 115, 0
 _hstr_1175:
@@ -10318,7 +10318,7 @@ _hstr_1175:
 _hstr_1185:
     byte 47, 65, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 115, 47, 70, 105, 108, 101, 115, 46, 97, 112, 112, 0
 _hstr_1195:
-    byte 103, 114, 111, 117, 100, 111, 110, 46, 115, 101, 116, 116, 105, 110, 103, 115, 0
+    byte 114, 117, 98, 121, 46, 115, 101, 116, 116, 105, 110, 103, 115, 0
 _hstr_1205:
     byte 83, 101, 116, 116, 105, 110, 103, 115, 0
 _hstr_1215:
@@ -10326,7 +10326,7 @@ _hstr_1215:
 _hstr_1225:
     byte 47, 65, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 115, 47, 83, 101, 116, 116, 105, 110, 103, 115, 46, 97, 112, 112, 0
 _hstr_1235:
-    byte 103, 114, 111, 117, 100, 111, 110, 46, 99, 111, 100, 101, 0
+    byte 114, 117, 98, 121, 46, 99, 111, 100, 101, 0
 _hstr_1245:
     byte 67, 111, 100, 101, 0
 _hstr_1255:
@@ -10334,7 +10334,7 @@ _hstr_1255:
 _hstr_1265:
     byte 47, 65, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 115, 47, 67, 111, 100, 101, 46, 97, 112, 112, 0
 _hstr_1275:
-    byte 103, 114, 111, 117, 100, 111, 110, 46, 115, 104, 111, 119, 99, 97, 115, 101, 0
+    byte 114, 117, 98, 121, 46, 115, 104, 111, 119, 99, 97, 115, 101, 0
 _hstr_1285:
     byte 83, 104, 111, 119, 99, 97, 115, 101, 0
 _hstr_1295:

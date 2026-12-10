@@ -1,12 +1,12 @@
-// user/rayquaza/wingull/wingull.asm — Wingull Standalone 1:1 Pantheon Top Panel (`wingull.gex`)
+// user/emerald/wingull/wingull.asm — Wingull Standalone 1:1 Pantheon Top Panel (`wingull.exe`)
 // Dual-Arch (`sysv_x64` + `aapcs64`), 100% PIC, Strict W^X GEX_KIND_USER, 0% Idle CPU Single-Port Loop.
 //
-// Pre-Wired Handles (from rayquaza.gex):
+// Pre-Wired Handles (from emerald.exe):
 //   Slot 0..2: Self Proc / Self VmSpace / Self Job
-//   Slot 3:    HANDLE_WINDOW    (ChannelEnd to porygon.gex)
-//   Slot 4:    HANDLE_FONTS     (RO VmObj of fonts.gfnt)
-//   Slot 5:    HANDLE_ICONS     (RO VmObj of icons.gvp / core_icons.gvp)
-//   Slot 7:    HANDLE_SHELL_CTL (ChannelEnd to rayquaza.gex)
+//   Slot 3:    HANDLE_WINDOW    (ChannelEnd to porygon.exe)
+//   Slot 4:    HANDLE_FONTS     (RO VmObj of fonts.glyf)
+//   Slot 5:    HANDLE_ICONS     (RO VmObj of icons.vpk / core_icons.vpk)
+//   Slot 7:    HANDLE_SHELL_CTL (ChannelEnd to emerald.exe)
 
 import "l0/types.asm" as typ
 import "l0/ipc_types.asm" as ipc
@@ -23,12 +23,12 @@ import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
-import "user/gvec/vector.asm" as vec
-import "user/lib/rayquaza/protocol.asm" as proto
-import "user/lib/rayquaza/client.asm" as window
-import "user/lib/rayquaza/runtime.asm" as rt
-import "user/rayquaza/common/panel_ui.asm" as ui
-import "user/rayquaza/wingull/wingull_core.asm" as core
+import "user/vex/vector.asm" as vec
+import "user/lib/emerald/protocol.asm" as proto
+import "user/lib/emerald/client.asm" as window
+import "user/lib/emerald/runtime.asm" as rt
+import "user/emerald/common/panel_ui.asm" as ui
+import "user/emerald/wingull/wingull_core.asm" as core
 
 export _start
 
@@ -107,7 +107,7 @@ struct HostState, layout=c
     need_zone_sync: u32         // +0x2C  1 when MSG_SET_PANEL_ZONE must fire after next present
     def_fonts_ptr:  u64         // +0x30  initial Slot 4 default fonts pointer (kept forever for fallback)
     def_fonts_len:  u64         // +0x38  initial Slot 4 default fonts byte length
-    cur_font_vmo:   u64         // +0x40  active live-swapped custom GFNT RO VmObj handle (0 if default)
+    cur_font_vmo:   u64         // +0x40  active live-swapped custom GLYF RO VmObj handle (0 if default)
     cur_font_va:    u64         // +0x48  mapped RO VA of cur_font_vmo
     cur_font_mlen:  u64         // +0x50  page-aligned mapped length of cur_font_vmo
 end
@@ -120,7 +120,7 @@ assert HostState.ALIGN == 8
 
 region rodata, alloc, align=8
     str_title:  byte "Wingull", 0
-    str_app_id: byte "groudon.wingull", 0
+    str_app_id: byte "ruby.wingull", 0
 
     emit codec.rodata
     emit deflate.rodata
@@ -211,14 +211,14 @@ region text, exec, align=16
                 a2 = 7
                 invoke mem.copy
 
-                // Copy "groudon.wingull" (15 bytes)
+                // Copy "ruby.wingull" (12 bytes)
                 addr @t0, open_req
-                t1 = 15
+                t1 = 12
                 mem32[t0 + proto.OpenRequest.app_id_len] = t1:32
                 a0 := t0
                 a0 += proto.OpenRequest.app_id
                 addr @a1, str_app_id
-                a2 = 15
+                a2 = 12
                 invoke mem.copy
 
                 movi @a0, proto.HANDLE_WINDOW
@@ -642,7 +642,7 @@ region text, exec, align=16
                         mem64[stack + frame.new_va] = t0
                         mem64[stack + frame.new_mlen] = t0
                         a0 := rxh
-                        movi @a1, rt.MAGIC_GFNT
+                        movi @a1, rt.MAGIC_GLYF
                         a2 = 48
                         a3 = 1
                         addr_stack @a4, frame.new_va
@@ -862,9 +862,9 @@ region text, exec, align=16
             addr @a3, act_buf
             invoke core.on_clock_tick
 
-            // 2. Map shared RO fonts.gfnt (Slot 4) & initialize FontService
+            // 2. Map shared RO fonts.glyf (Slot 4) & initialize FontService
             movi @a0, proto.HANDLE_FONTS
-            movi @a1, rt.MAGIC_GFNT
+            movi @a1, rt.MAGIC_GLYF
             a2 = 64
             a3 = 0
             invoke rt.map_ro_asset_vmo
@@ -886,9 +886,9 @@ region text, exec, align=16
                 end
             end
 
-            // 3. Map shared RO icons.gvp (Slot 5)
+            // 3. Map shared RO icons.vpk (Slot 5)
             movi @a0, proto.HANDLE_ICONS
-            movi @a1, rt.MAGIC_GVP2
+            movi @a1, rt.MAGIC_VPK2
             a2 = 64
             a3 = 0
             invoke rt.map_ro_asset_vmo

@@ -1,12 +1,12 @@
-# rayquaza
+# emerald
 
-Rayquaza Desktop Environment: Porygon pure-CSD Kyogre compositor, Wingull top bar, Pelipper dock & session coordinator
+Emerald Desktop Environment: Porygon pure-CSD Kyogre compositor, Wingull top bar, Pelipper dock & session coordinator
 
-Part of the **Groudon OS / Rayquaza Desktop** ecosystem (`https://github.com/groudon-os/groudon`).
+Part of the **Ruby OS / Emerald Desktop** ecosystem (`https://github.com/sharkkhq/ruby`).
 
-## Mounting in Groudon
+## Mounting in Ruby
 
-Mounted as a git submodule at `user/rayquaza` inside `groudon-os/groudon`.
+Mounted as a git submodule at `user/emerald` inside `sharkkhq/ruby`.
 
 ## License
 
