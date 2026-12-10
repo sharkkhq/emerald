@@ -75,6 +75,30 @@ contract close_if_nonzero
     stack_net 0
 end
 
+contract unbind_and_close
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 192
+    stack_net 0
+end
+
+contract teardown_service
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
+contract is_proc_terminated
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
 contract scale_quota
     inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   abi.ret0
@@ -139,6 +163,30 @@ contract load_gfs_file_vmo
     stack_net 0
 end
 
+contract load_gfs_exec_vmo_by_id
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 1536
+    stack_net 0
+end
+
+contract load_service_vmo_gfs_or_initrd
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0, abi.ret1
+    clobbers  abi.volatile_gp, flags
+    stack_max 7168
+    stack_net 0
+end
+
+contract reload_milotic_vmo
+    inputs    none
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 7168
+    stack_net 0
+end
+
 contract load_manifest_from_dir
     inputs    abi.arg0
     outputs   abi.ret0
@@ -183,7 +231,7 @@ contract discover_and_push_app_catalog
     inputs    none
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 7680
+    stack_max 7936
     stack_net 0
 end
 
@@ -236,10 +284,10 @@ contract alloc_settings_chan
 end
 
 contract spawn_panel_service
-    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 640
+    stack_max 7680
     stack_net 0
 end
 
@@ -255,7 +303,7 @@ contract launch_app_bundle
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 7680
+    stack_max 7936
     stack_net 0
 end
 
@@ -271,7 +319,7 @@ contract shutdown_session
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 384
+    stack_max 512
     stack_net 0
 end
 
@@ -279,7 +327,7 @@ contract handle_shell_client_channel
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 8448
+    stack_max 8704
     stack_net 0
 end
 
@@ -295,7 +343,23 @@ contract spawn_porygon
     inputs    none
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 640
+    stack_max 7680
+    stack_net 0
+end
+
+contract handle_panel_exit
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 8704
+    stack_net 0
+end
+
+contract handle_porygon_exit
+    inputs    none
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 8704
     stack_net 0
 end
 
@@ -317,10 +381,15 @@ HANDLE_SERIAL       = (1 << 16) | 9
 KEY_PORYGON_CTL     = 1
 KEY_WINGULL_CTL     = 2
 KEY_PELIPPER_CTL    = 3
+KEY_PROC_PORYGON    = 4
+KEY_PROC_WINGULL    = 5
+KEY_PROC_PELIPPER   = 6
 KEY_SETTINGS_BASE   = 0x100
 
-MAX_APP_JOBS        = 32
-MAX_SETTINGS_CHANS  = 8
+MAX_APP_JOBS          = 32
+MAX_SETTINGS_CHANS    = 8
+MAX_SERVICE_RESTARTS  = 5
+MAX_SERVICE_EXE_BYTES = 16777216
 
 // ============================================================================
 // Session Coordinator State
@@ -353,8 +422,17 @@ struct SessionState, layout=c
     should_exit:       u32      // +0x09C
     default_fonts_vmo: u64      // +0x0A0 permanent bundled RO VmObj of fonts.glyf
     default_fonts_len: u64      // +0x0A8 exact byte length of bundled fonts.glyf
+    porygon_proc_h:    u64      // +0x0B0 Porygon Proc handle (bound for SIG_PROC_TERMINATED)
+    wingull_proc_h:    u64      // +0x0B8 Wingull Proc handle (bound for SIG_PROC_TERMINATED)
+    pelipper_proc_h:   u64      // +0x0C0 Pelipper Proc handle (bound for SIG_PROC_TERMINATED)
+    milotic_oid:       u64      // +0x0C8 GeodeFS object_id of active /System/Services/milotic.exe (0 if initrd)
+    milotic_gen:       u64      // +0x0D0 GeodeFS content_version of active /System/Services/milotic.exe (0 if initrd)
+    porygon_restarts:  u32      // +0x0D8 bounded Porygon restart counter (<= MAX_SERVICE_RESTARTS)
+    wingull_restarts:  u32      // +0x0DC bounded Wingull restart counter (<= MAX_SERVICE_RESTARTS)
+    pelipper_restarts: u32      // +0x0E0 bounded Pelipper restart counter (<= MAX_SERVICE_RESTARTS)
+    _pad_sup:          u32      // +0x0E4
 end
-assert SessionState.SIZE == 0xB0
+assert SessionState.SIZE == 0xE8
 assert SessionState.ALIGN == 8
 
 // ============================================================================
@@ -362,23 +440,30 @@ assert SessionState.ALIGN == 8
 // ============================================================================
 
 region rodata, alloc, align=8
-    str_boot:           byte "[emerald] starting session\n", 0
-    str_ready:          byte "[emerald] desktop session online\n", 0
-    str_err_initrd:     byte "[emerald] ERROR: failed to map initrd\n", 0
-    str_err_porygon:    byte "[emerald] ERROR: failed to spawn porygon\n", 0
-    str_launch_pfx:     byte "[emerald] launching ", 0
-    str_launch_fail:    byte "[emerald] launch failed\n", 0
-    str_font_ok:        byte "[emerald] system font updated\n", 0
-    str_font_fail:      byte "[emerald] system font load failed\n", 0
-    str_poweroff:       byte "[emerald] shutting down desktop session\n", 0
-    str_verb_poff:      byte "power off", 0
-    str_verb_reboot:    byte "reboot", 0
-    str_nl:             byte "\n", 0
+    str_boot:             byte "[emerald] starting session\n", 0
+    str_ready:            byte "[emerald] desktop session online\n", 0
+    str_err_initrd:       byte "[emerald] ERROR: failed to map initrd\n", 0
+    str_err_porygon:      byte "[emerald] ERROR: failed to spawn porygon\n", 0
+    str_launch_pfx:       byte "[emerald] launching ", 0
+    str_launch_fail:      byte "[emerald] launch failed\n", 0
+    str_font_ok:          byte "[emerald] system font updated\n", 0
+    str_font_fail:        byte "[emerald] system font load failed\n", 0
+    str_panel_respawn:    byte "[emerald] panel exited; respawning...\n", 0
+    str_panel_cap:        byte "[emerald] panel restart cap reached\n", 0
+    str_porygon_respawn:  byte "[emerald] porygon exited; respawning compositor + panels...\n", 0
+    str_porygon_cap:      byte "[emerald] porygon restart cap reached\n", 0
+    str_milotic_reloaded: byte "[emerald] reloaded milotic.exe runtime\n", 0
+    str_poweroff:         byte "[emerald] shutting down desktop session\n", 0
+    str_verb_poff:        byte "power off", 0
+    str_verb_reboot:      byte "reboot", 0
+    str_nl:               byte "\n", 0
 
-    str_porygon_exe:    byte "porygon.exe", 0
-    str_wingull_exe:    byte "wingull.exe", 0
-    str_pelipper_exe:   byte "pelipper.exe", 0
-    str_milotic_exe:    byte "milotic.exe", 0
+    str_porygon_exe:      byte "porygon.exe", 0
+    str_wingull_exe:      byte "wingull.exe", 0
+    str_pelipper_exe:     byte "pelipper.exe", 0
+    str_milotic_exe:      byte "milotic.exe", 0
+    str_services_pfx:     byte "System/Services/", 0
+    str_gfs_milotic:      byte "System/Services/milotic.exe", 0
     str_terminal_exe:   byte "terminal.exe", 0
     str_terminal_app:   byte "/Applications/Terminal.app", 0
     str_emerald_grd:    byte "emerald.grd", 0
@@ -487,6 +572,101 @@ region text, exec, align=16
                 a4 = 0
                 a5 = 0
                 invoke usys.u_syscall5
+            end
+            ret
+        end
+
+    // unbind_and_close(handle) — idempotently removes PortBindRec & refunds CQ credits before closing
+    align 4
+    unbind_and_close:
+        do
+            let h @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0
+            if a0 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, align 16
+                h := a0
+                addr @t0, sst
+                a1 = mem64[t0 + SessionState.port_h]
+                if a1 ~= 0 then
+                    a0 = sc.SYS_PORT_BIND
+                    a2 := h
+                    a3 = 0
+                    a4 = 0
+                    a5 = ipc.PORT_BIND_UNBIND
+                    invoke usys.u_syscall5
+                end
+                a0 := h
+                invoke close_if_nonzero
+            end
+            ret
+        end
+
+    // teardown_service(job_ptr, ctl_ptr, proc_ptr) — unbinds/closes Proc+Ctl and kills/closes Job cleanly
+    align 4
+    teardown_service:
+        do
+            let jp @ abi.s0, cp @ abi.s1, pp @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
+                jp := a0
+                cp := a1
+                pp := a2
+
+                a0 = mem64[pp]
+                t0 = 0
+                mem64[pp] = t0
+                invoke unbind_and_close
+
+                a0 = mem64[cp]
+                t0 = 0
+                mem64[cp] = t0
+                invoke unbind_and_close
+
+                a1 = mem64[jp]
+                t0 = 0
+                mem64[jp] = t0
+                if a1 ~= 0 then
+                    jp := a1
+                    a0 = sc.SYS_JOB_KILL
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    a0 := jp
+                    invoke close_if_nonzero
+                end
+            end
+            ret
+        end
+
+    // is_proc_terminated(proc_h) -> ret0 = 1 if process has exited/faulted, 0 if still alive or invalid
+    align 4
+    is_proc_terminated:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1
+            if a0 == 0 then
+                r0 = 0
+                ret
+            end
+            frame save abi.lr, locals(frec: u8[64]), align 16
+                a1 := a0
+                a0 = sc.SYS_PROC_FAULT_INFO
+                addr_stack @a2, frame.frec
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    r0 = 1
+                else
+                    r0 = 0
+                end
             end
             ret
         end
@@ -852,6 +1032,307 @@ region text, exec, align=16
             a1 := a0
             a0 = 0
             tail_invoke load_gfs_child_vmo
+        end
+
+    // load_gfs_exec_vmo_by_id(file_oid, file_size) -> ret0 = sealed_exec_vmo (0 on fail)
+    // Maps a GeodeFS file object, validates EXE1 magic, copies into a fresh VMO, and seals VMO_F_SEALED_EXEC.
+    align 4
+    load_gfs_exec_vmo_by_id:
+        do
+            let foid @ abi.s0, fsz @ abi.s1, raw_vmo @ abi.s2, raw_va @ abi.s3, raw_mlen @ abi.s4, exec_h @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
+            if a0 == 0 then
+                r0 = 0
+                ret
+            end
+            if a1 <u exe_abi.ExeHeader.SIZE then
+                r0 = 0
+                ret
+            end
+            movi @t0, MAX_SERVICE_EXE_BYTES
+            if a1 >u t0 then
+                r0 = 0
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(vmo_h: u64), align 16
+                foid := a0
+                fsz := a1
+                raw_vmo = 0
+                raw_va = 0
+                raw_mlen = 0
+                exec_h = 0
+                t0 = 0
+                mem64[stack + frame.vmo_h] = t0
+
+                movi @a0, HANDLE_GFS_ROOT
+                addr @a1, sst
+                a1 += SessionState.fs_port_h
+                a2 := foid
+                addr_stack @a3, frame.vmo_h
+                invoke storage.map_file_as_memory
+                if r0 ~= err.OK then
+                    goto .done
+                end
+                raw_vmo = mem64[stack + frame.vmo_h]
+                if raw_vmo == 0 then
+                    goto .done
+                end
+
+                raw_mlen := fsz
+                raw_mlen += 4095
+                movi @t0, typ.PAGE_MASK
+                raw_mlen &= t0
+
+                movi @a0, HANDLE_SELF_SPACE
+                a1 = 0
+                a2 := raw_vmo
+                a3 = 0
+                a4 := raw_mlen
+                a5 = mm.VM_PROT_READ
+                invoke usys.u_sys_vm_map
+                if r1 == err.OK then
+                    raw_va := r0
+                    a0 := raw_va
+                    a1 := fsz
+                    a2 = 1                      // validate EXE1 magic & seal VMO_F_SEALED_EXEC
+                    invoke create_vmo_from_bytes
+                    exec_h := r0
+                end
+
+                a0 := raw_vmo
+                a1 := raw_va
+                a2 := raw_mlen
+                invoke rt.free_vmo
+            .done:
+                r0 := exec_h
+            end
+            ret
+        end
+
+    // load_service_vmo_gfs_or_initrd(name_ptr, name_len) -> (ret0 = vmo_h, ret1 = err)
+    // Probes /System/Services/<name> on GeodeFS first, loads & seals VMO_F_SEALED_EXEC,
+    // and falls back cleanly to carving <name> from HANDLE_INITRD if absent or invalid on disk.
+    align 4
+    load_service_vmo_gfs_or_initrd:
+        do
+            let nptr @ abi.s0, nlen @ abi.s1, i @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            if a0 == 0 then
+                r0 = 0
+                r1 = err.ERR_INVAL
+                ret
+            end
+            if a1 == 0 then
+                r0 = 0
+                r1 = err.ERR_INVAL
+                ret
+            end
+            if a1 >u 96 then
+                r0 = 0
+                r1 = err.ERR_INVAL
+                ret
+            end
+
+            // Reject NUL, path separators, or ".." traversal in service basename
+            t0 = 0
+            while t0 <u a1 do
+                t1 = mem8[a0 + t0]
+                if t1 == 0 then
+                    r0 = 0
+                    r1 = err.ERR_INVAL
+                    ret
+                end
+                if t1 == 47 then                // '/'
+                    r0 = 0
+                    r1 = err.ERR_INVAL
+                    ret
+                end
+                if t1 == 92 then                // '\\'
+                    r0 = 0
+                    r1 = err.ERR_INVAL
+                    ret
+                end
+                if t1 == 46 then                // '.'
+                    a2 := t0
+                    a2 += 1
+                    if a2 <u a1 then
+                        t1 = mem8[a0 + a2]
+                        if t1 == 46 then        // ".."
+                            r0 = 0
+                            r1 = err.ERR_INVAL
+                            ret
+                        end
+                    end
+                end
+                t0 += 1
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(path_buf: u8[128], info: u8[sproto.ObjectInfo.SIZE]), align 16
+                nptr := a0
+                nlen := a1
+
+                // 1. Probe /System/Services/<name> on GeodeFS when mounted
+                addr @t0, sst
+                t0:32 = mem32[t0 + SessionState.has_gfs]
+                if t0:32 ~= 0 then
+                    addr_stack @a0, frame.path_buf
+                    addr @a1, str_services_pfx
+                    a2 = 16
+                    invoke mem.copy
+
+                    addr_stack @a0, frame.path_buf
+                    a0 += 16
+                    a1 := nptr
+                    a2 := nlen
+                    invoke mem.copy
+
+                    i := nlen
+                    i += 16
+                    addr_stack @t0, frame.path_buf
+                    t1 = 0
+                    mem8[t0 + i] = t1
+
+                    movi @a0, HANDLE_GFS_ROOT
+                    addr @a1, sst
+                    a1 += SessionState.fs_port_h
+                    a2 = 0
+                    addr_stack @a3, frame.path_buf
+                    a4 := i
+                    addr_stack @a5, frame.info
+                    invoke storage.open_path
+                    if r0 == err.OK then
+                        addr_stack @t0, frame.info
+                        t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                        if t1 == sproto.OBJECT_KIND_FILE then
+                            a0 = mem64[t0 + sproto.ObjectInfo.object_id]
+                            a1 = mem64[t0 + sproto.ObjectInfo.size_bytes]
+                            invoke load_gfs_exec_vmo_by_id
+                            if r0 ~= 0 then
+                                r1 = err.OK
+                                goto .done
+                            end
+                        end
+                    end
+                end
+
+                // 2. Fallback: carve & seal <name> from immutable HANDLE_INITRD
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.initrd_va]
+                if a0 == 0 then
+                    r0 = 0
+                    r1 = err.ERR_NOT_FOUND
+                    goto .done
+                end
+                a1 = mem64[t0 + SessionState.initrd_bytes]
+                a2 := nptr
+                a3 := nlen
+                addr @a4, grd_out_ptr
+                addr @a5, grd_out_len
+                invoke grd1.find
+                if r0 == 0 then
+                    r0 = 0
+                    r1 = err.ERR_NOT_FOUND
+                    goto .done
+                end
+
+                addr @t0, grd_out_ptr
+                a0 = mem64[t0]
+                addr @t0, grd_out_len
+                a1 = mem64[t0]
+                a2 = 1                          // validate EXE1 magic & seal VMO_F_SEALED_EXEC
+                invoke create_vmo_from_bytes
+                if r0 ~= 0 then
+                    r1 = err.OK
+                else
+                    r1 = err.ERR_NOT_FOUND
+                end
+            .done:
+            end
+            ret
+        end
+
+    // reload_milotic_vmo() -> ret0 = 1 if loaded/hot-swapped from GeodeFS, 0 if unchanged/unavailable
+    // Uses a single O(1) Storage Protocol v1 open_path metadata check against cached (milotic_oid, milotic_gen)
+    // so both in-place writes (content_version bump) and atomic RENAME_FLAG_REPLACE installs (new object_id)
+    // are caught immediately with zero polling and 0% idle CPU.
+    // Closing the old SessionState.milotic_vmo handle leaves existing Kahlua .app processes undisturbed via VMO refcounting.
+    align 4
+    reload_milotic_vmo:
+        do
+            let oid @ abi.s0, ver @ abi.s1, fsz @ abi.s2, new_vmo @ abi.s3, old_vmo @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, sst
+            t0:32 = mem32[t0 + SessionState.has_gfs]
+            if t0:32 == 0 then
+                r0 = 0
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(info: u8[sproto.ObjectInfo.SIZE]), align 16
+                movi @a0, HANDLE_GFS_ROOT
+                addr @a1, sst
+                a1 += SessionState.fs_port_h
+                a2 = 0
+                addr @a3, str_gfs_milotic
+                a4 = 27
+                addr_stack @a5, frame.info
+                invoke storage.open_path
+                if r0 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+
+                addr_stack @t0, frame.info
+                t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                if t1 ~= sproto.OBJECT_KIND_FILE then
+                    r0 = 0
+                    goto .done
+                end
+                oid = mem64[t0 + sproto.ObjectInfo.object_id]
+                ver = mem64[t0 + sproto.ObjectInfo.content_version]
+                fsz = mem64[t0 + sproto.ObjectInfo.size_bytes]
+
+                // O(1) unchanged fast-path: skip map/copy/seal when active VMO matches disk object_id & content_version
+                addr @t0, sst
+                t1 = mem64[t0 + SessionState.milotic_vmo]
+                if t1 ~= 0 then
+                    a0 = mem64[t0 + SessionState.milotic_oid]
+                    if a0 == oid then
+                        a1 = mem64[t0 + SessionState.milotic_gen]
+                        if a1 == ver then
+                            r0 = 0
+                            goto .done
+                        end
+                    end
+                end
+
+                a0 := oid
+                a1 := fsz
+                invoke load_gfs_exec_vmo_by_id
+                if r0 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+                new_vmo := r0
+
+                addr @t0, sst
+                old_vmo = mem64[t0 + SessionState.milotic_vmo]
+                mem64[t0 + SessionState.milotic_vmo] = new_vmo
+                mem64[t0 + SessionState.milotic_oid] = oid
+                mem64[t0 + SessionState.milotic_gen] = ver
+
+                if old_vmo ~= 0 then
+                    a0 := old_vmo
+                    invoke close_if_nonzero
+                    addr @a0, str_milotic_reloaded
+                    invoke log_cstr
+                end
+                r0 = 1
+            .done:
+            end
+            ret
         end
 
     // load_manifest_from_dir(dir_oid) -> ret0 = 1 ok, 0 fail (populates manifest_buf from <dir>/app.toml)
@@ -1558,6 +2039,9 @@ region text, exec, align=16
                     goto .finish_catalog
                 end
 
+                // Check for updated /System/Services/milotic.exe whenever app catalog refreshes
+                invoke reload_milotic_vmo
+
                 // Open /Applications directory on storage.exe
                 movi @a0, HANDLE_GFS_ROOT
                 addr @a1, sst
@@ -2116,19 +2600,20 @@ region text, exec, align=16
             ret
         end
 
-    // spawn_panel_service(exe_name_cstr, port_key, out_job_ptr, out_ctl_ptr) -> ret0 = 1 ok, 0 fail
-    // Spawns wingull.exe or pelipper.exe in its own isolated child Job with Slots 3..5 + Slot 7.
+    // spawn_panel_service(name_ptr, name_len, ctl_key, proc_key, out_job_ptr, out_ctl_ptr) -> ret0 = proc_h (0 on fail)
+    // Spawns wingull.exe or pelipper.exe (from /System/Services/ or initrd fallback) in its own isolated child Job
+    // with Slots 3..5 + Slot 7, and binds both ctl_key and proc_key (SIG_PROC_TERMINATED) on Emerald's master Port.
     align 4
     spawn_panel_service:
         do
-            let gname @ abi.s0, pkey @ abi.s1, ojob @ abi.s2, octl @ abi.s3, exec_h @ abi.s4, jh @ abi.s5
+            let ckey @ abi.s0, pkey @ abi.s1, ojob @ abi.s2, octl @ abi.s3, exec_h @ abi.s4, jh @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(pory_w: u64, app_w: u64, ray_c: u64, app_c: u64, gcnt: u64), align 16
-                gname := a0
-                pkey := a1
-                ojob := a2
-                octl := a3
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(pory_w: u64, app_w: u64, ray_c: u64, app_c: u64, proc_h: u64, gcnt: u64), align 16
+                ckey := a2
+                pkey := a3
+                ojob := a4
+                octl := a5
                 exec_h = 0
                 jh = 0
                 t0 = 0
@@ -2136,14 +2621,10 @@ region text, exec, align=16
                 mem64[stack + frame.app_w] = t0
                 mem64[stack + frame.ray_c] = t0
                 mem64[stack + frame.app_c] = t0
+                mem64[stack + frame.proc_h] = t0
 
-                // 1. Carve & seal executable from initrd
-                addr @t0, sst
-                a0 = mem64[t0 + SessionState.initrd_va]
-                a1 = mem64[t0 + SessionState.initrd_bytes]
-                a2 := gname
-                a3 = 1
-                invoke load_vmo_from_grd
+                // 1. Load & seal executable from GeodeFS /System/Services/<name> (or initrd fallback)
+                invoke load_service_vmo_gfs_or_initrd
                 if r0 == 0 then
                     goto .fail
                 end
@@ -2207,7 +2688,7 @@ region text, exec, align=16
                 addr @t0, sst
                 a1 = mem64[t0 + SessionState.port_h]
                 a3 = ipc.SIG_READABLE | ipc.SIG_PEER_CLOSED
-                a4 := pkey
+                a4 := ckey
                 a5 = 0
                 invoke usys.u_syscall5
                 if r1 ~= err.OK then
@@ -2274,7 +2755,7 @@ region text, exec, align=16
                 t0 += 1
                 mem64[stack + frame.gcnt] = t0
 
-                // 6. Spawn process in its isolated Job
+                // 6. Spawn process in its isolated Job & retain Proc handle for supervision
                 a0 := jh
                 a1 := exec_h
                 a2 = mem64[stack + frame.gcnt]
@@ -2282,25 +2763,42 @@ region text, exec, align=16
                 if r0 == 0 then
                     goto .fail
                 end
-                // Close local proc handle & exec VMO (child now owns its address space)
-                a0 := r0
-                invoke close_if_nonzero
+                mem64[stack + frame.proc_h] = r0
+                t0 = 0
+                mem64[stack + frame.app_w] = t0         // moved into child!
+                mem64[stack + frame.app_c] = t0         // moved into child!
                 a0 := exec_h
+                exec_h = 0
                 invoke close_if_nonzero
+
+                // 7. Bind child Proc handle to master Port for SIG_PROC_TERMINATED supervision
+                a0 = sc.SYS_PORT_BIND
+                addr @t0, sst
+                a1 = mem64[t0 + SessionState.port_h]
+                a2 = mem64[stack + frame.proc_h]
+                a3 = ipc.SIG_PROC_TERMINATED
+                a4 := pkey
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
 
                 mem64[ojob] = jh
                 t0 = mem64[stack + frame.ray_c]
                 mem64[octl] = t0
-                r0 = 1
+                r0 = mem64[stack + frame.proc_h]
                 goto .done
 
             .fail:
+                a0 = mem64[stack + frame.proc_h]
+                invoke unbind_and_close
                 a0 = mem64[stack + frame.pory_w]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.app_w]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.ray_c]
-                invoke close_if_nonzero
+                invoke unbind_and_close
                 a0 = mem64[stack + frame.app_c]
                 invoke close_if_nonzero
                 a0 := exec_h
@@ -2631,6 +3129,8 @@ region text, exec, align=16
                 addr @t0, manifest_buf
                 a0:32 = mem32[t0 + core.AppManifest.runtime]
                 if a0:32 == core.RUNTIME_KAHLUA then
+                    // Check O(1) for live-updated /System/Services/milotic.exe before spawning Kahlua .app
+                    invoke reload_milotic_vmo
                     // Reuse SHARED sealed RO milotic.exe code VmObj — ZERO shared memory/failure domain!
                     addr @t1, sst
                     exec_h = mem64[t1 + SessionState.milotic_vmo]
@@ -2682,6 +3182,8 @@ region text, exec, align=16
                 addr @t0, manifest_buf
                 a0:32 = mem32[t0 + core.AppManifest.runtime]
                 if a0:32 == core.RUNTIME_KAHLUA then
+                    // Check O(1) for live-updated /System/Services/milotic.exe before spawning Kahlua .app
+                    invoke reload_milotic_vmo
                     // Reuse SHARED sealed RO milotic.exe code VmObj — ZERO shared memory/failure domain!
                     addr @t1, sst
                     exec_h = mem64[t1 + SessionState.milotic_vmo]
@@ -3056,6 +3558,9 @@ region text, exec, align=16
             .loop:
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.porygon_ctl]
+                if a0 == 0 then
+                    goto .done
+                end
                 addr @a1, rx_msg_buf
                 movi @a2, ipc.CHAN_MAX_MSG_BYTES
                 addr @a3, rx_handle_buf
@@ -3167,37 +3672,30 @@ region text, exec, align=16
                     i += 1
                 end
 
-                // Kill Wingull, Pelipper, and Porygon Jobs
-                addr @t0, sst
-                a1 = mem64[t0 + SessionState.wingull_job]
-                if a1 ~= 0 then
-                    a0 = sc.SYS_JOB_KILL
-                    a2 = 0
-                    a3 = 0
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
-                addr @t0, sst
-                a1 = mem64[t0 + SessionState.pelipper_job]
-                if a1 ~= 0 then
-                    a0 = sc.SYS_JOB_KILL
-                    a2 = 0
-                    a3 = 0
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
-                addr @t0, sst
-                a1 = mem64[t0 + SessionState.porygon_job]
-                if a1 ~= 0 then
-                    a0 = sc.SYS_JOB_KILL
-                    a2 = 0
-                    a3 = 0
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
+                // Tear down Wingull, Pelipper, and Porygon Jobs/Procs/Ctls cleanly
+                addr @a0, sst
+                a0 += SessionState.wingull_job
+                addr @a1, sst
+                a1 += SessionState.wingull_ctl
+                addr @a2, sst
+                a2 += SessionState.wingull_proc_h
+                invoke teardown_service
+
+                addr @a0, sst
+                a0 += SessionState.pelipper_job
+                addr @a1, sst
+                a1 += SessionState.pelipper_ctl
+                addr @a2, sst
+                a2 += SessionState.pelipper_proc_h
+                invoke teardown_service
+
+                addr @a0, sst
+                a0 += SessionState.porygon_job
+                addr @a1, sst
+                a1 += SessionState.porygon_ctl
+                addr @a2, sst
+                a2 += SessionState.porygon_proc_h
+                invoke teardown_service
 
                 // Notify PID 1 overseer.exe with "power off" or "reboot" over HANDLE_OVERSEER_CTL (Slot 8)
                 addr @t0, sst
@@ -3535,24 +4033,24 @@ region text, exec, align=16
         end
 
     // spawn_porygon() -> ret0 = 1 ok, 0 fail
+    // Loads porygon.exe from /System/Services/porygon.exe (with initrd fallback), spawns in isolated Job,
+    // retains porygon_proc_h, and binds both KEY_PORYGON_CTL and KEY_PROC_PORYGON (SIG_PROC_TERMINATED).
     align 4
     spawn_porygon:
         do
-            let exec_h @ abi.s0, jh @ abi.s1, ray_ctl @ abi.s2, pory_ctl @ abi.s3, gcnt @ abi.s4
+            let exec_h @ abi.s0, jh @ abi.s1, ray_ctl @ abi.s2, pory_ctl @ abi.s3, gcnt @ abi.s4, ph @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
                 exec_h = 0
                 jh = 0
                 ray_ctl = 0
                 pory_ctl = 0
+                ph = 0
 
-                addr @t0, sst
-                a0 = mem64[t0 + SessionState.initrd_va]
-                a1 = mem64[t0 + SessionState.initrd_bytes]
-                addr @a2, str_porygon_exe
-                a3 = 1
-                invoke load_vmo_from_grd
+                addr @a0, str_porygon_exe
+                a1 = 11
+                invoke load_service_vmo_gfs_or_initrd
                 if r0 == 0 then
                     goto .fail
                 end
@@ -3664,17 +4162,14 @@ region text, exec, align=16
                 if r0 == 0 then
                     goto .fail
                 end
-                pory_ctl = 0
-                a0 := r0
-                invoke close_if_nonzero
+                pory_ctl = 0                    // moved into Porygon!
+                ph := r0
                 a0 := exec_h
+                exec_h = 0
                 invoke close_if_nonzero
-
-                addr @t0, sst
-                mem64[t0 + SessionState.porygon_job] = jh
-                mem64[t0 + SessionState.porygon_ctl] = ray_ctl
 
                 // Bind Porygon's ShellControl channel to master Port
+                addr @t0, sst
                 a0 = sc.SYS_PORT_BIND
                 a1 = mem64[t0 + SessionState.port_h]
                 a2 := ray_ctl
@@ -3682,14 +4177,37 @@ region text, exec, align=16
                 a4 = KEY_PORYGON_CTL
                 a5 = 0
                 invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+
+                // Bind Porygon's Proc handle to master Port for SIG_PROC_TERMINATED supervision
+                addr @t0, sst
+                a0 = sc.SYS_PORT_BIND
+                a1 = mem64[t0 + SessionState.port_h]
+                a2 := ph
+                a3 = ipc.SIG_PROC_TERMINATED
+                a4 = KEY_PROC_PORYGON
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+
+                addr @t0, sst
+                mem64[t0 + SessionState.porygon_job] = jh
+                mem64[t0 + SessionState.porygon_ctl] = ray_ctl
+                mem64[t0 + SessionState.porygon_proc_h] = ph
                 r0 = 1
                 goto .done
 
             .fail:
+                a0 := ph
+                invoke unbind_and_close
                 a0 := pory_ctl
                 invoke close_if_nonzero
                 a0 := ray_ctl
-                invoke close_if_nonzero
+                invoke unbind_and_close
                 a0 := exec_h
                 invoke close_if_nonzero
                 if jh ~= 0 then
@@ -3704,6 +4222,213 @@ region text, exec, align=16
                     invoke close_if_nonzero
                 end
                 r0 = 0
+            .done:
+            end
+            ret
+        end
+
+    // handle_panel_exit(is_pelipper) — supervises wingull.exe (0) or pelipper.exe (1) exit/crash with bounded retry cap
+    align 4
+    handle_panel_exit:
+        do
+            let is_pel @ abi.s0, job_off @ abi.s1, ctl_off @ abi.s2, proc_off @ abi.s3, rst_off @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
+                is_pel := a0
+                if is_pel == 0 then
+                    job_off = SessionState.wingull_job
+                    ctl_off = SessionState.wingull_ctl
+                    proc_off = SessionState.wingull_proc_h
+                    rst_off = SessionState.wingull_restarts
+                else
+                    job_off = SessionState.pelipper_job
+                    ctl_off = SessionState.pelipper_ctl
+                    proc_off = SessionState.pelipper_proc_h
+                    rst_off = SessionState.pelipper_restarts
+                end
+
+                // Verify the currently tracked Proc actually exited (ignores stale queued PortEvents)
+                addr @t0, sst
+                a0 = mem64[t0 + proc_off]
+                invoke is_proc_terminated
+                if r0 == 0 then
+                    goto .done
+                end
+
+                // Tear down old Job/Ctl/Proc cleanly (unbinds PortBindRecs & refunds CQ credits)
+                addr @t0, sst
+                a0 := t0
+                a0 += job_off
+                a1 := t0
+                a1 += ctl_off
+                a2 := t0
+                a2 += proc_off
+                invoke teardown_service
+
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.should_exit]
+                if t1:32 ~= 0 then
+                    goto .done
+                end
+                t1 = mem64[t0 + SessionState.porygon_ctl]
+                if t1 == 0 then
+                    goto .done
+                end
+
+                // Enforce bounded restart cap so a broken binary never tight-loops CPU
+                t1:32 = mem32[t0 + rst_off]
+                if t1:32 >=u MAX_SERVICE_RESTARTS then
+                    addr @a0, str_panel_cap
+                    invoke log_cstr
+                    goto .done
+                end
+                t1:32 += 1
+                mem32[t0 + rst_off] = t1:32
+
+                addr @a0, str_panel_respawn
+                invoke log_cstr
+
+                if is_pel == 0 then
+                    addr @a0, str_wingull_exe
+                    a1 = 11
+                    a2 = KEY_WINGULL_CTL
+                    a3 = KEY_PROC_WINGULL
+                else
+                    addr @a0, str_pelipper_exe
+                    a1 = 12
+                    a2 = KEY_PELIPPER_CTL
+                    a3 = KEY_PROC_PELIPPER
+                end
+                addr @t0, sst
+                a4 := t0
+                a4 += job_off
+                a5 := t0
+                a5 += ctl_off
+                invoke spawn_panel_service
+                if r0 ~= 0 then
+                    addr @t0, sst
+                    mem64[t0 + proc_off] = r0
+                    invoke discover_and_push_app_catalog
+                    invoke send_prefs_to_all
+                end
+            .done:
+            end
+            ret
+        end
+
+    // handle_porygon_exit() -> ret0 = 1 if Porygon exited and was handled, 0 if stale event
+    // Tears down Porygon + panels cleanly, enforces bounded retry cap, reloads latest binaries from
+    // /System/Services/ (with initrd fallback), re-establishes porygon_ctl, and respawns Wingull & Pelipper.
+    align 4
+    handle_porygon_exit:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.porygon_proc_h]
+                invoke is_proc_terminated
+                if r0 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Clean up panels first (their old HANDLE_WINDOW channels belonged to the dead compositor), then Porygon
+                addr @a0, sst
+                a0 += SessionState.wingull_job
+                addr @a1, sst
+                a1 += SessionState.wingull_ctl
+                addr @a2, sst
+                a2 += SessionState.wingull_proc_h
+                invoke teardown_service
+
+                addr @a0, sst
+                a0 += SessionState.pelipper_job
+                addr @a1, sst
+                a1 += SessionState.pelipper_ctl
+                addr @a2, sst
+                a2 += SessionState.pelipper_proc_h
+                invoke teardown_service
+
+                addr @a0, sst
+                a0 += SessionState.porygon_job
+                addr @a1, sst
+                a1 += SessionState.porygon_ctl
+                addr @a2, sst
+                a2 += SessionState.porygon_proc_h
+                invoke teardown_service
+
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.should_exit]
+                if t1:32 ~= 0 then
+                    r0 = 1
+                    goto .done
+                end
+
+                t1:32 = mem32[t0 + SessionState.porygon_restarts]
+                if t1:32 >=u MAX_SERVICE_RESTARTS then
+                    addr @a0, str_porygon_cap
+                    invoke log_cstr
+                    r0 = 1
+                    goto .done
+                end
+                t1:32 += 1
+                mem32[t0 + SessionState.porygon_restarts] = t1:32
+
+                addr @a0, str_porygon_respawn
+                invoke log_cstr
+
+                invoke spawn_porygon
+                if r0 == 0 then
+                    addr @a0, str_err_porygon
+                    invoke log_cstr
+                    r0 = 1
+                    goto .done
+                end
+
+                // Respawn Wingull & Pelipper with fresh HANDLE_WINDOW channels registered on the new Porygon
+                addr @a0, str_wingull_exe
+                a1 = 11
+                a2 = KEY_WINGULL_CTL
+                a3 = KEY_PROC_WINGULL
+                addr @a4, sst
+                a4 += SessionState.wingull_job
+                addr @a5, sst
+                a5 += SessionState.wingull_ctl
+                invoke spawn_panel_service
+                if r0 ~= 0 then
+                    addr @t0, sst
+                    mem64[t0 + SessionState.wingull_proc_h] = r0
+                end
+
+                addr @a0, str_pelipper_exe
+                a1 = 12
+                a2 = KEY_PELIPPER_CTL
+                a3 = KEY_PROC_PELIPPER
+                addr @a4, sst
+                a4 += SessionState.pelipper_job
+                addr @a5, sst
+                a5 += SessionState.pelipper_ctl
+                invoke spawn_panel_service
+                if r0 ~= 0 then
+                    addr @t0, sst
+                    mem64[t0 + SessionState.pelipper_proc_h] = r0
+                end
+
+                // Restore live system font, appearance, app catalog, and preferences onto the fresh compositor + panels
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.fonts_vmo]
+                a1 = mem64[t0 + SessionState.default_fonts_vmo]
+                if a0 ~= 0 then
+                    if a0 ~= a1 then
+                        invoke send_font_to_porygon
+                    end
+                end
+                invoke send_appearance_to_porygon
+                invoke discover_and_push_app_catalog
+                invoke send_prefs_to_all
+                r0 = 1
             .done:
             end
             ret
@@ -3883,15 +4608,17 @@ region text, exec, align=16
             addr @t0, sst
             mem64[t0 + SessionState.icons_vmo] = r0
 
-            // 7. Prepare shared SEALED executable VmObj for milotic.exe (shared code pages, isolated Jobs per Kahlua .app!)
+            // 7. Prepare shared SEALED executable VmObj for milotic.exe (GeodeFS /System/Services/milotic.exe or initrd fallback)
+            invoke reload_milotic_vmo
             addr @t0, sst
-            a0 = mem64[t0 + SessionState.initrd_va]
-            a1 = mem64[t0 + SessionState.initrd_bytes]
-            addr @a2, str_milotic_exe
-            a3 = 1
-            invoke load_vmo_from_grd
-            addr @t0, sst
-            mem64[t0 + SessionState.milotic_vmo] = r0
+            a0 = mem64[t0 + SessionState.milotic_vmo]
+            if a0 == 0 then
+                addr @a0, str_milotic_exe
+                a1 = 11
+                invoke load_service_vmo_gfs_or_initrd
+                addr @t0, sst
+                mem64[t0 + SessionState.milotic_vmo] = r0
+            end
 
             // 8. Spawn Porygon compositor in its own isolated Job
             invoke spawn_porygon
@@ -3905,20 +4632,28 @@ region text, exec, align=16
 
             // 9. Spawn standalone Pantheon shell services (Wingull Top Bar + Pelipper Floating Dock)
             addr @a0, str_wingull_exe
-            a1 = KEY_WINGULL_CTL
-            addr @a2, sst
-            a2 += SessionState.wingull_job
-            addr @a3, sst
-            a3 += SessionState.wingull_ctl
+            a1 = 11
+            a2 = KEY_WINGULL_CTL
+            a3 = KEY_PROC_WINGULL
+            addr @a4, sst
+            a4 += SessionState.wingull_job
+            addr @a5, sst
+            a5 += SessionState.wingull_ctl
             invoke spawn_panel_service
+            addr @t0, sst
+            mem64[t0 + SessionState.wingull_proc_h] = r0
 
             addr @a0, str_pelipper_exe
-            a1 = KEY_PELIPPER_CTL
-            addr @a2, sst
-            a2 += SessionState.pelipper_job
-            addr @a3, sst
-            a3 += SessionState.pelipper_ctl
+            a1 = 12
+            a2 = KEY_PELIPPER_CTL
+            a3 = KEY_PROC_PELIPPER
+            addr @a4, sst
+            a4 += SessionState.pelipper_job
+            addr @a5, sst
+            a5 += SessionState.pelipper_ctl
             invoke spawn_panel_service
+            addr @t0, sst
+            mem64[t0 + SessionState.pelipper_proc_h] = r0
 
             // 10. Load /Settings/desktop.toml (if GeodeFS mounted), restore persisted system_font,
             //     push appearance/prefs & discover /Applications/*.app catalog
@@ -4004,6 +4739,12 @@ region text, exec, align=16
             ev_cnt := r0
             ev_i = 0
             while ev_i <u ev_cnt do
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.should_exit]
+                if t1:32 ~= 0 then
+                    break
+                end
+
                 ev_p := ev_i
                 ev_p <<= 6              // PortEvent.SIZE == 64
                 addr @t0, port_evs
@@ -4022,6 +4763,18 @@ region text, exec, align=16
                     a0 = mem64[t0 + SessionState.pelipper_ctl]
                     a1 = -1
                     invoke handle_shell_client_channel
+                elseif a0 == KEY_PROC_PORYGON then
+                    invoke handle_porygon_exit
+                    if r0 ~= 0 then
+                        // Discard stale events from the dead compositor/panels in this batch
+                        break
+                    end
+                elseif a0 == KEY_PROC_WINGULL then
+                    a0 = 0
+                    invoke handle_panel_exit
+                elseif a0 == KEY_PROC_PELIPPER then
+                    a0 = 1
+                    invoke handle_panel_exit
                 elseif a0 >=u KEY_SETTINGS_BASE then
                     a1 := a0
                     a1 -= KEY_SETTINGS_BASE
