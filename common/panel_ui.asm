@@ -68,6 +68,20 @@ assert CaretSpec.dir == 12
 assert CaretSpec.fill == 16
 assert CaretSpec.border == 20
 
+struct RecessedStyle, layout=c
+    radius_px: u32 // hydro: i32
+    scale_q16: u32
+    fill: u32
+    border: u32
+    inset: u32
+end
+assert RecessedStyle.SIZE == 20
+assert RecessedStyle.radius_px == 0
+assert RecessedStyle.scale_q16 == 4
+assert RecessedStyle.fill == 8
+assert RecessedStyle.border == 12
+assert RecessedStyle.inset == 16
+
 struct PopoverPalette, layout=c
     bg: u32
     border: u32
@@ -212,16 +226,16 @@ contract draw_card
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
-// hydro: function draw_button_pill(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, hovered: bool)
+// hydro: function draw_button_pill(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, hovered: bool, scale_q16: u32)
 contract draw_button_pill
-    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
 end
-// hydro: function draw_recessed_box(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32, border_c: u32, inset_c: u32)
+// hydro: function draw_recessed_box(s: *blit.BlitSurface, r: *const Rect, style: *const RecessedStyle)
 contract draw_recessed_box
-    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
+    inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
@@ -1014,21 +1028,17 @@ accent_on_fill:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
-        frame save abi.s0, locals(e0: u64), align 16
+        frame save abi.lr, abi.s0, align 16
             r_s0 := a0
             t0 := r_s0
-            mem64[stack + frame.e0] = t0
-            t0 = 5
+            a0 := t0
+            t0 = 2
             t0:32 := t0:32
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            if t0 == t1 then
-            movi @t0, 4281016064
-            r0 := t0
-            goto .ret
-            end
-            movi @t0, 4294967295
-            r0 := t0
+            a1 := t0
+            invoke color.accent_shade
+            t0 := r0
+            a0 := t0
+            invoke color.contrast_ink
         .ret:
         end
         ret
@@ -1453,12 +1463,13 @@ draw_button_pill:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l3: u64, l4: u64, l8: u64, l9: u8[56], e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l3: u64, l4: u64, l5: u64, l9: u64, l10: u64, l11: u8[56], e0: u64, e1: u64), align 16
             mem64[stack + frame.l0] = a0
             r_s0 := a1
             r_s1 := a2
             mem64[stack + frame.l3] = a3
             mem64[stack + frame.l4] = a4
+            mem64[stack + frame.l5] = a5
             t0 := r_s0
             t0 += 8
             t0 = smem32[t0]
@@ -1491,7 +1502,7 @@ draw_button_pill:
             movi @t0, 1677721600
             r_s4 := t0
             movi @t0, 3439329279
-            mem64[stack + frame.l8] = t0
+            mem64[stack + frame.l9] = t0
             t0 = mem64[stack + frame.l3]
             if t0 ~= 0 then
             movi @t0, 4282729797
@@ -1501,7 +1512,7 @@ draw_button_pill:
             movi @t0, 2348810240
             r_s4 := t0
             movi @t0, 347123888
-            mem64[stack + frame.l8] = t0
+            mem64[stack + frame.l9] = t0
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
             movi @t0, 4283387727
@@ -1522,7 +1533,41 @@ draw_button_pill:
             r_s4 := t0
             end
             end
-            addr_stack @t0, frame.l9
+            t0 = 1
+            a0 := t0
+            t0 = mem64[stack + frame.l5]
+            a1 := t0
+            invoke math.scale_q16_min1
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = 6
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t1 &= 31
+            if t1 >=u 16 then
+                t0 <<= 16
+                t1 -= 16
+            end
+            if t1 >=u 8 then
+                t0 <<= 8
+                t1 -= 8
+            end
+            if t1 >=u 4 then
+                t0 <<= 4
+                t1 -= 4
+            end
+            if t1 >=u 2 then
+                t0 <<= 2
+                t1 -= 2
+            end
+            if t1 >=u 1 then
+                t0 <<= 1
+            end
+            t0:32 := t0:32
+            mem64[stack + frame.l10] = t0
+            addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 := r_s0
             t0 = smem32[t0]
@@ -1586,16 +1631,18 @@ draw_button_pill:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             t0 |= t1
+            t1 = mem64[stack + frame.l10]
+            t0 |= t1
             t1 = mem64[stack + frame.e0]
             t1 += 48
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l8]
+            t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.e0]
             t1 += 52
             mem32[t1] = t0
             t0 = mem64[stack + frame.l0]
             a0 := t0
-            addr_stack @t0, frame.l9
+            addr_stack @t0, frame.l11
             a1 := t0
             invoke surf.draw_bordered_box_ex
         .ret:
@@ -1610,13 +1657,10 @@ draw_recessed_box:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l5: u64, l6: u8[56], e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l5: u8[56], e0: u64, e1: u64), align 16
             r_s3 := a0
             r_s0 := a1
             r_s1 := a2
-            r_s2 := a3
-            r_s4 := a4
-            mem64[stack + frame.l5] = a5
             t0 := r_s0
             t0 += 8
             t0 = smem32[t0]
@@ -1642,7 +1686,46 @@ draw_recessed_box:
             if t0 ~= 0 then
             goto .ret
             end
-            addr_stack @t0, frame.l6
+            t0 := r_s1
+            t0 = smem32[t0]
+            r_s2 := t0
+            t0 = 1
+            a0 := t0
+            t0 := r_s1
+            t0 += 4
+            t0 = mem32[t0]
+            a1 := t0
+            invoke math.scale_q16_min1
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = 6
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t1 &= 31
+            if t1 >=u 16 then
+                t0 <<= 16
+                t1 -= 16
+            end
+            if t1 >=u 8 then
+                t0 <<= 8
+                t1 -= 8
+            end
+            if t1 >=u 4 then
+                t0 <<= 4
+                t1 -= 4
+            end
+            if t1 >=u 2 then
+                t0 <<= 2
+                t1 -= 2
+            end
+            if t1 >=u 1 then
+                t0 <<= 1
+            end
+            t0:32 := t0:32
+            r_s4 := t0
+            addr_stack @t0, frame.l5
             mem64[stack + frame.e0] = t0
             t0 := r_s0
             t0 = smem32[t0]
@@ -1666,31 +1749,37 @@ draw_recessed_box:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-            t0 := r_s1
+            t0 := r_s2
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-            t0 := r_s1
+            t0 := r_s2
             t1 = mem64[stack + frame.e0]
             t1 += 20
             mem32[t1] = t0
-            t0 := r_s1
+            t0 := r_s2
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-            t0 := r_s1
+            t0 := r_s2
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
-            t0 := r_s2
+            t0 := r_s1
+            t0 += 8
+            t0 = mem32[t0]
             t1 = mem64[stack + frame.e0]
             t1 += 32
             mem32[t1] = t0
-            t0 := r_s2
+            t0 := r_s1
+            t0 += 8
+            t0 = mem32[t0]
             t1 = mem64[stack + frame.e0]
             t1 += 36
             mem32[t1] = t0
-            t0 := r_s4
+            t0 := r_s1
+            t0 += 12
+            t0 = mem32[t0]
             t1 = mem64[stack + frame.e0]
             t1 += 40
             mem32[t1] = t0
@@ -1706,16 +1795,20 @@ draw_recessed_box:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             t0 |= t1
+            t1 := r_s4
+            t0 |= t1
             t1 = mem64[stack + frame.e0]
             t1 += 48
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l5]
+            t0 := r_s1
+            t0 += 16
+            t0 = mem32[t0]
             t1 = mem64[stack + frame.e0]
             t1 += 52
             mem32[t1] = t0
             t0 := r_s3
             a0 := t0
-            addr_stack @t0, frame.l6
+            addr_stack @t0, frame.l5
             a1 := t0
             invoke surf.draw_bordered_box_ex
         .ret:
@@ -3632,7 +3725,7 @@ draw_icon:
             t0 += 24
             t0 = mem64[t0]
             a1 := t0
-            addr.near @t0, _hstr_2487
+            addr.near @t0, _hstr_2536
             a2 := t0
             t0 = 24
             a3 := t0
@@ -3758,12 +3851,12 @@ draw_icon:
 end
 
 region rodata
-_hstr_2487:
+_hstr_2536:
     byte "application-default-icon", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=c97f9c720504d7c6581ead65c4ddb8bc336112354b922c5eb7b0d8c4760a961d target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=74bb9de9ab903990955ca2cabbeeb65377303aed02dc65076982c29841417b19
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=f052c746aeb9d71d598e07a92889a3f973fed11b331844e2cd912db17a0047c5
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=b5e4d3d9482c1e65533d92d39dd221fcc5535773cceae9ff752aedd1213eed1a
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=5fe41e28bec8bfd3c2da709146a35ea07a1da623435e7bb99b9cee40b0cb80dd

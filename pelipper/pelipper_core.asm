@@ -9326,7 +9326,7 @@ render:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u8[32], l32: u8[56], l33: u8[16], l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u8[32], l42: u64, l44: u64, l45: u64, l46: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u8[32], l55: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u8[32], l32: u64, l33: u8[56], l34: u8[16], l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u8[32], l43: u64, l45: u64, l46: u64, l47: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u8[32], l56: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), align 16
             r_s2 := a0
             mem64[stack + frame.l1] = a1
             t0 = mem64[stack + frame.l1]
@@ -9570,7 +9570,41 @@ render:
             addr_stack @t0, frame.l31
             a1 := t0
             invoke effects.draw_elevation_shadow
-            addr_stack @t0, frame.l32
+            t0 = 1
+            a0 := t0
+            t0 := r_s0
+            a1 := t0
+            invoke math.scale_q16_min1
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = 6
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t1 &= 31
+            if t1 >=u 16 then
+                t0 <<= 16
+                t1 -= 16
+            end
+            if t1 >=u 8 then
+                t0 <<= 8
+                t1 -= 8
+            end
+            if t1 >=u 4 then
+                t0 <<= 4
+                t1 -= 4
+            end
+            if t1 >=u 2 then
+                t0 <<= 2
+                t1 -= 2
+            end
+            if t1 >=u 1 then
+                t0 <<= 1
+            end
+            t0:32 := t0:32
+            mem64[stack + frame.l32] = t0
+            addr_stack @t0, frame.l33
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l26]
             t1 = mem64[stack + frame.e0]
@@ -9627,6 +9661,8 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             t0 |= t1
+            t1 = mem64[stack + frame.l32]
+            t0 |= t1
             t1 = mem64[stack + frame.e0]
             t1 += 48
             mem32[t1] = t0
@@ -9636,7 +9672,7 @@ render:
             mem32[t1] = t0
             t0 := r_s4
             a0 := t0
-            addr_stack @t0, frame.l32
+            addr_stack @t0, frame.l33
             a1 := t0
             invoke surf.draw_bordered_box_ex
             t0 = mem64[stack + frame.l11]
@@ -9645,45 +9681,45 @@ render:
             a1 := t0
             invoke ui.scale_px_min1
             t0 := r0
-            mem64[stack + frame.l34] = t0
+            mem64[stack + frame.l35] = t0
             t0 = mem64[stack + frame.l12]
             a0 := t0
             t0 := r_s0
             a1 := t0
             invoke ui.scale_px
             t0 := r0
-            mem64[stack + frame.l35] = t0
+            mem64[stack + frame.l36] = t0
             t0 = mem64[stack + frame.l9]
             t0 -= 22
             t0 = sext32(t0)
-            mem64[stack + frame.l36] = t0
-            t0 = mem64[stack + frame.l36]
+            mem64[stack + frame.l37] = t0
+            t0 = mem64[stack + frame.l37]
             t1 = 16
             if t0 <s t1 then
             t0 = 16
-            mem64[stack + frame.l36] = t0
+            mem64[stack + frame.l37] = t0
             end
             t0 = 0
-            mem64[stack + frame.l37] = t0
+            mem64[stack + frame.l38] = t0
             t0 := r_s2
             t0 += 72
             t0 = mem32[t0]
             mem64[stack + frame.e0] = t0
             .L151:
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             t1 = mem64[stack + frame.e0]
             if t0 >=u t1 then
                 goto .L153
             end
             t0 := r_s2
             a0 := t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             t0 = sext32(t0)
             a1 := t0
             invoke item_x_pt
             t0 := r0
-            mem64[stack + frame.l38] = t0
-            t0 = mem64[stack + frame.l38]
+            mem64[stack + frame.l39] = t0
+            t0 = mem64[stack + frame.l39]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.l11]
@@ -9694,34 +9730,34 @@ render:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l39] = t0
-            t0 = mem64[stack + frame.l39]
+            mem64[stack + frame.l40] = t0
+            t0 = mem64[stack + frame.l40]
             a0 := t0
             t0 := r_s0
             a1 := t0
             invoke ui.scale_px
             t0 := r0
-            mem64[stack + frame.l40] = t0
-            addr_stack @t0, frame.l41
+            mem64[stack + frame.l41] = t0
+            addr_stack @t0, frame.l42
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l40]
+            t0 = mem64[stack + frame.l41]
             t0 += 2
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l36]
             t0 += 2
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e1]
             t1 += 4
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             t0 -= 4
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e1]
             t1 += 8
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             t0 -= 4
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e1]
@@ -9760,28 +9796,28 @@ render:
             mem32[t1] = t0
             t0 := r_s4
             a0 := t0
-            addr_stack @t0, frame.l41
+            addr_stack @t0, frame.l42
             a1 := t0
             invoke effects.draw_elevation_shadow
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             a0 := t0
-            t0 = mem64[stack + frame.l40]
+            t0 = mem64[stack + frame.l41]
             a1 := t0
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l36]
             a2 := t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             a3 := t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             a4 := t0
             invoke ui.set_rect
             t0 = mem64[stack + frame.l1]
             a0 := t0
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             a1 := t0
             t0 := r_s2
             t0 += 84
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             t1 = 216
             t0 *= t1
             t1 = mem64[stack + frame.e1]
@@ -9795,7 +9831,7 @@ render:
             t0 := r_s2
             t0 += 84
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             t1 = 216
             t0 *= t1
             t1 = mem64[stack + frame.e1]
@@ -9809,21 +9845,21 @@ render:
             t0 := r_s2
             t0 += 84
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             t1 = 216
             t0 *= t1
             t1 = mem64[stack + frame.e1]
             t0 += t1
             t0 += 16
             t0 = mem32[t0]
-            mem64[stack + frame.l42] = t0
-            t0 = mem64[stack + frame.l42]
+            mem64[stack + frame.l43] = t0
+            t0 = mem64[stack + frame.l43]
             t1 = 0
             if t0 ~= t1 then
             t0 := r_s2
             t0 += 84
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             t1 = 216
             t0 *= t1
             t1 = mem64[stack + frame.e1]
@@ -9845,12 +9881,12 @@ render:
             r_s3 := t0
             end
             t0 = mem64[stack + frame.l22]
-            mem64[stack + frame.l44] = t0
-            t0 = mem64[stack + frame.l42]
+            mem64[stack + frame.l45] = t0
+            t0 = mem64[stack + frame.l43]
             t1 = 2
             if t0 == t1 then
             t0 = mem64[stack + frame.l7]
-            mem64[stack + frame.l44] = t0
+            mem64[stack + frame.l45] = t0
             end
             t0 := r_s3
             t1 = 4
@@ -9867,11 +9903,11 @@ render:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l45] = t0
-            t0 = mem64[stack + frame.l38]
+            mem64[stack + frame.l46] = t0
+            t0 = mem64[stack + frame.l39]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l10]
-            t1 = mem64[stack + frame.l45]
+            t1 = mem64[stack + frame.l46]
             t0 -= t1
             t0 = sext32(t0)
             t0 >>>= 1
@@ -9879,7 +9915,7 @@ render:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l46] = t0
+            mem64[stack + frame.l47] = t0
             t0 = 0
             r_s1 := t0
             t0 := r_s3
@@ -9890,9 +9926,9 @@ render:
             if t0 >=s t1 then
                 goto .L156
             end
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l46]
+            t0 = mem64[stack + frame.l47]
             mem64[stack + frame.e3] = t0
             t0 := r_s1
             t1 = 7
@@ -9936,7 +9972,7 @@ render:
             invoke ui.set_rect
             t0 := r_s4
             mem64[stack + frame.e2] = t0
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             mem64[stack + frame.e3] = t0
             t0 = 2
             a0 := t0
@@ -9945,7 +9981,7 @@ render:
             invoke ui.scale_px_min1
             t0 := r0
             mem64[stack + frame.e4] = t0
-            t0 = mem64[stack + frame.l44]
+            t0 = mem64[stack + frame.l45]
             a3 := t0
             a0 = mem64[stack + frame.e2]
             a1 = mem64[stack + frame.e3]
@@ -9960,10 +9996,10 @@ render:
             .L156:
             end
             .L152:
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l37] = t0
+            mem64[stack + frame.l38] = t0
             goto .L151
             .L153:
             t0 := r_s2
@@ -9975,10 +10011,10 @@ render:
             a0 := t0
             invoke pinned_count
             t0 := r0
-            mem64[stack + frame.l48] = t0
+            mem64[stack + frame.l49] = t0
             t0 := r_s2
             a0 := t0
-            t0 = mem64[stack + frame.l48]
+            t0 = mem64[stack + frame.l49]
             t0 -= 1
             t0:32 := t0:32
             t0 = sext32(t0)
@@ -9995,10 +10031,10 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l49] = t0
-            addr_stack @t0, frame.l33
+            mem64[stack + frame.l50] = t0
+            addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l49]
+            t0 = mem64[stack + frame.l50]
             a0 := t0
             t0 := r_s0
             a1 := t0
@@ -10021,7 +10057,7 @@ render:
             invoke ui.scale_px_min1
             t0 := r0
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l36]
+            t0 = mem64[stack + frame.l37]
             a0 := t0
             t0 := r_s0
             a1 := t0
@@ -10035,7 +10071,7 @@ render:
             invoke ui.set_rect
             t0 := r_s4
             a0 := t0
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             a1 := t0
             t0 = 0
             a2 := t0
@@ -10069,10 +10105,10 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l50] = t0
-            addr_stack @t0, frame.l33
+            mem64[stack + frame.l51] = t0
+            addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l50]
+            t0 = mem64[stack + frame.l51]
             a0 := t0
             t0 := r_s0
             a1 := t0
@@ -10095,7 +10131,7 @@ render:
             invoke ui.scale_px_min1
             t0 := r0
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l36]
+            t0 = mem64[stack + frame.l37]
             a0 := t0
             t0 := r_s0
             a1 := t0
@@ -10109,7 +10145,7 @@ render:
             invoke ui.set_rect
             t0 := r_s4
             a0 := t0
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             a1 := t0
             t0 = 0
             a2 := t0
@@ -10123,8 +10159,8 @@ render:
             a1 := t0
             invoke item_x_pt
             t0 := r0
-            mem64[stack + frame.l51] = t0
-            t0 = mem64[stack + frame.l51]
+            mem64[stack + frame.l52] = t0
+            t0 = mem64[stack + frame.l52]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.l11]
@@ -10135,34 +10171,34 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l52] = t0
-            t0 = mem64[stack + frame.l52]
+            mem64[stack + frame.l53] = t0
+            t0 = mem64[stack + frame.l53]
             a0 := t0
             t0 := r_s0
             a1 := t0
             invoke ui.scale_px
             t0 := r0
-            mem64[stack + frame.l53] = t0
-            addr_stack @t0, frame.l54
+            mem64[stack + frame.l54] = t0
+            addr_stack @t0, frame.l55
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l53]
+            t0 = mem64[stack + frame.l54]
             t0 += 2
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l36]
             t0 += 2
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             t1 += 4
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             t0 -= 4
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             t0 -= 4
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
@@ -10201,25 +10237,25 @@ render:
             mem32[t1] = t0
             t0 := r_s4
             a0 := t0
-            addr_stack @t0, frame.l54
+            addr_stack @t0, frame.l55
             a1 := t0
             invoke effects.draw_elevation_shadow
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             a0 := t0
-            t0 = mem64[stack + frame.l53]
+            t0 = mem64[stack + frame.l54]
             a1 := t0
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l36]
             a2 := t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             a3 := t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             a4 := t0
             invoke ui.set_rect
             t0 = mem64[stack + frame.l1]
             a0 := t0
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             a1 := t0
-            addr.near @t0, _hstr_7085
+            addr.near @t0, _hstr_7101
             a2 := t0
             t0 = 17
             a3 := t0
@@ -10231,7 +10267,7 @@ render:
             t0 = mem32[t0]
             t1 = 0
             if t0 ~= t1 then
-            t0 = mem64[stack + frame.l51]
+            t0 = mem64[stack + frame.l52]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l10]
             t0 -= 4
@@ -10241,10 +10277,10 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l55] = t0
-            addr_stack @t0, frame.l33
+            mem64[stack + frame.l56] = t0
+            addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l55]
+            t0 = mem64[stack + frame.l56]
             a0 := t0
             t0 := r_s0
             a1 := t0
@@ -10279,7 +10315,7 @@ render:
             invoke ui.set_rect
             t0 := r_s4
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l33
+            addr_stack @t0, frame.l34
             mem64[stack + frame.e1] = t0
             t0 = 2
             a0 := t0
@@ -10426,17 +10462,17 @@ _hstr_6310:
     byte "Close All Windows", 0
 _hstr_6322:
     byte "Close Window", 0
-_hstr_7085:
+_hstr_7101:
     byte "multitasking-view", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=c97f9c720504d7c6581ead65c4ddb8bc336112354b922c5eb7b0d8c4760a961d target=portable
-// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=5d1ff747ea85803620282baa4777d9fac2b3a7a03c4841606054877a92d71b47
+// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=23a9810ecff813f735454893e945aa45fd54709d51a7e2d004df292933212148
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=b5e4d3d9482c1e65533d92d39dd221fcc5535773cceae9ff752aedd1213eed1a
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=5fe41e28bec8bfd3c2da709146a35ea07a1da623435e7bb99b9cee40b0cb80dd
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=e21aad2c9e83f52abbf27d76e7474063e199f5b384b02ca72f1fdcf0b48ba3cb
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=74bb9de9ab903990955ca2cabbeeb65377303aed02dc65076982c29841417b19
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=f052c746aeb9d71d598e07a92889a3f973fed11b331844e2cd912db17a0047c5
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=122518e4eca07126110827a56bf77cff057404899466556edfd6ed2a163b051a
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=7f59fb968522290151986516c73ddb43b3ccb0567fb1c083644e327087565031
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=b38a496f539d510cc9013cfa0e0268149a1bea30f1d79257a2e4677bec8f0584

@@ -1634,7 +1634,14 @@ region text
         local th: i32 = ui.scale_px_min1(22, q)
         local trad: i32 = ui.scale_px_min1(11, q)
         local r: ui.Rect = { x = tx, y = ty, w = tw, h = th }
-        ui.draw_recessed_box(s, &r, trad, sw_c, 0x64000000, 0x38000000)
+        local sw_st: ui.RecessedStyle = {
+            radius_px = trad,
+            scale_q16 = q,
+            fill = sw_c,
+            border = 0x64000000,
+            inset = 0x38000000
+        }
+        ui.draw_recessed_box(s, &r, &sw_st)
 
         local kx_pt: i32 = x_pt + 2
         if is_on then kx_pt = x_pt + 22 end
@@ -1687,7 +1694,7 @@ region text
         end
         local gc: u32 = pal.fg
         local lc: u32 = pal.fg
-        local on_acc: u32 = ui.accent_on_fill(st.accent)
+        local on_acc: u32 = color.contrast_ink(accent500)
         if st.launcher_view == 0 then gc = on_acc else lc = on_acc end
         ui.set_rect(&r, ui.scale_px(vx + 7, q), ui.scale_px(vy + 6, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "view-grid-symbolic", 18, gc)
@@ -1706,7 +1713,14 @@ region text
         ui.set_rect(&r, sx - ring_px, sy - ring_px, sw + ring_px * 2, sh + ring_px * 2)
         ui.fill_box(env.surface, &r, ui.scale_px_min1(7, q), focus_ring_c)
         ui.set_rect(&r, sx, sy, sw, sh)
-        ui.draw_recessed_box(env.surface, &r, ui.scale_px_min1(5, q), pal.entry_bg, accent500, entry_inset)
+        local entry_st: ui.RecessedStyle = {
+            radius_px = ui.scale_px_min1(5, q),
+            scale_q16 = q,
+            fill = pal.entry_bg,
+            border = accent500,
+            inset = entry_inset
+        }
+        ui.draw_recessed_box(env.surface, &r, &entry_st)
 
         ui.set_rect(&r, sx + ui.scale_px(8, q), sy + ui.scale_px(6, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "edit-find-symbolic", 18, pal.fg_muted)
@@ -1940,7 +1954,7 @@ region text
         ui.draw_icon(env, &r, "go-next-symbolic", 16, pal.fg)
 
         ui.set_rect(&r, ui.scale_px(cx + 230, q), ui.scale_px(CAL_Y + 15, q), ui.scale_px_min1(56, q), ui.scale_px_min1(24, q))
-        ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(5, q), is_dark, st.hover_zone == ZONE_CAL_TODAY)
+        ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(5, q), is_dark, st.hover_zone == ZONE_CAL_TODAY, q)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg
@@ -1995,7 +2009,7 @@ region text
                 if is_sel then
                     ui.set_rect(&r, ui.scale_px(dx + 4, q), ui.scale_px(dy + 1, q), ui.scale_px_min1(28, q), ui.scale_px_min1(26, q))
                     ui.fill_box(env.surface, &r, ui.scale_px_min1(13, q), accent500)
-                    ts.fg = ui.accent_on_fill(st.accent)
+                    ts.fg = color.contrast_ink(accent500)
                     ts.face = font.FACE_SANS_BOLD as u32
                 elseif is_today then
                     ui.set_rect(&r, ui.scale_px(dx + 4, q), ui.scale_px(dy + 1, q), ui.scale_px_min1(28, q), ui.scale_px_min1(26, q))
@@ -2089,7 +2103,14 @@ region text
             info_inset = 0x78000000
         end
         ui.set_rect(&r, ui.scale_px(nx + 14, q), ui.scale_px(NET_Y + 54, q), ui.scale_px_min1(NET_W - 28, q), ui.scale_px_min1(70, q))
-        ui.draw_recessed_box(env.surface, &r, ui.scale_px_min1(6, q), pal.card_bg, info_bd, info_inset)
+        local info_st: ui.RecessedStyle = {
+            radius_px = ui.scale_px_min1(6, q),
+            scale_q16 = q,
+            fill = pal.card_bg,
+            border = info_bd,
+            inset = info_inset
+        }
+        ui.draw_recessed_box(env.surface, &r, &info_st)
 
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 12
@@ -2279,12 +2300,11 @@ region text
         local sw_bd_idle: u32 = 0x64000000
         local sw_bd_act: u32 = 0xFF262626
         local pill_bd: u32 = 0x64000000
-        local act_hi: u32 = 0x33FFFFFF
+        local act_hi: u32 = color.fill_highlight(st.theme)
         if is_dark then
             sw_bd_idle = 0x8C000000
             sw_bd_act = 0xFFF2F2F2
             pill_bd = 0x8C000000
-            act_hi = 0x18FFFFFF
         end
         for ai in 0 ..< (8 as u32) do
             local ax: i32 = qx + 16 + (ai as i32) * 30
@@ -2296,7 +2316,7 @@ region text
             ui.draw_card(env.surface, &r, ui.scale_px_min1(11, q), ac, bd, 0)
             if ai == st.accent then
                 ui.set_rect(&r, ui.scale_px(ax + 7, q), ui.scale_px(ay + 7, q), ui.scale_px_min1(8, q), ui.scale_px_min1(8, q))
-                ui.fill_box(env.surface, &r, ui.scale_px_min1(4, q), ui.accent_on_fill(ai))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(4, q), color.contrast_ink(ac))
             end
         end
 
@@ -2310,7 +2330,7 @@ region text
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 11
         ts.flags = ui.TEXT_CENTER
-        local on_acc: u32 = ui.accent_on_fill(st.accent)
+        local on_acc: u32 = color.contrast_ink(accent500)
         for si in 0 ..< (4 as i32) do
             local sx: i32 = qx + 16 + si * 60
             local sy: i32 = QUICK_Y + 130
@@ -2336,7 +2356,7 @@ region text
                 ts.fg = on_acc
             else
                 local is_hov: bool = (st.hover_zone == (ZONE_SCALE_BASE + si))
-                ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(6, q), is_dark, is_hov)
+                ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(6, q), is_dark, is_hov, q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, 4)
@@ -2432,7 +2452,7 @@ region text
                 ts.fg = on_acc
             else
                 local is_hov: bool = (st.hover_zone == (ZONE_TEXT_SCALE_BASE + ti))
-                ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(6, q), is_dark, is_hov)
+                ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(6, q), is_dark, is_hov, q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, llen)
@@ -2448,7 +2468,7 @@ region text
         local mx: i32 = st.dmenu_x
         local my: i32 = st.dmenu_y
         local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local on_acc: u32 = ui.accent_on_fill(st.accent)
+        local on_acc: u32 = color.contrast_ink(accent500)
         local pal: ui.PopoverPalette
         ui.resolve_popover_palette(st.theme, accent500, &pal)
 

@@ -48,6 +48,14 @@ export struct CaretSpec
     border: u32
 end
 
+export struct RecessedStyle
+    radius_px: i32
+    scale_q16: u32
+    fill:      u32
+    border:    u32
+    inset:     u32
+end
+
 export struct PopoverPalette
     bg:           u32
     border:       u32
@@ -180,10 +188,7 @@ region text
     // ---- Pantheon Popover Palette & Accent Contrast Helpers ----
 
     export function accent_on_fill(accent: u32): u32
-        if accent == (color.ACCENT_YELLOW as u32) then
-            return 0xFF2B1F00
-        end
-        return 0xFFFFFFFF
+        return color.contrast_ink(color.accent_shade(accent, color.SHADE_500 as u32))
     end
 
     export function accent_text(accent: u32, dark: bool): u32
@@ -261,7 +266,7 @@ region text
         surf.draw_bordered_box(s, &spec)
     end
 
-    export function draw_button_pill(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, hovered: bool)
+    export function draw_button_pill(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, hovered: bool, scale_q16: u32)
         if r.w <= 0 or r.h <= 0 then return end
         local top_c: u32 = 0xFFFAFAFA
         local bot_c: u32 = 0xFFEDEDED
@@ -282,6 +287,7 @@ region text
             bot_c = 0xFFE3E3E3
             border_c = 0x80000000
         end
+        local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local spec: surf.CornerBoxSpec = {
             x = r.x,
             y = r.y,
@@ -295,14 +301,16 @@ region text
             fill_bottom_argb = bot_c,
             border_argb = border_c,
             border_width_px = 1,
-            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_bits,
             inner_highlight_argb = hi_c
         }
         surf.draw_bordered_box_ex(s, &spec)
     end
 
-    export function draw_recessed_box(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32, border_c: u32, inset_c: u32)
+    export function draw_recessed_box(s: *blit.BlitSurface, r: *const Rect, style: *const RecessedStyle)
         if r.w <= 0 or r.h <= 0 then return end
+        local rad: i32 = style.radius_px
+        local bevel_bits: u32 = (math.scale_q16_min1(1, style.scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local spec: surf.CornerBoxSpec = {
             x = r.x,
             y = r.y,
@@ -312,12 +320,12 @@ region text
             radius_tr = rad,
             radius_br = rad,
             radius_bl = rad,
-            fill_top_argb = fill_c,
-            fill_bottom_argb = fill_c,
-            border_argb = border_c,
+            fill_top_argb = style.fill,
+            fill_bottom_argb = style.fill,
+            border_argb = style.border,
             border_width_px = 1,
-            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_INSET_RIM as u32),
-            inner_highlight_argb = inset_c
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_INSET_RIM as u32) | bevel_bits,
+            inner_highlight_argb = style.inset
         }
         surf.draw_bordered_box_ex(s, &spec)
     end

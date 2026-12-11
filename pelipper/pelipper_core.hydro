@@ -1340,6 +1340,7 @@ region text
         }
         effects.draw_elevation_shadow(s, &sh)
 
+        local cap_bevel: u32 = (math.scale_q16_min1(1, q) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local cap: surf.CornerBoxSpec = {
             x = cap_x_px,
             y = cap_y_px,
@@ -1353,7 +1354,7 @@ region text
             fill_bottom_argb = cap_bot,
             border_argb = border_c,
             border_width_px = 1,
-            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | cap_bevel,
             inner_highlight_argb = hi_c
         }
         surf.draw_bordered_box_ex(s, &cap)
