@@ -21,6 +21,7 @@
 //   Slot 7:    HANDLE_SHELL_IO     (optional ByteStream console bridge for Terminal.app)
 //   Slot 8:    HANDLE_OVERSEER_CTL (ChannelEnd to overseer.exe — ONLY for "power off")
 //   Slot 9:    HANDLE_SERIAL       (optional serial log ByteStream)
+//   Slot 10:   HANDLE_TELEMETRY    (optional read-only DEV_KIND_TELEMETRY)
 
 import "l0/types.asm" as typ
 import "l0/mm_types.asm" as mm
@@ -378,6 +379,7 @@ HANDLE_GFS_ROOT     = (1 << 16) | 6
 HANDLE_SHELL_IO     = (1 << 16) | 7
 HANDLE_OVERSEER_CTL = (1 << 16) | 8
 HANDLE_SERIAL       = (1 << 16) | 9
+HANDLE_TELEMETRY    = (1 << 16) | 10
 
 KEY_PORYGON_CTL     = 1
 KEY_WINGULL_CTL     = 2
@@ -433,8 +435,10 @@ struct SessionState, layout=c
     pelipper_restarts: u32      // +0x0E0 bounded Pelipper restart counter (<= MAX_SERVICE_RESTARTS)
     has_display_info:  u32      // +0x0E4 1 once Porygon has reported SHELL_DISPLAY_INFO
     display_info:      u8[proto.DisplayInfoMsg.SIZE] // +0x0E8 cached live DisplayInfoMsg (80 B)
+    has_telemetry:     u32      // +0x138 1 if HANDLE_TELEMETRY (Slot 10) is valid & dupable
+    telem_pad:         u32      // +0x13C alignment padding
 end
-assert SessionState.SIZE == 0x138
+assert SessionState.SIZE == 0x140
 assert SessionState.ALIGN == 8
 assert SessionState.display_info == 0xE8
 
@@ -502,6 +506,8 @@ region bss, write, nobits, align=16
 
     quota_buf:      reserve u8[st.JobQuotaDesc.SIZE]
     spawn_desc:     reserve u8[st.ProcSpawnDesc.SIZE]
+    spawn_name_ptr: reserve u64
+    spawn_name_len: reserve u64
     grants_buf:     reserve u8[8 * st.HandleGrant.SIZE]
     chan_ends:      reserve u64[2]
     chan_desc:      reserve u8[ipc.ChanMsgDesc.SIZE]
@@ -2478,6 +2484,17 @@ region text, exec, align=16
                 mem32[t0 + st.ProcSpawnDesc.grants_len] = gcnt:32
                 movi @t1, 65536                 // 64 KiB user stack (safe headroom for VEX + FontService + Kahlua)
                 mem64[t0 + st.ProcSpawnDesc.stack_bytes] = t1
+                addr @a0, spawn_name_ptr
+                t1 = mem64[a0]
+                if t1 ~= 0 then
+                    mem64[t0 + st.ProcSpawnDesc.name_ptr] = t1
+                    addr @a1, spawn_name_len
+                    t1 = mem64[a1]
+                    mem32[t0 + st.ProcSpawnDesc.name_len] = t1:32
+                    t1 = 0
+                    mem64[a0] = t1
+                    mem64[a1] = t1
+                end
 
                 a0 = sc.SYS_PROC_SPAWN
                 a1 := jh
@@ -2618,7 +2635,9 @@ region text, exec, align=16
             let ckey @ abi.s0, pkey @ abi.s1, ojob @ abi.s2, octl @ abi.s3, exec_h @ abi.s4, jh @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(pory_w: u64, app_w: u64, ray_c: u64, app_c: u64, proc_h: u64, gcnt: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(pory_w: u64, app_w: u64, ray_c: u64, app_c: u64, proc_h: u64, gcnt: u64, nm_ptr: u64, nm_len: u64), align 16
+                mem64[stack + frame.nm_ptr] = a0
+                mem64[stack + frame.nm_len] = a1
                 ckey := a2
                 pkey := a3
                 ojob := a4
@@ -2765,6 +2784,12 @@ region text, exec, align=16
                 mem64[stack + frame.gcnt] = t0
 
                 // 6. Spawn process in its isolated Job & retain Proc handle for supervision
+                addr @t0, spawn_name_ptr
+                a0 = mem64[stack + frame.nm_ptr]
+                mem64[t0] = a0
+                addr @t0, spawn_name_len
+                a0 = mem64[stack + frame.nm_len]
+                mem64[t0] = a0
                 a0 := jh
                 a1 := exec_h
                 a2 = mem64[stack + frame.gcnt]
@@ -3497,6 +3522,42 @@ region text, exec, align=16
                 end
 
             .grants_ready:
+                // Approved canonical Slot 9 (HANDLE_TELEMETRY): read-only RIGHT_INSPECT ONLY dup!
+                addr @t0, manifest_buf
+                t1:32 = mem32[t0 + core.AppManifest.permissions]
+                t1 &= core.PERM_SYSTEM_TELEMETRY
+                if t1 ~= 0 then
+                    addr @t0, sst
+                    t0:32 = mem32[t0 + SessionState.has_telemetry]
+                    if t0:32 ~= 0 then
+                        a0 = mem64[stack + frame.gcnt]
+                        movi @t0, st.HandleGrant.SIZE
+                        a0 *= t0
+                        addr @t0, grants_buf
+                        a0 += t0
+                        movi @a1, HANDLE_TELEMETRY
+                        a2 = 9
+                        movi @a3, typ.RIGHT_INSPECT
+                        a4 = 0
+                        invoke fill_grant
+                        t0 = mem64[stack + frame.gcnt]
+                        t0 += 1
+                        mem64[stack + frame.gcnt] = t0
+                    end
+                end
+
+                // Pass diagnostic bundle name into ProcObj.name for Monitor telemetry
+                addr @t0, manifest_buf
+                t1:32 = mem32[t0 + core.AppManifest.name_len]
+                if t1:32 ~= 0 then
+                    a0 := t0
+                    a0 += core.AppManifest.name
+                    addr @a1, spawn_name_ptr
+                    mem64[a1] = a0
+                    addr @a1, spawn_name_len
+                    mem64[a1] = t1
+                end
+
                 // 9. Spawn fresh isolated Proc inside its own Job!
                 a0 := jh
                 a1 := exec_h
@@ -4090,6 +4151,29 @@ region text, exec, align=16
                         end
                     end
                 end
+
+                // Slot 10: HANDLE_TELEMETRY (optional read-only DEV_KIND_TELEMETRY)
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, HANDLE_TELEMETRY
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    t0 := r0
+                    t0 &= 0xFFFF
+                    if t0 == typ.OBJ_DEVICE then
+                        r0 >>= 16
+                        movi @t1, typ.RIGHT_INSPECT | typ.RIGHT_DUP | typ.RIGHT_TRANSFER
+                        r0 &= t1
+                        if r0 == t1 then
+                            addr @t0, sst
+                            t1 = 1
+                            mem32[t0 + SessionState.has_telemetry] = t1:32
+                        end
+                    end
+                end
             end
             ret
         end
@@ -4217,6 +4301,12 @@ region text, exec, align=16
                     gcnt += 1
                 end
 
+                addr @t0, spawn_name_ptr
+                addr @a0, str_porygon_exe
+                mem64[t0] = a0
+                addr @t0, spawn_name_len
+                a0 = 11
+                mem64[t0] = a0
                 a0 := jh
                 a1 := exec_h
                 a2 := gcnt

@@ -11,6 +11,7 @@ PERM_CONSOLE_STREAM = 1
 PERM_STORAGE_FOLDER = 2
 PERM_SHELL_CONTROL = 4
 PERM_SYSTEM_SETTINGS = 8
+PERM_SYSTEM_TELEMETRY = 16
 struct AppManifest, layout=c
     runtime: u32
     permissions: u32
@@ -762,7 +763,7 @@ append_bool:
             a1 := t0
             t0 := r_s2
             a2 := t0
-            addr.near @t0, _hstr_421
+            addr.near @t0, _hstr_426
             a3 := t0
             t0 = 4
             a4 := t0
@@ -775,7 +776,7 @@ append_bool:
             a1 := t0
             t0 := r_s2
             a2 := t0
-            addr.near @t0, _hstr_430
+            addr.near @t0, _hstr_435
             a3 := t0
             t0 = 5
             a4 := t0
@@ -905,7 +906,7 @@ line_is_permissions_key:
             a0 := t0
             t0 = 11
             a1 := t0
-            addr.near @t0, _hstr_516
+            addr.near @t0, _hstr_521
             a2 := t0
             t0 = 11
             a3 := t0
@@ -1015,7 +1016,7 @@ match_permission_token:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_568
+            addr.near @t0, _hstr_573
             a2 := t0
             t0 = 14
             a3 := t0
@@ -1030,7 +1031,7 @@ match_permission_token:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_578
+            addr.near @t0, _hstr_583
             a2 := t0
             t0 = 14
             a3 := t0
@@ -1045,7 +1046,7 @@ match_permission_token:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_588
+            addr.near @t0, _hstr_593
             a2 := t0
             t0 = 13
             a3 := t0
@@ -1060,7 +1061,7 @@ match_permission_token:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_598
+            addr.near @t0, _hstr_603
             a2 := t0
             t0 = 15
             a3 := t0
@@ -1068,6 +1069,21 @@ match_permission_token:
             t0 := r0
             if t0 ~= 0 then
             t0 = 8
+            r0 := t0
+            goto .ret
+            end
+            t0 := r_s0
+            a0 := t0
+            t0 := r_s1
+            a1 := t0
+            addr.near @t0, _hstr_613
+            a2 := t0
+            t0 = 16
+            a3 := t0
+            invoke streq
+            t0 := r0
+            if t0 ~= 0 then
+            t0 = 16
             r0 := t0
             goto .ret
             end
@@ -1822,7 +1838,7 @@ is_default_font_path:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_1049
+            addr.near @t0, _hstr_1064
             a2 := t0
             t0 = 7
             a3 := t0
@@ -1841,7 +1857,7 @@ is_default_font_path:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_1062
+            addr.near @t0, _hstr_1077
             a2 := t0
             t0 = 25
             a3 := t0
@@ -2030,7 +2046,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1181
+            addr.near @t0, _hstr_1196
             a2 := t0
             t0 = 4
             a3 := t0
@@ -2046,7 +2062,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1194
+            addr.near @t0, _hstr_1209
             a2 := t0
             t0 = 6
             a3 := t0
@@ -2062,7 +2078,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1207
+            addr.near @t0, _hstr_1222
             a2 := t0
             t0 = 4
             a3 := t0
@@ -2078,7 +2094,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1220
+            addr.near @t0, _hstr_1235
             a2 := t0
             t0 = 3
             a3 := t0
@@ -2094,7 +2110,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1233
+            addr.near @t0, _hstr_1248
             a2 := t0
             t0 = 6
             a3 := t0
@@ -2110,7 +2126,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1246
+            addr.near @t0, _hstr_1261
             a2 := t0
             t0 = 6
             a3 := t0
@@ -2126,7 +2142,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1259
+            addr.near @t0, _hstr_1274
             a2 := t0
             t0 = 5
             a3 := t0
@@ -2142,7 +2158,7 @@ parse_accent_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_1272
+            addr.near @t0, _hstr_1287
             a2 := t0
             t0 = 8
             a3 := t0
@@ -2322,7 +2338,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l7]
             a1 := t0
-            addr.near @t0, _hstr_1426
+            addr.near @t0, _hstr_1441
             a2 := t0
             t0 = 5
             a3 := t0
@@ -2333,7 +2349,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_1433
+            addr.near @t0, _hstr_1448
             a2 := t0
             t0 = 4
             a3 := t0
@@ -2351,7 +2367,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_1447
+            addr.near @t0, _hstr_1462
             a2 := t0
             t0 = 5
             a3 := t0
@@ -2371,7 +2387,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l7]
             a1 := t0
-            addr.near @t0, _hstr_1463
+            addr.near @t0, _hstr_1478
             a2 := t0
             t0 = 6
             a3 := t0
@@ -2404,7 +2420,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l7]
             a1 := t0
-            addr.near @t0, _hstr_1488
+            addr.near @t0, _hstr_1503
             a2 := t0
             t0 = 11
             a3 := t0
@@ -2485,7 +2501,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l7]
             a1 := t0
-            addr.near @t0, _hstr_1546
+            addr.near @t0, _hstr_1561
             a2 := t0
             t0 = 16
             a3 := t0
@@ -2496,7 +2512,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_1553
+            addr.near @t0, _hstr_1568
             a2 := t0
             t0 = 4
             a3 := t0
@@ -2514,7 +2530,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_1564
+            addr.near @t0, _hstr_1579
             a2 := t0
             t0 = 4
             a3 := t0
@@ -2532,7 +2548,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_1575
+            addr.near @t0, _hstr_1590
             a2 := t0
             t0 = 4
             a3 := t0
@@ -2581,7 +2597,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l13]
             a1 := t0
-            addr.near @t0, _hstr_1621
+            addr.near @t0, _hstr_1636
             a2 := t0
             t0 = 16
             a3 := t0
@@ -2599,7 +2615,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l13]
             a1 := t0
-            addr.near @t0, _hstr_1632
+            addr.near @t0, _hstr_1647
             a2 := t0
             t0 = 19
             a3 := t0
@@ -2617,7 +2633,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l13]
             a1 := t0
-            addr.near @t0, _hstr_1643
+            addr.near @t0, _hstr_1658
             a2 := t0
             t0 = 9
             a3 := t0
@@ -2635,7 +2651,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l13]
             a1 := t0
-            addr.near @t0, _hstr_1654
+            addr.near @t0, _hstr_1669
             a2 := t0
             t0 = 11
             a3 := t0
@@ -2653,7 +2669,7 @@ parse_desktop_toml:
             a0 := t0
             t0 = mem64[stack + frame.l13]
             a1 := t0
-            addr.near @t0, _hstr_1665
+            addr.near @t0, _hstr_1680
             a2 := t0
             t0 = 11
             a3 := t0
@@ -2701,7 +2717,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1707
+            addr.near @t0, _hstr_1722
             a2 := t0
             t0 = 5
             a3 := t0
@@ -2745,7 +2761,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1732
+            addr.near @t0, _hstr_1747
             a2 := t0
             t0 = 6
             a3 := t0
@@ -2793,7 +2809,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1760
+            addr.near @t0, _hstr_1775
             a2 := t0
             t0 = 5
             a3 := t0
@@ -2886,7 +2902,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1811
+            addr.near @t0, _hstr_1826
             a2 := t0
             t0 = 9
             a3 := t0
@@ -2937,7 +2953,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1840
+            addr.near @t0, _hstr_1855
             a2 := t0
             t0 = 11
             a3 := t0
@@ -2982,7 +2998,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1865
+            addr.near @t0, _hstr_1880
             a2 := t0
             t0 = 11
             a3 := t0
@@ -3003,7 +3019,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1879
+            addr.near @t0, _hstr_1894
             a2 := t0
             t0 = 16
             a3 := t0
@@ -3034,7 +3050,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1901
+            addr.near @t0, _hstr_1916
             a2 := t0
             t0 = 19
             a3 := t0
@@ -3065,7 +3081,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1923
+            addr.near @t0, _hstr_1938
             a2 := t0
             t0 = 9
             a3 := t0
@@ -3096,7 +3112,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1945
+            addr.near @t0, _hstr_1960
             a2 := t0
             t0 = 11
             a3 := t0
@@ -3127,7 +3143,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_1967
+            addr.near @t0, _hstr_1982
             a2 := t0
             t0 = 14
             a3 := t0
@@ -3162,7 +3178,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_2000
+            addr.near @t0, _hstr_2015
             a2 := t0
             t0 = 10
             a3 := t0
@@ -3197,7 +3213,7 @@ parse_desktop_toml:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_2033
+            addr.near @t0, _hstr_2048
             a2 := t0
             t0 = 16
             a3 := t0
@@ -3847,7 +3863,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2537
+            addr.near @t0, _hstr_2552
             a3 := t0
             t0 = 34
             a4 := t0
@@ -3868,7 +3884,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2554
+            addr.near @t0, _hstr_2569
             a3 := t0
             t0 = 4
             a4 := t0
@@ -3882,7 +3898,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2564
+            addr.near @t0, _hstr_2579
             a3 := t0
             t0 = 5
             a4 := t0
@@ -3896,7 +3912,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2574
+            addr.near @t0, _hstr_2589
             a3 := t0
             t0 = 12
             a4 := t0
@@ -3923,7 +3939,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2588
+            addr.near @t0, _hstr_2603
             a3 := t0
             t0 = 6
             a4 := t0
@@ -3938,7 +3954,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2601
+            addr.near @t0, _hstr_2616
             a3 := t0
             t0 = 4
             a4 := t0
@@ -3953,7 +3969,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2614
+            addr.near @t0, _hstr_2629
             a3 := t0
             t0 = 3
             a4 := t0
@@ -3968,7 +3984,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2627
+            addr.near @t0, _hstr_2642
             a3 := t0
             t0 = 6
             a4 := t0
@@ -3983,7 +3999,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2640
+            addr.near @t0, _hstr_2655
             a3 := t0
             t0 = 6
             a4 := t0
@@ -3998,7 +4014,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2653
+            addr.near @t0, _hstr_2668
             a3 := t0
             t0 = 5
             a4 := t0
@@ -4013,7 +4029,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2666
+            addr.near @t0, _hstr_2681
             a3 := t0
             t0 = 8
             a4 := t0
@@ -4028,7 +4044,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2677
+            addr.near @t0, _hstr_2692
             a3 := t0
             t0 = 4
             a4 := t0
@@ -4042,7 +4058,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2687
+            addr.near @t0, _hstr_2702
             a3 := t0
             t0 = 10
             a4 := t0
@@ -4060,7 +4076,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2701
+            addr.near @t0, _hstr_2716
             a3 := t0
             t0 = 4
             a4 := t0
@@ -4079,7 +4095,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2715
+            addr.near @t0, _hstr_2730
             a3 := t0
             t0 = 4
             a4 := t0
@@ -4098,7 +4114,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2729
+            addr.near @t0, _hstr_2744
             a3 := t0
             t0 = 4
             a4 := t0
@@ -4117,7 +4133,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2743
+            addr.near @t0, _hstr_2758
             a3 := t0
             t0 = 4
             a4 := t0
@@ -4131,7 +4147,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2753
+            addr.near @t0, _hstr_2768
             a3 := t0
             t0 = 4
             a4 := t0
@@ -4148,7 +4164,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2766
+            addr.near @t0, _hstr_2781
             a3 := t0
             t0 = 14
             a4 := t0
@@ -4174,7 +4190,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2784
+            addr.near @t0, _hstr_2799
             a3 := t0
             t0 = 20
             a4 := t0
@@ -4200,7 +4216,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2802
+            addr.near @t0, _hstr_2817
             a3 := t0
             t0 = 23
             a4 := t0
@@ -4226,7 +4242,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2820
+            addr.near @t0, _hstr_2835
             a3 := t0
             t0 = 13
             a4 := t0
@@ -4252,7 +4268,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2838
+            addr.near @t0, _hstr_2853
             a3 := t0
             t0 = 15
             a4 := t0
@@ -4278,7 +4294,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2856
+            addr.near @t0, _hstr_2871
             a3 := t0
             t0 = 15
             a4 := t0
@@ -4304,7 +4320,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2874
+            addr.near @t0, _hstr_2889
             a3 := t0
             t0 = 18
             a4 := t0
@@ -4330,7 +4346,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2892
+            addr.near @t0, _hstr_2907
             a3 := t0
             t0 = 14
             a4 := t0
@@ -4356,7 +4372,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2910
+            addr.near @t0, _hstr_2925
             a3 := t0
             t0 = 1
             a4 := t0
@@ -4392,7 +4408,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2929
+            addr.near @t0, _hstr_2944
             a3 := t0
             t0 = 15
             a4 := t0
@@ -4425,7 +4441,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2954
+            addr.near @t0, _hstr_2969
             a3 := t0
             t0 = 2
             a4 := t0
@@ -4443,7 +4459,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2968
+            addr.near @t0, _hstr_2983
             a3 := t0
             t0 = 26
             a4 := t0
@@ -4462,7 +4478,7 @@ format_desktop_toml:
             a1 := t0
             t0 := r_s0
             a2 := t0
-            addr.near @t0, _hstr_2982
+            addr.near @t0, _hstr_2997
             a3 := t0
             t0 = 26
             a4 := t0
@@ -4550,7 +4566,7 @@ resolve_canonical_icon:
             t0 += 24
             t0 = mem32[t0]
             a1 := t0
-            addr.near @t0, _hstr_3042
+            addr.near @t0, _hstr_3057
             a2 := t0
             t0 = 4
             a3 := t0
@@ -4591,7 +4607,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3081
+            addr.near @t0, _hstr_3096
             a2 := t0
             t0 = 13
             a3 := t0
@@ -4604,7 +4620,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3087
+            addr.near @t0, _hstr_3102
             a2 := t0
             t0 = 8
             a3 := t0
@@ -4624,7 +4640,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3101
+            addr.near @t0, _hstr_3116
             a2 := t0
             t0 = 18
             a3 := t0
@@ -4637,7 +4653,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3108
+            addr.near @t0, _hstr_3123
             a2 := t0
             t0 = 10
             a3 := t0
@@ -4650,7 +4666,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3114
+            addr.near @t0, _hstr_3129
             a2 := t0
             t0 = 5
             a3 := t0
@@ -4670,7 +4686,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3128
+            addr.near @t0, _hstr_3143
             a2 := t0
             t0 = 19
             a3 := t0
@@ -4683,7 +4699,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3135
+            addr.near @t0, _hstr_3150
             a2 := t0
             t0 = 13
             a3 := t0
@@ -4696,7 +4712,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3141
+            addr.near @t0, _hstr_3156
             a2 := t0
             t0 = 8
             a3 := t0
@@ -4710,7 +4726,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3148
+            addr.near @t0, _hstr_3163
             a2 := t0
             t0 = 15
             a3 := t0
@@ -4730,7 +4746,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3162
+            addr.near @t0, _hstr_3177
             a2 := t0
             t0 = 18
             a3 := t0
@@ -4743,7 +4759,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3169
+            addr.near @t0, _hstr_3184
             a2 := t0
             t0 = 9
             a3 := t0
@@ -4756,7 +4772,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3175
+            addr.near @t0, _hstr_3190
             a2 := t0
             t0 = 4
             a3 := t0
@@ -4776,7 +4792,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3189
+            addr.near @t0, _hstr_3204
             a2 := t0
             t0 = 23
             a3 := t0
@@ -4789,7 +4805,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3196
+            addr.near @t0, _hstr_3211
             a2 := t0
             t0 = 13
             a3 := t0
@@ -4802,7 +4818,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3202
+            addr.near @t0, _hstr_3217
             a2 := t0
             t0 = 8
             a3 := t0
@@ -4822,7 +4838,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3216
+            addr.near @t0, _hstr_3231
             a2 := t0
             t0 = 24
             a3 := t0
@@ -4835,7 +4851,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3223
+            addr.near @t0, _hstr_3238
             a2 := t0
             t0 = 15
             a3 := t0
@@ -4848,7 +4864,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3229
+            addr.near @t0, _hstr_3244
             a2 := t0
             t0 = 10
             a3 := t0
@@ -4868,7 +4884,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3243
+            addr.near @t0, _hstr_3258
             a2 := t0
             t0 = 22
             a3 := t0
@@ -4881,7 +4897,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3250
+            addr.near @t0, _hstr_3265
             a2 := t0
             t0 = 12
             a3 := t0
@@ -4894,7 +4910,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3256
+            addr.near @t0, _hstr_3271
             a2 := t0
             t0 = 14
             a3 := t0
@@ -4908,7 +4924,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3263
+            addr.near @t0, _hstr_3278
             a2 := t0
             t0 = 7
             a3 := t0
@@ -4928,7 +4944,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3277
+            addr.near @t0, _hstr_3292
             a2 := t0
             t0 = 24
             a3 := t0
@@ -4941,7 +4957,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3284
+            addr.near @t0, _hstr_3299
             a2 := t0
             t0 = 11
             a3 := t0
@@ -4954,7 +4970,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3290
+            addr.near @t0, _hstr_3305
             a2 := t0
             t0 = 11
             a3 := t0
@@ -4968,7 +4984,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3297
+            addr.near @t0, _hstr_3312
             a2 := t0
             t0 = 6
             a3 := t0
@@ -4982,7 +4998,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3304
+            addr.near @t0, _hstr_3319
             a2 := t0
             t0 = 12
             a3 := t0
@@ -5002,7 +5018,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3318
+            addr.near @t0, _hstr_3333
             a2 := t0
             t0 = 23
             a3 := t0
@@ -5015,7 +5031,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3325
+            addr.near @t0, _hstr_3340
             a2 := t0
             t0 = 15
             a3 := t0
@@ -5028,7 +5044,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3331
+            addr.near @t0, _hstr_3346
             a2 := t0
             t0 = 10
             a3 := t0
@@ -5042,7 +5058,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3338
+            addr.near @t0, _hstr_3353
             a2 := t0
             t0 = 7
             a3 := t0
@@ -5062,7 +5078,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3352
+            addr.near @t0, _hstr_3367
             a2 := t0
             t0 = 19
             a3 := t0
@@ -5075,7 +5091,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3359
+            addr.near @t0, _hstr_3374
             a2 := t0
             t0 = 13
             a3 := t0
@@ -5088,7 +5104,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3365
+            addr.near @t0, _hstr_3380
             a2 := t0
             t0 = 8
             a3 := t0
@@ -5108,7 +5124,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3379
+            addr.near @t0, _hstr_3394
             a2 := t0
             t0 = 15
             a3 := t0
@@ -5121,7 +5137,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3386
+            addr.near @t0, _hstr_3401
             a2 := t0
             t0 = 12
             a3 := t0
@@ -5134,7 +5150,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3392
+            addr.near @t0, _hstr_3407
             a2 := t0
             t0 = 3
             a3 := t0
@@ -5154,7 +5170,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3406
+            addr.near @t0, _hstr_3421
             a2 := t0
             t0 = 11
             a3 := t0
@@ -5167,7 +5183,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s4
             a1 := t0
-            addr.near @t0, _hstr_3413
+            addr.near @t0, _hstr_3428
             a2 := t0
             t0 = 9
             a3 := t0
@@ -5180,7 +5196,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 := r_s2
             a1 := t0
-            addr.near @t0, _hstr_3419
+            addr.near @t0, _hstr_3434
             a2 := t0
             t0 = 4
             a3 := t0
@@ -5200,7 +5216,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3433
+            addr.near @t0, _hstr_3448
             a2 := t0
             t0 = 13
             a3 := t0
@@ -5220,7 +5236,7 @@ resolve_canonical_icon:
             t0 += 20
             t0 = mem32[t0]
             a1 := t0
-            addr.near @t0, _hstr_3447
+            addr.near @t0, _hstr_3462
             a2 := t0
             t0 = 11
             a3 := t0
@@ -5239,7 +5255,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3460
+            addr.near @t0, _hstr_3475
             a2 := t0
             t0 = 24
             a3 := t0
@@ -5259,7 +5275,7 @@ resolve_canonical_icon:
             t0 += 20
             t0 = mem32[t0]
             a1 := t0
-            addr.near @t0, _hstr_3474
+            addr.near @t0, _hstr_3489
             a2 := t0
             t0 = 6
             a3 := t0
@@ -5278,7 +5294,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3487
+            addr.near @t0, _hstr_3502
             a2 := t0
             t0 = 19
             a3 := t0
@@ -5299,7 +5315,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = 40
             a1 := t0
-            addr.near @t0, _hstr_3501
+            addr.near @t0, _hstr_3516
             a2 := t0
             t0 = 24
             a3 := t0
@@ -5678,7 +5694,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l11]
             a1 := t0
-            addr.near @t0, _hstr_3773
+            addr.near @t0, _hstr_3788
             a2 := t0
             t0 = 4
             a3 := t0
@@ -5710,7 +5726,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l11]
             a1 := t0
-            addr.near @t0, _hstr_3793
+            addr.near @t0, _hstr_3808
             a2 := t0
             t0 = 10
             a3 := t0
@@ -5742,7 +5758,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l11]
             a1 := t0
-            addr.near @t0, _hstr_3813
+            addr.near @t0, _hstr_3828
             a2 := t0
             t0 = 5
             a3 := t0
@@ -5774,7 +5790,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l11]
             a1 := t0
-            addr.near @t0, _hstr_3833
+            addr.near @t0, _hstr_3848
             a2 := t0
             t0 = 8
             a3 := t0
@@ -5806,7 +5822,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l11]
             a1 := t0
-            addr.near @t0, _hstr_3853
+            addr.near @t0, _hstr_3868
             a2 := t0
             t0 = 4
             a3 := t0
@@ -5838,7 +5854,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l11]
             a1 := t0
-            addr.near @t0, _hstr_3873
+            addr.near @t0, _hstr_3888
             a2 := t0
             t0 = 7
             a3 := t0
@@ -5849,7 +5865,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l13]
             a1 := t0
-            addr.near @t0, _hstr_3880
+            addr.near @t0, _hstr_3895
             a2 := t0
             t0 = 3
             a3 := t0
@@ -5866,7 +5882,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l13]
             a1 := t0
-            addr.near @t0, _hstr_3891
+            addr.near @t0, _hstr_3906
             a2 := t0
             t0 = 6
             a3 := t0
@@ -5885,7 +5901,7 @@ parse_app_manifest:
             a0 := t0
             t0 = mem64[stack + frame.l11]
             a1 := t0
-            addr.near @t0, _hstr_3904
+            addr.near @t0, _hstr_3919
             a2 := t0
             t0 = 11
             a3 := t0
@@ -5949,7 +5965,7 @@ parse_app_manifest:
             a0 := t0
             t0 = 32
             a1 := t0
-            addr.near @t0, _hstr_3952
+            addr.near @t0, _hstr_3967
             a2 := t0
             t0 = 8
             a3 := t0
@@ -5970,7 +5986,7 @@ parse_app_manifest:
             a0 := t0
             t0 = 32
             a1 := t0
-            addr.near @t0, _hstr_3966
+            addr.near @t0, _hstr_3981
             a2 := t0
             t0 = 8
             a3 := t0
@@ -5997,7 +6013,7 @@ parse_app_manifest:
             a0 := t0
             t0 = 24
             a1 := t0
-            addr.near @t0, _hstr_3986
+            addr.near @t0, _hstr_4001
             a2 := t0
             t0 = 11
             a3 := t0
@@ -6037,7 +6053,7 @@ is_app_bundle_name:
             a0 := t0
             t0 := r_s0
             a1 := t0
-            addr.near @t0, _hstr_4015
+            addr.near @t0, _hstr_4030
             a2 := t0
             t0 = 4
             a3 := t0
@@ -6069,7 +6085,7 @@ is_onboarding_app_name:
             a0 := t0
             t0 := r_s1
             a1 := t0
-            addr.near @t0, _hstr_4035
+            addr.near @t0, _hstr_4050
             a2 := t0
             t0 = 14
             a3 := t0
@@ -6473,26 +6489,26 @@ build_fallback_catalog:
             r_s1 := t0
             t0 := r_s1
             a0 := t0
-            addr.near @t0, _hstr_4352
+            addr.near @t0, _hstr_4367
             a1 := t0
-            addr.near @t0, _hstr_4353
+            addr.near @t0, _hstr_4368
             a2 := t0
-            addr.near @t0, _hstr_4354
+            addr.near @t0, _hstr_4369
             a3 := t0
-            addr.near @t0, _hstr_4355
+            addr.near @t0, _hstr_4370
             a4 := t0
             invoke write_static_entry
             t0 := r_s1
             t1 := r_s0
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4366
+            addr.near @t0, _hstr_4381
             a1 := t0
-            addr.near @t0, _hstr_4367
+            addr.near @t0, _hstr_4382
             a2 := t0
-            addr.near @t0, _hstr_4368
+            addr.near @t0, _hstr_4383
             a3 := t0
-            addr.near @t0, _hstr_4369
+            addr.near @t0, _hstr_4384
             a4 := t0
             invoke write_static_entry
             t0 := r_s1
@@ -6504,13 +6520,13 @@ build_fallback_catalog:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4382
+            addr.near @t0, _hstr_4397
             a1 := t0
-            addr.near @t0, _hstr_4383
+            addr.near @t0, _hstr_4398
             a2 := t0
-            addr.near @t0, _hstr_4384
+            addr.near @t0, _hstr_4399
             a3 := t0
-            addr.near @t0, _hstr_4385
+            addr.near @t0, _hstr_4400
             a4 := t0
             invoke write_static_entry
             t0 := r_s1
@@ -6522,13 +6538,13 @@ build_fallback_catalog:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4398
+            addr.near @t0, _hstr_4413
             a1 := t0
-            addr.near @t0, _hstr_4399
+            addr.near @t0, _hstr_4414
             a2 := t0
-            addr.near @t0, _hstr_4400
+            addr.near @t0, _hstr_4415
             a3 := t0
-            addr.near @t0, _hstr_4401
+            addr.near @t0, _hstr_4416
             a4 := t0
             invoke write_static_entry
             t0 := r_s1
@@ -6540,13 +6556,13 @@ build_fallback_catalog:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4414
+            addr.near @t0, _hstr_4429
             a1 := t0
-            addr.near @t0, _hstr_4415
+            addr.near @t0, _hstr_4430
             a2 := t0
-            addr.near @t0, _hstr_4416
+            addr.near @t0, _hstr_4431
             a3 := t0
-            addr.near @t0, _hstr_4417
+            addr.near @t0, _hstr_4432
             a4 := t0
             invoke write_static_entry
             t0 := r_s1
@@ -6558,13 +6574,13 @@ build_fallback_catalog:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4430
+            addr.near @t0, _hstr_4445
             a1 := t0
-            addr.near @t0, _hstr_4431
+            addr.near @t0, _hstr_4446
             a2 := t0
-            addr.near @t0, _hstr_4432
+            addr.near @t0, _hstr_4447
             a3 := t0
-            addr.near @t0, _hstr_4433
+            addr.near @t0, _hstr_4448
             a4 := t0
             invoke write_static_entry
             t0 := r_s1
@@ -6576,13 +6592,13 @@ build_fallback_catalog:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4446
+            addr.near @t0, _hstr_4461
             a1 := t0
-            addr.near @t0, _hstr_4447
+            addr.near @t0, _hstr_4462
             a2 := t0
-            addr.near @t0, _hstr_4448
+            addr.near @t0, _hstr_4463
             a3 := t0
-            addr.near @t0, _hstr_4449
+            addr.near @t0, _hstr_4464
             a4 := t0
             invoke write_static_entry
             t0 := r_s1
@@ -6594,13 +6610,13 @@ build_fallback_catalog:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4462
+            addr.near @t0, _hstr_4477
             a1 := t0
-            addr.near @t0, _hstr_4463
+            addr.near @t0, _hstr_4478
             a2 := t0
-            addr.near @t0, _hstr_4464
+            addr.near @t0, _hstr_4479
             a3 := t0
-            addr.near @t0, _hstr_4465
+            addr.near @t0, _hstr_4480
             a4 := t0
             invoke write_static_entry
             t0 := r_s3
@@ -6914,7 +6930,7 @@ normalize_app_path:
             a1 := t0
             t0 = 0
             a2 := t0
-            addr.near @t0, _hstr_4673
+            addr.near @t0, _hstr_4688
             a3 := t0
             t0 = 13
             a4 := t0
@@ -7024,348 +7040,350 @@ normalize_app_path:
 end
 
 region rodata
-_hstr_421:
+_hstr_426:
     byte "true", 0
-_hstr_430:
+_hstr_435:
     byte "false", 0
-_hstr_516:
+_hstr_521:
     byte "permissions", 0
-_hstr_568:
+_hstr_573:
     byte "console_stream", 0
-_hstr_578:
+_hstr_583:
     byte "storage_folder", 0
-_hstr_588:
+_hstr_593:
     byte "shell_control", 0
-_hstr_598:
+_hstr_603:
     byte "system_settings", 0
-_hstr_1049:
+_hstr_613:
+    byte "system_telemetry", 0
+_hstr_1064:
     byte "default", 0
-_hstr_1062:
+_hstr_1077:
     byte "System/Fonts/default.glyf", 0
-_hstr_1181:
+_hstr_1196:
     byte "blue", 0
-_hstr_1194:
+_hstr_1209:
     byte "purple", 0
-_hstr_1207:
+_hstr_1222:
     byte "pink", 0
-_hstr_1220:
+_hstr_1235:
     byte "red", 0
-_hstr_1233:
+_hstr_1248:
     byte "orange", 0
-_hstr_1246:
+_hstr_1261:
     byte "yellow", 0
-_hstr_1259:
+_hstr_1274:
     byte "green", 0
-_hstr_1272:
+_hstr_1287:
     byte "graphite", 0
-_hstr_1426:
+_hstr_1441:
     byte "theme", 0
-_hstr_1433:
+_hstr_1448:
     byte "dark", 0
-_hstr_1447:
+_hstr_1462:
     byte "light", 0
-_hstr_1463:
+_hstr_1478:
     byte "accent", 0
-_hstr_1488:
+_hstr_1503:
     byte "system_font", 0
-_hstr_1546:
+_hstr_1561:
     byte "system_font_role", 0
-_hstr_1553:
+_hstr_1568:
     byte "sans", 0
-_hstr_1564:
+_hstr_1579:
     byte "mono", 0
-_hstr_1575:
+_hstr_1590:
     byte "auto", 0
-_hstr_1621:
+_hstr_1636:
     byte "dock_intellihide", 0
-_hstr_1632:
+_hstr_1647:
     byte "onboarding_complete", 0
-_hstr_1643:
+_hstr_1658:
     byte "clock_24h", 0
-_hstr_1654:
+_hstr_1669:
     byte "dnd_enabled", 0
-_hstr_1665:
+_hstr_1680:
     byte "night_light", 0
-_hstr_1707:
+_hstr_1722:
     byte "theme", 0
-_hstr_1732:
+_hstr_1747:
     byte "accent", 0
-_hstr_1760:
+_hstr_1775:
     byte "scale", 0
-_hstr_1811:
+_hstr_1826:
     byte "scale_q16", 0
-_hstr_1840:
+_hstr_1855:
     byte "night_light", 0
-_hstr_1865:
+_hstr_1880:
     byte "hot_corners", 0
-_hstr_1879:
+_hstr_1894:
     byte "dock_intellihide", 0
-_hstr_1901:
+_hstr_1916:
     byte "onboarding_complete", 0
-_hstr_1923:
+_hstr_1938:
     byte "clock_24h", 0
-_hstr_1945:
+_hstr_1960:
     byte "dnd_enabled", 0
-_hstr_1967:
+_hstr_1982:
     byte "dock_icon_size", 0
-_hstr_2000:
+_hstr_2015:
     byte "text_scale", 0
-_hstr_2033:
+_hstr_2048:
     byte "system_font_role", 0
-_hstr_2537:
+_hstr_2552:
     byte "# /Settings/desktop.toml", 10, "theme = ", 34, 0
-_hstr_2554:
+_hstr_2569:
     byte "dark", 0
-_hstr_2564:
+_hstr_2579:
     byte "light", 0
-_hstr_2574:
+_hstr_2589:
     byte 34, 10, "accent = ", 34, 0
-_hstr_2588:
+_hstr_2603:
     byte "purple", 0
-_hstr_2601:
+_hstr_2616:
     byte "pink", 0
-_hstr_2614:
+_hstr_2629:
     byte "red", 0
-_hstr_2627:
+_hstr_2642:
     byte "orange", 0
-_hstr_2640:
+_hstr_2655:
     byte "yellow", 0
-_hstr_2653:
+_hstr_2668:
     byte "green", 0
-_hstr_2666:
+_hstr_2681:
     byte "graphite", 0
-_hstr_2677:
+_hstr_2692:
     byte "blue", 0
-_hstr_2687:
+_hstr_2702:
     byte 34, 10, "scale = ", 0
-_hstr_2701:
+_hstr_2716:
     byte "100", 10, 0
-_hstr_2715:
+_hstr_2730:
     byte "125", 10, 0
-_hstr_2729:
+_hstr_2744:
     byte "150", 10, 0
-_hstr_2743:
+_hstr_2758:
     byte "200", 10, 0
-_hstr_2753:
+_hstr_2768:
     byte "300", 10, 0
-_hstr_2766:
+_hstr_2781:
     byte "night_light = ", 0
-_hstr_2784:
+_hstr_2799:
     byte 10, "dock_intellihide = ", 0
-_hstr_2802:
+_hstr_2817:
     byte 10, "onboarding_complete = ", 0
-_hstr_2820:
+_hstr_2835:
     byte 10, "clock_24h = ", 0
-_hstr_2838:
+_hstr_2853:
     byte 10, "dnd_enabled = ", 0
-_hstr_2856:
+_hstr_2871:
     byte 10, "hot_corners = ", 0
-_hstr_2874:
+_hstr_2889:
     byte 10, "dock_icon_size = ", 0
-_hstr_2892:
+_hstr_2907:
     byte 10, "text_scale = ", 0
-_hstr_2910:
+_hstr_2925:
     byte 10, 0
-_hstr_2929:
+_hstr_2944:
     byte "system_font = ", 34, 0
-_hstr_2954:
+_hstr_2969:
     byte 34, 10, 0
-_hstr_2968:
+_hstr_2983:
     byte "system_font_role = ", 34, "sans", 34, 10, 0
-_hstr_2982:
+_hstr_2997:
     byte "system_font_role = ", 34, "mono", 34, 10, 0
-_hstr_3042:
+_hstr_3057:
     byte ".vex", 0
-_hstr_3081:
+_hstr_3096:
     byte "ruby.terminal", 0
-_hstr_3087:
+_hstr_3102:
     byte "Terminal", 0
-_hstr_3101:
+_hstr_3116:
     byte "utilities-terminal", 0
-_hstr_3108:
+_hstr_3123:
     byte "ruby.files", 0
-_hstr_3114:
+_hstr_3129:
     byte "Files", 0
-_hstr_3128:
+_hstr_3143:
     byte "system-file-manager", 0
-_hstr_3135:
+_hstr_3150:
     byte "ruby.settings", 0
-_hstr_3141:
+_hstr_3156:
     byte "Settings", 0
-_hstr_3148:
+_hstr_3163:
     byte "System Settings", 0
-_hstr_3162:
+_hstr_3177:
     byte "preferences-system", 0
-_hstr_3169:
+_hstr_3184:
     byte "ruby.code", 0
-_hstr_3175:
+_hstr_3190:
     byte "Code", 0
-_hstr_3189:
+_hstr_3204:
     byte "accessories-text-editor", 0
-_hstr_3196:
+_hstr_3211:
     byte "ruby.showcase", 0
-_hstr_3202:
+_hstr_3217:
     byte "Showcase", 0
-_hstr_3216:
+_hstr_3231:
     byte "applications-development", 0
-_hstr_3223:
+_hstr_3238:
     byte "ruby.calculator", 0
-_hstr_3229:
+_hstr_3244:
     byte "Calculator", 0
-_hstr_3243:
+_hstr_3258:
     byte "accessories-calculator", 0
-_hstr_3250:
+_hstr_3265:
     byte "ruby.monitor", 0
-_hstr_3256:
+_hstr_3271:
     byte "System Monitor", 0
-_hstr_3263:
+_hstr_3278:
     byte "Monitor", 0
-_hstr_3277:
+_hstr_3292:
     byte "utilities-system-monitor", 0
-_hstr_3284:
+_hstr_3299:
     byte "ruby.viewer", 0
-_hstr_3290:
+_hstr_3305:
     byte "ruby.photos", 0
-_hstr_3297:
+_hstr_3312:
     byte "Photos", 0
-_hstr_3304:
+_hstr_3319:
     byte "Image Viewer", 0
-_hstr_3318:
+_hstr_3333:
     byte "multimedia-photo-viewer", 0
-_hstr_3325:
+_hstr_3340:
     byte "ruby.onboarding", 0
-_hstr_3331:
+_hstr_3346:
     byte "Onboarding", 0
-_hstr_3338:
+_hstr_3353:
     byte "Welcome", 0
-_hstr_3352:
+_hstr_3367:
     byte "preferences-desktop", 0
-_hstr_3359:
+_hstr_3374:
     byte "ruby.calendar", 0
-_hstr_3365:
+_hstr_3380:
     byte "Calendar", 0
-_hstr_3379:
+_hstr_3394:
     byte "office-calendar", 0
-_hstr_3386:
+_hstr_3401:
     byte "ruby.browser", 0
-_hstr_3392:
+_hstr_3407:
     byte "Web", 0
-_hstr_3406:
+_hstr_3421:
     byte "web-browser", 0
-_hstr_3413:
+_hstr_3428:
     byte "ruby.mail", 0
-_hstr_3419:
+_hstr_3434:
     byte "Mail", 0
-_hstr_3433:
+_hstr_3448:
     byte "internet-mail", 0
-_hstr_3447:
+_hstr_3462:
     byte "Development", 0
-_hstr_3460:
+_hstr_3475:
     byte "applications-development", 0
-_hstr_3474:
+_hstr_3489:
     byte "System", 0
-_hstr_3487:
+_hstr_3502:
     byte "applications-system", 0
-_hstr_3501:
+_hstr_3516:
     byte "application-default-icon", 0
-_hstr_3773:
+_hstr_3788:
     byte "name", 0
-_hstr_3793:
+_hstr_3808:
     byte "identifier", 0
-_hstr_3813:
+_hstr_3828:
     byte "entry", 0
-_hstr_3833:
+_hstr_3848:
     byte "category", 0
-_hstr_3853:
+_hstr_3868:
     byte "icon", 0
-_hstr_3873:
+_hstr_3888:
     byte "runtime", 0
-_hstr_3880:
+_hstr_3895:
     byte "exe", 0
-_hstr_3891:
+_hstr_3906:
     byte "kahlua", 0
-_hstr_3904:
+_hstr_3919:
     byte "permissions", 0
-_hstr_3952:
+_hstr_3967:
     byte "main.exe", 0
-_hstr_3966:
+_hstr_3981:
     byte "main.lua", 0
-_hstr_3986:
+_hstr_4001:
     byte "Accessories", 0
-_hstr_4015:
+_hstr_4030:
     byte ".app", 0
-_hstr_4035:
+_hstr_4050:
     byte "Onboarding.app", 0
-_hstr_4352:
-    byte "Terminal", 0
-_hstr_4353:
-    byte "System", 0
-_hstr_4354:
-    byte "Applications/Terminal.app", 0
-_hstr_4355:
-    byte "utilities-terminal", 0
-_hstr_4366:
-    byte "Files", 0
 _hstr_4367:
-    byte "System", 0
+    byte "Terminal", 0
 _hstr_4368:
-    byte "Applications/Files.app", 0
+    byte "System", 0
 _hstr_4369:
-    byte "system-file-manager", 0
+    byte "Applications/Terminal.app", 0
+_hstr_4370:
+    byte "utilities-terminal", 0
+_hstr_4381:
+    byte "Files", 0
 _hstr_4382:
-    byte "Settings", 0
+    byte "System", 0
 _hstr_4383:
-    byte "System", 0
+    byte "Applications/Files.app", 0
 _hstr_4384:
-    byte "Applications/Settings.app", 0
-_hstr_4385:
-    byte "preferences-system", 0
+    byte "system-file-manager", 0
+_hstr_4397:
+    byte "Settings", 0
 _hstr_4398:
-    byte "Code", 0
-_hstr_4399:
-    byte "Development", 0
-_hstr_4400:
-    byte "Applications/Code.app", 0
-_hstr_4401:
-    byte "accessories-text-editor", 0
-_hstr_4414:
-    byte "Showcase", 0
-_hstr_4415:
-    byte "Development", 0
-_hstr_4416:
-    byte "Applications/Showcase.app", 0
-_hstr_4417:
-    byte "applications-development", 0
-_hstr_4430:
-    byte "Calculator", 0
-_hstr_4431:
-    byte "Accessories", 0
-_hstr_4432:
-    byte "Applications/Calculator.app", 0
-_hstr_4433:
-    byte "accessories-calculator", 0
-_hstr_4446:
-    byte "System Monitor", 0
-_hstr_4447:
     byte "System", 0
+_hstr_4399:
+    byte "Applications/Settings.app", 0
+_hstr_4400:
+    byte "preferences-system", 0
+_hstr_4413:
+    byte "Code", 0
+_hstr_4414:
+    byte "Development", 0
+_hstr_4415:
+    byte "Applications/Code.app", 0
+_hstr_4416:
+    byte "accessories-text-editor", 0
+_hstr_4429:
+    byte "Showcase", 0
+_hstr_4430:
+    byte "Development", 0
+_hstr_4431:
+    byte "Applications/Showcase.app", 0
+_hstr_4432:
+    byte "applications-development", 0
+_hstr_4445:
+    byte "Calculator", 0
+_hstr_4446:
+    byte "Accessories", 0
+_hstr_4447:
+    byte "Applications/Calculator.app", 0
 _hstr_4448:
-    byte "Applications/Monitor.app", 0
-_hstr_4449:
-    byte "utilities-system-monitor", 0
+    byte "accessories-calculator", 0
+_hstr_4461:
+    byte "System Monitor", 0
 _hstr_4462:
-    byte "Image Viewer", 0
+    byte "System", 0
 _hstr_4463:
-    byte "Graphics", 0
+    byte "Applications/Monitor.app", 0
 _hstr_4464:
+    byte "utilities-system-monitor", 0
+_hstr_4477:
+    byte "Image Viewer", 0
+_hstr_4478:
+    byte "Graphics", 0
+_hstr_4479:
     byte "Applications/ImageViewer.app", 0
-_hstr_4465:
+_hstr_4480:
     byte "multimedia-photo-viewer", 0
-_hstr_4673:
+_hstr_4688:
     byte "Applications/", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=4b0dcd5669184cb71cb929a6853677b4bc732b86173c90adb39644e48da51ffb target=portable
-// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=65fe0fcb8de6ab6e3398f3b28d7ba604dec1827cae0a58e4cacf4c1c6e16aa39
+// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=a9726621fbb89ee3a6fb53d4bc59a1a0efa3fe415488e31e4759ba2e9051fd49
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=5bea7b9c9425917b4bbf631abe4fe40971a4c5278a64e6a7c8efb205f2c5d2a0
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=4d53a5a2acf5cf4b6425dbf8c5298e249402b142d4bddc3c52e445008a3df34d
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=b38a496f539d510cc9013cfa0e0268149a1bea30f1d79257a2e4677bec8f0584
