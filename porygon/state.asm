@@ -252,9 +252,17 @@ struct CompositorState, layout=c
     custom_font_vmo:     u64        // +0x2E0  active live-swapped custom GLYF RO VmObj handle (0 if default)
     custom_font_va:      u64        // +0x2E8  mapped RO VA of custom_font_vmo
     custom_font_map_len: u64        // +0x2F0  page-aligned mapped length of custom_font_vmo
+    // Cached 12-bit linear-light Night Light LUTs (rebuilt only when strength changes)
+    nl_cached_strength:  u32        // +0x2F8  cached night_light strength (1..100; 0 = uninitialized)
+    _nl_pad:             u32        // +0x2FC  align LUT arrays to 8-byte boundary
+    nl_g_lut:            u8[256]    // +0x300  sRGB green -> linear-attenuated sRGB green LUT
+    nl_b_lut:            u8[256]    // +0x400  sRGB blue  -> linear-attenuated sRGB blue LUT
 end
-assert CompositorState.SIZE == 0x2F8
+assert CompositorState.SIZE == 0x500
 assert CompositorState.ALIGN == 8
+assert CompositorState.nl_cached_strength == 0x2F8
+assert CompositorState.nl_g_lut == 0x300
+assert CompositorState.nl_b_lut == 0x400
 
 // ============================================================================
 // Machine-Checked Routine Contracts

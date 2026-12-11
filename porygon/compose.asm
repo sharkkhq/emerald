@@ -5938,11 +5938,11 @@ region text, align=16
             ret
         end
 
-    // apply_night_light_rect(rx, ry, rw, rh) — zero-allocation integer warmth tint on scanout_va
+    // apply_night_light_rect(rx, ry, rw, rh) — 12-bit linear-light Night Light via cached G/B LUTs
     align 4
     apply_night_light_rect:
         do
-            let rx @ abi.s0, ry @ abi.s1, rw @ abi.s2, rh @ abi.s3, gmul @ abi.s4, bmul @ abi.s5
+            let rx @ abi.s0, ry @ abi.s1, rw @ abi.s2, rh @ abi.s3, g_lut @ abi.s4, b_lut @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
@@ -5964,31 +5964,65 @@ region text, align=16
                 rw:32 := a2:32
                 rh:32 := a3:32
 
+                addr @g_lut, pstate.comp
+                t1:32 = mem32[g_lut + pstate.CompositorState.night_light]
                 if t1 >u 100 then
                     t1 = 100
                 end
-                // Planckian Night Light curve:
-                // gmul = 256 - (strength * 56) / 100 (~0.78 at 100%)
-                a0 := t1
-                a1 = 56
-                a0 *= a1
-                a1 = 100
-                invoke math.divide_unsigned_64
-                gmul = 256
-                gmul -= r0
+                a4:32 = mem32[g_lut + pstate.CompositorState.nl_cached_strength]
+                b_lut := g_lut
+                g_lut += pstate.CompositorState.nl_g_lut
+                b_lut += pstate.CompositorState.nl_b_lut
 
-                // bmul = 256 - (strength * 140) / 100 (~0.45 at 100%)
-                addr @t0, pstate.comp
-                a0:32 = mem32[t0 + pstate.CompositorState.night_light]
-                if a0 >u 100 then
-                    a0 = 100
+                if a4:32 ~= t1:32 then
+                    // Rebuild cached 12-bit linear-light Planckian attenuation LUTs for strength in a5 (1..100)
+                    a5 := t1
+
+                    // gmul_lin = 256 - ((strength * 108) / 100) (~0.66 linear G at strength=80)
+                    a0 := a5
+                    a1 = 108
+                    a0 *= a1
+                    a1 = 100
+                    invoke math.divide_unsigned_64
+                    a3 = 256
+                    a3 -= r0
+
+                    // bmul_lin = 256 - ((strength * 212) / 100) (~0.34 linear B at strength=80)
+                    a0 := a5
+                    a1 = 212
+                    a0 *= a1
+                    a1 = 100
+                    invoke math.divide_unsigned_64
+                    a4 = 256
+                    a4 -= r0
+
+                    // Populate nl_g_lut[0..255] and nl_b_lut[0..255] via IEC 61966-2-1 12-bit linear-light
+                    a2 = 0
+                    while a2 <u 256 do
+                        a0 := a2
+                        invoke color.to_linear12
+                        t1 := r0
+
+                        a0 := t1
+                        a0 *= a3
+                        a0 += 128
+                        a0 >>= 8
+                        invoke color.from_linear12
+                        mem8[g_lut + a2] = r0
+
+                        a0 := t1
+                        a0 *= a4
+                        a0 += 128
+                        a0 >>= 8
+                        invoke color.from_linear12
+                        mem8[b_lut + a2] = r0
+
+                        a2 += 1
+                    end
+
+                    addr @t0, pstate.comp
+                    mem32[t0 + pstate.CompositorState.nl_cached_strength] = a5:32
                 end
-                a1 = 140
-                a0 *= a1
-                a1 = 100
-                invoke math.divide_unsigned_64
-                bmul = 256
-                bmul -= r0
 
                 addr @t0, pstate.comp
                 a4:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
@@ -6000,28 +6034,26 @@ region text, align=16
                 a1 += a2
                 a0 += a1
 
+                movi @t1, 0xFFFF0000
                 a5 = 0                      // row counter
                 while a5 <u rh do
                     a1 = 0                  // col counter
                     while a1 <u rw do
                         a2:32 = mem32[a0 + a1 * 4]
-                        // Keep alpha + red (upper 16 bits), warm-scale green and blue
+                        // Keep alpha + red (upper 16 bits), look up linear-light green and blue
                         a3 := a2
-                        movi @t0, 0xFFFF0000
-                        a3 &= t0
+                        a3 &= t1
 
                         t0 := a2
                         t0 >>= 8
                         t0 &= 0xFF
-                        t0 *= gmul
-                        t0 >>= 8
+                        t0 = mem8[g_lut + t0]
                         t0 <<= 8
                         a3 |= t0
 
                         t0 := a2
                         t0 &= 0xFF
-                        t0 *= bmul
-                        t0 >>= 8
+                        t0 = mem8[b_lut + t0]
                         a3 |= t0
 
                         mem32[a0 + a1 * 4] = a3:32
