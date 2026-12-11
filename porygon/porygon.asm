@@ -71,6 +71,22 @@ contract init_optional_handles
     stack_net 0
 end
 
+contract relayout_all_surfaces
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 7424
+    stack_net 0
+end
+
+contract handle_display_resize
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 7680
+    stack_net 0
+end
+
 contract handle_shell_messages
     inputs    none
     outputs   none
@@ -106,6 +122,7 @@ region rodata, alloc, align=8
     str_prefs_pfx:      byte "[porygon] prefs night_light=", 0
     str_hc_eq:          byte " hot_corners=", 0
     str_font_updated:   byte "[porygon] font updated\n", 0
+    str_resized_pfx:    byte "[porygon] display resized ", 0
     str_nl:             byte "\n", 0
 
     emit codec.rodata
@@ -256,6 +273,16 @@ region text, exec, align=16
                 addr @t0, pstate.comp
                 mem32[t0 + pstate.CompositorState.screen_w] = w:32
                 mem32[t0 + pstate.CompositorState.screen_h] = h:32
+                // Auto-Retina 2.0x HiDPI scaling on >= 2400px displays when at default 1.0x scale
+                movi @t1, 2400
+                if w >=u t1 then
+                    a0:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                    movi @t1, math.SCALE_ONE
+                    if a0:32 == t1:32 then
+                        movi @t1, 2 * math.SCALE_ONE
+                        mem32[t0 + pstate.CompositorState.scale_q16] = t1:32
+                    end
+                end
                 t1 := w
                 t1 <<= 2
                 mem32[t0 + pstate.CompositorState.screen_stride_bytes] = t1:32
@@ -348,6 +375,15 @@ region text, exec, align=16
                 if r1 == err.OK then
                     addr @t0, pstate.comp
                     mem64[t0 + pstate.CompositorState.port_h] = r0
+
+                    // Bind HANDLE_DISPLAY for live VirtIO-GPU display hotplug / resize events
+                    a1 := r0
+                    a0 = sc.SYS_PORT_BIND
+                    movi @a2, pstate.HANDLE_DISPLAY
+                    a3 = ipc.SIG_READABLE
+                    a4 = pstate.KEY_DISPLAY
+                    a5 = 0
+                    invoke usys.u_syscall5
                 end
 
                 // 3. Optional DEV_KIND_INPUT (Slot 4)
@@ -422,6 +458,434 @@ region text, exec, align=16
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.has_assets] = t1:32
                 end
+            end
+            ret
+        end
+
+    // relayout_all_surfaces() — recomputes logical screen & work area, repositions panels and windows,
+    // broadcasts EVENT_CONFIGURED to all open surfaces, updates cursor if scale changed & marks full repaint.
+    align 4
+    relayout_all_surfaces:
+        do
+            let log_w @ abi.s0, log_h @ abi.s1, i @ abi.s2, slotp @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, align 16
+                // 1. Recompute logical screen dimensions & usable work area
+                addr @t0, pstate.comp
+                a0:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                invoke math.px_to_pt
+                log_w := r0
+                if log_w <s 64 then
+                    log_w = 64
+                end
+
+                addr @t0, pstate.comp
+                a0:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                invoke math.px_to_pt
+                log_h := r0
+                if log_h <s 64 then
+                    log_h = 64
+                end
+
+                invoke pstate.recompute_work_area
+
+                // 2. Relayout every open surface (in_use >= 2) and send EVENT_CONFIGURED
+                i = 0
+                while i <u pstate.MAX_SURFACES do
+                    a0 := i
+                    invoke pstate.slot_ptr
+                    slotp := r0
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
+                    if t0:32 >=u 2 then
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                        if t0:32 == proto.ROLE_PANEL then
+                            a4:32 = mem32[slotp + pstate.SurfaceSlot.anchor]
+                            if a4:32 == proto.ANCHOR_TOP then
+                                t1 = 0
+                                mem32[slotp + pstate.SurfaceSlot.x] = t1:32
+                                mem32[slotp + pstate.SurfaceSlot.y] = t1:32
+                                mem32[slotp + pstate.SurfaceSlot.width] = log_w:32
+                            elseif a4:32 == proto.ANCHOR_BOTTOM then
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                if t0 <u log_w then
+                                    t1 := log_w
+                                    t1 -= t0
+                                    t1 >>= 1
+                                else
+                                    t1 = 0
+                                    mem32[slotp + pstate.SurfaceSlot.width] = log_w:32
+                                end
+                                mem32[slotp + pstate.SurfaceSlot.x] = t1:32
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                t1 := log_h
+                                if t1 >u t0 then
+                                    t1 -= t0
+                                else
+                                    t1 = 0
+                                end
+                                mem32[slotp + pstate.SurfaceSlot.y] = t1:32
+                            else
+                                // ANCHOR_OVERLAY centered horizontally & vertically
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                t1 := log_w
+                                if t1 >u t0 then
+                                    t1 -= t0
+                                    t1 >>= 1
+                                else
+                                    t1 = 0
+                                end
+                                mem32[slotp + pstate.SurfaceSlot.x] = t1:32
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                t1 := log_h
+                                if t1 >u t0 then
+                                    t1 -= t0
+                                    t1 >>= 1
+                                else
+                                    t1 = 0
+                                end
+                                mem32[slotp + pstate.SurfaceSlot.y] = t1:32
+                            end
+                        elseif t0:32 == proto.ROLE_WINDOW then
+                            a4:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                            t0 := a4
+                            t0 &= proto.STATE_MAXIMIZED
+                            if t0 ~= 0 then
+                                addr @t1, pstate.comp
+                                a0:32 = mem32[t1 + pstate.CompositorState.work_x]
+                                mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                                a0:32 = mem32[t1 + pstate.CompositorState.work_y]
+                                mem32[slotp + pstate.SurfaceSlot.y] = a0:32
+                                a0:32 = mem32[t1 + pstate.CompositorState.work_w]
+                                mem32[slotp + pstate.SurfaceSlot.width] = a0:32
+                                a0:32 = mem32[t1 + pstate.CompositorState.work_h]
+                                mem32[slotp + pstate.SurfaceSlot.height] = a0:32
+                            else
+                                t0 := a4
+                                t0 &= proto.STATE_TILED_LEFT
+                                if t0 ~= 0 then
+                                    addr @t1, pstate.comp
+                                    a0:32 = mem32[t1 + pstate.CompositorState.work_x]
+                                    mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                                    a0:32 = mem32[t1 + pstate.CompositorState.work_y]
+                                    mem32[slotp + pstate.SurfaceSlot.y] = a0:32
+                                    a0:32 = mem32[t1 + pstate.CompositorState.work_w]
+                                    a0 >>= 1
+                                    mem32[slotp + pstate.SurfaceSlot.width] = a0:32
+                                    a0:32 = mem32[t1 + pstate.CompositorState.work_h]
+                                    mem32[slotp + pstate.SurfaceSlot.height] = a0:32
+                                else
+                                    t0 := a4
+                                    t0 &= proto.STATE_TILED_RIGHT
+                                    if t0 ~= 0 then
+                                        addr @t1, pstate.comp
+                                        a0:32 = mem32[t1 + pstate.CompositorState.work_x]
+                                        a1:32 = mem32[t1 + pstate.CompositorState.work_w]
+                                        a2 := a1
+                                        a2 >>= 1
+                                        a0 += a2
+                                        a1 -= a2
+                                        mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                                        a0:32 = mem32[t1 + pstate.CompositorState.work_y]
+                                        mem32[slotp + pstate.SurfaceSlot.y] = a0:32
+                                        mem32[slotp + pstate.SurfaceSlot.width] = a1:32
+                                        a0:32 = mem32[t1 + pstate.CompositorState.work_h]
+                                        mem32[slotp + pstate.SurfaceSlot.height] = a0:32
+                                    else
+                                        // Normal floating window: only pull back if top-left titlebar would be unreachable off-screen
+                                        addr @a4, pstate.comp
+                                        a0 = smem32[slotp + pstate.SurfaceSlot.x]
+                                        a2 = smem32[a4 + pstate.CompositorState.work_x]
+                                        a3:32 = mem32[a4 + pstate.CompositorState.work_w]
+                                        a3 += a2
+                                        a3 -= 64
+                                        if a3 <s a2 then
+                                            a3 := a2
+                                        end
+                                        if a0 >s a3 then
+                                            a0 := a3
+                                        end
+                                        a1:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                        t0 := a0
+                                        t0 += a1
+                                        t1 := a2
+                                        t1 += 64
+                                        if t0 <s t1 then
+                                            a0 := a2
+                                        end
+                                        mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+
+                                        a0 = smem32[slotp + pstate.SurfaceSlot.y]
+                                        a2 = smem32[a4 + pstate.CompositorState.work_y]
+                                        a3:32 = mem32[a4 + pstate.CompositorState.work_h]
+                                        a3 += a2
+                                        a3 -= 38
+                                        if a3 <s a2 then
+                                            a3 := a2
+                                        end
+                                        if a0 >s a3 then
+                                            a0 := a3
+                                        end
+                                        if a0 <s a2 then
+                                            a0 := a2
+                                        end
+                                        mem32[slotp + pstate.SurfaceSlot.y] = a0:32
+                                    end
+                                end
+                            end
+                        end
+
+                        a0 := slotp
+                        invoke pstate.send_configure
+                    end
+                    i += 1
+                end
+
+                // 3. Re-render cursor if scale changed & mark full repaint
+                addr @t0, pstate.comp
+                a0:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                a1:32 = mem32[t0 + pstate.CompositorState.rendered_cursor_scale]
+                if a0:32 ~= a1:32 then
+                    invoke comp.render_cursor_bitmap
+                end
+                invoke pstate.mark_full_repaint
+            end
+            ret
+        end
+
+    // handle_display_resize() — handles live VirtIO-GPU HANDLE_DISPLAY hotplug resize events
+    // Defers cleanly if a scanout present is currently in flight; tears down old scanout & wallpaper
+    // before allocating new buffers so Job memory quota never spikes; falls back to (old_w, old_h) on error.
+    align 4
+    handle_display_resize:
+        do
+            let new_w @ abi.s0, new_h @ abi.s1, old_w @ abi.s2, old_h @ abi.s3, new_scan_va @ abi.s4, new_scan_vmo @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.present_in_flight]
+            if t1:32 ~= 0 then
+                t1 = 1
+                mem32[t0 + pstate.CompositorState.resize_pending] = t1:32
+                ret
+            end
+            t1 = 0
+            mem32[t0 + pstate.CompositorState.resize_pending] = t1:32
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(fb_bytes: u64, stride: u64, new_bid: u64, tried_fb: u64), align 16
+                // 1. Query updated native display geometry
+                a0 = sc.SYS_DEV_QUERY
+                movi @a1, pstate.HANDLE_DISPLAY
+                addr @a2, dev_info_buf
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+
+                addr @t0, dev_info_buf
+                new_w:32 = mem32[t0 + devt.DevInfo.block_bytes]
+                new_h:32 = mem32[t0 + devt.DevInfo.aux0]
+                movi @t0, 640
+                if new_w <u t0 then
+                    goto .done
+                end
+                movi @t0, 480
+                if new_h <u t0 then
+                    goto .done
+                end
+                movi @t0, 7680
+                if new_w >u t0 then
+                    goto .done
+                end
+                movi @t0, 4320
+                if new_h >u t0 then
+                    goto .done
+                end
+
+                addr @t0, pstate.comp
+                old_w:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                old_h:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                if new_w:32 == old_w:32 then
+                    if new_h:32 == old_h:32 then
+                        goto .done
+                    end
+                end
+
+                // 2. Cleanly tear down old scanout backing & VMOs BEFORE allocating new ones
+                a3 = mem64[t0 + pstate.CompositorState.scanout_backing_id]
+                if a3 ~= 0 then
+                    t1 = 0
+                    mem64[t0 + pstate.CompositorState.scanout_backing_id] = t1
+                    a0 = sc.SYS_DEV_CONTROL
+                    movi @a1, pstate.HANDLE_DISPLAY
+                    a2 = devt.DEV_OP_PRESENT_RELEASE_BACKING
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+
+                addr @t0, pstate.comp
+                a0 = mem64[t0 + pstate.CompositorState.scanout_vmo]
+                a1 = mem64[t0 + pstate.CompositorState.scanout_va]
+                a2 = mem64[t0 + pstate.CompositorState.scanout_bytes]
+                t1 = 0
+                mem64[t0 + pstate.CompositorState.scanout_vmo] = t1
+                mem64[t0 + pstate.CompositorState.scanout_va] = t1
+                mem64[t0 + pstate.CompositorState.scanout_bytes] = t1
+                invoke rt.free_vmo
+
+                addr @t0, pstate.comp
+                a0 = mem64[t0 + pstate.CompositorState.wallpaper_vmo]
+                a1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                a2 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
+                t1 = 0
+                mem64[t0 + pstate.CompositorState.wallpaper_vmo] = t1
+                mem64[t0 + pstate.CompositorState.wallpaper_va] = t1
+                mem64[t0 + pstate.CompositorState.wallpaper_bytes] = t1
+                invoke rt.free_vmo
+
+                // 3. Commit new mode & allocate new scanout + backing + wallpaper (with fallback to old_w x old_h)
+                t0 = 0
+                mem64[stack + frame.tried_fb] = t0
+
+            .try_mode:
+                new_scan_va = 0
+                new_scan_vmo = 0
+                t0 = 0
+                mem64[stack + frame.new_bid] = t0
+
+                t0 := new_w
+                t0 <<= 2
+                mem64[stack + frame.stride] = t0
+                t0 *= new_h
+                t0 += 4095
+                movi @t1, typ.PAGE_MASK
+                t0 &= t1
+                mem64[stack + frame.fb_bytes] = t0
+
+                a0 := new_w
+                a1 := new_h
+                invoke try_modeset
+                if r0 == 0 then
+                    goto .mode_failed
+                end
+
+                a0 = mem64[stack + frame.fb_bytes]
+                invoke rt.alloc_rw_vmo
+                if r0 == 0 then
+                    goto .mode_failed
+                end
+                new_scan_va := r0
+                new_scan_vmo := r1
+
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, pstate.HANDLE_DISPLAY
+                a2 = devt.DEV_OP_PRESENT_IMPORT_BACKING
+                a3 := new_scan_vmo
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .mode_failed
+                end
+                mem64[stack + frame.new_bid] = r0
+
+                a0 = mem64[stack + frame.fb_bytes]
+                invoke rt.alloc_rw_vmo
+                if r0 == 0 then
+                    goto .mode_failed
+                end
+
+                // 4. Commit updated display geometry, buffers & clamped pointer into CompositorState
+                addr @t0, pstate.comp
+                mem64[t0 + pstate.CompositorState.wallpaper_va] = r0
+                mem64[t0 + pstate.CompositorState.wallpaper_vmo] = r1
+                mem64[t0 + pstate.CompositorState.scanout_va] = new_scan_va
+                mem64[t0 + pstate.CompositorState.scanout_vmo] = new_scan_vmo
+                t1 = mem64[stack + frame.new_bid]
+                mem64[t0 + pstate.CompositorState.scanout_backing_id] = t1
+                t1 = mem64[stack + frame.fb_bytes]
+                mem64[t0 + pstate.CompositorState.scanout_bytes] = t1
+                mem64[t0 + pstate.CompositorState.wallpaper_bytes] = t1
+                t1 = mem64[stack + frame.stride]
+                mem32[t0 + pstate.CompositorState.screen_stride_bytes] = t1:32
+                mem32[t0 + pstate.CompositorState.screen_w] = new_w:32
+                mem32[t0 + pstate.CompositorState.screen_h] = new_h:32
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
+
+                a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                if a0 <s 0 then
+                    a0 = 0
+                end
+                a1 := new_w
+                a1 -= 1
+                if a0 >s a1 then
+                    a0 := a1
+                end
+                mem32[t0 + pstate.CompositorState.pointer_px_x] = a0:32
+
+                a0 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                if a0 <s 0 then
+                    a0 = 0
+                end
+                a1 := new_h
+                a1 -= 1
+                if a0 >s a1 then
+                    a0 := a1
+                end
+                mem32[t0 + pstate.CompositorState.pointer_px_y] = a0:32
+
+                // 5. Reload wallpaper, relayout all surfaces, log resize beacon & force full repaint
+                invoke comp.load_wallpaper_for_theme
+                invoke relayout_all_surfaces
+
+                addr @a0, str_resized_pfx
+                invoke pstate.log_cstr
+                a0 := new_w
+                invoke pstate.log_u64_dec
+                addr @a0, str_x
+                invoke pstate.log_cstr
+                a0 := new_h
+                invoke pstate.log_u64_dec
+                addr @a0, str_nl
+                invoke pstate.log_cstr
+
+                invoke pstate.mark_full_repaint
+                goto .done
+
+            .mode_failed:
+                a3 = mem64[stack + frame.new_bid]
+                if a3 ~= 0 then
+                    a0 = sc.SYS_DEV_CONTROL
+                    movi @a1, pstate.HANDLE_DISPLAY
+                    a2 = devt.DEV_OP_PRESENT_RELEASE_BACKING
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                if new_scan_vmo ~= 0 then
+                    a0 := new_scan_vmo
+                    a1 := new_scan_va
+                    a2 = mem64[stack + frame.fb_bytes]
+                    invoke rt.free_vmo
+                end
+                t0 = mem64[stack + frame.tried_fb]
+                if t0 == 0 then
+                    t0 = 1
+                    mem64[stack + frame.tried_fb] = t0
+                    new_w := old_w
+                    new_h := old_h
+                    goto .try_mode
+                end
+            .done:
             end
             ret
         end
@@ -628,36 +1092,21 @@ region text, exec, align=16
                         t0 := i
                         t0 &= 2
                         if t0 ~= 0 then
-                            invoke pstate.recompute_work_area
-                            invoke comp.render_cursor_bitmap
-                        end
-
-                        // Broadcast EVENT_CONFIGURED to EVERY open surface
-                        i = 0
-                        while i <u pstate.MAX_SURFACES do
-                            a0 := i
-                            invoke pstate.slot_ptr
-                            slotp := r0
-                            t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
-                            if t0:32 >=u 2 then
-                                // Keep maximized windows fitted to updated work area
-                                t0:32 = mem32[slotp + pstate.SurfaceSlot.states]
-                                t0 &= proto.STATE_MAXIMIZED
-                                if t0 ~= 0 then
-                                    addr @t1, pstate.comp
-                                    a0:32 = mem32[t1 + pstate.CompositorState.work_x]
-                                    mem32[slotp + pstate.SurfaceSlot.x] = a0:32
-                                    a0:32 = mem32[t1 + pstate.CompositorState.work_y]
-                                    mem32[slotp + pstate.SurfaceSlot.y] = a0:32
-                                    a0:32 = mem32[t1 + pstate.CompositorState.work_w]
-                                    mem32[slotp + pstate.SurfaceSlot.width] = a0:32
-                                    a0:32 = mem32[t1 + pstate.CompositorState.work_h]
-                                    mem32[slotp + pstate.SurfaceSlot.height] = a0:32
+                            invoke relayout_all_surfaces
+                        else
+                            // Broadcast EVENT_CONFIGURED to EVERY open surface (theme/accent update)
+                            i = 0
+                            while i <u pstate.MAX_SURFACES do
+                                a0 := i
+                                invoke pstate.slot_ptr
+                                slotp := r0
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
+                                if t0:32 >=u 2 then
+                                    a0 := slotp
+                                    invoke pstate.send_configure
                                 end
-                                a0 := slotp
-                                invoke pstate.send_configure
+                                i += 1
                             end
-                            i += 1
                         end
 
                         // Log appearance change beacon
@@ -2242,7 +2691,13 @@ region text, exec, align=16
                         addr @t0, pstate.comp
                         t1 = 0
                         mem32[t0 + pstate.CompositorState.present_in_flight] = t1:32
+                        t1:32 = mem32[t0 + pstate.CompositorState.resize_pending]
+                        if t1:32 ~= 0 then
+                            invoke handle_display_resize
+                        end
                     end
+                elseif a0 == pstate.KEY_DISPLAY then
+                    invoke handle_display_resize
                 elseif a0 == pstate.KEY_RETRY_TIMER then
                     addr @t0, pstate.comp
                     t1 = 0

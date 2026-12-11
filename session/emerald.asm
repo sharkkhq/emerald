@@ -27,6 +27,7 @@ import "l0/mm_types.asm" as mm
 import "l0/syspage.asm" as spg
 import "l0/sys_types.asm" as st
 import "l0/ipc_types.asm" as ipc
+import "l0/dev_types.asm" as devt
 import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "std/mem.asm" as mem
@@ -514,6 +515,7 @@ region bss, write, nobits, align=16
     font_path_buf:  reserve u8[128]
     font_req_path:  reserve u8[128]
     port_evs:       reserve u8[16 * ipc.PortEvent.SIZE]
+    disp_info_buf:  reserve u8[devt.DevInfo.SIZE]
     rx_msg_buf:     reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     rx_handle_buf:  reserve u64
     tx_msg_buf:     reserve u8[64]
@@ -4444,9 +4446,26 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            // 1. Initialize default appearance config & probe optional pre-wired handles
+            // 1. Initialize default appearance config, auto-detect Retina (>= 2400px -> 2.0x HiDPI) & probe handles
             addr @a0, desktop_cfg
             invoke core.init_desktop_config
+            a0 = sc.SYS_DEV_QUERY
+            movi @a1, HANDLE_DISPLAY
+            addr @a2, disp_info_buf
+            a3 = 0
+            a4 = 0
+            a5 = 0
+            invoke usys.u_syscall5
+            if r1 == err.OK then
+                addr @t0, disp_info_buf
+                t1:32 = mem32[t0 + devt.DevInfo.block_bytes]
+                movi @a0, 2400
+                if t1:32 >=u a0:32 then
+                    addr @t0, desktop_cfg
+                    movi @t1, 2 * math.SCALE_ONE
+                    mem32[t0 + core.DesktopConfig.scale_q16] = t1:32
+                end
+            end
             invoke probe_optional_handles
             addr @a0, str_boot
             invoke log_cstr

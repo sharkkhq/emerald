@@ -36,6 +36,7 @@ KEY_PRESENT            = 3
 KEY_RETRY_TIMER        = 4
 KEY_ANIM_TIMER         = 5
 KEY_CURSOR_ANIM_TIMER  = 6
+KEY_DISPLAY            = 7
 KEY_CLIENT_BASE        = 0x100
 
 MAX_SURFACES           = proto.MAX_SURFACES
@@ -254,13 +255,14 @@ struct CompositorState, layout=c
     custom_font_map_len: u64        // +0x2F0  page-aligned mapped length of custom_font_vmo
     // Cached 12-bit linear-light Night Light LUTs (rebuilt only when strength changes)
     nl_cached_strength:  u32        // +0x2F8  cached night_light strength (1..100; 0 = uninitialized)
-    _nl_pad:             u32        // +0x2FC  align LUT arrays to 8-byte boundary
+    resize_pending:      u32        // +0x2FC  1 when display hotplug resize deferred until present_in_flight clears
     nl_g_lut:            u8[256]    // +0x300  sRGB green -> linear-attenuated sRGB green LUT
     nl_b_lut:            u8[256]    // +0x400  sRGB blue  -> linear-attenuated sRGB blue LUT
 end
 assert CompositorState.SIZE == 0x500
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
+assert CompositorState.resize_pending == 0x2FC
 assert CompositorState.nl_g_lut == 0x300
 assert CompositorState.nl_b_lut == 0x400
 
