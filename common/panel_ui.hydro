@@ -177,39 +177,53 @@ region text
         return p
     end
 
-    // ---- Pantheon Popover Palette Resolution ----
+    // ---- Pantheon Popover Palette & Accent Contrast Helpers ----
+
+    export function accent_on_fill(accent: u32): u32
+        if accent == (color.ACCENT_YELLOW as u32) then
+            return 0xFF2B1F00
+        end
+        return 0xFFFFFFFF
+    end
+
+    export function accent_text(accent: u32, dark: bool): u32
+        if dark then
+            return color.accent_shade(accent, color.SHADE_100 as u32)
+        end
+        return color.accent_shade(accent, color.SHADE_700 as u32)
+    end
 
     export function resolve_popover_palette(theme: u32, accent500: u32, out: *PopoverPalette)
         if theme == (color.THEME_DARK as u32) then
             out.bg           = 0xFC303030
-            out.border       = 0x70000000
-            out.highlight    = 0x20FFFFFF
+            out.border       = 0xB8000000
+            out.highlight    = 0x14B0B0B0
             out.fg           = 0xFFF2F2F2
-            out.fg_muted     = 0xFF9E9E9E
-            out.fg_dim       = 0x55F2F2F2
-            out.divider      = 0x24FFFFFF
-            out.pill_bg      = 0xFF3A3A3A
-            out.card_bg      = 0xFF232323
+            out.fg_muted     = 0xFFA6A6A6
+            out.fg_dim       = 0x28F2F2F2
+            out.divider      = 0x1CB0B0B0
+            out.pill_bg      = 0xFF3E3E3E
+            out.card_bg      = 0xFF252525
             out.entry_bg     = 0xFF1E1E1E
-            out.entry_border = 0x55000000
-            out.track_off    = 0xFF4D4D4D
-            out.hover_bg     = 0x30000000 | (accent500 & 0x00FFFFFF)
-            out.shadow_alpha = 124
+            out.entry_border = 0x8C000000
+            out.track_off    = 0xFF4A4A4A
+            out.hover_bg     = 0x14B0B0B0
+            out.shadow_alpha = 200
         else
-            out.bg           = 0xFCFFFFFF
-            out.border       = 0x38000000
-            out.highlight    = 0xB8FFFFFF
+            out.bg           = 0xFCFAFAFA
+            out.border       = 0x6C000000
+            out.highlight    = 0xCCFFFFFF
             out.fg           = 0xFF2E3436
-            out.fg_muted     = 0xFF7E8087
-            out.fg_dim       = 0x602E3436
-            out.divider      = 0x20000000
-            out.pill_bg      = 0xFFEAEAEA
-            out.card_bg      = 0xFFF0F0F0
+            out.fg_muted     = 0xFF5E6066
+            out.fg_dim       = 0x882E3436
+            out.divider      = 0x4C000000
+            out.pill_bg      = 0xFFF2F2F2
+            out.card_bg      = 0xFFF2F2F2
             out.entry_bg     = 0xFFFFFFFF
-            out.entry_border = 0x30000000
-            out.track_off    = 0xFFD4D4D4
-            out.hover_bg     = 0x1E000000 | (accent500 & 0x00FFFFFF)
-            out.shadow_alpha = 92
+            out.entry_border = 0x64000000
+            out.track_off    = 0xFFD8D8D8
+            out.hover_bg     = 0x26000000
+            out.shadow_alpha = 148
         end
     end
 
@@ -247,6 +261,67 @@ region text
         surf.draw_bordered_box(s, &spec)
     end
 
+    export function draw_button_pill(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, hovered: bool)
+        if r.w <= 0 or r.h <= 0 then return end
+        local top_c: u32 = 0xFFFAFAFA
+        local bot_c: u32 = 0xFFEDEDED
+        local border_c: u32 = 0x64000000
+        local hi_c: u32 = 0xCCFFFFFF
+        if is_dark then
+            top_c = 0xFF454545
+            bot_c = 0xFF3B3B3B
+            border_c = 0x8C000000
+            hi_c = 0x14B0B0B0
+            if hovered then
+                top_c = 0xFF4F4F4F
+                bot_c = 0xFF444444
+                border_c = 0xA4000000
+            end
+        elseif hovered then
+            top_c = 0xFFF2F2F2
+            bot_c = 0xFFE3E3E3
+            border_c = 0x80000000
+        end
+        local spec: surf.CornerBoxSpec = {
+            x = r.x,
+            y = r.y,
+            width = r.w,
+            height = r.h,
+            radius_tl = rad,
+            radius_tr = rad,
+            radius_br = rad,
+            radius_bl = rad,
+            fill_top_argb = top_c,
+            fill_bottom_argb = bot_c,
+            border_argb = border_c,
+            border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            inner_highlight_argb = hi_c
+        }
+        surf.draw_bordered_box_ex(s, &spec)
+    end
+
+    export function draw_recessed_box(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32, border_c: u32, inset_c: u32)
+        if r.w <= 0 or r.h <= 0 then return end
+        local spec: surf.CornerBoxSpec = {
+            x = r.x,
+            y = r.y,
+            width = r.w,
+            height = r.h,
+            radius_tl = rad,
+            radius_tr = rad,
+            radius_br = rad,
+            radius_bl = rad,
+            fill_top_argb = fill_c,
+            fill_bottom_argb = fill_c,
+            border_argb = border_c,
+            border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_INSET_RIM as u32),
+            inner_highlight_argb = inset_c
+        }
+        surf.draw_bordered_box_ex(s, &spec)
+    end
+
     export function draw_grad_rect(s: *blit.BlitSurface, r: *const Rect, top_c: u32, bot_c: u32)
         if r.w <= 0 or r.h <= 0 then return end
         local spec: surf.RoundedBoxSpec = {
@@ -272,25 +347,7 @@ region text
             return
         end
         if a == 0 then return end
-        local dst: u32 = pixels[idx]
-        local da: u32 = (dst >> 24) & 0xFF
-        if da == 0 then
-            pixels[idx] = argb
-            return
-        end
-        local ia: u32 = 255 - a
-        local oa: u32 = a + ((da * ia + 128) >> 8)
-        if oa > 255 then oa = 255 end
-        local sr: u32 = (argb >> 16) & 0xFF
-        local sg: u32 = (argb >> 8) & 0xFF
-        local sb: u32 = argb & 0xFF
-        local dr: u32 = (dst >> 16) & 0xFF
-        local dg: u32 = (dst >> 8) & 0xFF
-        local db: u32 = dst & 0xFF
-        local rr: u32 = (sr * a + dr * ia + 128) >> 8
-        local rg: u32 = (sg * a + dg * ia + 128) >> 8
-        local rb: u32 = (sb * a + db * ia + 128) >> 8
-        pixels[idx] = (oa << 24) | (rr << 16) | (rg << 8) | rb
+        pixels[idx] = color.blend_linear_over(pixels[idx], argb, 255)
     end
 
     // Draws an upward (`CARET_UP`) or downward (`CARET_DOWN`) triangular popover caret

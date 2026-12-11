@@ -3705,7 +3705,7 @@ region text, align=16
                 a3 := t0                        // stride_px
                 a4 = mem64[stack + frame.blur_r]
                 addr @a5, blur_scratch
-                invoke effects.blur_box_separable
+                invoke effects.blur_backdrop_linear
 
                 a1 = mem64[stack + frame.bx0]
                 a2 = mem64[stack + frame.by0]
@@ -3725,7 +3725,7 @@ region text, align=16
                 a3 := t0                        // stride_px
                 a4 = mem64[stack + frame.blur_r]
                 addr @a5, blur_scratch
-                invoke effects.blur_box_separable
+                invoke effects.blur_backdrop_linear
 
                 // 3. Restore saved unblurred pixels outside the 4 rounded corner arcs
                 if rad >u 0 then
@@ -4059,10 +4059,10 @@ region text, align=16
                         t0 &= proto.STATE_FOCUSED
                         if t0 ~= 0 then
                             a0 = 10
-                            a3 = 132
+                            a3 = 188
                         else
                             a0 = 3
-                            a3 = 54
+                            a3 = 104
                         end
                         mem32[a1 + effects.ShadowSpec.alpha] = a3:32
                         // offset_y = scale_q16_min1(a0, sc_q)
@@ -4262,9 +4262,9 @@ region text, align=16
                             addr @t0, pstate.comp
                             t1:32 = mem32[t0 + pstate.CompositorState.theme]
                             if t1:32 == color.THEME_DARK then
-                                movi @t0, 0x80000000
+                                movi @t0, 0xA6000000
                             else
-                                movi @t0, 0x38000000
+                                movi @t0, 0x6C000000
                             end
                             mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                             a0 := dst_s
@@ -4323,29 +4323,39 @@ region text, align=16
                         a3 := t0
                         a4 = 10
                         addr @a5, blur_scratch
-                        invoke effects.blur_box_separable
+                        invoke effects.blur_backdrop_linear
                     end
                 end
 
-                // 1b. Dark translucent scrim over blurred wallpaper (animated alpha during overview transition)
+                // 1b. Dark translucent linear-light scrim over blurred wallpaper (animated alpha during overview transition)
                 addr @t0, pstate.comp
                 a0:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
                 movi @t1, math.SCALE_ONE
                 if a0:32 >u t1:32 then
                     a0 := t1
                 end
-                a1 = 0x8C
+                a1 = 0xC4
                 a1 *= a0
                 a1 >>= 16
                 a1 <<= 24
                 movi @a5, 0x000B1018
                 a5 |= a1
+                addr_stack @a1, frame.box_spec
+                t0 = 0
+                mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
+                a2 = mem64[stack + frame.sw]
+                mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
+                a2 = mem64[stack + frame.sh]
+                mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
+                mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
+                mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
+                mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
                 a0 := dst_s
-                a1 = 0
-                a2 = 0
-                a3 = mem64[stack + frame.sw]
-                a4 = mem64[stack + frame.sh]
-                invoke blit.blend_straight_rect
+                invoke surface.draw_rounded_box
 
                 // 2. Collect open ROLE_WINDOW surfaces on active workspace into z_order_list
                 cnt = 0
@@ -4624,7 +4634,7 @@ region text, align=16
                         mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
                         t0 = 16
                         mem32[a1 + effects.ShadowSpec.spread] = t0:32
-                        t0 = 128
+                        t0 = 180
                         mem32[a1 + effects.ShadowSpec.alpha] = t0:32
                         a0 := dst_s
                         invoke effects.draw_elevation_shadow
@@ -4784,7 +4794,7 @@ region text, align=16
                                 movi @t0, 0xD812161E
                                 mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                                 mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                                movi @t0, 0x66FFFFFF
+                                movi @t0, 0x2EFFFFFF
                                 mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                                 t0 = 0
                                 mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
@@ -5268,14 +5278,16 @@ region text, align=16
                                             mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                                             movi @t0, 0xEC242B36
                                             mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                                            movi @t0, 0xA6000000
+                                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                                         else
                                             movi @t0, 0xECF5F7FA
                                             mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                                             movi @t0, 0xECDDE3EC
                                             mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                                            movi @t0, 0x6C000000
+                                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                                         end
-                                        movi @t0, 0x88000000
-                                        mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                                         t0 = 0
                                         mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
                                         a0 := dst_s
@@ -5306,9 +5318,9 @@ region text, align=16
                     mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
                     t1 = mem64[stack + frame.act_ws]
                     if idx == t1 then
-                        movi @t0, 0x88FFFFFF
+                        movi @t0, 0x58FFFFFF
                     else
-                        movi @t0, 0x55FFFFFF
+                        movi @t0, 0x24FFFFFF
                     end
                     mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                     t0 = 0
@@ -5345,9 +5357,9 @@ region text, align=16
                     mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                     movi @t0, 0x88121822
                     mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                    movi @t0, 0x66FFFFFF
+                    movi @t0, 0x2EFFFFFF
                     mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                    movi @t0, 0x22FFFFFF
+                    movi @t0, 0x14B0B0B0
                     mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
                     a0 := dst_s
                     invoke surface.draw_bordered_box
@@ -5499,7 +5511,7 @@ region text, align=16
                 mem32[a1 + surface.RoundedBoxSpec.fill_top] = a0:32
                 mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a0:32
                 mem32[a1 + surface.RoundedBoxSpec.border_color] = a2:32
-                movi @t1, 0x55FFFFFF
+                movi @t1, 0x30FFFFFF
                 mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t1:32
 
                 a0 := dst_s
@@ -5631,7 +5643,7 @@ region text, align=16
                 mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
                 t0 = 18
                 mem32[a1 + effects.ShadowSpec.spread] = t0:32
-                t0 = 128
+                t0 = 184
                 mem32[a1 + effects.ShadowSpec.alpha] = t0:32
                 a0 := dst_s
                 invoke effects.draw_elevation_shadow
@@ -5670,18 +5682,18 @@ region text, align=16
                     mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                     movi @t0, 0xCC161B22
                     mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                    movi @t0, 0x88000000
+                    movi @t0, 0xB8000000
                     mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                    movi @t0, 0x44FFFFFF
+                    movi @t0, 0x14B0B0B0
                     mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
                 else
                     movi @t0, 0xCCF5F7FA
                     mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                     movi @t0, 0xCCE8ECF2
                     mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                    movi @t0, 0x66000000
+                    movi @t0, 0x6C000000
                     mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                    movi @t0, 0xAAFFFFFF
+                    movi @t0, 0xCCFFFFFF
                     mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
                 end
                 a0 := dst_s
@@ -5729,7 +5741,7 @@ region text, align=16
                         mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                         mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
                         mem32[a1 + surface.RoundedBoxSpec.border_color] = acc_c:32
-                        movi @t0, 0x66FFFFFF
+                        movi @t0, 0x24FFFFFF
                         mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
                         a0 := dst_s
                         invoke surface.draw_bordered_box
@@ -6301,12 +6313,24 @@ region text, align=16
                                     invoke math.scale_q16_min1
                                     a4 := r0
 
-                                    addr_stack @a0, frame.surf
-                                    a1 = mem64[stack + frame.px_x]
+                                    addr_stack @a1, frame.box_spec
+                                    a2 = mem64[stack + frame.px_x]
+                                    mem32[a1 + surface.RoundedBoxSpec.x] = a2:32
                                     a2 = mem64[stack + frame.px_y]
-                                    a3 = mem64[stack + frame.px_w]
-                                    movi @a5, 0x55000000
-                                    invoke blit.blend_straight_rect
+                                    mem32[a1 + surface.RoundedBoxSpec.y] = a2:32
+                                    a2 = mem64[stack + frame.px_w]
+                                    mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
+                                    mem32[a1 + surface.RoundedBoxSpec.height] = a4:32
+                                    t0 = 0
+                                    mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                                    mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                                    movi @a5, 0x8C000000
+                                    mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
+                                    mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
+                                    mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                                    mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                                    addr_stack @a0, frame.surf
+                                    invoke surface.draw_rounded_box
                                 end
                             end
                             a0 = mem64[stack + frame.cur_slot_idx]
@@ -6381,7 +6405,7 @@ region text, align=16
                     mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t0:32
                     movi @t1, 0xFFFFFFFF
                     mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
-                    movi @t1, 0x66FFFFFF
+                    movi @t1, 0x30FFFFFF
                     mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
                     addr_stack @a0, frame.surf
                     a1 := a3

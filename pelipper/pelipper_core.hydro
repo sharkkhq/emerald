@@ -1162,12 +1162,12 @@ region text
             corner_radius = ui.scale_px_min1(6, q),
             offset_y = ui.scale_px_min1(2, q),
             spread = ui.scale_px_min1(6, q),
-            alpha = 88
+            alpha = 132
         }
         effects.draw_elevation_shadow(env.surface, &sh)
 
         local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
-        ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), 0xEB1A1A1A, 0x3AFFFFFF, 0x1AFFFFFF)
+        ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), 0xEB1A1A1A, 0x20B0B0B0, 0x14B0B0B0)
 
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_SEMIBOLD as u32,
@@ -1186,15 +1186,13 @@ region text
         local mx: i32 = ctx_menu_x_pt(st)
         local my: i32 = ctx_menu_y_pt(st)
         local mh: i32 = ctx_menu_h_pt(st)
+        local is_dark: bool = (st.theme == (color.THEME_DARK as u32))
         local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local red500: u32 = color.accent_shade(color.ACCENT_RED as u32, color.SHADE_500 as u32)
-        local row_hov: u32 = 0x14000000
-        if st.theme == (color.THEME_DARK as u32) then
-            row_hov = 0x18FFFFFF
-        end
+        local red_fg: u32 = ui.accent_text(color.ACCENT_RED as u32, is_dark)
 
         local pal: ui.PopoverPalette
         ui.resolve_popover_palette(st.theme, accent500, &pal)
+        local row_hov: u32 = pal.hover_bg
 
         local rx: i32 = ui.scale_px(mx, q)
         local ry: i32 = ui.scale_px(my, q)
@@ -1209,7 +1207,7 @@ region text
             corner_radius = ui.scale_px_min1(7, q),
             offset_y = ui.scale_px_min1(4, q),
             spread = ui.scale_px_min1(10, q),
-            alpha = 104
+            alpha = pal.shadow_alpha
         }
         effects.draw_elevation_shadow(env.surface, &sh)
 
@@ -1269,7 +1267,7 @@ region text
                 ui.set_rect(&r, ui.scale_px(mx + 6, q), ui.scale_px(my + 76, q), ui.scale_px_min1(CTX_W_PT - 12, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
                 ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), row_hov)
             end
-            ts.fg = red500
+            ts.fg = red_fg
             ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 76, q), ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
             if st.pins[idx].window_count > 1 then
                 ui.draw_text(env, &r, &ts, "Close All Windows", 17)
@@ -1300,22 +1298,26 @@ region text
             pixels[pi] = 0
         end
 
-        // 2. Floating frosted translucent glass capsule (authentic elementary OS 8 material)
+        // 2. Floating frosted translucent glass capsule (12-bit linear-light elementary OS 8 material)
         local cap_top: u32 = 0xAAFAFAFA
         local cap_bot: u32 = 0x9EEAEAEA
-        local border_c: u32 = 0x36000000
+        local border_c: u32 = 0x6C000000
         local hi_c: u32 = 0xCCFFFFFF
-        local div_c: u32 = 0x30000000
-        local dot_bg: u32 = 0x8C383838
-        local sh_alpha: u32 = 84
+        local div_c: u32 = 0x4C000000
+        local dot_bg: u32 = 0x9C383838
+        local sh_alpha: u32 = 136
+        local ico_sh_alpha: u32 = 96
+        local icon_tint: u32 = 0xFF262626
         if is_dark then
             cap_top = 0xB22C2C2C
             cap_bot = 0xAE1E1E1E
-            border_c = 0x80000000
-            hi_c = 0x2EFFFFFF
-            div_c = 0x2EFFFFFF
+            border_c = 0xB8000000
+            hi_c = 0x14B0B0B0
+            div_c = 0x1CB0B0B0
             dot_bg = 0x8CE4E4E4
-            sh_alpha = 112
+            sh_alpha = 180
+            ico_sh_alpha = 128
+            icon_tint = 0xFFF0F0F0
         end
 
         local cap_x_px: i32 = ui.scale_px(DOCK_SIDE_MARGIN_PT as i32, q)
@@ -1338,19 +1340,23 @@ region text
         }
         effects.draw_elevation_shadow(s, &sh)
 
-        local cap: surf.RoundedBoxSpec = {
+        local cap: surf.CornerBoxSpec = {
             x = cap_x_px,
             y = cap_y_px,
             width = cap_w_px,
             height = cap_h_px,
-            radius_px = cap_rad_px,
-            fill_top = cap_top,
-            fill_bottom = cap_bot,
-            border_color = border_c,
-            highlight_color = hi_c,
-            ..0
+            radius_tl = cap_rad_px,
+            radius_tr = cap_rad_px,
+            radius_br = cap_rad_px,
+            radius_bl = cap_rad_px,
+            fill_top_argb = cap_top,
+            fill_bottom_argb = cap_bot,
+            border_argb = border_c,
+            border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            inner_highlight_argb = hi_c
         }
-        surf.draw_bordered_box(s, &cap)
+        surf.draw_bordered_box_ex(s, &cap)
 
         local r: ui.Rect
         local ico_px: i32 = ui.scale_px_min1(ico_pt, q)
@@ -1372,12 +1378,12 @@ region text
                 corner_radius = ui.scale_px_min1(8, q),
                 offset_y = ui.scale_px_min1(2, q),
                 spread = ui.scale_px_min1(4, q),
-                alpha = 56
+                alpha = ico_sh_alpha
             }
             effects.draw_elevation_shadow(s, &ish)
 
             ui.set_rect(&r, ix_px, iy_px, ico_px, ico_px)
-            ui.draw_icon(env, &r, &st.pins[i].icon[0], st.pins[i].icon_len as u64, 0xFFFFFFFF)
+            ui.draw_icon(env, &r, &st.pins[i].icon[0], st.pins[i].icon_len as u64, icon_tint)
 
             // Uniform circular 4x4pt running dots (1..3 dots, 7pt stride)
             local rs: u32 = st.pins[i].run_state
@@ -1424,12 +1430,12 @@ region text
             corner_radius = ui.scale_px_min1(8, q),
             offset_y = ui.scale_px_min1(2, q),
             spread = ui.scale_px_min1(4, q),
-            alpha = 56
+            alpha = ico_sh_alpha
         }
         effects.draw_elevation_shadow(s, &msh)
 
         ui.set_rect(&r, m_ix_px, iy_px, ico_px, ico_px)
-        ui.draw_icon(env, &r, "multitasking-view", 17, 0xFFFFFFFF)
+        ui.draw_icon(env, &r, "multitasking-view", 17, icon_tint)
 
         if st.overview_active ~= 0 then
             local mdx: i32 = mx_pt + ((iw - 4) >> 1)
