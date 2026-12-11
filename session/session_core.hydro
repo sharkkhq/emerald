@@ -52,7 +52,7 @@ export struct DesktopConfig
     text_scale:          u32
     system_font_len:     u32
     system_font_role:    u32
-    _pad:                u32
+    scale_explicit:      u32
     system_font:         [128]u8
 end
 
@@ -234,7 +234,7 @@ region text
         cfg.text_scale = 0
         cfg.system_font_len = 0
         cfg.system_font_role = 0xFF
-        cfg._pad = 0
+        cfg.scale_explicit = 0
         cfg.system_font[0] = 0
     end
 
@@ -430,12 +430,15 @@ region text
                 elseif streq(kp, kl, "scale", 5) then
                     if ev.int_val >= 50 and ev.int_val <= 400 then
                         cfg.scale_q16 = scale_percent_to_q16(ev.int_val)
+                        cfg.scale_explicit = 1
                     elseif ev.int_val >= 32768 and ev.int_val <= 262144 then
                         cfg.scale_q16 = ev.int_val as u32
+                        cfg.scale_explicit = 1
                     end
                 elseif streq(kp, kl, "scale_q16", 9) then
                     if ev.int_val >= 32768 and ev.int_val <= 262144 then
                         cfg.scale_q16 = ev.int_val as u32
+                        cfg.scale_explicit = 1
                     end
                 elseif streq(kp, kl, "night_light", 11) then
                     if ev.int_val >= 0 and ev.int_val <= 100 then
@@ -486,6 +489,7 @@ region text
             end
         end
         if req.scale_q16 >= 32768 and req.scale_q16 <= 262144 then
+            cfg.scale_explicit = 1
             if cfg.scale_q16 ~= req.scale_q16 then
                 cfg.scale_q16 = req.scale_q16
                 changed = 1

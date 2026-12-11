@@ -258,13 +258,25 @@ struct CompositorState, layout=c
     resize_pending:      u32        // +0x2FC  1 when display hotplug resize deferred until present_in_flight clears
     nl_g_lut:            u8[256]    // +0x300  sRGB green -> linear-attenuated sRGB green LUT
     nl_b_lut:            u8[256]    // +0x400  sRGB blue  -> linear-attenuated sRGB blue LUT
+    // Wave H4-B: Real hardware EDID display telemetry
+    edid_flags:          u32        // +0x500  bit0=proto.DISPLAY_FLAG_HAS_EDID
+    refresh_mhz:         u32        // +0x504  preferred/first mode refresh rate (mHz; 0 if unknown)
+    phys_w_mm:           u32        // +0x508  physical width (mm; 0 if unknown)
+    phys_h_mm:           u32        // +0x50C  physical height (mm; 0 if unknown)
+    ppi:                 u32        // +0x510  computed pixels per inch (0 if unknown)
+    model_len:           u32        // +0x514  0..31 bytes in model
+    scale_override:      u32        // +0x518  1 once scale explicitly overridden via SHELL_SET_APPEARANCE
+    _pad_edid:           u32        // +0x51C  tail alignment
+    model:               u8[32]     // +0x520  NUL-terminated EDID model / manufacturer string
 end
-assert CompositorState.SIZE == 0x500
+assert CompositorState.SIZE == 0x540
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
 assert CompositorState.nl_g_lut == 0x300
 assert CompositorState.nl_b_lut == 0x400
+assert CompositorState.edid_flags == 0x500
+assert CompositorState.model == 0x520
 
 // ============================================================================
 // Machine-Checked Routine Contracts

@@ -431,10 +431,12 @@ struct SessionState, layout=c
     porygon_restarts:  u32      // +0x0D8 bounded Porygon restart counter (<= MAX_SERVICE_RESTARTS)
     wingull_restarts:  u32      // +0x0DC bounded Wingull restart counter (<= MAX_SERVICE_RESTARTS)
     pelipper_restarts: u32      // +0x0E0 bounded Pelipper restart counter (<= MAX_SERVICE_RESTARTS)
-    _pad_sup:          u32      // +0x0E4
+    has_display_info:  u32      // +0x0E4 1 once Porygon has reported SHELL_DISPLAY_INFO
+    display_info:      u8[proto.DisplayInfoMsg.SIZE] // +0x0E8 cached live DisplayInfoMsg (80 B)
 end
-assert SessionState.SIZE == 0xE8
+assert SessionState.SIZE == 0x138
 assert SessionState.ALIGN == 8
+assert SessionState.display_info == 0xE8
 
 // ============================================================================
 // Read-Only Data
@@ -1403,7 +1405,12 @@ region text, exec, align=16
             addr @t0, desktop_cfg
             a1:32 = mem32[t0 + core.DesktopConfig.theme]
             a2:32 = mem32[t0 + core.DesktopConfig.accent]
-            a3:32 = mem32[t0 + core.DesktopConfig.scale_q16]
+            a3:32 = mem32[t0 + core.DesktopConfig.scale_explicit]
+            if a3:32 ~= 0 then
+                a3:32 = mem32[t0 + core.DesktopConfig.scale_q16]
+            else
+                a3 = 0
+            end
             tail_invoke window.send_appearance
         end
 
@@ -3436,6 +3443,20 @@ region text, exec, align=16
                         a2 = proto.PrefsRequest.SIZE
                         a3 = 0
                         invoke window.send_raw
+
+                        // Also push cached SHELL_DISPLAY_INFO so Settings.app gets live monitor specs immediately
+                        addr @t0, sst
+                        t1:32 = mem32[t0 + SessionState.has_display_info]
+                        if t1:32 ~= 0 then
+                            t0 = mem64[stack + frame.opt_slot]
+                            addr @t1, settings_chans
+                            a0 = mem64[t1 + t0 * 8]
+                            addr @a1, sst
+                            a1 += SessionState.display_info
+                            a2 = proto.DisplayInfoMsg.SIZE
+                            a3 = 0
+                            invoke window.send_raw
+                        end
                     end
                 end
 
@@ -3583,6 +3604,22 @@ region text, exec, align=16
                 a0 = mem16[t0 + proto.Header.kind]
                 match a0
                 when proto.SHELL_WINDOW_LIST then
+                    // Keep non-overridden desktop_cfg.scale_q16 synced with Porygon's EDID auto-Retina scale
+                    if blen >=u proto.WindowListHeader.SIZE then
+                        addr @a1, desktop_cfg
+                        a2:32 = mem32[a1 + core.DesktopConfig.scale_explicit]
+                        if a2:32 == 0 then
+                            addr @t0, rx_msg_buf
+                            a2:32 = mem32[t0 + proto.WindowListHeader.scale_q16]
+                            movi @a3, 32768
+                            if a2:32 >=u a3:32 then
+                                movi @a3, 262144
+                                if a2:32 <=u a3:32 then
+                                    mem32[a1 + core.DesktopConfig.scale_q16] = a2:32
+                                end
+                            end
+                        end
+                    end
                     addr @t0, sst
                     a0 = mem64[t0 + SessionState.wingull_ctl]
                     if a0 ~= 0 then
@@ -3610,6 +3647,29 @@ region text, exec, align=16
                             invoke window.send_raw
                         end
                         i += 1
+                    end
+                when proto.SHELL_DISPLAY_INFO then
+                    if blen >=u proto.DisplayInfoMsg.SIZE then
+                        addr @a0, sst
+                        a0 += SessionState.display_info
+                        addr @a1, rx_msg_buf
+                        a2 = proto.DisplayInfoMsg.SIZE
+                        invoke mem.copy
+                        addr @t0, sst
+                        a0 = 1
+                        mem32[t0 + SessionState.has_display_info] = a0:32
+                        i = 0
+                        while i <u MAX_SETTINGS_CHANS do
+                            addr @t0, settings_chans
+                            a0 = mem64[t0 + i * 8]
+                            if a0 ~= 0 then
+                                addr @a1, rx_msg_buf
+                                a2 = proto.DisplayInfoMsg.SIZE
+                                a3 = 0
+                                invoke window.send_raw
+                            end
+                            i += 1
+                        end
                     end
                 when proto.SHELL_DESKTOP_MENU, proto.SHELL_NOTIFY, proto.SHELL_TOGGLE_LAUNCHER then
                     addr @t0, sst
@@ -4362,6 +4422,8 @@ region text, exec, align=16
                 invoke teardown_service
 
                 addr @t0, sst
+                t1 = 0
+                mem32[t0 + SessionState.has_display_info] = t1:32
                 t1:32 = mem32[t0 + SessionState.should_exit]
                 if t1:32 ~= 0 then
                     r0 = 1
@@ -4481,6 +4543,10 @@ region text, exec, align=16
             if r1 ~= err.OK then
                 a0 = sc.SYS_PROC_EXIT
                 a1 = 1
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
                 invoke usys.u_syscall5
             end
             addr @t0, sst

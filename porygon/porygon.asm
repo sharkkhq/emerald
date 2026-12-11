@@ -24,6 +24,7 @@ import "std/compress/deflate.asm" as deflate
 import "std/gfx/png.asm" as png
 import "std/gfx/qoi.asm" as qoi
 import "std/gfx/blit.asm" as blit
+import "std/display/edid.asm" as edid
 import "user/lib/system_calls.asm" as usys
 import "user/lib/grd1.asm" as grd1
 import "user/lib/gfx/math.asm" as math
@@ -60,6 +61,22 @@ contract init_display
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
     stack_max 256
+    stack_net 0
+end
+
+contract probe_display_edid
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract broadcast_display_info
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 352
     stack_net 0
 end
 
@@ -123,11 +140,16 @@ region rodata, alloc, align=8
     str_hc_eq:          byte " hot_corners=", 0
     str_font_updated:   byte "[porygon] font updated\n", 0
     str_resized_pfx:    byte "[porygon] display resized ", 0
+    str_edid_pfx:       byte "[porygon] edid model=", 0
+    str_mm_eq:          byte " mm=", 0
+    str_hz_eq:          byte " hz=", 0
+    str_ppi_eq:         byte " ppi=", 0
     str_nl:             byte "\n", 0
 
     emit codec.rodata
     emit deflate.rodata
     emit png.rodata
+    emit edid.rodata
     emit math.rodata
     emit color.rodata
     emit vector.rodata
@@ -142,6 +164,10 @@ end
 
 region bss, write, nobits, align=16
     dev_info_buf:   reserve u8[devt.DevInfo.SIZE]
+    edid_raw_buf:   reserve u8[256]
+    edid_info_buf:  reserve u8[edid.EdidInfo.SIZE]
+    edid_mode0_buf: reserve u8[edid.EdidMode.SIZE]
+    disp_info_tx:   reserve u8[proto.DisplayInfoMsg.SIZE]
     port_ev_buf:    reserve u8[16 * ipc.PortEvent.SIZE]
     rx_msg_buf:     reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     rx_handle_buf:  reserve u64
@@ -334,6 +360,241 @@ region text, exec, align=16
 
                 r0 = 1
             .done:
+            end
+            ret
+        end
+
+    // probe_display_edid() — queries DEV_OP_DISPLAY_EDID, parses via std/display/edid.asm,
+    // computes physical PPI & honest auto-Retina scale (unless explicitly overridden), and logs telemetry.
+    align 4
+    probe_display_edid:
+        do
+            let pw @ abi.s0, ph @ abi.s1, rmhz @ abi.s2, ppi_v @ abi.s3, mlen @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
+                // Clear prior EDID telemetry
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.edid_flags] = t1:32
+                mem32[t0 + pstate.CompositorState.refresh_mhz] = t1:32
+                mem32[t0 + pstate.CompositorState.phys_w_mm] = t1:32
+                mem32[t0 + pstate.CompositorState.phys_h_mm] = t1:32
+                mem32[t0 + pstate.CompositorState.ppi] = t1:32
+                mem32[t0 + pstate.CompositorState.model_len] = t1:32
+                mem8[t0 + pstate.CompositorState.model] = t1
+
+                // Query raw EDID bytes from Display endpoint
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, pstate.HANDLE_DISPLAY
+                a2 = devt.DEV_OP_DISPLAY_EDID
+                addr @a3, edid_raw_buf
+                a4 = 256
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .auto_scale
+                end
+                if r0 <u 128 then
+                    goto .auto_scale
+                end
+                a1 := r0
+                if a1 >u 256 then
+                    a1 = 256
+                end
+
+                // Parse EDID 1.4 / CEA-861 / DisplayID 2.0 via std/display/edid.asm
+                addr @a0, edid_raw_buf
+                addr @a2, edid_info_buf
+                addr @a3, edid_mode0_buf
+                a4 = 1
+                invoke edid.parse
+                if r0 == 0 then
+                    goto .auto_scale
+                end
+
+                // Extract physical dimensions (mm) and preferred/first mode refresh rate (mHz)
+                addr @t0, edid_info_buf
+                pw = mem16[t0 + edid.EdidInfo.width_mm]
+                ph = mem16[t0 + edid.EdidInfo.height_mm]
+                rmhz:32 = mem32[t0 + edid.EdidInfo.pref_mode + edid.EdidMode.refresh_mhz]
+                if rmhz == 0 then
+                    t1:32 = mem32[t0 + edid.EdidInfo.mode_count]
+                    if t1:32 ~= 0 then
+                        addr @t1, edid_mode0_buf
+                        rmhz:32 = mem32[t1 + edid.EdidMode.refresh_mhz]
+                    end
+                end
+
+                // Compute honest physical PPI = (screen_w * 254 + phys_w_mm * 5) / (phys_w_mm * 10)
+                ppi_v = 0
+                if pw >u 0 then
+                    addr @t0, pstate.comp
+                    a0:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                    movi @t1, 254
+                    a0 *= t1
+                    t1 := pw
+                    a2 = 5
+                    t1 *= a2
+                    a0 += t1
+                    a1 := pw
+                    a2 = 10
+                    a1 *= a2
+                    invoke math.divide_unsigned_64
+                    ppi_v := r0
+                end
+
+                // Copy monitor name (edid.name if non-empty, else 3-letter PNP mfg_id)
+                addr @t0, edid_info_buf
+                a1 = mem8[t0 + edid.EdidInfo.name]
+                if a1 ~= 0 then
+                    a0 := t0
+                    a0 += edid.EdidInfo.name
+                    a2 = 13
+                else
+                    a0 := t0
+                    a0 += edid.EdidInfo.mfg_id
+                    a2 = 3
+                end
+                addr @a1, pstate.comp
+                a1 += pstate.CompositorState.model
+                mlen = 0
+                while mlen <u a2 do
+                    t1 = mem8[a0 + mlen]
+                    if t1 == 0 then
+                        break
+                    end
+                    mem8[a1 + mlen] = t1
+                    mlen += 1
+                end
+                t1 = 0
+                mem8[a1 + mlen] = t1
+
+                // Store parsed telemetry into CompositorState
+                addr @t0, pstate.comp
+                t1 = proto.DISPLAY_FLAG_HAS_EDID
+                mem32[t0 + pstate.CompositorState.edid_flags] = t1:32
+                mem32[t0 + pstate.CompositorState.refresh_mhz] = rmhz:32
+                mem32[t0 + pstate.CompositorState.phys_w_mm] = pw:32
+                mem32[t0 + pstate.CompositorState.phys_h_mm] = ph:32
+                mem32[t0 + pstate.CompositorState.ppi] = ppi_v:32
+                mem32[t0 + pstate.CompositorState.model_len] = mlen:32
+
+                // Log `[porygon] edid model=<name> mm=<w>x<h> hz=<hz> ppi=<ppi>\n`
+                addr @a0, str_edid_pfx
+                invoke pstate.log_cstr
+                addr @a0, pstate.comp
+                a0 += pstate.CompositorState.model
+                a1 := mlen
+                invoke pstate.log_bytes
+                addr @a0, str_mm_eq
+                invoke pstate.log_cstr
+                a0 := pw
+                invoke pstate.log_u64_dec
+                addr @a0, str_x
+                invoke pstate.log_cstr
+                a0 := ph
+                invoke pstate.log_u64_dec
+                addr @a0, str_hz_eq
+                invoke pstate.log_cstr
+                if rmhz >u 0 then
+                    a0 := rmhz
+                    a0 += 500
+                    movi @a1, 1000
+                    invoke math.divide_unsigned_64
+                    a0 := r0
+                else
+                    a0 = 0
+                end
+                invoke pstate.log_u64_dec
+                addr @a0, str_ppi_eq
+                invoke pstate.log_cstr
+                a0 := ppi_v
+                invoke pstate.log_u64_dec
+                addr @a0, str_nl
+                invoke pstate.log_cstr
+
+            .auto_scale:
+                // Honest physical-DPI auto-Retina scale unless user/Emerald explicitly overrode scale
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.scale_override]
+                if t1:32 == 0 then
+                    a0:32 = mem32[t0 + pstate.CompositorState.ppi]
+                    a1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                    movi @t1, math.SCALE_ONE
+                    if a0:32 >=u 170 then
+                        movi @t1, 2 * math.SCALE_ONE
+                    else
+                        movi @a2, 2400
+                        if a1:32 >=u a2:32 then
+                            movi @t1, 2 * math.SCALE_ONE
+                        elseif a0:32 >=u 135 then
+                            movi @t1, 98304
+                        end
+                    end
+                    mem32[t0 + pstate.CompositorState.scale_q16] = t1:32
+                end
+            end
+            ret
+        end
+
+    // broadcast_display_info() — sends SHELL_DISPLAY_INFO (DisplayInfoMsg) over HANDLE_SHELL to Emerald
+    align 4
+    broadcast_display_info:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, align 16
+                addr @a0, disp_info_tx
+                a1 = proto.DisplayInfoMsg.SIZE
+                invoke mem.zero
+
+                addr @a0, disp_info_tx
+                t1 = proto.SHELL_DISPLAY_INFO
+                mem16[a0 + proto.Header.kind] = t1
+                t1 = 0
+                mem16[a0 + proto.Header.flags] = t1
+                t1 = proto.DisplayInfoMsg.SIZE
+                mem32[a0 + proto.Header.size] = t1:32
+                t1 = 0
+                mem32[a0 + proto.Header.serial] = t1:32
+                mem32[a0 + proto.Header.aux] = t1:32
+
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                mem32[a0 + proto.DisplayInfoMsg.width_px] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                mem32[a0 + proto.DisplayInfoMsg.height_px] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.refresh_mhz]
+                mem32[a0 + proto.DisplayInfoMsg.refresh_mhz] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.phys_w_mm]
+                mem32[a0 + proto.DisplayInfoMsg.phys_w_mm] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.phys_h_mm]
+                mem32[a0 + proto.DisplayInfoMsg.phys_h_mm] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.ppi]
+                mem32[a0 + proto.DisplayInfoMsg.ppi] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.edid_flags]
+                mem32[a0 + proto.DisplayInfoMsg.flags] = t1:32
+
+                a2:32 = mem32[t0 + pstate.CompositorState.model_len]
+                if a2:32 >u 31 then
+                    a2 = 31
+                end
+                mem32[a0 + proto.DisplayInfoMsg.model_len] = a2:32
+                a0 += proto.DisplayInfoMsg.model
+                a1 := t0
+                a1 += pstate.CompositorState.model
+                invoke mem.copy
+
+                movi @a0, pstate.HANDLE_SHELL
+                addr @a1, disp_info_tx
+                a2 = proto.DisplayInfoMsg.SIZE
+                invoke pstate.send_channel_bytes
             end
             ret
         end
@@ -843,9 +1104,11 @@ region text, exec, align=16
                 end
                 mem32[t0 + pstate.CompositorState.pointer_px_y] = a0:32
 
-                // 5. Reload wallpaper, relayout all surfaces, log resize beacon & force full repaint
+                // 5. Probe updated EDID, reload wallpaper, relayout all surfaces, broadcast display info, log resize beacon & force full repaint
+                invoke probe_display_edid
                 invoke comp.load_wallpaper_for_theme
                 invoke relayout_all_surfaces
+                invoke broadcast_display_info
 
                 addr @a0, str_resized_pfx
                 invoke pstate.log_cstr
@@ -1077,6 +1340,8 @@ region text, exec, align=16
                                 a1 := t0
                             end
                             addr @t1, pstate.comp
+                            a2 = 1
+                            mem32[t1 + pstate.CompositorState.scale_override] = a2:32
                             a2:32 = mem32[t1 + pstate.CompositorState.scale_q16]
                             if a2:32 ~= a1:32 then
                                 mem32[t1 + pstate.CompositorState.scale_q16] = a1:32
@@ -2608,7 +2873,7 @@ region text, exec, align=16
             invoke init_optional_handles
             invoke comp.init_font_service
 
-            // 3. Bring up display scanout + backing VMOs
+            // 3. Bring up display scanout + backing VMOs & probe hardware EDID
             invoke init_display
             if r0 == 0 then
                 a0 = sc.SYS_PROC_EXIT
@@ -2619,6 +2884,7 @@ region text, exec, align=16
                 a5 = 0
                 invoke usys.u_syscall5
             end
+            invoke probe_display_edid
 
             // Center initial pointer & compute initial work area
             addr @t0, pstate.comp
@@ -2656,6 +2922,9 @@ region text, exec, align=16
             invoke pstate.log_u64_dec
             addr @a0, str_nl
             invoke pstate.log_cstr
+
+            // Broadcast initial live display telemetry to Emerald
+            invoke broadcast_display_info
 
             // 7. 0% Idle CPU Single-Port Event Loop
         .event_loop:
@@ -2731,6 +3000,7 @@ region text, exec, align=16
     emit png.text
     emit qoi.text
     emit blit.text
+    emit edid.text
     emit math.text
     emit color.text
     emit surface.text
