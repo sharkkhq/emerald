@@ -4058,11 +4058,11 @@ region text, align=16
 
                         t0 &= proto.STATE_FOCUSED
                         if t0 ~= 0 then
-                            a0 = 10
-                            a3 = 188
+                            a0 = 8
+                            a3 = 96
                         else
                             a0 = 3
-                            a3 = 104
+                            a3 = 46
                         end
                         mem32[a1 + effects.ShadowSpec.alpha] = a3:32
                         // offset_y = scale_q16_min1(a0, sc_q)
@@ -4074,9 +4074,9 @@ region text, align=16
                         t1:32 = mem32[slotp + pstate.SurfaceSlot.states]
                         t1 &= proto.STATE_FOCUSED
                         if t1 ~= 0 then
-                            a0 = 24
+                            a0 = 26
                         else
-                            a0 = 10
+                            a0 = 12
                         end
                         a1 = mem64[stack + frame.sc_q]
                         invoke math.scale_q16_min1
@@ -4634,7 +4634,7 @@ region text, align=16
                         mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
                         t0 = 16
                         mem32[a1 + effects.ShadowSpec.spread] = t0:32
-                        t0 = 180
+                        t0 = 84
                         mem32[a1 + effects.ShadowSpec.alpha] = t0:32
                         a0 := dst_s
                         invoke effects.draw_elevation_shadow
@@ -5643,7 +5643,7 @@ region text, align=16
                 mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
                 t0 = 18
                 mem32[a1 + effects.ShadowSpec.spread] = t0:32
-                t0 = 184
+                t0 = 92
                 mem32[a1 + effects.ShadowSpec.alpha] = t0:32
                 a0 := dst_s
                 invoke effects.draw_elevation_shadow

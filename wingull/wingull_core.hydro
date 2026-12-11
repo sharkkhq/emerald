@@ -1657,7 +1657,7 @@ region text
             corner_radius = krad,
             offset_y = ui.scale_px_min1(1, q),
             spread = ui.scale_px_min1(2, q),
-            alpha = 96
+            alpha = 48
         }
         effects.draw_elevation_shadow(s, &ksh)
         ui.set_rect(&r, kx, ky, ksz, ksz)

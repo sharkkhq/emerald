@@ -213,7 +213,7 @@ region text
             out.entry_border = 0x8C000000
             out.track_off    = 0xFF4A4A4A
             out.hover_bg     = 0x14B0B0B0
-            out.shadow_alpha = 200
+            out.shadow_alpha = 96
         else
             out.bg           = 0xFCFAFAFA
             out.border       = 0x6C000000
@@ -228,7 +228,7 @@ region text
             out.entry_border = 0x64000000
             out.track_off    = 0xFFD8D8D8
             out.hover_bg     = 0x26000000
-            out.shadow_alpha = 148
+            out.shadow_alpha = 64
         end
     end
 
