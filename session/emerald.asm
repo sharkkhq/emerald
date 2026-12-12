@@ -365,6 +365,14 @@ contract handle_unlock_attempt
     stack_net 0
 end
 
+contract handle_user_op
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1792
+    stack_net 0
+end
+
 contract shutdown_session
     inputs    abi.arg0
     outputs   none
@@ -524,6 +532,12 @@ region rodata, alloc, align=8
     str_verb_logout:      byte "logout", 0
     str_verb_user_info:   byte "user_info", 0
     str_verb_auth_pfx:    byte "auth ", 0
+    str_verb_user_passwd: byte "user_passwd ", 0
+    str_verb_user_create: byte "user_create ", 0
+    str_verb_user_list:   byte "user_list", 0
+    str_user_ok:          byte "ok", 0
+    str_user_denied:      byte "denied", 0
+    str_user_invalid:     byte "invalid", 0
     str_default_user:     byte "default", 0
     str_default_disp:     byte "Ruby User", 0
     str_nl:               byte "\n", 0
@@ -4356,6 +4370,258 @@ region text, exec, align=16
             ret
         end
 
+    // handle_user_op(chan_h) — relays SHELL_USER_OP (subop 0..3) from Settings.app to overseer,
+    // scrubs all secret buffers immediately, replies with UserOpMsg, and refreshes Porygon lock policy on set_password.
+    align 4
+    handle_user_op:
+        do
+            let chan @ abi.s0, subop @ abi.s1, arglen @ abi.s2, txlen @ abi.s3, rlen @ abi.s4, tms @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(tx: u8[264], rep: u8[256], msg: u8[proto.UserOpMsg.SIZE]), align 16
+                chan := a0
+
+                addr @t0, rx_msg_buf
+                subop:32 = mem32[t0 + proto.UserOpMsg.header + proto.Header.aux]
+                arglen:32 = mem32[t0 + proto.UserOpMsg.arg_len]
+
+                // Zero reply UserOpMsg upfront
+                addr_stack @a0, frame.msg
+                movi @a1, proto.UserOpMsg.SIZE
+                invoke mem.zero
+
+                addr_stack @t0, frame.msg
+                t1 = proto.SHELL_USER_OP
+                mem16[t0 + proto.UserOpMsg.header + proto.Header.kind] = t1
+                mem32[t0 + proto.UserOpMsg.header + proto.Header.aux] = subop:32
+
+                // Build overseer CTL verb into frame.tx
+                txlen = 0
+                movi @tms, 1000
+                if subop:32 == 0 then
+                    addr_stack @a0, frame.tx
+                    addr @a1, str_verb_user_info
+                    a2 = 9
+                    invoke mem.copy
+                    txlen = 9
+                elseif subop:32 == 1 then
+                    if arglen >u 243 then
+                        goto .invalid_req
+                    end
+                    addr_stack @a0, frame.tx
+                    addr @a1, str_verb_user_passwd
+                    a2 = 12
+                    invoke mem.copy
+                    if arglen >u 0 then
+                        addr_stack @a0, frame.tx
+                        a0 += 12
+                        addr @a1, rx_msg_buf
+                        a1 += proto.UserOpMsg.payload
+                        a2 := arglen
+                        invoke mem.copy
+                    end
+                    txlen := arglen
+                    txlen += 12
+                    movi @tms, 8000
+                elseif subop:32 == 2 then
+                    if arglen >u 243 then
+                        goto .invalid_req
+                    end
+                    addr_stack @a0, frame.tx
+                    addr @a1, str_verb_user_create
+                    a2 = 12
+                    invoke mem.copy
+                    if arglen >u 0 then
+                        addr_stack @a0, frame.tx
+                        a0 += 12
+                        addr @a1, rx_msg_buf
+                        a1 += proto.UserOpMsg.payload
+                        a2 := arglen
+                        invoke mem.copy
+                    end
+                    txlen := arglen
+                    txlen += 12
+                    movi @tms, 8000
+                elseif subop:32 == 3 then
+                    addr_stack @a0, frame.tx
+                    addr @a1, str_verb_user_list
+                    a2 = 9
+                    invoke mem.copy
+                    txlen = 9
+                else
+                    goto .invalid_req
+                end
+
+                // Scrub rx_msg_buf immediately before RPC!
+                addr @a0, rx_msg_buf
+                movi @a1, proto.UserOpMsg.SIZE
+                invoke mem.secure_zero
+
+                // Relay to overseer
+                addr_stack @a0, frame.tx
+                a1 := txlen
+                addr_stack @a2, frame.rep
+                a3 = 251
+                a4 := tms
+                invoke overseer_ctl_rpc
+                rlen := r0
+
+                // Scrub stack tx buffer immediately after RPC!
+                addr_stack @a0, frame.tx
+                a1 = 264
+                invoke mem.secure_zero
+
+                if rlen >u 251 then
+                    rlen = 251
+                end
+
+                if subop:32 == 0 then
+                    // Expect "user <name>|<display>|<role>|<has_pw>|<auto_login>"
+                    a0 = 0
+                    if rlen >=u 5 then
+                        addr_stack @t0, frame.rep
+                        t1 = mem8[t0 + 0]
+                        if t1 == 'u' then
+                            t1 = mem8[t0 + 4]
+                            if t1 == ' ' then
+                                a0 = 1
+                            end
+                        end
+                    end
+                    if a0 ~= 0 then
+                        a2 := rlen
+                        a2 -= 5
+                        addr_stack @t0, frame.msg
+                        t1 = 0
+                        mem32[t0 + proto.UserOpMsg.status] = t1:32
+                        mem32[t0 + proto.UserOpMsg.arg_len] = a2:32
+                        if a2 >u 0 then
+                            addr_stack @a0, frame.msg
+                            a0 += proto.UserOpMsg.payload
+                            addr_stack @a1, frame.rep
+                            a1 += 5
+                            invoke mem.copy
+                        end
+                    else
+                        addr_stack @t0, frame.msg
+                        t1 = 1
+                        mem32[t0 + proto.UserOpMsg.status] = t1:32
+                    end
+                elseif subop:32 == 3 then
+                    addr_stack @t0, frame.msg
+                    t1 = 0
+                    mem32[t0 + proto.UserOpMsg.status] = t1:32
+                    mem32[t0 + proto.UserOpMsg.arg_len] = rlen:32
+                    if rlen >u 0 then
+                        addr_stack @a0, frame.msg
+                        a0 += proto.UserOpMsg.payload
+                        addr_stack @a1, frame.rep
+                        a2 := rlen
+                        invoke mem.copy
+                    end
+                else
+                    // subop 1 (set_password) or subop 2 (create_user)
+                    a0 = 0
+                    if rlen >=u 2 then
+                        addr_stack @t0, frame.rep
+                        t1 = mem8[t0 + 0]
+                        if t1 == 'o' then
+                            t1 = mem8[t0 + 1]
+                            if t1 == 'k' then
+                                a0 = 1
+                            end
+                        end
+                    end
+                    if a0 ~= 0 then
+                        addr_stack @t0, frame.msg
+                        t1 = 0
+                        mem32[t0 + proto.UserOpMsg.status] = t1:32
+                        t1 = 2
+                        mem32[t0 + proto.UserOpMsg.arg_len] = t1:32
+                        addr_stack @a0, frame.msg
+                        a0 += proto.UserOpMsg.payload
+                        addr @a1, str_user_ok
+                        a2 = 2
+                        invoke mem.copy
+
+                        // On set_password success, refresh SessionState & Porygon lock policy immediately!
+                        if subop:32 == 1 then
+                            invoke query_overseer_user_info
+                            a0 = 2
+                            invoke send_lock_session_to_porygon
+                        end
+                    else
+                        // Determine status: 2 if "exists" or "invalid", else 1 ("denied")
+                        a1 = 1
+                        if rlen >=u 6 then
+                            addr_stack @t0, frame.rep
+                            t1 = mem8[t0 + 0]
+                            if t1 == 'e' then
+                                t1 = mem8[t0 + 1]
+                                if t1 == 'x' then
+                                    a1 = 2
+                                end
+                            elseif t1 == 'i' then
+                                t1 = mem8[t0 + 1]
+                                if t1 == 'n' then
+                                    a1 = 2
+                                end
+                            end
+                        end
+                        addr_stack @t0, frame.msg
+                        mem32[t0 + proto.UserOpMsg.status] = a1:32
+                        if rlen >u 0 then
+                            mem32[t0 + proto.UserOpMsg.arg_len] = rlen:32
+                            addr_stack @a0, frame.msg
+                            a0 += proto.UserOpMsg.payload
+                            addr_stack @a1, frame.rep
+                            a2 := rlen
+                            invoke mem.copy
+                        else
+                            t1 = 6
+                            mem32[t0 + proto.UserOpMsg.arg_len] = t1:32
+                            addr_stack @a0, frame.msg
+                            a0 += proto.UserOpMsg.payload
+                            addr @a1, str_user_denied
+                            a2 = 6
+                            invoke mem.copy
+                        end
+                    end
+                end
+                goto .send_reply
+
+            .invalid_req:
+                addr @a0, rx_msg_buf
+                movi @a1, proto.UserOpMsg.SIZE
+                invoke mem.secure_zero
+                addr_stack @t0, frame.msg
+                t1 = 2
+                mem32[t0 + proto.UserOpMsg.status] = t1:32
+                t1 = 7
+                mem32[t0 + proto.UserOpMsg.arg_len] = t1:32
+                addr_stack @a0, frame.msg
+                a0 += proto.UserOpMsg.payload
+                addr @a1, str_user_invalid
+                a2 = 7
+                invoke mem.copy
+
+            .send_reply:
+                a0 := chan
+                addr_stack @a1, frame.msg
+                movi @a2, proto.UserOpMsg.SIZE
+                a3 = 0
+                invoke window.send_raw
+
+                addr_stack @a0, frame.rep
+                a1 = 256
+                invoke mem.secure_zero
+                addr_stack @a0, frame.msg
+                movi @a1, proto.UserOpMsg.SIZE
+                invoke mem.secure_zero
+            end
+            ret
+        end
+
     // handle_porygon_messages() — forwards SHELL_WINDOW_LIST to Wingull, Pelipper & Settings apps
     align 4
     handle_porygon_messages:
@@ -4723,13 +4989,37 @@ region text, exec, align=16
 
                 when proto.SHELL_LOCK_SESSION then
                     if sidx >=s 0 then
-                        goto .drop_h
+                        a3 := a4
+                        a3 &= core.PERM_SYSTEM_SETTINGS
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
                     end
                     addr @t0, sst
                     a0 = 1
                     mem32[t0 + SessionState.session_locked] = a0:32
                     a0 = 0
                     invoke send_lock_session_to_porygon
+
+                when proto.SHELL_USER_OP then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        a3 &= core.PERM_SYSTEM_SETTINGS
+                        if a3 == 0 then
+                            addr @a0, rx_msg_buf
+                            movi @a1, proto.UserOpMsg.SIZE
+                            invoke mem.secure_zero
+                            goto .drop_h
+                        end
+                    end
+                    if blen >=u proto.UserOpMsg.SIZE then
+                        a0 := chan
+                        invoke handle_user_op
+                    else
+                        addr @a0, rx_msg_buf
+                        movi @a1, proto.UserOpMsg.SIZE
+                        invoke mem.secure_zero
+                    end
 
                 when proto.SHELL_LOG_OUT then
                     if sidx >=s 0 then
