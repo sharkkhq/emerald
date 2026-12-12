@@ -5142,9 +5142,13 @@ region text, exec, align=16
 
                 // ---- MSG_BEGIN_MOVE (strictly validated against live press_serial!) ----
                 when proto.MSG_BEGIN_MOVE then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .bad_move
+                    end
                     a0:32 = mem32[a5 + proto.Header.serial]
                     a1:32 = mem32[slotp + pstate.SurfaceSlot.press_serial]
-                    addr @t0, pstate.comp
                     a2:32 = mem32[t0 + pstate.CompositorState.btn_mask]
                     a2 &= 1
                     a3:32 = mem32[t0 + pstate.CompositorState.grab_mode]
@@ -5263,11 +5267,15 @@ region text, exec, align=16
 
                 // ---- MSG_BEGIN_RESIZE (strictly validated against live press_serial & 8-edge mask!) ----
                 when proto.MSG_BEGIN_RESIZE then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .bad_resize
+                    end
                     a0:32 = mem32[a5 + proto.Header.serial]
                     a1:32 = mem32[slotp + pstate.SurfaceSlot.press_serial]
                     a4:32 = mem32[a5 + proto.Header.aux]
                     a4 &= 0x0F
-                    addr @t0, pstate.comp
                     a2:32 = mem32[t0 + pstate.CompositorState.btn_mask]
                     a2 &= 1
                     a3:32 = mem32[t0 + pstate.CompositorState.grab_mode]

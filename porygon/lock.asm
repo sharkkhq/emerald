@@ -537,8 +537,10 @@ region text, align=16
                 invoke disarm_idle_timer
                 invoke arm_dpms_timer
 
-                // 3. Cancel active WM grab (clear STATE_RESIZING on grab_slot if resizing)
+                // 3. Clear held button mask & cancel active WM grab (clear STATE_RESIZING on grab_slot if resizing)
                 addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.btn_mask] = t1:32
                 a0:32 = mem32[t0 + pstate.CompositorState.grab_mode]
                 if a0:32 ~= pstate.GRAB_NONE then
                     if a0:32 == pstate.GRAB_RESIZE then
