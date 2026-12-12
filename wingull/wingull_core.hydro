@@ -1605,6 +1605,14 @@ region text
                 st.pop_target_q16 = 0
                 st.pop_start_ns = st.last_mono_ns
                 st.pop_dur_ns = DUR_POP_CLOSE_NS
+                // Release FLAG_KEY_GRAB immediately while keeping current height for the 90 ms fade-out
+                act.kind = ACTION_RESIZE_PANEL
+                if st.height_pt > (BAR_HEIGHT_PT as i32) then
+                    act.panel_h = st.height_pt as u32
+                else
+                    act.panel_h = BAR_HEIGHT_PT
+                end
+                act.key_grab = 0
             end
             return
         end
@@ -1665,6 +1673,19 @@ region text
         if st.popover ~= POPOVER_NONE then
             set_popover(st, POPOVER_NONE, out_act)
             return out_act.kind
+        end
+        // Self-heal if panel is still oversized after popover close/desync
+        if st.closing_popover == POPOVER_NONE then
+            local want_h: u32 = BAR_HEIGHT_PT
+            if st.toast_active ~= 0 then
+                want_h = TOAST_HEIGHT_PT
+            end
+            if st.height_pt > (want_h as i32) then
+                out_act.kind = ACTION_RESIZE_PANEL
+                out_act.panel_h = want_h
+                out_act.key_grab = 0
+                return ACTION_RESIZE_PANEL
+            end
         end
         return ACTION_NONE
     end
@@ -1799,6 +1820,19 @@ region text
             if st.popover ~= POPOVER_NONE and hz == ZONE_NONE and y >= (BAR_HEIGHT_PT as i32) then
                 set_popover(st, POPOVER_NONE, out_act)
                 return out_act.kind
+            end
+            // Self-heal any oversized panel state if a click ever reaches Wingull below the top bar with no popover open
+            if st.popover == POPOVER_NONE and st.closing_popover == POPOVER_NONE and hz == ZONE_NONE and y >= (BAR_HEIGHT_PT as i32) then
+                local want_h: u32 = BAR_HEIGHT_PT
+                if st.toast_active ~= 0 then
+                    want_h = TOAST_HEIGHT_PT
+                end
+                if st.height_pt > (want_h as i32) then
+                    out_act.kind = ACTION_RESIZE_PANEL
+                    out_act.panel_h = want_h
+                    out_act.key_grab = 0
+                    return ACTION_RESIZE_PANEL
+                end
             end
             return ACTION_NONE
         end

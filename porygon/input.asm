@@ -396,103 +396,112 @@ region text, align=16
                             goto .next_s
                         end
 
-                        // Non-key-grab ROLE_PANEL transparent-pixel pass-through outside exclusive_zone
-                        // (so Wingull's 4 s floating toast never blocks app HeaderBar clicks/hover/scroll!)
+                        // ROLE_PANEL transparent-pixel pass-through outside exclusive_zone
+                        // (ensures Wingull toasts, popovers, closing animations, or oversized panels
+                        // NEVER intercept clicks over an underlying window's top chrome or steal focus;
+                        // clicking empty desktop or an app outside an open popover card still dismisses
+                        // the key-grab panel cleanly via dismiss_key_grab_panel / set_focus!)
                         t0:32 = mem32[a3 + pstate.SurfaceSlot.role]
                         if t0:32 == proto.ROLE_PANEL then
-                            t0:32 = mem32[a3 + pstate.SurfaceSlot.surface_flags]
-                            t0 &= proto.FLAG_KEY_GRAB
-                            if t0 == 0 then
+                            t1:32 = mem32[a3 + pstate.SurfaceSlot.anchor]
+                            if t1:32 == proto.ANCHOR_TOP then
+                                a5 = 1
+                            elseif t1:32 == proto.ANCHOR_BOTTOM then
+                                a5 = 2
+                            else
+                                a5 = 0
+                            end
+                            if a5 ~= 0 then
+                                mem64[stack + frame.cur_i] = a2
+                                mem64[stack + frame.cur_slotp] = a3
+                                addr @t0, pstate.comp
+                                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                                a0:32 = mem32[a3 + pstate.SurfaceSlot.exclusive_zone]
+                                invoke math.scale_q16
+                                mem64[stack + frame.ex_px] = r0
+
+                                a3 = mem64[stack + frame.cur_slotp]
+                                a0 := ly
+                                t0 = smem32[a3 + pstate.SurfaceSlot.y]
+                                a0 -= t0
+                                addr @t0, pstate.comp
+                                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                                invoke math.scale_q16
+                                mem64[stack + frame.loc_y] = r0
+
+                                a3 = mem64[stack + frame.cur_slotp]
                                 t1:32 = mem32[a3 + pstate.SurfaceSlot.anchor]
+                                a4 = 0
                                 if t1:32 == proto.ANCHOR_TOP then
-                                    a5 = 1
-                                elseif t1:32 == proto.ANCHOR_BOTTOM then
-                                    a5 = 2
+                                    t0 = mem64[stack + frame.ex_px]
+                                    if r0 >=s t0 then
+                                        a4 = 1
+                                    end
                                 else
-                                    a5 = 0
-                                end
-                                if a5 ~= 0 then
-                                    mem64[stack + frame.cur_i] = a2
-                                    mem64[stack + frame.cur_slotp] = a3
+                                    a0:32 = mem32[a3 + pstate.SurfaceSlot.height]
                                     addr @t0, pstate.comp
                                     a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                                    a0:32 = mem32[a3 + pstate.SurfaceSlot.exclusive_zone]
-                                    invoke math.scale_q16
-                                    mem64[stack + frame.ex_px] = r0
-
-                                    a3 = mem64[stack + frame.cur_slotp]
-                                    a0 := ly
-                                    t0 = smem32[a3 + pstate.SurfaceSlot.y]
-                                    a0 -= t0
-                                    addr @t0, pstate.comp
-                                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                                    invoke math.scale_q16
-                                    mem64[stack + frame.loc_y] = r0
-
-                                    a3 = mem64[stack + frame.cur_slotp]
-                                    t1:32 = mem32[a3 + pstate.SurfaceSlot.anchor]
-                                    a4 = 0
-                                    if t1:32 == proto.ANCHOR_TOP then
-                                        t0 = mem64[stack + frame.ex_px]
-                                        if r0 >=s t0 then
-                                            a4 = 1
-                                        end
-                                    else
-                                        a0:32 = mem32[a3 + pstate.SurfaceSlot.height]
-                                        addr @t0, pstate.comp
-                                        a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                                        invoke math.scale_q16_min1
-                                        t0 = mem64[stack + frame.ex_px]
-                                        r0 -= t0
-                                        t1 = mem64[stack + frame.loc_y]
-                                        if t1 <s r0 then
-                                            a4 = 1
-                                        end
+                                    invoke math.scale_q16_min1
+                                    t0 = mem64[stack + frame.ex_px]
+                                    r0 -= t0
+                                    t1 = mem64[stack + frame.loc_y]
+                                    if t1 <s r0 then
+                                        a4 = 1
                                     end
-
-                                    if a4 ~= 0 then
-                                        a3 = mem64[stack + frame.cur_slotp]
-                                        t0 = mem64[a3 + pstate.SurfaceSlot.act_va]
-                                        if t0 ~= 0 then
-                                            a0 := lx
-                                            t1 = smem32[a3 + pstate.SurfaceSlot.x]
-                                            a0 -= t1
-                                            addr @t1, pstate.comp
-                                            a1:32 = mem32[t1 + pstate.CompositorState.scale_q16]
-                                            invoke math.scale_q16
-                                            a3 = mem64[stack + frame.cur_slotp]
-                                            a0 := r0
-                                            a1 = mem64[stack + frame.loc_y]
-                                            if a0 >=s 0 then
-                                                if a1 >=s 0 then
-                                                    t0:32 = mem32[a3 + pstate.SurfaceSlot.act_width]
-                                                    t1:32 = mem32[a3 + pstate.SurfaceSlot.act_height]
-                                                    if a0 <s t0 then
-                                                        if a1 <s t1 then
-                                                            t0:32 = mem32[a3 + pstate.SurfaceSlot.act_slot_idx]
-                                                            t1 = mem64[a3 + pstate.SurfaceSlot.act_slot_stride]
-                                                            t0 *= t1
-                                                            t1 = mem64[a3 + pstate.SurfaceSlot.act_va]
-                                                            t1 += t0
-                                                            t0:32 = mem32[a3 + pstate.SurfaceSlot.act_stride_bytes]
-                                                            a1 *= t0
-                                                            t1 += a1
-                                                            a0 <<= 2
-                                                            t1 += a0
-                                                            t0 = mem8[t1 + 3]
-                                                            if t0 <u 8 then
-                                                                a2 = mem64[stack + frame.cur_i]
-                                                                goto .next_s
-                                                            end
-                                                        end
-                                                    end
-                                                end
-                                            end
-                                        end
-                                    end
-                                    a2 = mem64[stack + frame.cur_i]
-                                    a3 = mem64[stack + frame.cur_slotp]
                                 end
+
+                                if a4 ~= 0 then
+                                    a3 = mem64[stack + frame.cur_slotp]
+                                    t0 = mem64[a3 + pstate.SurfaceSlot.act_va]
+                                    if t0 == 0 then
+                                        a2 = mem64[stack + frame.cur_i]
+                                        goto .next_s
+                                    end
+                                    a0 := lx
+                                    t1 = smem32[a3 + pstate.SurfaceSlot.x]
+                                    a0 -= t1
+                                    addr @t1, pstate.comp
+                                    a1:32 = mem32[t1 + pstate.CompositorState.scale_q16]
+                                    invoke math.scale_q16
+                                    a3 = mem64[stack + frame.cur_slotp]
+                                    a0 := r0
+                                    a1 = mem64[stack + frame.loc_y]
+                                    if a0 <s 0 then
+                                        a2 = mem64[stack + frame.cur_i]
+                                        goto .next_s
+                                    end
+                                    if a1 <s 0 then
+                                        a2 = mem64[stack + frame.cur_i]
+                                        goto .next_s
+                                    end
+                                    t0:32 = mem32[a3 + pstate.SurfaceSlot.act_width]
+                                    t1:32 = mem32[a3 + pstate.SurfaceSlot.act_height]
+                                    if a0 >=s t0 then
+                                        a2 = mem64[stack + frame.cur_i]
+                                        goto .next_s
+                                    end
+                                    if a1 >=s t1 then
+                                        a2 = mem64[stack + frame.cur_i]
+                                        goto .next_s
+                                    end
+                                    t0:32 = mem32[a3 + pstate.SurfaceSlot.act_slot_idx]
+                                    t1 = mem64[a3 + pstate.SurfaceSlot.act_slot_stride]
+                                    t0 *= t1
+                                    t1 = mem64[a3 + pstate.SurfaceSlot.act_va]
+                                    t1 += t0
+                                    t0:32 = mem32[a3 + pstate.SurfaceSlot.act_stride_bytes]
+                                    a1 *= t0
+                                    t1 += a1
+                                    a0 <<= 2
+                                    t1 += a0
+                                    t0 = mem8[t1 + 3]
+                                    if t0 <u 8 then
+                                        a2 = mem64[stack + frame.cur_i]
+                                        goto .next_s
+                                    end
+                                end
+                                a2 = mem64[stack + frame.cur_i]
+                                a3 = mem64[stack + frame.cur_slotp]
                             end
                         end
 
@@ -2530,7 +2539,7 @@ region text, align=16
                     t1 := t0
                     t1 &= proto.EDGE_TOP
                     if t1 ~= 0 then
-                        // Bottom edge pinned: bottom = orig_y + orig_h; nh = max(min_h, orig_h - dlt_y); ny = bottom - nh
+                        // Bottom edge pinned: bottom = orig_y + orig_h; nh = max(min_h, orig_h - dlt_y); ny = max(work_y, bottom - nh)
                         a4 := a0
                         a4 += a1
                         a1 -= dlt_y
@@ -2539,6 +2548,15 @@ region text, align=16
                         end
                         a0 := a4
                         a0 -= a1
+                        t1 = smem32[a2 + pstate.CompositorState.work_y]
+                        if a0 <s t1 then
+                            a0 := t1
+                            a1 := a4
+                            a1 -= a0
+                            if a1 <s a3 then
+                                a1 := a3
+                            end
+                        end
                     else
                         t1 := t0
                         t1 &= proto.EDGE_BOTTOM

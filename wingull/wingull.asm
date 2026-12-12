@@ -365,6 +365,9 @@ region text, exec, align=16
                     end
 
                 when core.ACTION_POWER_OFF then
+                    a0 = core.BAR_HEIGHT_PT
+                    a1 = 0
+                    invoke send_panel_open
                     addr @t0, hst
                     t0:32 = mem32[t0 + HostState.has_shell]
                     if t0:32 ~= 0 then
@@ -376,6 +379,9 @@ region text, exec, align=16
                     end
 
                 when core.ACTION_REBOOT then
+                    a0 = core.BAR_HEIGHT_PT
+                    a1 = 0
+                    invoke send_panel_open
                     addr @t0, hst
                     t0:32 = mem32[t0 + HostState.has_shell]
                     if t0:32 ~= 0 then
@@ -387,6 +393,9 @@ region text, exec, align=16
                     end
 
                 when core.ACTION_LOCK_SESSION then
+                    a0 = core.BAR_HEIGHT_PT
+                    a1 = 0
+                    invoke send_panel_open
                     addr @t0, hst
                     t0:32 = mem32[t0 + HostState.has_shell]
                     if t0:32 ~= 0 then
@@ -398,6 +407,9 @@ region text, exec, align=16
                     end
 
                 when core.ACTION_LOG_OUT then
+                    a0 = core.BAR_HEIGHT_PT
+                    a1 = 0
+                    invoke send_panel_open
                     addr @t0, hst
                     t0:32 = mem32[t0 + HostState.has_shell]
                     if t0:32 ~= 0 then
