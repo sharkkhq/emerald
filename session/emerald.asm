@@ -301,11 +301,27 @@ contract launch_bare_exe_from_initrd
     stack_net 0
 end
 
+contract sanitize_launch_arg
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract launch_app_bundle_with_arg
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 8064
+    stack_net 0
+end
+
 contract launch_app_bundle
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 7936
+    stack_max 8064
     stack_net 0
 end
 
@@ -390,7 +406,7 @@ KEY_PROC_PELIPPER   = 6
 KEY_SETTINGS_BASE   = 0x100
 
 MAX_APP_JOBS          = 32
-MAX_SETTINGS_CHANS    = 8
+MAX_SETTINGS_CHANS    = 16
 MAX_SERVICE_RESTARTS  = 5
 MAX_SERVICE_EXE_BYTES = 16777216
 
@@ -503,12 +519,13 @@ region bss, write, nobits, align=16
     app_jobs:       reserve u64[MAX_APP_JOBS]
     app_procs:      reserve u64[MAX_APP_JOBS]
     settings_chans: reserve u64[MAX_SETTINGS_CHANS]
+    settings_perms: reserve u32[MAX_SETTINGS_CHANS]
 
     quota_buf:      reserve u8[st.JobQuotaDesc.SIZE]
     spawn_desc:     reserve u8[st.ProcSpawnDesc.SIZE]
     spawn_name_ptr: reserve u64
     spawn_name_len: reserve u64
-    grants_buf:     reserve u8[8 * st.HandleGrant.SIZE]
+    grants_buf:     reserve u8[12 * st.HandleGrant.SIZE]
     chan_ends:      reserve u64[2]
     chan_desc:      reserve u8[ipc.ChanMsgDesc.SIZE]
     chan_grant:     reserve u8[st.HandleGrant.SIZE]
@@ -3014,25 +3031,114 @@ region text, exec, align=16
             ret
         end
 
+    // sanitize_launch_arg(arg_ptr, arg_len) -> ret0 = 1 valid, 0 malformed
+    // Rejects control bytes (< 0x20 or == 0x7F), '\\', and ".." path traversal segments.
+    align 4
+    sanitize_launch_arg:
+        do
+            let ptr @ abi.arg0, len @ abi.arg1, idx @ abi.arg2
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if len == 0 then
+                r0 = 1
+                ret
+            end
+            if ptr == 0 then
+                r0 = 0
+                ret
+            end
+            if len >u proto.MAX_LAUNCH_ARG then
+                r0 = 0
+                ret
+            end
+
+            idx = 0
+            while idx <u len do
+                t0 = mem8[ptr + idx]
+                if t0 <u 0x20 then
+                    r0 = 0
+                    ret
+                end
+                if t0 == 0x7F then
+                    r0 = 0
+                    ret
+                end
+                if t0 == '\\' then
+                    r0 = 0
+                    ret
+                end
+                if t0 == '.' then
+                    t1 := idx
+                    t1 += 1
+                    if t1 <u len then
+                        t0 = mem8[ptr + t1]
+                        if t0 == '.' then
+                            // Check segment boundary before (idx == 0 or prev == '/')
+                            t0 = 0
+                            if idx == 0 then
+                                t0 = 1
+                            else
+                                t1 := idx
+                                t1 -= 1
+                                t1 = mem8[ptr + t1]
+                                if t1 == '/' then
+                                    t0 = 1
+                                end
+                            end
+                            if t0 ~= 0 then
+                                // Check segment boundary after (idx + 2 == len or next == '/')
+                                t1 := idx
+                                t1 += 2
+                                if t1 == len then
+                                    r0 = 0
+                                    ret
+                                end
+                                t1 = mem8[ptr + t1]
+                                if t1 == '/' then
+                                    r0 = 0
+                                    ret
+                                end
+                            end
+                        end
+                    end
+                end
+                idx += 1
+            end
+            r0 = 1
+            ret
+        end
+
     // launch_app_bundle(path_ptr, path_len) -> ret0 = 1 ok, 0 fail
-    // Loads .app bundle (GeodeFS /Applications/<Name>.app directory bundle, legacy GRD1 file, or initrd fallback),
-    // parses app.toml via std/toml.asm, spawns either main.exe (runtime="exe") OR a fresh independent Proc+Job
-    // from shared RO milotic.exe (runtime="kahlua"), granting ONLY Slots 3..6 + explicit app.toml Slot 7 &
-    // canonical Slot 8 capabilities!
     align 4
     launch_app_bundle:
+        do
+            let a2 @ abi.arg2, a3 @ abi.arg3
+            a2 = 0
+            a3 = 0
+            tail_invoke launch_app_bundle_with_arg
+        end
+
+    // launch_app_bundle_with_arg(path_ptr, path_len, arg_ptr, arg_len) -> ret0 = 1 ok, 0 fail
+    // Loads .app bundle (GeodeFS /Applications/<Name>.app directory bundle, legacy GRD1 file, or initrd fallback),
+    // parses app.toml via std/toml.asm, spawns either main.exe (runtime="exe") OR a fresh independent Proc+Job
+    // from shared RO milotic.exe (runtime="kahlua"), granting ONLY Slots 3..6 + explicit app.toml Slots 7..9
+    // + optional immutable RO "LARG" VmObj at Slot 10 (proto.HANDLE_LAUNCH_ARGS) when arg_len > 0!
+    align 4
+    launch_app_bundle_with_arg:
         do
             let bundle_vmo @ abi.s0, bundle_va @ abi.s1, bundle_mlen @ abi.s2, exec_h @ abi.s3, jh @ abi.s4, app_w @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, storage_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, storage_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
                 bundle_vmo = 0
                 bundle_va = 0
                 bundle_mlen = 0
                 exec_h = 0
                 jh = 0
                 app_w = 0
+                mem64[stack + frame.arg_ptr] = a2
+                mem64[stack + frame.arg_len] = a3
                 t0 = 0
                 mem64[stack + frame.own_exec] = t0
                 mem64[stack + frame.opt_ch] = t0
@@ -3041,6 +3147,7 @@ region text, exec, align=16
                 mem64[stack + frame.bundle_dir_id] = t0
                 mem64[stack + frame.bundle_dir_flags] = t0
                 mem64[stack + frame.tmp_vmo] = t0
+                mem64[stack + frame.launch_arg_vmo] = t0
 
                 // 1. Validate & normalize path -> rel_path_buf ("Applications/Showcase.app") + base_name_buf ("Showcase.app")
                 addr @a2, rel_path_buf
@@ -3436,12 +3543,18 @@ region text, exec, align=16
                 end
 
                 t1 := a5
-                t1 &= core.PERM_SYSTEM_SETTINGS
+                movi @t0, core.PERM_SYSTEM_SETTINGS | core.PERM_SHELL_CONTROL
+                t1 &= t0
                 if t1 ~= 0 then
                     invoke alloc_settings_chan
                     if r0 ~= 0 then
                         mem64[stack + frame.opt_ch] = r0
                         mem64[stack + frame.opt_slot] = r1
+                        addr @t0, manifest_buf
+                        a0:32 = mem32[t0 + core.AppManifest.permissions]
+                        addr @t1, settings_perms
+                        mem32[t1 + r1 * 4] = a0:32
+
                         a0 = mem64[stack + frame.gcnt]
                         movi @t0, st.HandleGrant.SIZE
                         a0 *= t0
@@ -3456,31 +3569,37 @@ region text, exec, align=16
                         t0 += 1
                         mem64[stack + frame.gcnt] = t0
 
-                        // Immediately push current desktop_cfg as SHELL_SET_PREFS so newly spawned
-                        // Settings.app / Onboarding.app starts with authoritative live prefs.
-                        addr @a0, desktop_cfg
-                        addr @a1, tx_msg_buf
-                        invoke core.fill_prefs_req
-                        t0 = mem64[stack + frame.opt_slot]
-                        addr @t1, settings_chans
-                        a0 = mem64[t1 + t0 * 8]
-                        addr @a1, tx_msg_buf
-                        a2 = proto.PrefsRequest.SIZE
-                        a3 = 0
-                        invoke window.send_raw
-
-                        // Also push cached SHELL_DISPLAY_INFO so Settings.app gets live monitor specs immediately
-                        addr @t0, sst
-                        t1:32 = mem32[t0 + SessionState.has_display_info]
-                        if t1:32 ~= 0 then
+                        // Push live prefs & display info when PERM_SYSTEM_SETTINGS is granted
+                        addr @t0, manifest_buf
+                        t1:32 = mem32[t0 + core.AppManifest.permissions]
+                        t1 &= core.PERM_SYSTEM_SETTINGS
+                        if t1 ~= 0 then
+                            // Immediately push current desktop_cfg as SHELL_SET_PREFS so newly spawned
+                            // Settings.app / Onboarding.app starts with authoritative live prefs.
+                            addr @a0, desktop_cfg
+                            addr @a1, tx_msg_buf
+                            invoke core.fill_prefs_req
                             t0 = mem64[stack + frame.opt_slot]
                             addr @t1, settings_chans
                             a0 = mem64[t1 + t0 * 8]
-                            addr @a1, sst
-                            a1 += SessionState.display_info
-                            a2 = proto.DisplayInfoMsg.SIZE
+                            addr @a1, tx_msg_buf
+                            a2 = proto.PrefsRequest.SIZE
                             a3 = 0
                             invoke window.send_raw
+
+                            // Also push cached SHELL_DISPLAY_INFO so Settings.app gets live monitor specs immediately
+                            addr @t0, sst
+                            t1:32 = mem32[t0 + SessionState.has_display_info]
+                            if t1:32 ~= 0 then
+                                t0 = mem64[stack + frame.opt_slot]
+                                addr @t1, settings_chans
+                                a0 = mem64[t1 + t0 * 8]
+                                addr @a1, sst
+                                a1 += SessionState.display_info
+                                a2 = proto.DisplayInfoMsg.SIZE
+                                a3 = 0
+                                invoke window.send_raw
+                            end
                         end
                     end
                 end
@@ -3546,6 +3665,83 @@ region text, exec, align=16
                     end
                 end
 
+                // Optional Slot 10 (proto.HANDLE_LAUNCH_ARGS): immutable RO+NX "LARG" VmObj when arg_len > 0
+                a0 = mem64[stack + frame.arg_len]
+                a1 = mem64[stack + frame.arg_ptr]
+                if a0 ~= 0 then
+                    if a1 ~= 0 then
+                        if a0 >u proto.MAX_LAUNCH_ARG then
+                            a0 = proto.MAX_LAUNCH_ARG
+                            mem64[stack + frame.arg_len] = a0
+                        end
+                        movi @a0, typ.PAGE_SIZE
+                        invoke rt.alloc_rw_vmo
+                        if r0 == 0 then
+                            goto .fail
+                        end
+                        mem64[stack + frame.launch_arg_vmo] = r1
+                        // Write LaunchArgsHeader ("LARG", version=1, flags=0, arg_len)
+                        movi @t1, proto.LAUNCH_ARGS_MAGIC
+                        mem32[r0 + proto.LaunchArgsHeader.magic] = t1:32
+                        t1 = 1
+                        mem32[r0 + proto.LaunchArgsHeader.version] = t1:32
+                        t1 = 0
+                        mem32[r0 + proto.LaunchArgsHeader.flags] = t1:32
+                        t1 = mem64[stack + frame.arg_len]
+                        mem32[r0 + proto.LaunchArgsHeader.arg_len] = t1:32
+                        // Copy arg bytes + trailing NUL
+                        mem64[stack + frame.tmp_vmo] = r0     // temporarily hold mapped VA across mem.copy
+                        a0 := r0
+                        a0 += proto.LaunchArgsHeader.SIZE
+                        a1 = mem64[stack + frame.arg_ptr]
+                        a2 = mem64[stack + frame.arg_len]
+                        invoke mem.copy
+                        t0 = mem64[stack + frame.tmp_vmo]
+                        t0 += proto.LaunchArgsHeader.SIZE
+                        a2 = mem64[stack + frame.arg_len]
+                        t1 = 0
+                        mem8[t0 + a2] = t1
+
+                        // Unmap from Emerald
+                        a0 = sc.SYS_VM_UNMAP
+                        movi @a1, HANDLE_SELF_SPACE
+                        a2 = mem64[stack + frame.tmp_vmo]
+                        movi @a3, typ.PAGE_SIZE
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        t0 = 0
+                        mem64[stack + frame.tmp_vmo] = t0
+
+                        // Seal permanently RO+NX
+                        a0 = sc.SYS_VMOBJ_SEAL_EXEC
+                        a1 = mem64[stack + frame.launch_arg_vmo]
+                        a2 = mm.VMO_SEAL_FLAG_READ_ONLY
+                        a3 = 0
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        if r1 ~= err.OK then
+                            goto .fail
+                        end
+
+                        // Grant to child at Slot 10 (HANDLE_LAUNCH_ARGS) with READ|MAP|INSPECT + GRANT_MOVE
+                        a0 = mem64[stack + frame.gcnt]
+                        movi @t0, st.HandleGrant.SIZE
+                        a0 *= t0
+                        addr @t0, grants_buf
+                        a0 += t0
+                        a1 = mem64[stack + frame.launch_arg_vmo]
+                        a2 = 10
+                        movi @a3, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
+                        a4 = st.GRANT_MOVE
+                        invoke fill_grant
+                        t0 = mem64[stack + frame.gcnt]
+                        t0 += 1
+                        mem64[stack + frame.gcnt] = t0
+                    end
+                end
+
                 // Pass diagnostic bundle name into ProcObj.name for Monitor telemetry
                 addr @t0, manifest_buf
                 t1:32 = mem32[t0 + core.AppManifest.name_len]
@@ -3573,6 +3769,7 @@ region text, exec, align=16
                 mem64[stack + frame.bundle_ch] = t0
                 mem64[stack + frame.opt_ch] = t0
                 mem64[stack + frame.storage_ch] = t0
+                mem64[stack + frame.launch_arg_vmo] = t0
 
                 a1 := r0
                 a0 := jh
@@ -3589,6 +3786,8 @@ region text, exec, align=16
             .fail:
                 addr @a0, str_launch_fail
                 invoke log_cstr
+                a0 = mem64[stack + frame.launch_arg_vmo]
+                invoke close_if_nonzero
                 a0 = mem64[stack + frame.bundle_ch]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.storage_ch]
@@ -3597,9 +3796,11 @@ region text, exec, align=16
                 if a0 ~= 0 then
                     invoke close_if_nonzero
                     t0 = mem64[stack + frame.opt_slot]
+                    addr @t1, settings_perms
+                    a1 = 0
+                    mem32[t1 + t0 * 4] = a1:32
                     addr @t1, settings_chans
                     a0 = mem64[t1 + t0 * 8]
-                    a1 = 0
                     mem64[t1 + t0 * 8] = a1
                     invoke close_if_nonzero
                 end
@@ -3874,6 +4075,8 @@ region text, exec, align=16
                             addr @t0, settings_chans
                             a0 = 0
                             mem64[t0 + sidx * 8] = a0
+                            addr @t0, settings_perms
+                            mem32[t0 + sidx * 4] = a0:32
                             a0 := chan
                             invoke close_if_nonzero
                         end
@@ -3890,8 +4093,26 @@ region text, exec, align=16
                 addr @t0, rx_msg_buf
                 kind = mem16[t0 + proto.Header.kind]
 
+                // Resolve caller capability mask: sidx < 0 => trusted shell (Wingull/Pelipper),
+                // sidx >= 0 => app client with settings_perms[sidx].
+                a4 = 0
+                if sidx >=s 0 then
+                    if sidx <u MAX_SETTINGS_CHANS then
+                        addr @a3, settings_perms
+                        a4:32 = mem32[a3 + sidx * 4]
+                    end
+                end
+
                 match kind
                 when proto.SHELL_LAUNCH_APP then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        movi @a2, core.PERM_SHELL_CONTROL | core.PERM_SYSTEM_SETTINGS
+                        a3 &= a2
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
                     if blen >=u proto.LaunchRequest.SIZE then
                         a0 := t0
                         a0 += proto.LaunchRequest.path
@@ -3899,7 +4120,46 @@ region text, exec, align=16
                         invoke launch_app_bundle
                     end
 
+                when proto.SHELL_LAUNCH_APP_ARGS then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        movi @a2, core.PERM_SHELL_CONTROL | core.PERM_SYSTEM_SETTINGS
+                        a3 &= a2
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
+                    if blen >=u proto.LaunchArgsRequest.SIZE then
+                        a1 = mem16[t0 + proto.LaunchArgsRequest.path_len]
+                        a3 = mem16[t0 + proto.LaunchArgsRequest.arg_len]
+                        if a1 >=u 1 then
+                            if a1 <=u 63 then
+                                if a3 <=u proto.MAX_LAUNCH_ARG then
+                                    mem64[stack + frame.fp_len] = a1
+                                    mem64[stack + frame.f_role] = a3
+                                    a0 := t0
+                                    a0 += proto.LaunchArgsRequest.arg
+                                    a1 := a3
+                                    invoke sanitize_launch_arg
+                                    if r0 ~= 0 then
+                                        addr @t0, rx_msg_buf
+                                        a0 := t0
+                                        a0 += proto.LaunchArgsRequest.path
+                                        a1 = mem64[stack + frame.fp_len]
+                                        a2 := t0
+                                        a2 += proto.LaunchArgsRequest.arg
+                                        a3 = mem64[stack + frame.f_role]
+                                        invoke launch_app_bundle_with_arg
+                                    end
+                                end
+                            end
+                        end
+                    end
+
                 when proto.SHELL_POWER_OFF then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
                     a0 := rxh
                     invoke close_if_nonzero
                     a0 = 0
@@ -3907,6 +4167,9 @@ region text, exec, align=16
                     goto .done
 
                 when proto.SHELL_REBOOT then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
                     a0 := rxh
                     invoke close_if_nonzero
                     a0 = 1
@@ -3914,6 +4177,9 @@ region text, exec, align=16
                     goto .done
 
                 when proto.SHELL_PIN_APP then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
                     if blen >=u proto.LaunchRequest.SIZE then
                         addr @t0, sst
                         a0 = mem64[t0 + SessionState.pelipper_ctl]
@@ -3926,6 +4192,13 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_SET_APPEARANCE then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        a3 &= core.PERM_SYSTEM_SETTINGS
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
                     if blen >=u proto.AppearanceRequest.SIZE then
                         addr @a0, desktop_cfg
                         addr @a1, rx_msg_buf
@@ -3941,6 +4214,13 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_SET_PREFS then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        a3 &= core.PERM_SYSTEM_SETTINGS
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
                     if blen >=u proto.PrefsRequest.SIZE then
                         addr @a0, desktop_cfg
                         addr @a1, rx_msg_buf
@@ -3951,6 +4231,14 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_NOTIFY then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        movi @a2, core.PERM_SHELL_CONTROL | core.PERM_SYSTEM_SETTINGS
+                        a3 &= a2
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
                     if blen >=u proto.NotifyMessage.SIZE then
                         addr @t0, sst
                         a0 = mem64[t0 + SessionState.wingull_ctl]
@@ -3963,6 +4251,13 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_SET_WALLPAPER then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        a3 &= core.PERM_SYSTEM_SETTINGS
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
                     // Forward wallpaper update + RO PNG VmObj handle to Porygon (strict least-privilege)
                     addr @t0, sst
                     a0 = mem64[t0 + SessionState.porygon_ctl]
@@ -3976,6 +4271,13 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_SET_FONT then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        a3 &= core.PERM_SYSTEM_SETTINGS
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
                     if blen >=u proto.FontRequest.SIZE then
                         addr @t0, rx_msg_buf
                         a2:32 = mem32[t0 + proto.FontRequest.path_len]
@@ -4032,6 +4334,9 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_ACTIVATE_WINDOW, proto.SHELL_MINIMIZE_WINDOW, proto.SHELL_CLOSE_WINDOW, proto.SHELL_SWITCH_WORKSPACE, proto.SHELL_TOGGLE_OVERVIEW then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
                     addr @t0, sst
                     a0 = mem64[t0 + SessionState.porygon_ctl]
                     addr @a1, rx_msg_buf

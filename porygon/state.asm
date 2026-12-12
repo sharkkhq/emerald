@@ -251,7 +251,7 @@ struct CompositorState, layout=c
     dock_intellihide:    u32        // +0x270  0/1 dock intellihide preference
     hot_corner_inside:   u32        // +0x274  1 while pointer stays inside hot corner
     drag_kind:           u32        // +0x278  active drag kind (1=app, 2=file, 3=text)
-    drag_payload_len:    u32        // +0x27C  active drag payload length (0..63)
+    drag_payload_len:    u32        // +0x27C  active drag payload length (0..255)
     clipboard_len:       u32        // +0x280  valid UTF-8 bytes in clipboard_buf (0..4080)
     drag_ghost_x:        i32        // +0x284  last drawn drag ghost physical X
     drag_ghost_y:        i32        // +0x288  last drawn drag ghost physical Y
@@ -560,7 +560,7 @@ region bss, nobits, align=16
     surfaces:      reserve u8[MAX_SURFACES * SurfaceSlot.SIZE]
     winlist_buf:   reserve u8[proto.WindowListHeader.SIZE + proto.MAX_WINDOW_LIST * proto.WindowSummary.SIZE]
     alttab_slots:  reserve u32[MAX_SURFACES]
-    drag_payload:  reserve u8[64]
+    drag_payload:  reserve u8[256]
     clipboard_buf: reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     clip_tx_buf:   reserve u8[ipc.CHAN_MAX_MSG_BYTES]
 end

@@ -3323,6 +3323,48 @@ region text, exec, align=16
                         goto .bad_drag
                     end
 
+                    // Refuse non-RO handles if an optional handle was attached
+                    if rxh ~= 0 then
+                        a0 = sc.SYS_HANDLE_INSPECT
+                        a1 := rxh
+                        a2 = 0
+                        a3 = 0
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        if r1 ~= err.OK then
+                            goto .bad_drag
+                        end
+                        t0 := r0
+                        t0 &= 0xFFFF
+                        if t0 ~= typ.OBJ_VMOBJ then
+                            goto .bad_drag
+                        end
+                        r0 >>= 16
+                        movi @t1, typ.RIGHT_WRITE | typ.RIGHT_EXEC | typ.RIGHT_CONTROL
+                        r0 &= t1
+                        if r0 ~= 0 then
+                            goto .bad_drag
+                        end
+                    end
+
+                    // Clamp payload_len <= 255 and reject embedded NUL bytes
+                    addr @a5, rx_msg_buf
+                    a2:32 = mem32[a5 + proto.DragRequest.payload_len]
+                    if a2 >u proto.MAX_DRAG_PAYLOAD then
+                        a2 = proto.MAX_DRAG_PAYLOAD
+                    end
+                    a1 := a5
+                    a1 += proto.DragRequest.payload
+                    a0 = 0
+                    while a0 <u a2 do
+                        t1 = mem8[a1 + a0]
+                        if t1 == 0 then
+                            goto .bad_drag
+                        end
+                        a0 += 1
+                    end
+
                     invoke pstate.close_drag_handle
                     addr @t0, pstate.comp
                     addr @a5, rx_msg_buf
@@ -3336,8 +3378,8 @@ region text, exec, align=16
                     t1:32 = mem32[a5 + proto.DragRequest.kind]
                     mem32[t0 + pstate.CompositorState.drag_kind] = t1:32
                     a2:32 = mem32[a5 + proto.DragRequest.payload_len]
-                    if a2 >u 63 then
-                        a2 = 63
+                    if a2 >u proto.MAX_DRAG_PAYLOAD then
+                        a2 = proto.MAX_DRAG_PAYLOAD
                     end
                     mem32[t0 + pstate.CompositorState.drag_payload_len] = a2:32
                     addr @a0, pstate.drag_payload
@@ -3354,6 +3396,16 @@ region text, exec, align=16
                     rxh = 0                     // ownership moved to drag_handle!
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+
+                    // Notify source surface with POINTER_CANCEL so it releases pressed widget state
+                    a0 := slotp
+                    a1 = proto.POINTER_CANCEL
+                    a2 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                    a3 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                    a4 = 0
+                    a5 = 0
+                    invoke inp.send_pointer_event
                     goto .drop_rx_h
 
                 .bad_drag:

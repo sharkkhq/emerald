@@ -167,6 +167,14 @@ contract deliver_drag_drop
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.volatile_gp, flags
+    stack_max 1408
+    stack_net 0
+end
+
+contract reconcile_hover
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, flags
     stack_max 576
     stack_net 0
 end
@@ -207,7 +215,7 @@ contract handle_grab_motion
     inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1024
+    stack_max 1280
     stack_net 0
 end
 
@@ -231,7 +239,7 @@ contract drain_hardware_input
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1664
+    stack_max 1792
     stack_net 0
 end
 
@@ -1390,7 +1398,7 @@ region text, align=16
             let pxx @ abi.s0, pxy @ abi.s1, slotp @ abi.s2, sc_q @ abi.s3, plen @ abi.s4, drag_h @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(buf: u8[proto.DropEvent.SIZE + 64], xq8: u64, yq8: u64, dkind: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(buf: u8[proto.DropEvent.SIZE + 256], xq8: u64, yq8: u64, dkind: u64, hit_s: u64), align 16
                 pxx = sext32(a0)
                 pxy = sext32(a1)
 
@@ -1399,8 +1407,8 @@ region text, align=16
                 a0:32 = mem32[t0 + pstate.CompositorState.drag_kind]
                 mem64[stack + frame.dkind] = a0
                 plen:32 = mem32[t0 + pstate.CompositorState.drag_payload_len]
-                if plen >u 63 then
-                    plen = 63
+                if plen >u proto.MAX_DRAG_PAYLOAD then
+                    plen = proto.MAX_DRAG_PAYLOAD
                 end
                 drag_h = mem64[t0 + pstate.CompositorState.drag_handle]
 
@@ -1419,6 +1427,7 @@ region text, align=16
                     invoke pstate.close_drag_handle
                     goto .done
                 end
+                mem64[stack + frame.hit_s] = r0
 
                 a0 := r0
                 invoke pstate.slot_ptr
@@ -1490,6 +1499,23 @@ region text, align=16
                     invoke pstate.close_drag_handle
                 end
 
+                // Focus/raise ROLE_WINDOW drop target if not already focused (respecting modal dialog guard)
+                t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                if t0:32 == proto.ROLE_WINDOW then
+                    addr @t0, pstate.comp
+                    t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                    a0 = mem64[stack + frame.hit_s]
+                    if t1 ~= a0 then
+                        invoke find_modal_dialog_for_slot
+                        if r0 >=s 0 then
+                            a0 := r0
+                        else
+                            a0 = mem64[stack + frame.hit_s]
+                        end
+                        invoke set_focus
+                    end
+                end
+
                 addr @a0, str_drop_pfx
                 invoke pstate.log_cstr
                 a0:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
@@ -1504,6 +1530,84 @@ region text, align=16
                 invoke pstate.log_u64_dec
                 addr @a0, str_nl
                 invoke pstate.log_cstr
+            .done:
+            end
+            ret
+        end
+
+    // reconcile_hover(px_x: i32, px_y: i32) — updates hover_slot & sends POINTER_LEAVE / POINTER_ENTER
+    align 4
+    reconcile_hover:
+        do
+            let pxx @ abi.s0, pxy @ abi.s1, hit_s @ abi.s2, sc_q @ abi.s3, lx @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
+                pxx = sext32(a0)
+                pxy = sext32(a1)
+                addr @t0, pstate.comp
+                a0:32 = mem32[t0 + pstate.CompositorState.overview_active]
+                if a0:32 ~= 0 then
+                    goto .done
+                end
+                sc_q:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                a0 := pxx
+                a1 := sc_q
+                invoke math.px_to_pt
+                lx := r0
+                a0 := pxy
+                a1 := sc_q
+                invoke math.px_to_pt
+                a1 := r0
+                a0 := lx
+                invoke hit_test_logical
+                hit_s := r0
+
+                addr @t0, pstate.comp
+                a0 = smem32[t0 + pstate.CompositorState.hover_slot]
+                if a0 ~= hit_s then
+                    if a0 >=s 0 then
+                        if a0 <s pstate.MAX_SURFACES then
+                            invoke pstate.slot_ptr
+                            t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                            if t0:32 >=u 2 then
+                                if t1:32 == 0 then
+                                    a0 := r0
+                                    a1 = proto.POINTER_LEAVE
+                                    a2 := pxx
+                                    a3 := pxy
+                                    a4 = 0
+                                    a5 = 0
+                                    invoke send_pointer_event
+                                end
+                            end
+                        end
+                    end
+                    addr @t0, pstate.comp
+                    mem32[t0 + pstate.CompositorState.hover_slot] = hit_s:32
+                    t1 = 1
+                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                    mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    if hit_s >=s 0 then
+                        a0 := hit_s
+                        invoke pstate.slot_ptr
+                        t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                        t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                        if t0:32 >=u 2 then
+                            if t1:32 == 0 then
+                                a0 := r0
+                                a1 = proto.POINTER_ENTER
+                                a2 := pxx
+                                a3 := pxy
+                                a4 = 0
+                                a5 = 0
+                                invoke send_pointer_event
+                            end
+                        end
+                    end
+                end
             .done:
             end
             ret
@@ -2178,6 +2282,7 @@ region text, align=16
                     goto .done
                 end
                 if a0 == pstate.GRAB_DRAG then
+                    invoke update_dock_intellihide
                     goto .done
                 end
                 a1:32 = mem32[t0 + pstate.CompositorState.grab_edges]
@@ -3672,6 +3777,12 @@ region text, align=16
                                     a0 = mem64[stack + frame.pxx]
                                     a1 = mem64[stack + frame.pxy]
                                     invoke deliver_drag_drop
+                                    a0 = mem64[stack + frame.pxx]
+                                    a1 = mem64[stack + frame.pxy]
+                                    invoke reconcile_hover
+                                    addr @t0, pstate.comp
+                                    t1 = 1
+                                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
                                     invoke pstate.mark_full_repaint
                                 elseif a3 <u pstate.MAX_SURFACES then
                                     hit_s := a3
@@ -4092,6 +4203,37 @@ region text, align=16
                         t0 := a3
                         t0 &= devt.KEY_DOWN
                         if t0 ~= 0 then
+                            // Esc cancels active GRAB_DRAG cleanly without delivering EVENT_DROP
+                            if a1 == HID_KEY_ESC then
+                                addr @t0, pstate.comp
+                                t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
+                                if t1:32 == pstate.GRAB_DRAG then
+                                    a0:32 = mem32[t0 + pstate.CompositorState.grab_slot]
+                                    t1 = pstate.GRAB_NONE
+                                    mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
+                                    t1 = pstate.SLOT_NONE
+                                    mem32[t0 + pstate.CompositorState.grab_slot] = t1:32
+                                    mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
+                                    t1 = 0
+                                    mem32[t0 + pstate.CompositorState.drag_kind] = t1:32
+                                    mem32[t0 + pstate.CompositorState.drag_payload_len] = t1:32
+                                    t1 = 1
+                                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                                    if a0 <u pstate.MAX_SURFACES then
+                                        invoke pstate.slot_ptr
+                                        t1 = 0
+                                        mem32[r0 + pstate.SurfaceSlot.press_serial] = t1:32
+                                    end
+                                    invoke pstate.close_drag_handle
+                                    addr @t0, pstate.comp
+                                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                                    a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                                    invoke reconcile_hover
+                                    invoke pstate.mark_full_repaint
+                                    goto .next_ev
+                                end
+                            end
+
                             // Alt+F4 -> send EVENT_CLOSE_REQUESTED to closable focused surface (never terminate ROLE_PANEL!)
                             t1 := a2
                             t1 &= devt.MOD_ALT
