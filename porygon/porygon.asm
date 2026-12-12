@@ -40,6 +40,7 @@ import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/runtime.asm" as rt
 import "user/emerald/porygon/state.asm" as pstate
 import "user/emerald/porygon/anim.asm" as anim
+import "user/emerald/porygon/lock.asm" as lock
 import "user/emerald/porygon/compose.asm" as comp
 import "user/emerald/porygon/input.asm" as inp
 
@@ -179,6 +180,7 @@ region rodata, alloc, align=8
     emit color.rodata
     emit vector.rodata
     emit pstate.rodata
+    emit lock.rodata
     emit comp.rodata
     emit inp.rodata
 end
@@ -1341,6 +1343,11 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_ACTIVATE_WINDOW then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .shell_after_switch
+                    end
                     addr @t0, rx_msg_buf
                     a0:32 = mem32[t0 + proto.Header.aux]
                     invoke pstate.find_slot_by_id
@@ -1404,6 +1411,11 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_MINIMIZE_WINDOW then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .shell_after_switch
+                    end
                     addr @t0, rx_msg_buf
                     a0:32 = mem32[t0 + proto.Header.aux]
                     invoke pstate.find_slot_by_id
@@ -1414,6 +1426,11 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_CLOSE_WINDOW then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .shell_after_switch
+                    end
                     addr @t0, rx_msg_buf
                     a0:32 = mem32[t0 + proto.Header.aux]
                     invoke pstate.find_slot_by_id
@@ -1428,11 +1445,21 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_SWITCH_WORKSPACE then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .shell_after_switch
+                    end
                     addr @t0, rx_msg_buf
                     a0:32 = mem32[t0 + proto.Header.aux]
                     invoke inp.switch_workspace
 
                 when proto.SHELL_TOGGLE_OVERVIEW then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .shell_after_switch
+                    end
                     invoke inp.toggle_overview
                     addr @a0, str_overview_pfx
                     invoke pstate.log_cstr
@@ -1735,8 +1762,103 @@ region text, exec, align=16
                         addr @a0, str_nl
                         invoke pstate.log_cstr
                     end
+
+                when proto.SHELL_LOCK_SESSION then
+                    if blen >=u proto.LockSessionRequest.SIZE then
+                        addr @a0, rx_msg_buf
+                        addr @t0, pstate.comp
+                        a1:32 = mem32[a0 + proto.LockSessionRequest.idle_lock_sec]
+                        mem32[t0 + pstate.CompositorState.lock_idle_sec] = a1:32
+                        a1:32 = mem32[a0 + proto.LockSessionRequest.flags]
+                        a1 &= lock.LOCK_FLAG_PASSWORDLESS
+                        t1:32 = mem32[t0 + pstate.CompositorState.lock_flags]
+                        a2 = lock.LOCK_FLAG_PASSWORDLESS
+                        a2 = ~a2
+                        t1 &= a2
+                        t1 |= a1
+                        mem32[t0 + pstate.CompositorState.lock_flags] = t1:32
+
+                        // Copy username (0..31 B)
+                        a2 = mem16[a0 + proto.LockSessionRequest.user_len]
+                        if a2 >u 31 then
+                            a2 = 31
+                        end
+                        mem32[t0 + pstate.CompositorState.lock_user_len] = a2:32
+                        addr @a0, pstate.lock_username
+                        a1 = 32
+                        invoke mem.zero
+                        addr @t0, pstate.comp
+                        a2:32 = mem32[t0 + pstate.CompositorState.lock_user_len]
+                        if a2 >u 0 then
+                            addr @a0, pstate.lock_username
+                            addr @a1, rx_msg_buf
+                            a1 += proto.LockSessionRequest.username
+                            invoke mem.copy
+                        end
+
+                        // Copy display_name (0..63 B)
+                        addr @a0, rx_msg_buf
+                        addr @t0, pstate.comp
+                        a2 = mem16[a0 + proto.LockSessionRequest.display_len]
+                        if a2 >u 63 then
+                            a2 = 63
+                        end
+                        mem32[t0 + pstate.CompositorState.lock_display_len] = a2:32
+                        addr @a0, pstate.lock_display_name
+                        a1 = 64
+                        invoke mem.zero
+                        addr @t0, pstate.comp
+                        a2:32 = mem32[t0 + pstate.CompositorState.lock_display_len]
+                        if a2 >u 0 then
+                            addr @a0, pstate.lock_display_name
+                            addr @a1, rx_msg_buf
+                            a1 += proto.LockSessionRequest.display_name
+                            invoke mem.copy
+                        end
+
+                        addr @a0, rx_msg_buf
+                        a1:32 = mem32[a0 + proto.Header.aux]
+                        if a1 <=u 1 then
+                            addr @t0, pstate.comp
+                            mem32[t0 + pstate.CompositorState.lock_mode] = a1:32
+                            invoke lock.enter_lock_mode
+                        else
+                            // mode == 2 (configure_idle_only): arm or disarm idle timer if unlocked
+                            addr @t0, pstate.comp
+                            t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                            if t1:32 == 0 then
+                                invoke lock.arm_idle_timer
+                            end
+                        end
+                    end
+
+                when proto.SHELL_UNLOCK_RESULT then
+                    addr @a0, rx_msg_buf
+                    a1:32 = mem32[a0 + proto.Header.aux]
+                    if a1:32 == 0 then
+                        invoke lock.exit_lock_mode
+                    elseif a1:32 == 2 then
+                        i:32 = mem32[a0 + proto.Header.serial]
+                        if i >u 0 then
+                            invoke usys.u_clock_monotonic
+                            a1 := i
+                            movi @t1, 1000000
+                            a1 *= t1
+                            a1 += r0
+                            addr @t0, pstate.comp
+                            mem64[t0 + pstate.CompositorState.lock_cooldown_until_ns] = a1
+                        end
+                        addr @a0, lock.str_err_cooldown
+                        a1 = 27
+                        invoke lock.set_lock_error
+                    else
+                        addr @a0, lock.str_err_incorrect
+                        a1 = 18
+                        invoke lock.set_lock_error
+                    end
                 end
 
+            .shell_after_switch:
                 // Close any unconsumed handle
                 if rxh ~= 0 then
                     a0 = sc.SYS_HANDLE_CLOSE
@@ -2509,25 +2631,27 @@ region text, exec, align=16
                                     // Update focus for FLAG_KEY_GRAB & emit exactly ONE EVENT_CONFIGURED (never duplicate!)
                                     t1 = 0
                                     mem64[stack + frame.pool_chg] = t1          // sent_cfg = 0
-                                    if a1 ~= 0 then
-                                        addr @t0, pstate.comp
-                                        t1 = smem32[t0 + pstate.CompositorState.focused_slot]
-                                        if t1 ~= sidx then
-                                            t1 = 1
-                                            mem64[stack + frame.pool_chg] = t1
-                                        end
-                                        a0 := sidx
-                                        invoke inp.set_focus
-                                    else
-                                        addr @t0, pstate.comp
-                                        t1 = smem32[t0 + pstate.CompositorState.focused_slot]
-                                        if t1 == sidx then
-                                            a0:32 = mem32[t0 + pstate.CompositorState.active_workspace]
-                                            invoke pstate.find_topmost_window
-                                            a0 := r0
+                                    addr @t0, pstate.comp
+                                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                                    if t1:32 == 0 then
+                                        if a1 ~= 0 then
+                                            t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                            if t1 ~= sidx then
+                                                t1 = 1
+                                                mem64[stack + frame.pool_chg] = t1
+                                            end
+                                            a0 := sidx
                                             invoke inp.set_focus
-                                            t1 = 1
-                                            mem64[stack + frame.pool_chg] = t1
+                                        else
+                                            t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                            if t1 == sidx then
+                                                a0:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                                                invoke pstate.find_topmost_window
+                                                a0 := r0
+                                                invoke inp.set_focus
+                                                t1 = 1
+                                                mem64[stack + frame.pool_chg] = t1
+                                            end
                                         end
                                     end
                                     t1 = mem64[stack + frame.pool_chg]
@@ -3031,29 +3155,31 @@ region text, exec, align=16
                     end
                     t1 = 0
                     mem64[stack + frame.pool_chg] = t1          // sent_cfg = 0
-                    if a2 ~= 0 then
-                        // Opened focused: initialize elevation shadow at focused full strength
-                        movi @t1, math.SCALE_ONE
-                        mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16] = t1:32
-                        addr @t0, pstate.comp
-                        t1 = smem32[t0 + pstate.CompositorState.focused_slot]
-                        if t1 ~= sidx then
-                            t1 = 1
-                            mem64[stack + frame.pool_chg] = t1
-                        end
-                        a0 := sidx
-                        invoke inp.set_focus
-                    else
-                        // Panel / popover released FLAG_KEY_GRAB: return focus to topmost window
-                        addr @t0, pstate.comp
-                        t1:32 = mem32[t0 + pstate.CompositorState.focused_slot]
-                        if t1:32 == sidx:32 then
-                            a0:32 = mem32[t0 + pstate.CompositorState.active_workspace]
-                            invoke pstate.find_topmost_window
-                            a0 := r0
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 == 0 then
+                        if a2 ~= 0 then
+                            // Opened focused: initialize elevation shadow at focused full strength
+                            movi @t1, math.SCALE_ONE
+                            mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16] = t1:32
+                            t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                            if t1 ~= sidx then
+                                t1 = 1
+                                mem64[stack + frame.pool_chg] = t1
+                            end
+                            a0 := sidx
                             invoke inp.set_focus
-                            t1 = 1
-                            mem64[stack + frame.pool_chg] = t1
+                        else
+                            // Panel / popover released FLAG_KEY_GRAB: return focus to topmost window
+                            t1:32 = mem32[t0 + pstate.CompositorState.focused_slot]
+                            if t1:32 == sidx:32 then
+                                a0:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                                invoke pstate.find_topmost_window
+                                a0 := r0
+                                invoke inp.set_focus
+                                t1 = 1
+                                mem64[stack + frame.pool_chg] = t1
+                            end
                         end
                     end
                     t1 = mem64[stack + frame.pool_chg]
@@ -3335,13 +3461,17 @@ region text, exec, align=16
                             end
                         end
                         if t1 ~= 0 then
-                            // 1. Mark OLD surface rect dirty first so shrinking panels/popovers restore background cleanly
-                            a0 = smem32[slotp + pstate.SurfaceSlot.x]
-                            a1 = smem32[slotp + pstate.SurfaceSlot.y]
-                            a2:32 = mem32[slotp + pstate.SurfaceSlot.width]
-                            a3:32 = mem32[slotp + pstate.SurfaceSlot.height]
-                            a4 = pstate.SHADOW_MARGIN_PT
-                            invoke pstate.add_dirty_logical
+                            // 1. Mark OLD surface rect dirty first so shrinking panels/popovers restore background cleanly (skip when locked!)
+                            addr @t0, pstate.comp
+                            t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                            if t1:32 == 0 then
+                                a0 = smem32[slotp + pstate.SurfaceSlot.x]
+                                a1 = smem32[slotp + pstate.SurfaceSlot.y]
+                                a2:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                a3:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                a4 = pstate.SHADOW_MARGIN_PT
+                                invoke pstate.add_dirty_logical
+                            end
 
                             // 2. Promote staged geometry & flags atomically
                             t0 = 0
@@ -3420,24 +3550,31 @@ region text, exec, align=16
                     if t0:32 == 0 then
                         t1 = 1
                         mem64[stack + frame.pool_chg] = t1
-                        // Crisp open scale + fade animation on first frame (130 ms window, 110 ms dialog/popover)
-                        t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
-                        a4 = 0
-                        if t1:32 == proto.ROLE_WINDOW then
-                            movi @a4, anim.ANIM_WIN_OPEN_NS
-                        elseif t1:32 == proto.ROLE_DIALOG then
-                            movi @a4, anim.ANIM_DIALOG_OPEN_NS
-                        elseif t1:32 == proto.ROLE_POPOVER then
-                            movi @a4, anim.ANIM_DIALOG_OPEN_NS
-                        end
-                        if a4 ~= 0 then
-                            a0 = anim.PROP_WIN_OPEN
-                            a1 := sidx
-                            movi @a2, 4096
-                            movi @a3, math.SCALE_ONE
-                            invoke anim.start
-                            a0 = mem64[stack + frame.dmg_i]
-                            addr @a5, rx_msg_buf
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                        if t1:32 ~= 0 then
+                            movi @t1, math.SCALE_ONE
+                            mem32[slotp + pstate.SurfaceSlot.open_anim_q16] = t1:32
+                        else
+                            // Crisp open scale + fade animation on first frame (130 ms window, 110 ms dialog/popover)
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                            a4 = 0
+                            if t1:32 == proto.ROLE_WINDOW then
+                                movi @a4, anim.ANIM_WIN_OPEN_NS
+                            elseif t1:32 == proto.ROLE_DIALOG then
+                                movi @a4, anim.ANIM_DIALOG_OPEN_NS
+                            elseif t1:32 == proto.ROLE_POPOVER then
+                                movi @a4, anim.ANIM_DIALOG_OPEN_NS
+                            end
+                            if a4 ~= 0 then
+                                a0 = anim.PROP_WIN_OPEN
+                                a1 := sidx
+                                movi @a2, 4096
+                                movi @a3, math.SCALE_ONE
+                                invoke anim.start
+                                a0 = mem64[stack + frame.dmg_i]
+                                addr @a5, rx_msg_buf
+                            end
                         end
                     end
                     mem32[slotp + pstate.SurfaceSlot.act_slot_idx] = a0:32
@@ -3446,6 +3583,14 @@ region text, exec, align=16
                     t0 = 1
                     mem32[slotp + pstate.SurfaceSlot.has_presented] = t0:32
                     mem32[slotp + pstate.SurfaceSlot.pending_notify] = t0:32
+
+                    // Fail-closed LOCKED mode: silently ack frame without marking screen damage!
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        invoke comp.flush_client_frame_events
+                        goto .drop_rx_h
+                    end
 
                     // Record inline DamageRect[0..16] or full surface dirty rect
                     a1:32 = mem32[a5 + proto.PresentRequest.damage_count]
@@ -3736,6 +3881,11 @@ region text, exec, align=16
 
                 // ---- MSG_BEGIN_DRAG (strictly serial-validated inter-process Drag-and-Drop!) ----
                 when proto.MSG_BEGIN_DRAG then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .bad_drag
+                    end
                     if blen <u proto.DragRequest.SIZE then
                         goto .bad_drag
                     end
@@ -3858,9 +4008,13 @@ region text, exec, align=16
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
 
-                // ---- MSG_CLIPBOARD_SET (strictly focus-gated!) ----
+                // ---- MSG_CLIPBOARD_SET (strictly focus-gated & blocked when locked!) ----
                 when proto.MSG_CLIPBOARD_SET then
                     addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .drop_rx_h
+                    end
                     t1 = smem32[t0 + pstate.CompositorState.focused_slot]
                     if t1 == sidx then
                         // Clear active lazy clipboard offer so legacy and lazy stay mutually exclusive
@@ -3885,9 +4039,13 @@ region text, exec, align=16
                         invoke mem.copy
                     end
 
-                // ---- MSG_CLIPBOARD_GET (strictly focus-gated -> EVENT_DATA_OFFER or EVENT_CLIPBOARD_DATA!) ----
+                // ---- MSG_CLIPBOARD_GET (strictly focus-gated & blocked when locked!) ----
                 when proto.MSG_CLIPBOARD_GET then
                     addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .drop_rx_h
+                    end
                     t1 = smem32[t0 + pstate.CompositorState.focused_slot]
                     if t1 == sidx then
                         addr @a1, pstate.clip_offer
@@ -3924,16 +4082,26 @@ region text, exec, align=16
                         end
                     end
 
-                // ---- MSG_DATA_OFFER (Unified lazy typed Clipboard / Drag-and-Drop offer) ----
+                // ---- MSG_DATA_OFFER (Unified lazy typed Clipboard / Drag-and-Drop offer; blocked when locked!) ----
                 when proto.MSG_DATA_OFFER then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .drop_rx_h
+                    end
                     a0 := sidx
                     a1 := slotp
                     a2 := a5
                     a3 := blen
                     invoke handle_data_offer
 
-                // ---- MSG_DATA_REQUEST (Peer-to-peer transfer broker; moves attenuated tx_end to source) ----
+                // ---- MSG_DATA_REQUEST (Peer-to-peer transfer broker; blocked when locked!) ----
                 when proto.MSG_DATA_REQUEST then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .drop_rx_h
+                    end
                     a0 := sidx
                     a1 := slotp
                     a2 := a5
@@ -3944,8 +4112,13 @@ region text, exec, align=16
                         rxh = 0
                     end
 
-                // ---- MSG_REQUEST_STATE ----
+                // ---- MSG_REQUEST_STATE (blocked when locked!) ----
                 when proto.MSG_REQUEST_STATE then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .drop_rx_h
+                    end
                     a0 := sidx
                     a1:32 = mem32[a5 + proto.Header.aux]
                     invoke inp.apply_window_state
@@ -4204,6 +4377,8 @@ region text, exec, align=16
             mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
             movi @t1, pstate.HOT_CORNER_DEFAULT
             mem32[t0 + pstate.CompositorState.hot_corners] = t1:32
+            t1 = lock.LOCK_FLAG_PASSWORDLESS
+            mem32[t0 + pstate.CompositorState.lock_flags] = t1:32
 
             // 2. Probe optional handles, create master Port & init FontService from fonts.glyf
             invoke init_optional_handles
@@ -4317,6 +4492,24 @@ region text, exec, align=16
                     a0 = mem64[ev_p + ipc.PortEvent.req_id]
                     a1 = smem32[ev_p + ipc.PortEvent.status]
                     invoke comp.tick_cursor_animation
+                elseif a0 == pstate.KEY_IDLE_LOCK_TIMER then
+                    a0 = mem64[ev_p + ipc.PortEvent.req_id]
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 == 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.lock_idle_sec]
+                        if t1:32 ~= 0 then
+                            t1 = mem64[t0 + pstate.CompositorState.lock_idle_timer_id]
+                            if t1 ~= 0 then
+                                if a0 == t1 then
+                                    t1 = 0
+                                    mem64[t0 + pstate.CompositorState.lock_idle_timer_id] = t1
+                                    mem32[t0 + pstate.CompositorState.lock_mode] = t1:32
+                                    invoke lock.enter_lock_mode
+                                end
+                            end
+                        end
+                    end
                 elseif a0 >=u pstate.KEY_CLIENT_BASE then
                     a0 -= pstate.KEY_CLIENT_BASE
                     if a0 <u pstate.MAX_SURFACES then
@@ -4353,6 +4546,7 @@ region text, exec, align=16
     emit rt.text
     emit pstate.text
     emit anim.text
+    emit lock.text
     emit comp.text
     emit inp.text
 end

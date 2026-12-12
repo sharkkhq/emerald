@@ -27,6 +27,7 @@ import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/runtime.asm" as rt
 import "user/emerald/porygon/state.asm" as pstate
 import "user/emerald/porygon/anim.asm" as anim
+import "user/emerald/porygon/lock.asm" as lock
 
 // ============================================================================
 // Constants
@@ -525,6 +526,12 @@ region text, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
             frame save abi.lr, abi.s0, abi.s1, align 16
+                addr @t0, pstate.comp
+                addr @t1, porygon_font_svc
+                mem64[t0 + pstate.CompositorState.lock_font_svc_ptr] = t1
+                addr @t1, blur_scratch
+                mem64[t0 + pstate.CompositorState.lock_blur_scratch_ptr] = t1
+
                 addr @a0, name_fonts_glyf
                 invoke grd1_find
                 if r0 ~= 0 then
@@ -6832,6 +6839,18 @@ region text, align=16
                 mem64[stack + frame.snap_drawn] = t1
                 t1 = pstate.SLOT_NONE
                 mem64[stack + frame.top_occ] = t1
+
+                // Fail-closed LOCKED mode: skip ALL desktop passes, overview, Alt+Tab & drag ghost!
+                a1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if a1:32 ~= 0 then
+                    a0 := rx
+                    a1 := ry
+                    a2 := rw
+                    a3 := rh
+                    invoke lock.composite_lock_screen
+                    goto .draw_cursor
+                end
+
                 a1:32 = mem32[t0 + pstate.CompositorState.overview_active]
                 if a1:32 ~= 0 then
                     addr_stack @a0, frame.surf
@@ -7658,6 +7677,10 @@ region text, align=16
             end
             t1:32 = mem32[t0 + pstate.CompositorState.dirty_count]
             if t1:32 == 0 then
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.locked]
+            if t1:32 ~= 0 then
                 ret
             end
 

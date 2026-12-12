@@ -38,6 +38,7 @@ KEY_ANIM_TIMER         = 5
 KEY_CURSOR_ANIM_TIMER  = 6
 KEY_DISPLAY            = 7
 KEY_PACE_TIMER         = 8
+KEY_IDLE_LOCK_TIMER    = 10
 KEY_CLIENT_BASE        = 0x100
 
 MAX_SURFACES           = proto.MAX_SURFACES
@@ -323,9 +324,23 @@ struct CompositorState, layout=c
     overview_blur_va:    u64        // +0x5A0  mapped cached blurred wallpaper VA
     overview_blur_bytes: u64        // +0x5A8  mapped cached blurred wallpaper byte size
     overview_blur_valid: u32        // +0x5B0  1 when overview_blur_va matches current wallpaper_va
-    _pad_blur_tail:      u32        // +0x5B4  8-byte alignment tail
+    // Initiative 2 M2: Fail-closed lock/greeter mode & tickless idle auto-lock
+    locked:              u32        // +0x5B4  0 = unlocked, 1 = locked
+    lock_mode:           u32        // +0x5B8  0 = lock, 1 = greeter
+    lock_flags:          u32        // +0x5BC  bit0 = passwordless_ok, bit1 = submitting, bit2 = error_visible
+    lock_pass_len:       u32        // +0x5C0  0..71
+    lock_user_len:       u32        // +0x5C4  0..31
+    lock_display_len:    u32        // +0x5C8  0..63
+    lock_hover_btn:      u32        // +0x5CC  0 = none, 1 = unlock, 2 = logout/switch, 3 = power
+    lock_idle_sec:       u32        // +0x5D0  0 = disabled
+    super_solo:          u32        // +0x5D4  bare Super tap tracker (cleared on lock entry)
+    lock_idle_timer_id:  u64        // +0x5D8  0 = disarmed
+    lock_last_input_ns:  u64        // +0x5E0  monotonic ns of last idle timer arm
+    lock_cooldown_until_ns: u64     // +0x5E8  monotonic ns until rate-limit cooldown expires
+    lock_font_svc_ptr:   u64        // +0x5F0  pointer to porygon_font_svc
+    lock_blur_scratch_ptr: u64      // +0x5F8  pointer to blur_scratch
 end
-assert CompositorState.SIZE == 0x5B8
+assert CompositorState.SIZE == 0x600
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
@@ -347,6 +362,9 @@ assert CompositorState.capture_slot == 0x590
 assert CompositorState.wallpaper_kind == 0x594
 assert CompositorState.overview_blur_vmo == 0x598
 assert CompositorState.overview_blur_valid == 0x5B0
+assert CompositorState.locked == 0x5B4
+assert CompositorState.lock_idle_timer_id == 0x5D8
+assert CompositorState.lock_cooldown_until_ns == 0x5E8
 
 struct DataOfferSlot, layout=c
     offer_id:            u64        // +0x000  0 = empty, >= 1 monotonic offer id
@@ -615,6 +633,11 @@ region bss, nobits, align=16
     clip_req_window_ns:   reserve u64
     delivered_offer_head: reserve u32
     clip_req_count:       reserve u32
+    lock_username:        reserve u8[32]
+    lock_display_name:    reserve u8[64]
+    lock_password:        reserve u8[72]
+    lock_error_msg:       reserve u8[64]
+    lock_error_len:       reserve u32[1]
 end
 
 // ============================================================================
@@ -1258,6 +1281,17 @@ region text, align=16
         do
             let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
             addr @t0, comp
+            // Fail-closed lock mode: never leak hidden desktop window geometry via resize/I-beam cursors
+            a0:32 = mem32[t0 + CompositorState.locked]
+            if a0:32 ~= 0 then
+                a0:32 = mem32[t0 + CompositorState.lock_hover_btn]
+                if a0:32 ~= 0 then
+                    r0 = proto.CURSOR_POINTER
+                else
+                    r0 = proto.CURSOR_DEFAULT
+                end
+                ret
+            end
             a0:32 = mem32[t0 + CompositorState.grab_mode]
             if a0:32 == GRAB_MOVE then
                 r0 = proto.CURSOR_GRABBING

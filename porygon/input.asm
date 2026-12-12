@@ -13,11 +13,13 @@ import "user/lib/gfx/motion.asm" as motion
 import "user/lib/emerald/protocol.asm" as proto
 import "user/emerald/porygon/state.asm" as pstate
 import "user/emerald/porygon/anim.asm" as anim
+import "user/emerald/porygon/lock.asm" as lock
 
 // ============================================================================
 // Constants
 // ============================================================================
 
+HID_KEY_L              = 0x0F
 HID_KEY_S              = 0x16
 HID_KEY_1              = 0x1E
 HID_KEY_9              = 0x26
@@ -277,7 +279,6 @@ end
 region bss, nobits, align=16
     hw_ev_buf:  reserve u8[16 * devt.InputEvent.SIZE]
     hw_ovf_buf: reserve u8[devt.InputOverflowSnapshot.SIZE]
-    super_solo: reserve u32
 end
 
 // ============================================================================
@@ -592,6 +593,12 @@ region text, align=16
                 new_s = sext32(a0)
 
                 addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if t1:32 ~= 0 then
+                    if new_s >=s 0 then
+                        goto .done
+                    end
+                end
                 old_s = smem32[t0 + pstate.CompositorState.focused_slot]
 
                 if new_s == old_s then
@@ -691,13 +698,17 @@ region text, align=16
                                 a0 := slotp
                                 invoke pstate.send_configure
 
-                                addr @a1, pstate.clip_offer
-                                t0 = mem64[a1 + pstate.DataOfferSlot.offer_id]
-                                if t0 ~= 0 then
-                                    a0 = mem64[slotp + pstate.SurfaceSlot.channel]
-                                    a2 = 0
-                                    a3 = 0
-                                    invoke pstate.send_data_offer_event
+                                addr @t0, pstate.comp
+                                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                                if t1:32 == 0 then
+                                    addr @a1, pstate.clip_offer
+                                    t0 = mem64[a1 + pstate.DataOfferSlot.offer_id]
+                                    if t0 ~= 0 then
+                                        a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                        a2 = 0
+                                        a3 = 0
+                                        invoke pstate.send_data_offer_event
+                                    end
                                 end
 
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
@@ -3079,6 +3090,9 @@ region text, align=16
                     goto .done
                 end
 
+                // Tickless idle auto-lock: throttled (1s) re-arm on any hardware input when unlocked
+                invoke lock.note_hardware_input
+
                 idx = 0
                 while idx <u cnt do
                     evp := idx
@@ -3216,6 +3230,17 @@ region text, align=16
                         mem64[stack + frame.pxy] = t1
                         a3 = 1
                         mem32[a2 + pstate.CompositorState.needs_compose] = a3:32
+
+                        // Fail-closed LOCKED mode: route pointer move exclusively to lock screen
+                        a3:32 = mem32[a2 + pstate.CompositorState.locked]
+                        if a3:32 ~= 0 then
+                            a0 = proto.POINTER_MOVE
+                            a1 = mem64[stack + frame.pxx]
+                            a2 = mem64[stack + frame.pxy]
+                            a3 = 0
+                            invoke lock.lock_handle_pointer
+                            goto .next_ev
+                        end
 
                         a3:32 = mem32[a2 + pstate.CompositorState.grab_mode]
                         if a3:32 ~= pstate.GRAB_NONE then
@@ -3533,13 +3558,29 @@ region text, align=16
                         mem64[stack + frame.pxx] = a2
                         mem64[stack + frame.pxy] = a3
 
+                        // Fail-closed LOCKED mode: route pointer buttons exclusively to lock screen
+                        a1:32 = mem32[t0 + pstate.CompositorState.locked]
+                        if a1:32 ~= 0 then
+                            a1 = mem16[evp + devt.InputEvent.flags]
+                            a1 &= devt.KEY_DOWN
+                            if a1 ~= 0 then
+                                a0 = proto.POINTER_DOWN
+                            else
+                                a0 = proto.POINTER_UP
+                            end
+                            a1 = mem64[stack + frame.pxx]
+                            a2 = mem64[stack + frame.pxy]
+                            a3:32 = mem32[evp + devt.InputEvent.code]
+                            invoke lock.lock_handle_pointer
+                            goto .next_ev
+                        end
+
                         a1 = mem16[evp + devt.InputEvent.flags]
                         a1 &= devt.KEY_DOWN
                         if a1 ~= 0 then
                             // Button PRESS — any mouse button cancels bare Super tap
-                            addr @t1, super_solo
                             a2 = 0
-                            mem32[t1] = a2:32
+                            mem32[t0 + pstate.CompositorState.super_solo] = a2:32
 
                             // Ignore secondary button presses during an active WM move/resize/drag grab!
                             a2:32 = mem32[t0 + pstate.CompositorState.grab_mode]
@@ -4087,10 +4128,13 @@ region text, align=16
                         end
 
                     elseif a0 == devt.IN_POINTER_WHEEL then
-                        addr @t0, super_solo
-                        t1 = 0
-                        mem32[t0] = t1:32
                         addr @t0, pstate.comp
+                        t1 = 0
+                        mem32[t0 + pstate.CompositorState.super_solo] = t1:32
+                        t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                        if t1:32 ~= 0 then
+                            goto .next_ev
+                        end
                         t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
                         if t1:32 ~= 0 then
                             goto .next_ev
@@ -4139,6 +4183,21 @@ region text, align=16
                         a3 = mem16[evp + devt.InputEvent.flags]
                         mem64[stack + frame.kflg] = a3
 
+                        // Fail-closed LOCKED mode: block ALL global hotkeys & desktop delivery; route exclusively to lock screen
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                        if t1:32 ~= 0 then
+                            a0 := a1
+                            a1 := a2
+                            invoke hid_to_utf32
+                            a1 := r0
+                            a0 = mem64[stack + frame.hid]
+                            a2 = mem64[stack + frame.mods]
+                            a3 = mem64[stack + frame.kflg]
+                            invoke lock.lock_handle_key
+                            goto .next_ev
+                        end
+
                         // Track bare Super tap: set on LMETA/RMETA press with no other modifiers,
                         // clear on any other key press.
                         t0 := a3
@@ -4148,28 +4207,28 @@ region text, align=16
                                 movi @t0, devt.MOD_SHIFT | devt.MOD_CTRL | devt.MOD_ALT
                                 t1 := a2
                                 t1 &= t0
-                                addr @t0, super_solo
+                                addr @t0, pstate.comp
                                 if t1 == 0 then
                                     t1 = 1
                                 else
                                     t1 = 0
                                 end
-                                mem32[t0] = t1:32
+                                mem32[t0 + pstate.CompositorState.super_solo] = t1:32
                             elseif a1 == HID_KEY_RMETA then
                                 movi @t0, devt.MOD_SHIFT | devt.MOD_CTRL | devt.MOD_ALT
                                 t1 := a2
                                 t1 &= t0
-                                addr @t0, super_solo
+                                addr @t0, pstate.comp
                                 if t1 == 0 then
                                     t1 = 1
                                 else
                                     t1 = 0
                                 end
-                                mem32[t0] = t1:32
+                                mem32[t0 + pstate.CompositorState.super_solo] = t1:32
                             else
-                                addr @t0, super_solo
+                                addr @t0, pstate.comp
                                 t1 = 0
-                                mem32[t0] = t1:32
+                                mem32[t0 + pstate.CompositorState.super_solo] = t1:32
                             end
                         end
 
@@ -4216,12 +4275,11 @@ region text, align=16
                                 t1 = 1
                             end
                             if t1 ~= 0 then
-                                addr @t0, super_solo
-                                t1:32 = mem32[t0]
+                                addr @t0, pstate.comp
+                                t1:32 = mem32[t0 + pstate.CompositorState.super_solo]
                                 if t1:32 ~= 0 then
                                     t1 = 0
-                                    mem32[t0] = t1:32
-                                    addr @t0, pstate.comp
+                                    mem32[t0 + pstate.CompositorState.super_solo] = t1:32
                                     t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
                                     if t1:32 == 0 then
                                         t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
@@ -4336,12 +4394,28 @@ region text, align=16
                             t1 := a2
                             t1 &= devt.MOD_SUPER
                             if t1 ~= 0 then
-                                if a1 == HID_KEY_SPACE then
-                                    // Super+Space -> SHELL_TOGGLE_LAUNCHER to HANDLE_SHELL (ignored in Multitasking View)
-                                    addr @t0, super_solo
-                                    t1 = 0
-                                    mem32[t0] = t1:32
+                                if a1 == HID_KEY_L then
+                                    // Super+L -> immediately enter fail-closed LOCKED mode & notify Emerald
                                     addr @t0, pstate.comp
+                                    t1 = 0
+                                    mem32[t0 + pstate.CompositorState.super_solo] = t1:32
+                                    mem32[t0 + pstate.CompositorState.lock_mode] = t1:32
+                                    invoke lock.enter_lock_mode
+                                    addr @t0, pstate.comp
+                                    t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
+                                    if t1:32 ~= 0 then
+                                        movi @a0, pstate.HANDLE_SHELL
+                                        a1 = proto.SHELL_LOCK_SESSION
+                                        a2 = 0
+                                        a3 = 0
+                                        invoke pstate.send_header
+                                    end
+                                    goto .next_ev
+                                elseif a1 == HID_KEY_SPACE then
+                                    // Super+Space -> SHELL_TOGGLE_LAUNCHER to HANDLE_SHELL (ignored in Multitasking View)
+                                    addr @t0, pstate.comp
+                                    t1 = 0
+                                    mem32[t0 + pstate.CompositorState.super_solo] = t1:32
                                     t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
                                     if t1:32 == 0 then
                                         t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
