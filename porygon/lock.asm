@@ -40,6 +40,9 @@ HID_KEY_SPACE          = 0x2C
 HID_KEY_KP_ENTER       = 0x58
 
 IDLE_REARM_THROTTLE_NS = 1000000000
+DPMS_IDLE_SEC          = 30
+DPMS_ALL_OFF           = (0xFF << 16) | 0
+DPMS_ALL_ON            = (0xFF << 16) | 1
 
 // ============================================================================
 // Machine-Checked Routine Contracts
@@ -58,6 +61,30 @@ contract arm_idle_timer
     outputs   none
     clobbers  abi.volatile_gp, flags
     stack_max 128
+    stack_net 0
+end
+
+contract disarm_dpms_timer
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract arm_dpms_timer
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 128
+    stack_net 0
+end
+
+contract wake_from_dpms
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 192
     stack_net 0
 end
 
@@ -238,6 +265,105 @@ region text, align=16
             ret
         end
 
+    // disarm_dpms_timer() — cancels any pending KEY_DPMS_TIMER via SYS_PORT_CANCEL
+    align 4
+    disarm_dpms_timer:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, pstate.comp
+            a2 = mem64[t0 + pstate.CompositorState.dpms_timer_h]
+            if a2 == 0 then
+                ret
+            end
+            t1 = 0
+            mem64[t0 + pstate.CompositorState.dpms_timer_h] = t1
+            a1 = mem64[t0 + pstate.CompositorState.port_h]
+            if a1 == 0 then
+                ret
+            end
+            frame save abi.lr, align 16
+                a0 = sc.SYS_PORT_CANCEL
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+            end
+            ret
+        end
+
+    // arm_dpms_timer() — arms one-shot KEY_DPMS_TIMER for now + 30s while locked (0% idle CPU)
+    align 4
+    arm_dpms_timer:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                invoke disarm_dpms_timer
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if t1:32 == 0 then
+                    goto .done
+                end
+                a1 = mem64[t0 + pstate.CompositorState.port_h]
+                if a1 == 0 then
+                    goto .done
+                end
+
+                invoke usys.u_clock_monotonic
+                movi @a2, DPMS_IDLE_SEC
+                movi @t1, pstate.NS_PER_SEC
+                a2 *= t1
+                a2 += r0
+
+                addr @t0, pstate.comp
+                a0 = sc.SYS_PORT_TIMER
+                a1 = mem64[t0 + pstate.CompositorState.port_h]
+                a3 = pstate.KEY_DPMS_TIMER
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, pstate.comp
+                    mem64[t0 + pstate.CompositorState.dpms_timer_h] = r0
+                end
+            .done:
+            end
+            ret
+        end
+
+    // wake_from_dpms() — instantly unblanks all outputs on IRQ hardware input, re-arms DPMS timer if locked, and repaints
+    align 4
+    wake_from_dpms:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.dpms_blanked]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, align 16
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, pstate.HANDLE_DISPLAY
+                a2 = devt.DEV_OP_DISPLAY_DPMS
+                movi @a3, DPMS_ALL_ON
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.dpms_blanked] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if t1:32 ~= 0 then
+                    invoke arm_dpms_timer
+                end
+                invoke pstate.mark_full_repaint
+            end
+            ret
+        end
+
     // note_hardware_input() — throttled (1s) re-arm of tickless idle auto-lock timer (0 syscalls on fast motion!)
     align 4
     note_hardware_input:
@@ -380,8 +506,9 @@ region text, align=16
                 t1 = 0
                 mem32[t0] = t1:32
 
-                // 2. Disarm idle auto-lock timer while locked (strict 0% idle CPU)
+                // 2. Disarm idle auto-lock timer while locked & arm one-shot 30s DPMS blank timer (0% idle CPU)
                 invoke disarm_idle_timer
+                invoke arm_dpms_timer
 
                 // 3. Cancel active WM grab (clear STATE_RESIZING on grab_slot if resizing)
                 addr @t0, pstate.comp
@@ -575,7 +702,7 @@ region text, align=16
     exit_lock_mode:
         do
             let slotp @ abi.s0, top_s @ abi.s1
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
             frame save abi.lr, abi.s0, abi.s1, align 16
                 // 1. Scrub password buffer & reset lock UI fields
@@ -596,6 +723,22 @@ region text, align=16
                 t1:32 = mem32[t0 + pstate.CompositorState.lock_flags]
                 t1 &= LOCK_FLAG_PASSWORDLESS
                 mem32[t0 + pstate.CompositorState.lock_flags] = t1:32
+
+                // 1b. Disarm DPMS timer & unblank displays if currently blanked
+                invoke disarm_dpms_timer
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.dpms_blanked]
+                if t1:32 ~= 0 then
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.dpms_blanked] = t1:32
+                    a0 = sc.SYS_DEV_CONTROL
+                    movi @a1, pstate.HANDLE_DISPLAY
+                    a2 = devt.DEV_OP_DISPLAY_DPMS
+                    movi @a3, DPMS_ALL_ON
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
 
                 // 2. Release cached blurred wallpaper VMO
                 invoke pstate.release_overview_blur

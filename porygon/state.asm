@@ -39,6 +39,8 @@ KEY_CURSOR_ANIM_TIMER  = 6
 KEY_DISPLAY            = 7
 KEY_PACE_TIMER         = 8
 KEY_IDLE_LOCK_TIMER    = 10
+KEY_DPMS_TIMER         = 11
+KEY_PRESENT_SEC        = 12
 KEY_CLIENT_BASE        = 0x100
 
 MAX_SURFACES           = proto.MAX_SURFACES
@@ -167,6 +169,21 @@ assert SurfaceSlot.geom_anim_q16 == 0x16C
 assert SurfaceSlot.pend_geom_ready == 0x180
 assert SurfaceSlot.prev_slot_idx == 0x1A0
 assert SurfaceSlot.resize_settle == 0x1A4
+
+struct OutputSlot, layout=c
+    origin_x_px:        i32         // +0x00  virtual desktop X origin (px)
+    origin_y_px:        i32         // +0x04  virtual desktop Y origin (px)
+    width_px:           u32         // +0x08  active output width (px)
+    height_px:          u32         // +0x0C  active output height (px)
+    stride_bytes:       u32         // +0x10  scanout row stride (bytes)
+    enabled:            u32         // +0x14  1 if output is active and has backing
+    scanout_vmo:        u64         // +0x18  scanout RW VmObj handle (output 0 mirrors comp.scanout_vmo)
+    scanout_va:         u64         // +0x20  mapped scanout VA (output 0 mirrors comp.scanout_va)
+    scanout_bytes:      u64         // +0x28  scanout byte size
+    scanout_backing_id: u64         // +0x30  imported Display backing_id
+end
+assert OutputSlot.SIZE == 0x38
+assert OutputSlot.ALIGN == 8
 
 struct CompositorState, layout=c
     // 64-bit handles, pointers & counters
@@ -349,8 +366,15 @@ struct CompositorState, layout=c
     clip_sys_vmo:        u64        // +0x610  compositor-owned RO VmObj for system image/png clipboard DataOffer
     clip_sys_len:        u32        // +0x618  byte length of clip_sys_vmo payload
     screenshot_req:      u32        // +0x61C  0=none, 1=full-screen, 2=focused-window
+    // Phase 3 Desktop Polish: Idle DPMS Blanking & Multi-Monitor Outputs
+    dpms_blanked:        u32        // +0x620  1 while all outputs are DPMS-blanked (skip compose_and_present)
+    output_count:        u32        // +0x624  active output count (1..devt.DISP_MAX_OUTPUTS)
+    dpms_timer_h:        u64        // +0x628  one-shot KEY_DPMS_TIMER timer_id (0 = disarmed)
+    desktop_w_px:        u32        // +0x630  virtual desktop bounding width across all enabled outputs
+    desktop_h_px:        u32        // +0x634  virtual desktop bounding height across all enabled outputs
+    outputs:             u8[devt.DISP_MAX_OUTPUTS * OutputSlot.SIZE] // +0x638  4 x 56 B = 224 B
 end
-assert CompositorState.SIZE == 0x620
+assert CompositorState.SIZE == 0x718
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC

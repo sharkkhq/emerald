@@ -67,6 +67,14 @@ contract init_display
     stack_net 0
 end
 
+contract init_display_outputs
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
 contract probe_display_edid
     inputs    none
     outputs   none
@@ -195,6 +203,7 @@ end
 
 region bss, write, nobits, align=16
     dev_info_buf:   reserve u8[devt.DevInfo.SIZE]
+    out_info_buf:   reserve u8[devt.DISP_MAX_OUTPUTS * devt.DisplayOutputInfo.SIZE]
     edid_raw_buf:   reserve u8[256]
     edid_info_buf:  reserve u8[edid.EdidInfo.SIZE]
     edid_mode0_buf: reserve u8[edid.EdidMode.SIZE]
@@ -390,6 +399,179 @@ region text, exec, align=16
                 mem64[t0 + pstate.CompositorState.wallpaper_vmo] = r1
 
                 r0 = 1
+            .done:
+            end
+            ret
+        end
+
+    // init_display_outputs() — initializes OutputSlot[0] from primary scanout and probes DEV_OP_DISPLAY_OUTPUTS
+    // for any additional enabled outputs k = 1..output_count-1 (allocates ZERO extra bytes on single-monitor!).
+    align 4
+    init_display_outputs:
+        do
+            let k @ abi.s0, cur_x @ abi.s1, max_h @ abi.s2, infop @ abi.s3, outp @ abi.s4, ocnt @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(ow: u64, oh: u64, stride: u64, bytes: u64, sva: u64, svmo: u64), align 16
+                // 1. Seed OutputSlot[0] from primary scanout & set single-monitor defaults
+                addr @t0, pstate.comp
+                cur_x:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                max_h:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                mem32[t0 + pstate.CompositorState.desktop_w_px] = cur_x:32
+                mem32[t0 + pstate.CompositorState.desktop_h_px] = max_h:32
+                t1 = 1
+                mem32[t0 + pstate.CompositorState.output_count] = t1:32
+
+                outp := t0
+                outp += pstate.CompositorState.outputs
+                t1 = 0
+                mem32[outp + pstate.OutputSlot.origin_x_px] = t1:32
+                mem32[outp + pstate.OutputSlot.origin_y_px] = t1:32
+                mem32[outp + pstate.OutputSlot.width_px] = cur_x:32
+                mem32[outp + pstate.OutputSlot.height_px] = max_h:32
+                t1:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
+                mem32[outp + pstate.OutputSlot.stride_bytes] = t1:32
+                t1 = 1
+                mem32[outp + pstate.OutputSlot.enabled] = t1:32
+                t1 = mem64[t0 + pstate.CompositorState.scanout_vmo]
+                mem64[outp + pstate.OutputSlot.scanout_vmo] = t1
+                t1 = mem64[t0 + pstate.CompositorState.scanout_va]
+                mem64[outp + pstate.OutputSlot.scanout_va] = t1
+                t1 = mem64[t0 + pstate.CompositorState.scanout_bytes]
+                mem64[outp + pstate.OutputSlot.scanout_bytes] = t1
+                t1 = mem64[t0 + pstate.CompositorState.scanout_backing_id]
+                mem64[outp + pstate.OutputSlot.scanout_backing_id] = t1
+
+                // 2. Query DEV_OP_DISPLAY_OUTPUTS for secondary outputs
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, pstate.HANDLE_DISPLAY
+                a2 = devt.DEV_OP_DISPLAY_OUTPUTS
+                addr @a3, out_info_buf
+                a4 = devt.DISP_MAX_OUTPUTS
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                if r0 <=u 1 then
+                    goto .done
+                end
+                ocnt := r0
+                if ocnt >u devt.DISP_MAX_OUTPUTS then
+                    ocnt = devt.DISP_MAX_OUTPUTS
+                end
+
+                // 3. Provision each enabled secondary output k = 1..ocnt-1 horizontally at (cur_x, 0)
+                k = 1
+                while k <u ocnt do
+                    infop := k
+                    movi @t0, devt.DisplayOutputInfo.SIZE
+                    infop *= t0
+                    addr @t0, out_info_buf
+                    infop += t0
+
+                    t0:32 = mem32[infop + devt.DisplayOutputInfo.flags]
+                    t0 &= devt.OUT_F_ENABLED
+                    if t0 == 0 then
+                        goto .next_k
+                    end
+
+                    a0:32 = mem32[infop + devt.DisplayOutputInfo.width_px]
+                    a1:32 = mem32[infop + devt.DisplayOutputInfo.height_px]
+                    movi @t0, 640
+                    if a0 <u t0 then
+                        goto .next_k
+                    end
+                    movi @t0, 480
+                    if a1 <u t0 then
+                        goto .next_k
+                    end
+                    movi @t0, 7680
+                    if a0 >u t0 then
+                        goto .next_k
+                    end
+                    movi @t0, 4320
+                    if a1 >u t0 then
+                        goto .next_k
+                    end
+                    mem64[stack + frame.ow] = a0
+                    mem64[stack + frame.oh] = a1
+
+                    t0 := a0
+                    t0 <<= 2
+                    mem64[stack + frame.stride] = t0
+                    t0 *= a1
+                    t0 += 4095
+                    movi @t1, typ.PAGE_MASK
+                    t0 &= t1
+                    mem64[stack + frame.bytes] = t0
+
+                    a0 := t0
+                    invoke rt.alloc_rw_vmo
+                    if r0 == 0 then
+                        goto .next_k
+                    end
+                    mem64[stack + frame.sva] = r0
+                    mem64[stack + frame.svmo] = r1
+
+                    a0 = sc.SYS_DEV_CONTROL
+                    movi @a1, pstate.HANDLE_DISPLAY
+                    a2 = devt.DEV_OP_PRESENT_IMPORT_BACKING
+                    a3 = mem64[stack + frame.svmo]
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    if r1 ~= err.OK then
+                        a0 = mem64[stack + frame.svmo]
+                        a1 = mem64[stack + frame.sva]
+                        a2 = mem64[stack + frame.bytes]
+                        invoke rt.free_vmo
+                        goto .next_k
+                    end
+
+                    outp := k
+                    movi @t0, pstate.OutputSlot.SIZE
+                    outp *= t0
+                    addr @t0, pstate.comp
+                    outp += t0
+                    outp += pstate.CompositorState.outputs
+
+                    mem32[outp + pstate.OutputSlot.origin_x_px] = cur_x:32
+                    t1 = 0
+                    mem32[outp + pstate.OutputSlot.origin_y_px] = t1:32
+                    t1 = mem64[stack + frame.ow]
+                    mem32[outp + pstate.OutputSlot.width_px] = t1:32
+                    t1 = mem64[stack + frame.oh]
+                    mem32[outp + pstate.OutputSlot.height_px] = t1:32
+                    t1 = mem64[stack + frame.stride]
+                    mem32[outp + pstate.OutputSlot.stride_bytes] = t1:32
+                    t1 = 1
+                    mem32[outp + pstate.OutputSlot.enabled] = t1:32
+                    t1 = mem64[stack + frame.svmo]
+                    mem64[outp + pstate.OutputSlot.scanout_vmo] = t1
+                    t1 = mem64[stack + frame.sva]
+                    mem64[outp + pstate.OutputSlot.scanout_va] = t1
+                    t1 = mem64[stack + frame.bytes]
+                    mem64[outp + pstate.OutputSlot.scanout_bytes] = t1
+                    mem64[outp + pstate.OutputSlot.scanout_backing_id] = r0
+
+                    t1 = mem64[stack + frame.ow]
+                    cur_x += t1
+                    t1 = mem64[stack + frame.oh]
+                    if t1 >u max_h then
+                        max_h := t1
+                    end
+                    addr @t0, pstate.comp
+                    t1 := k
+                    t1 += 1
+                    mem32[t0 + pstate.CompositorState.output_count] = t1:32
+                    mem32[t0 + pstate.CompositorState.desktop_w_px] = cur_x:32
+                    mem32[t0 + pstate.CompositorState.desktop_h_px] = max_h:32
+
+                .next_k:
+                    k += 1
+                end
             .done:
             end
             ret
@@ -1162,6 +1344,24 @@ region text, exec, align=16
                 mem32[t0 + pstate.CompositorState.screen_stride_bytes] = t1:32
                 mem32[t0 + pstate.CompositorState.screen_w] = new_w:32
                 mem32[t0 + pstate.CompositorState.screen_h] = new_h:32
+                // Keep OutputSlot[0] mirrored with primary scanout geometry & backing
+                a0 := t0
+                a0 += pstate.CompositorState.outputs
+                mem32[a0 + pstate.OutputSlot.width_px] = new_w:32
+                mem32[a0 + pstate.OutputSlot.height_px] = new_h:32
+                t1 = mem64[stack + frame.stride]
+                mem32[a0 + pstate.OutputSlot.stride_bytes] = t1:32
+                mem64[a0 + pstate.OutputSlot.scanout_vmo] = new_scan_vmo
+                mem64[a0 + pstate.OutputSlot.scanout_va] = new_scan_va
+                t1 = mem64[stack + frame.fb_bytes]
+                mem64[a0 + pstate.OutputSlot.scanout_bytes] = t1
+                t1 = mem64[stack + frame.new_bid]
+                mem64[a0 + pstate.OutputSlot.scanout_backing_id] = t1
+                t1:32 = mem32[t0 + pstate.CompositorState.output_count]
+                if t1:32 <=u 1 then
+                    mem32[t0 + pstate.CompositorState.desktop_w_px] = new_w:32
+                    mem32[t0 + pstate.CompositorState.desktop_h_px] = new_h:32
+                end
                 t1 = 0
                 mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
                 mem64[t0 + pstate.CompositorState.last_present_ns] = t1
@@ -4591,7 +4791,7 @@ region text, exec, align=16
             invoke init_optional_handles
             invoke comp.init_font_service
 
-            // 3. Bring up display scanout + backing VMOs & probe hardware EDID
+            // 3. Bring up display scanout + backing VMOs, probe multi-monitor outputs & hardware EDID
             invoke init_display
             if r0 == 0 then
                 a0 = sc.SYS_PROC_EXIT
@@ -4602,6 +4802,7 @@ region text, exec, align=16
                 a5 = 0
                 invoke usys.u_syscall5
             end
+            invoke init_display_outputs
             invoke probe_display_edid
 
             // Center initial pointer & compute initial work area
@@ -4714,6 +4915,28 @@ region text, exec, align=16
                                     mem32[t0 + pstate.CompositorState.lock_mode] = t1:32
                                     invoke lock.enter_lock_mode
                                 end
+                            end
+                        end
+                    end
+                elseif a0 == pstate.KEY_DPMS_TIMER then
+                    a0 = mem64[ev_p + ipc.PortEvent.req_id]
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        t1 = mem64[t0 + pstate.CompositorState.dpms_timer_h]
+                        if t1 ~= 0 then
+                            if a0 == t1 then
+                                t1 = 0
+                                mem64[t0 + pstate.CompositorState.dpms_timer_h] = t1
+                                t1 = 1
+                                mem32[t0 + pstate.CompositorState.dpms_blanked] = t1:32
+                                a0 = sc.SYS_DEV_CONTROL
+                                movi @a1, pstate.HANDLE_DISPLAY
+                                a2 = devt.DEV_OP_DISPLAY_DPMS
+                                movi @a3, lock.DPMS_ALL_OFF
+                                a4 = 0
+                                a5 = 0
+                                invoke usys.u_syscall5
                             end
                         end
                     end

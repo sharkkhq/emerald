@@ -34,7 +34,7 @@ export const LAUNCHER_HEIGHT_PT: u32 = 446
 export const CALENDAR_HEIGHT_PT: u32 = 402
 export const NETWORK_HEIGHT_PT: u32  = 238
 export const NOTIF_HEIGHT_PT: u32    = 328
-export const QUICK_HEIGHT_PT: u32    = 396
+export const QUICK_HEIGHT_PT: u32    = 436
 export const TOAST_HEIGHT_PT: u32    = 124
 
 export const POPOVER_NONE: u32         = 0
@@ -57,6 +57,7 @@ export const ACTION_PIN_APP: u32         = 8
 export const ACTION_LOCK_SESSION: u32    = 9
 export const ACTION_LOG_OUT: u32         = 10
 export const ACTION_CYCLE_KEYMAP: u32    = 11
+export const ACTION_SET_AUDIO: u32       = 12
 
 // Interactive hit zones
 const ZONE_NONE: i32             = 0
@@ -96,6 +97,10 @@ const ZONE_QUICK_REBOOT: i32     = 241
 const ZONE_TEXT_SCALE_BASE: i32  = 242   // 242..244 (Default, Large, Larger)
 const ZONE_QUICK_LOCK: i32       = 245
 const ZONE_QUICK_LOGOUT: i32     = 246
+const ZONE_QUICK_AUDIO_MUTE: i32 = 247
+const ZONE_QUICK_AUDIO_DEC: i32  = 248
+const ZONE_QUICK_AUDIO_BAR: i32  = 249
+const ZONE_QUICK_AUDIO_INC: i32  = 255
 
 const ZONE_DMENU_BASE: i32       = 250   // 250..253 (4 desktop context items)
 
@@ -208,6 +213,11 @@ export struct PanelState
     keymap_id:        u32
     net_offline:      u32
     text_scale:       u32       // 0=Default, 1=Large, 2=Larger
+    audio_present:    u32       // 1 when audio.exe is available
+    audio_vol:        u32       // 0..100 master volume
+    audio_muted:      u32       // 0|1 master mute
+    battery_flags:    u32       // devt.PWR_F_* (bit0=PRESENT, bit2=CHARGING, bit4=CRITICAL)
+    battery_pct:      u32       // 0..100 battery percentage
     bar_solid_q8:       u32       // 0=transparent scrim .. 255=solid black
     bar_start_q8:       u32       // snapshot start for time-based 160 ms ease_out_cubic fade
     bar_target_q8:      u32       // 0 or 255 target for smooth maximize fade
@@ -274,6 +284,8 @@ export struct Action
     dnd_enabled: u32
     clock_24h:   u32
     text_scale:  u32
+    audio_vol:   u32
+    audio_muted: u32
     path:        [64]u8
 end
 
@@ -320,6 +332,8 @@ region text
         act.dnd_enabled = 0xFFFFFFFF
         act.clock_24h = 0xFFFFFFFF
         act.text_scale = 0xFFFFFFFF
+        act.audio_vol = 0
+        act.audio_muted = 0
     end
 
     // ========================================================================
@@ -947,6 +961,31 @@ region text
         end
     end
 
+    export function on_audio_state(st: *PanelState, present: u32, muted: u32, vol_pct: u32)
+        local p: u32 = 0
+        if present ~= 0 then p = 1 end
+        local m: u32 = 0
+        if muted ~= 0 then m = 1 end
+        local v: u32 = vol_pct
+        if v > 100 then v = 100 end
+        if st.audio_present ~= p or st.audio_muted ~= m or st.audio_vol ~= v then
+            st.audio_present = p
+            st.audio_muted = m
+            st.audio_vol = v
+            st.dirty = 1
+        end
+    end
+
+    export function on_power_telemetry(st: *PanelState, flags: u32, pct: u32)
+        local p: u32 = pct
+        if p > 100 then p = 100 end
+        if st.battery_flags ~= flags or st.battery_pct ~= p then
+            st.battery_flags = flags
+            st.battery_pct = p
+            st.dirty = 1
+        end
+    end
+
     export function on_notify(st: *PanelState, msg_ptr: *const u8, msg_len: u32, mono_ns: u64, out_act: *Action): u32
         clear_action(out_act)
         st.last_mono_ns = mono_ns
@@ -1447,7 +1486,9 @@ region text
         when POPOVER_QUICK then
             // Exact coordinates preserved for test_emerald_e2e.py
             local qx: i32 = quick_card_x(st)
-            if x < qx or x >= (qx + QUICK_W) or y < QUICK_Y or y >= (QUICK_Y + QUICK_H) then
+            local qh: i32 = QUICK_H
+            if st.audio_present ~= 0 then qh = QUICK_H + 40 end
+            if x < qx or x >= (qx + QUICK_W) or y < QUICK_Y or y >= (QUICK_Y + qh) then
                 return ZONE_NONE
             end
             local lx: i32 = x - qx
@@ -1497,6 +1538,20 @@ region text
                 end
                 if lx >= 138 and lx < (QUICK_W - 14) then
                     return ZONE_QUICK_LOGOUT
+                end
+            end
+            if st.audio_present ~= 0 and ly >= 344 and ly < 372 then
+                if lx >= 14 and lx < 42 then
+                    return ZONE_QUICK_AUDIO_MUTE
+                end
+                if lx >= 46 and lx < 70 then
+                    return ZONE_QUICK_AUDIO_DEC
+                end
+                if lx >= 74 and lx < 226 then
+                    return ZONE_QUICK_AUDIO_BAR
+                end
+                if lx >= 230 and lx < 254 then
+                    return ZONE_QUICK_AUDIO_INC
                 end
             end
             return ZONE_NONE
@@ -1884,6 +1939,43 @@ region text
                 out_act.panel_h = BAR_HEIGHT_PT
                 out_act.key_grab = 0
                 return out_act.kind
+            when ZONE_QUICK_AUDIO_MUTE then
+                if st.audio_muted ~= 0 then st.audio_muted = 0 else st.audio_muted = 1 end
+                st.dirty = 1
+                out_act.kind = ACTION_SET_AUDIO
+                out_act.audio_vol = st.audio_vol
+                out_act.audio_muted = st.audio_muted
+                return ACTION_SET_AUDIO
+            when ZONE_QUICK_AUDIO_DEC then
+                if st.audio_vol >= 10 then st.audio_vol -= 10 else st.audio_vol = 0 end
+                st.audio_muted = 0
+                st.dirty = 1
+                out_act.kind = ACTION_SET_AUDIO
+                out_act.audio_vol = st.audio_vol
+                out_act.audio_muted = 0
+                return ACTION_SET_AUDIO
+            when ZONE_QUICK_AUDIO_INC then
+                if st.audio_vol <= 90 then st.audio_vol += 10 else st.audio_vol = 100 end
+                st.audio_muted = 0
+                st.dirty = 1
+                out_act.kind = ACTION_SET_AUDIO
+                out_act.audio_vol = st.audio_vol
+                out_act.audio_muted = 0
+                return ACTION_SET_AUDIO
+            when ZONE_QUICK_AUDIO_BAR then
+                local lx: i32 = x - quick_card_x(st)
+                local rel: i32 = lx - 74
+                if rel < 0 then rel = 0 end
+                if rel > 152 then rel = 152 end
+                local pct: u32 = math.divide_unsigned_32((rel as u32) * 100, 152)
+                if pct > 100 then pct = 100 end
+                st.audio_vol = pct
+                st.audio_muted = 0
+                st.dirty = 1
+                out_act.kind = ACTION_SET_AUDIO
+                out_act.audio_vol = pct
+                out_act.audio_muted = 0
+                return ACTION_SET_AUDIO
             when ZONE_DMENU_BASE + 2 then
                 return trigger_path_launch(st, "/Applications/Terminal.app", 26, out_act)
             when ZONE_DMENU_BASE + 3 then
@@ -2862,7 +2954,9 @@ region text
         local r: ui.Rect
         local ts: ui.TextStyle = { scale_q16 = q, ..0 }
 
-        draw_popover_card(st, env, qx, qy0, pack_wh(QUICK_W, QUICK_H), (st.width_pt - 96) + 64)
+        local qh: i32 = QUICK_H
+        if st.audio_present ~= 0 then qh = QUICK_H + 40 end
+        draw_popover_card(st, env, qx, qy0, pack_wh(QUICK_W, qh), (st.width_pt - 96) + 64)
 
         // Row 1: Dark Style toggle (y=46..82 -> E2E click at (966, 62))
         ts.face = font.FACE_SANS_SEMIBOLD as u32
@@ -3066,6 +3160,58 @@ region text
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(lox + 30, q), ui.scale_px(lky, q), ui.scale_px_min1(low - 34, q), ui.scale_px_min1(lkh, q))
         ui.draw_text(env, &r, &ts, "Log Out…", 10)
+
+        // Row 8 (when audio.exe is present): Volume mute toggle + '-' / progress bar / '+'
+        if st.audio_present ~= 0 then
+            ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 338, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
+            ui.fill_box(env.surface, &r, 0, pal.divider)
+
+            local vy: i32 = qy0 + 344
+            // Mute toggle button (lx = 14..42)
+            ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(vy, q), ui.scale_px_min1(28, q), ui.scale_px_min1(28, q))
+            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), st.hover_zone == ZONE_QUICK_AUDIO_MUTE, q)
+            ui.set_rect(&r, ui.scale_px(qx + 20, q), ui.scale_px(vy + 6, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+            if st.audio_muted ~= 0 or st.audio_vol == 0 then
+                ui.draw_icon(env, &r, "audio-volume-muted-symbolic", 27, pal.fg_muted)
+            else
+                ui.draw_icon(env, &r, "audio-volume-high-symbolic", 26, accent500)
+            end
+
+            // '-' step button (lx = 46..70)
+            ts.face = font.FACE_SANS_SEMIBOLD as u32
+            ts.size_pt = 13
+            ts.fg = pal.fg
+            ts.flags = ui.TEXT_CENTER
+            ui.set_rect(&r, ui.scale_px(qx + 46, q), ui.scale_px(vy, q), ui.scale_px_min1(24, q), ui.scale_px_min1(28, q))
+            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), st.hover_zone == ZONE_QUICK_AUDIO_DEC, q)
+            ui.draw_text(env, &r, &ts, "-", 1)
+
+            // Volume progress bar track (lx = 74..226, width 152 pt)
+            local bar_x: i32 = qx + 74
+            local bar_y: i32 = vy + 11
+            ui.set_rect(&r, ui.scale_px(bar_x, q), ui.scale_px(bar_y, q), ui.scale_px_min1(152, q), ui.scale_px_min1(6, q))
+            ui.fill_box(env.surface, &r, ui.scale_px_min1(3, q), pal.track_off)
+
+            local fill_w: i32 = (math.divide_unsigned_32(st.audio_vol * 152, 100)) as i32
+            if fill_w > 152 then fill_w = 152 end
+            if fill_w > 0 then
+                local fill_c: u32 = accent500
+                if st.audio_muted ~= 0 then fill_c = pal.fg_muted end
+                ui.set_rect(&r, ui.scale_px(bar_x, q), ui.scale_px(bar_y, q), ui.scale_px_min1(fill_w, q), ui.scale_px_min1(6, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(3, q), fill_c)
+            end
+            // Thumb dot
+            local knob_x: i32 = bar_x + fill_w - 6
+            if knob_x < bar_x then knob_x = bar_x end
+            if knob_x > (bar_x + 140) then knob_x = bar_x + 140 end
+            ui.set_rect(&r, ui.scale_px(knob_x, q), ui.scale_px(vy + 8, q), ui.scale_px_min1(12, q), ui.scale_px_min1(12, q))
+            ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), 0xFFFFFFFF, pal.entry_border, 0)
+
+            // '+' step button (lx = 230..254)
+            ui.set_rect(&r, ui.scale_px(qx + 230, q), ui.scale_px(vy, q), ui.scale_px_min1(24, q), ui.scale_px_min1(28, q))
+            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), st.hover_zone == ZONE_QUICK_AUDIO_INC, q)
+            ui.draw_text(env, &r, &ts, "+", 1)
+        end
     end
 
     // ========================================================================
@@ -3181,11 +3327,51 @@ region text
         ui.set_rect(&r, 0, 0, w_px, bar_h_px)
         ui.draw_text(env, &r, &ts, &st.clock_buf[0], st.clock_len as u64)
 
-        // 5. Right: Keymap Indicator Pill + Separate symbolic VEX indicators (Network, Notifications, Quick Settings)
+        // 5. Right: Optional Battery Pill (ONLY when PWR_F_PRESENT != 0) + Keymap Pill + Separate symbolic VEX indicators
         local rx_pt: i32 = st.width_pt - 96
         local ico_sz: i32 = ui.scale_px_min1(16, q)
         local ico_y: i32 = (bar_h_px - ico_sz) >> 1
         local sh_dy: i32 = ui.scale_px_min1(1, q)
+
+        // 50. AML-free Battery Telemetry Pill (hidden completely on desktops / QEMU when PWR_F_PRESENT == 0!)
+        if (st.battery_flags & 1) ~= 0 then
+            local bat_pill_c: u32 = 0x10B0B0B0
+            if (st.battery_flags & 16) ~= 0 then
+                bat_pill_c = 0x55E04040
+            elseif (st.battery_flags & 4) ~= 0 then
+                bat_pill_c = 0x3038B058
+            end
+            ui.set_rect(&r, ui.scale_px(rx_pt - 92, q), ui.scale_px(4, q), ui.scale_px_min1(48, q), ui.scale_px_min1(20, q))
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), bat_pill_c)
+
+            local bbuf: [8]u8
+            local blen: u64 = 0
+            if (st.battery_flags & 4) ~= 0 then
+                bbuf[blen] = 43     // '+' charging indicator
+                blen += 1
+            end
+            local bp: u32 = st.battery_pct
+            if bp > 100 then bp = 100 end
+            if bp >= 100 then
+                bbuf[blen] = 49     // '1'
+                bbuf[blen + 1] = 48 // '0'
+                bbuf[blen + 2] = 48 // '0'
+                blen += 3
+            elseif bp >= 10 then
+                local tens: u32 = math.divide_unsigned_32(bp, 10)
+                local ones: u32 = bp - tens * 10
+                bbuf[blen] = (48 + tens) as u8
+                bbuf[blen + 1] = (48 + ones) as u8
+                blen += 2
+            else
+                bbuf[blen] = (48 + bp) as u8
+                blen += 1
+            end
+            bbuf[blen] = 37         // '%'
+            blen += 1
+            ts.flags = shadow_bit | ui.TEXT_CENTER
+            ui.draw_text(env, &r, &ts, &bbuf[0], blen)
+        end
 
         // 5a. Subtle 2-letter Keymap Layout Pill (clickable -> cycles live!)
         local km_pill_c: u32 = 0x10B0B0B0

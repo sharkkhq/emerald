@@ -230,6 +230,14 @@ contract update_dock_intellihide
     stack_net 0
 end
 
+contract clamp_pointer_outputs
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0, abi.ret1
+    clobbers  abi.volatile_gp, flags
+    stack_max 128
+    stack_net 0
+end
+
 contract drain_hardware_input
     inputs    none
     outputs   none
@@ -2998,6 +3006,146 @@ region text, align=16
 
     // drain_hardware_input() — drains DEV_OP_INPUT_READ batches, routes pointer/keyboard/hotkeys
     align 4
+    // clamp_pointer_outputs(px: i32, py: i32) -> (ret0 = clamped_x, ret1 = clamped_y)
+    // Fast-path for single-monitor (output_count <= 1); multi-monitor clamps to the union of active output rects.
+    align 4
+    clamp_pointer_outputs:
+        do
+            let px @ abi.s0, py @ abi.s1, best_x @ abi.s2, best_y @ abi.s3, best_d @ abi.s4, outp @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.output_count]
+            if t1:32 <=u 1 then
+                r0 = sext32(a0)
+                r1 = sext32(a1)
+                if r0 <s 0 then
+                    r0 = 0
+                end
+                if r1 <s 0 then
+                    r1 = 0
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                if t1 >u 0 then
+                    t1 -= 1
+                end
+                if r0 >s t1 then
+                    r0 := t1
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                if t1 >u 0 then
+                    t1 -= 1
+                end
+                if r1 >s t1 then
+                    r1 := t1
+                end
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
+                px = sext32(a0)
+                py = sext32(a1)
+
+                // Pass 1: if (px, py) already lies inside any enabled output rect, accept as-is
+                addr @outp, pstate.comp
+                a5:32 = mem32[outp + pstate.CompositorState.output_count]
+                if a5 >u devt.DISP_MAX_OUTPUTS then
+                    a5 = devt.DISP_MAX_OUTPUTS
+                end
+                outp += pstate.CompositorState.outputs
+                a0 = 0
+                while a0 <u a5 do
+                    t0:32 = mem32[outp + pstate.OutputSlot.enabled]
+                    if t0:32 ~= 0 then
+                        a1 = smem32[outp + pstate.OutputSlot.origin_x_px]
+                        a2:32 = mem32[outp + pstate.OutputSlot.width_px]
+                        a3 = smem32[outp + pstate.OutputSlot.origin_y_px]
+                        a4:32 = mem32[outp + pstate.OutputSlot.height_px]
+                        if px >=s a1 then
+                            t0 := a1
+                            t0 += a2
+                            if px <s t0 then
+                                if py >=s a3 then
+                                    t0 := a3
+                                    t0 += a4
+                                    if py <s t0 then
+                                        r0 := px
+                                        r1 := py
+                                        goto .done
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    outp += pstate.OutputSlot.SIZE
+                    a0 += 1
+                end
+
+                // Pass 2: snap to nearest valid point across all enabled outputs (handles non-rectangular void space)
+                best_x = 0
+                best_y = 0
+                movi @best_d, 0x7FFFFFFFFFFFFFFF
+                addr @outp, pstate.comp
+                outp += pstate.CompositorState.outputs
+                a0 = 0
+                while a0 <u a5 do
+                    t0:32 = mem32[outp + pstate.OutputSlot.enabled]
+                    if t0:32 ~= 0 then
+                        a1 = smem32[outp + pstate.OutputSlot.origin_x_px]
+                        a2:32 = mem32[outp + pstate.OutputSlot.width_px]
+                        a3 = smem32[outp + pstate.OutputSlot.origin_y_px]
+                        a4:32 = mem32[outp + pstate.OutputSlot.height_px]
+                        if a2 >u 0 then
+                            if a4 >u 0 then
+                                // cx = clamp(px, ox, ox + w - 1)
+                                t0 := px
+                                if t0 <s a1 then
+                                    t0 := a1
+                                end
+                                a1 += a2
+                                a1 -= 1
+                                if t0 >s a1 then
+                                    t0 := a1
+                                end
+
+                                // cy = clamp(py, oy, oy + h - 1)
+                                t1 := py
+                                if t1 <s a3 then
+                                    t1 := a3
+                                end
+                                a3 += a4
+                                a3 -= 1
+                                if t1 >s a3 then
+                                    t1 := a3
+                                end
+
+                                // dist2 = (cx - px)^2 + (cy - py)^2
+                                a1 := t0
+                                a1 -= px
+                                a1 *= a1
+                                a2 := t1
+                                a2 -= py
+                                a2 *= a2
+                                a1 += a2
+                                if a1 <u best_d then
+                                    best_d := a1
+                                    best_x := t0
+                                    best_y := t1
+                                end
+                            end
+                        end
+                    end
+                    outp += pstate.OutputSlot.SIZE
+                    a0 += 1
+                end
+                r0 := best_x
+                r1 := best_y
+            .done:
+            end
+            ret
+        end
+
     drain_hardware_input:
         do
             let cnt @ abi.s0, idx @ abi.s1, evp @ abi.s2, slotp @ abi.s3, hit_s @ abi.s4, sc_q @ abi.s5
@@ -3039,9 +3187,22 @@ region text, align=16
                     evp += t0
 
                     a0 = mem16[evp + devt.InputEvent.kind]
+                    // Instant IRQ wake from DPMS blanking on any hardware key/pointer event
+                    addr @t1, pstate.comp
+                    t0:32 = mem32[t1 + pstate.CompositorState.dpms_blanked]
+                    if t0:32 ~= 0 then
+                        if a0 == devt.IN_KEY then
+                            invoke lock.wake_from_dpms
+                        elseif a0 == devt.IN_POINTER_MOVE then
+                            invoke lock.wake_from_dpms
+                        elseif a0 == devt.IN_POINTER_BTN then
+                            invoke lock.wake_from_dpms
+                        end
+                        a0 = mem16[evp + devt.InputEvent.kind]
+                        addr @t1, pstate.comp
+                    end
                     // Track latest modifier mask from hardware
                     t0:32 = mem32[evp + devt.InputEvent.mods]
-                    addr @t1, pstate.comp
                     mem32[t1 + pstate.CompositorState.key_mods] = t0:32
                     sc_q:32 = mem32[t1 + pstate.CompositorState.scale_q16]
 
@@ -3097,10 +3258,15 @@ region text, align=16
                         t1 = mem16[evp + devt.InputEvent.flags]
                         t1 &= devt.PTR_F_ABS
                         if t1 ~= 0 then
-                            // Scale 0..32767 -> 0..screen_w-1, 0..screen_h-1
+                            // Scale 0..32767 -> 0..desktop_w-1, 0..desktop_h-1 (identical to screen_w/h on single-monitor)
                             a0:32 = mem32[evp + devt.InputEvent.c]
                             addr @t0, pstate.comp
-                            t1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                            t1:32 = mem32[t0 + pstate.CompositorState.output_count]
+                            if t1:32 >u 1 then
+                                t1:32 = mem32[t0 + pstate.CompositorState.desktop_w_px]
+                            else
+                                t1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                            end
                             if t1 >u 1 then
                                 t1 -= 1
                             end
@@ -3113,7 +3279,12 @@ region text, align=16
 
                             a0:32 = mem32[evp + devt.InputEvent.d]
                             addr @t0, pstate.comp
-                            t1:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                            t1:32 = mem32[t0 + pstate.CompositorState.output_count]
+                            if t1:32 >u 1 then
+                                t1:32 = mem32[t0 + pstate.CompositorState.desktop_h_px]
+                            else
+                                t1:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                            end
                             if t1 >u 1 then
                                 t1 -= 1
                             end
@@ -3133,24 +3304,13 @@ region text, align=16
                         t1 = mem64[stack + frame.pxy]
                         t1 += a1
 
-                        // Clamp to [0, screen_w - 1] x [0, screen_h - 1]
-                        if t0 <s 0 then
-                            t0 = 0
-                        end
-                        if t1 <s 0 then
-                            t1 = 0
-                        end
+                        // Clamp to active output(s) union (single-monitor fast-path when output_count <= 1)
+                        a0 := t0
+                        a1 := t1
+                        invoke clamp_pointer_outputs
+                        t0 := r0
+                        t1 := r1
                         addr @a2, pstate.comp
-                        a3:32 = mem32[a2 + pstate.CompositorState.screen_w]
-                        a3 -= 1
-                        if t0 >s a3 then
-                            t0 := a3
-                        end
-                        a3:32 = mem32[a2 + pstate.CompositorState.screen_h]
-                        a3 -= 1
-                        if t1 >s a3 then
-                            t1 := a3
-                        end
                         a3 = smem32[a2 + pstate.CompositorState.pointer_px_x]
                         if t0 ~= a3 then
                             a3 = 1

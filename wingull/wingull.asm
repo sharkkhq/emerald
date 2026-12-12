@@ -10,6 +10,7 @@
 
 import "l0/types.asm" as typ
 import "l0/ipc_types.asm" as ipc
+import "l0/dev_types.asm" as devt
 import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "std/mem.asm" as mem
@@ -85,7 +86,16 @@ contract drain_shell_events
     stack_net 0
 end
 
+contract poll_power_telemetry
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
 HANDLE_SHELL_CTL = (1 << 16) | 7
+HANDLE_TELEMETRY = (1 << 16) | 9
 
 KEY_WINDOW       = 1
 KEY_SHELL        = 2
@@ -113,8 +123,10 @@ struct HostState, layout=c
     cur_font_mlen:  u64         // +0x50  page-aligned mapped length of cur_font_vmo
     expected_w:     u32         // +0x58  expected logical width from latest MSG_OPEN (stale-configure guard)
     expected_h:     u32         // +0x5C  expected logical height from latest MSG_OPEN (stale-configure guard)
+    has_telemetry:  u32         // +0x60  1 if optional read-only Slot 9 HANDLE_TELEMETRY is valid
+    _pad_telem:     u32         // +0x64  8-byte alignment tail
 end
-assert HostState.SIZE == 0x60
+assert HostState.SIZE == 0x68
 assert HostState.ALIGN == 8
 
 // ============================================================================
@@ -151,6 +163,7 @@ region bss, write, nobits, align=16
     open_req:     reserve u8[proto.OpenRequest.SIZE]
     prefs_req:    reserve u8[proto.PrefsRequest.SIZE]
     pin_req:      reserve u8[proto.LaunchRequest.SIZE]
+    pwr_buf:      reserve u8[devt.PowerTelemetry.SIZE]
     rx_buf:       reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     rx_handle:    reserve u64
     port_evs:     reserve u8[8 * ipc.PortEvent.SIZE]
@@ -403,6 +416,22 @@ region text, exec, align=16
                         a1 = proto.SHELL_SET_KEYMAP
                         a2 = 0
                         movi @a3, proto.KEYMAP_CYCLE
+                        invoke window.send_header
+                    end
+
+                when core.ACTION_SET_AUDIO then
+                    addr @t0, hst
+                    t0:32 = mem32[t0 + HostState.has_shell]
+                    if t0:32 ~= 0 then
+                        a3:32 = mem32[ap + core.Action.audio_muted]
+                        a3 &= 1
+                        a3 <<= 8
+                        t1:32 = mem32[ap + core.Action.audio_vol]
+                        t1 &= 0xFF
+                        a3 |= t1
+                        movi @a0, HANDLE_SHELL_CTL
+                        a1 = proto.SHELL_AUDIO_SET
+                        a2 = 0
                         invoke window.send_header
                     end
 
@@ -935,6 +964,17 @@ region text, exec, align=16
                     addr @a0, pstate
                     a1:32 = mem32[t0 + proto.Header.aux]
                     invoke core.on_keymap
+                when proto.SHELL_AUDIO_STATE then
+                    a3:32 = mem32[t0 + proto.Header.aux]
+                    a1 := a3
+                    a1 >>= 16
+                    a1 &= 1
+                    a2 := a3
+                    a2 >>= 8
+                    a2 &= 1
+                    a3 &= 0xFF
+                    addr @a0, pstate
+                    invoke core.on_audio_state
                 when proto.SHELL_NOTIFY then
                     if blen >=u proto.NotifyMessage.SIZE then
                         invoke usys.u_clock_monotonic
@@ -973,6 +1013,38 @@ region text, exec, align=16
                 end
                 goto .loop
             .done:
+            end
+            ret
+        end
+
+    // poll_power_telemetry() — queries read-only DEV_OP_TELEM_POWER on optional Slot 9 HANDLE_TELEMETRY
+    align 4
+    poll_power_telemetry:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, hst
+            t1:32 = mem32[t0 + HostState.has_telemetry]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, align 16
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, HANDLE_TELEMETRY
+                a2 = devt.DEV_OP_TELEM_POWER
+                addr @a3, pwr_buf
+                a4 = devt.PowerTelemetry.SIZE
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    if r0 >=u devt.PowerTelemetry.SIZE then
+                        addr @t0, pwr_buf
+                        addr @a0, pstate
+                        a1:32 = mem32[t0 + devt.PowerTelemetry.flags]
+                        a2:32 = mem32[t0 + devt.PowerTelemetry.capacity_pct]
+                        invoke core.on_power_telemetry
+                    end
+                end
             end
             ret
         end
@@ -1092,6 +1164,24 @@ region text, exec, align=16
                 end
             end
 
+            // Probe optional Slot 9 (HANDLE_TELEMETRY — read-only DEV_KIND_TELEMETRY for AML-free battery)
+            a0 = sc.SYS_HANDLE_INSPECT
+            movi @a1, HANDLE_TELEMETRY
+            a2 = 0
+            a3 = 0
+            a4 = 0
+            a5 = 0
+            invoke usys.u_syscall5
+            if r1 == err.OK then
+                r0 &= 0xFFFF
+                if r0 == typ.OBJ_DEVICE then
+                    addr @t0, hst
+                    t1 = 1
+                    mem32[t0 + HostState.has_telemetry] = t1:32
+                    invoke poll_power_telemetry
+                end
+            end
+
             // 5. Open 28pt ANCHOR_TOP panel with Porygon & arm 1-second clock timer
             a0 = core.BAR_HEIGHT_PT
             a1 = 0
@@ -1149,6 +1239,7 @@ region text, exec, align=16
                             addr @a0, act_buf
                             invoke dispatch_action
                         end
+                        invoke poll_power_telemetry
                     end
                 end
                 ev_i += 1

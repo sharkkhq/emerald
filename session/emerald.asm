@@ -48,6 +48,7 @@ import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/runtime.asm" as rt
 import "user/lib/http_messages.asm" as phttp
+import "user/lib/audio_messages.asm" as paud
 import "user/glyf/core/ipc_proto.asm" as glyf_proto
 import "user/emerald/session/session_core.asm" as core
 
@@ -441,6 +442,30 @@ contract probe_optional_handles
     stack_net 0
 end
 
+contract send_audio_state_to_all
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
+contract query_audio_state
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 640
+    stack_net 0
+end
+
+contract handle_audio_set
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 640
+    stack_net 0
+end
+
 contract spawn_porygon
     inputs    none
     outputs   abi.ret0
@@ -481,6 +506,8 @@ HANDLE_OVERSEER_CTL = (1 << 16) | 8
 HANDLE_SERIAL       = (1 << 16) | 9
 HANDLE_TELEMETRY    = (1 << 16) | 10
 HANDLE_HTTP_CTL     = (1 << 16) | 11
+HANDLE_AUDIO_CTL    = (1 << 16) | 12
+HANDLE_VOLUMES_CTL  = (1 << 16) | 13
 
 KEY_PORYGON_CTL     = 1
 KEY_WINGULL_CTL     = 2
@@ -550,8 +577,17 @@ struct SessionState, layout=c
     has_http_ctl:      u32      // +0x1C0 1 if HANDLE_HTTP_CTL (Slot 11) is valid
     http_req_seq:      u32      // +0x1C4 monotonic req_id for HTTP_OP_OPEN_CLIENT
     http_port_h:       u64      // +0x1C8 private Port bound to HANDLE_HTTP_CTL for RPCs
+    has_audio_ctl:     u32      // +0x1D0 1 if HANDLE_AUDIO_CTL (Slot 12) is valid
+    has_volumes_ctl:   u32      // +0x1D4 1 if HANDLE_VOLUMES_CTL (Slot 13) is valid
+    audio_port_h:      u64      // +0x1D8 private Port bound to HANDLE_AUDIO_CTL for RPCs
+    audio_req_seq:     u64      // +0x1E0 monotonic seq for AUD1 RPCs
+    audio_present:     u32      // +0x1E8 1 if audio.exe responded to AUD_OP_GET_STATE
+    audio_vol:         u32      // +0x1EC cached master volume 0..100
+    audio_muted:       u32      // +0x1F0 cached master mute 0|1
+    _pad_audio:        u32      // +0x1F4 alignment padding
+    vol_port_h:        u64      // +0x1F8 private Port for HANDLE_VOLUMES_CTL storage.derive_root
 end
-assert SessionState.SIZE == 0x1D0
+assert SessionState.SIZE == 0x200
 assert SessionState.ALIGN == 8
 assert SessionState.display_info == 0xE8
 
@@ -1653,6 +1689,278 @@ region text, exec, align=16
                     end
                     i += 1
                 end
+            end
+            ret
+        end
+
+    // send_audio_state_to_all() — broadcasts SHELL_AUDIO_STATE to Wingull & all active settings_chans
+    align 4
+    send_audio_state_to_all:
+        do
+            let i @ abi.s0, aux @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, align 16
+                addr @t0, sst
+                aux:32 = mem32[t0 + SessionState.audio_present]
+                aux <<= 16
+                t1:32 = mem32[t0 + SessionState.audio_muted]
+                t1 &= 1
+                t1 <<= 8
+                aux |= t1
+                t1:32 = mem32[t0 + SessionState.audio_vol]
+                t1 &= 0xFF
+                aux |= t1
+
+                a0 = mem64[t0 + SessionState.wingull_ctl]
+                if a0 ~= 0 then
+                    a1 = proto.SHELL_AUDIO_STATE
+                    a2 = 0
+                    a3 := aux
+                    invoke window.send_header
+                end
+
+                i = 0
+                while i <u MAX_SETTINGS_CHANS do
+                    addr @t0, settings_chans
+                    a0 = mem64[t0 + i * 8]
+                    if a0 ~= 0 then
+                        a1 = proto.SHELL_AUDIO_STATE
+                        a2 = 0
+                        a3 := aux
+                        invoke window.send_header
+                    end
+                    i += 1
+                end
+            end
+            ret
+        end
+
+    // query_audio_state() — queries AUD_OP_GET_STATE from HANDLE_AUDIO_CTL with bounded 1000 ms timeout
+    align 4
+    query_audio_state:
+        do
+            let pt @ abi.s0, seq @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, locals(req: u8[paud.AudReq.SIZE], resp: u8[paud.AudResp.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_audio_ctl]
+                if t1:32 == 0 then
+                    goto .done
+                end
+                pt = mem64[t0 + SessionState.audio_port_h]
+                if pt == 0 then
+                    goto .done
+                end
+
+                seq = mem64[t0 + SessionState.audio_req_seq]
+                seq += 1
+                mem64[t0 + SessionState.audio_req_seq] = seq
+
+                addr_stack @t0, frame.req
+                movi @t1, paud.AUD_MAGIC
+                mem32[t0 + paud.AudReq.magic] = t1:32
+                t1 = paud.AUD_PROTO_VERSION
+                mem16[t0 + paud.AudReq.version] = t1
+                t1 = paud.AUD_OP_GET_STATE
+                mem16[t0 + paud.AudReq.op] = t1
+                mem64[t0 + paud.AudReq.seq] = seq
+                t1 = 0
+                mem32[t0 + paud.AudReq.arg0] = t1:32
+                mem32[t0 + paud.AudReq.arg1] = t1:32
+                mem32[t0 + paud.AudReq.arg2] = t1:32
+                mem32[t0 + paud.AudReq.arg3] = t1:32
+
+                movi @a0, HANDLE_AUDIO_CTL
+                addr_stack @a1, frame.req
+                a2 = paud.AudReq.SIZE
+                a3 = 0
+                invoke window.send_raw
+                if r0 ~= err.OK then
+                    goto .done
+                end
+
+                invoke usys.u_clock_monotonic
+                movi @a4, 1000000000
+                a4 += r0
+
+                a0 = sc.SYS_PORT_WAIT
+                a1 := pt
+                addr_stack @a2, frame.ev
+                a3 = 1
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                if r0 == 0 then
+                    goto .done
+                end
+
+                movi @a0, HANDLE_AUDIO_CTL
+                addr_stack @a1, frame.resp
+                a2 = paud.AudResp.SIZE
+                addr_stack @a3, frame.rxh
+                invoke window.receive_event
+                if r1 ~= err.OK then
+                    goto .drop_h
+                end
+                if r0 <u paud.AudResp.SIZE then
+                    goto .drop_h
+                end
+
+                addr_stack @t0, frame.resp
+                t1:32 = mem32[t0 + paud.AudResp.magic]
+                movi @a0, paud.AUD_MAGIC
+                if t1:32 ~= a0:32 then
+                    goto .drop_h
+                end
+                t1 = smem32[t0 + paud.AudResp.status]
+                if t1 ~= err.OK then
+                    goto .drop_h
+                end
+
+                a0:32 = mem32[t0 + paud.AudResp.volume_pct]
+                if a0:32 >u 100 then
+                    a0 = 100
+                end
+                a1:32 = mem32[t0 + paud.AudResp.muted]
+                if a1:32 ~= 0 then
+                    a1 = 1
+                end
+                addr @t0, sst
+                t1 = 1
+                mem32[t0 + SessionState.audio_present] = t1:32
+                mem32[t0 + SessionState.audio_vol] = a0:32
+                mem32[t0 + SessionState.audio_muted] = a1:32
+
+            .drop_h:
+                a0 = mem64[stack + frame.rxh]
+                invoke close_if_nonzero
+            .done:
+            end
+            ret
+        end
+
+    // handle_audio_set(req_aux: u32) — relays AUD_OP_SET_VOLUME over HANDLE_AUDIO_CTL & broadcasts SHELL_AUDIO_STATE
+    align 4
+    handle_audio_set:
+        do
+            let vol @ abi.s0, muted @ abi.s1, pt @ abi.s2, seq @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(req: u8[paud.AudReq.SIZE], resp: u8[paud.AudResp.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
+                vol := a0
+                vol &= 0xFF
+                if vol >u 100 then
+                    vol = 100
+                end
+                muted := a0
+                muted >>= 8
+                muted &= 1
+
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_audio_ctl]
+                if t1:32 == 0 then
+                    goto .done
+                end
+                pt = mem64[t0 + SessionState.audio_port_h]
+                if pt == 0 then
+                    goto .done
+                end
+
+                seq = mem64[t0 + SessionState.audio_req_seq]
+                seq += 1
+                mem64[t0 + SessionState.audio_req_seq] = seq
+
+                addr_stack @t0, frame.req
+                movi @t1, paud.AUD_MAGIC
+                mem32[t0 + paud.AudReq.magic] = t1:32
+                t1 = paud.AUD_PROTO_VERSION
+                mem16[t0 + paud.AudReq.version] = t1
+                t1 = paud.AUD_OP_SET_VOLUME
+                mem16[t0 + paud.AudReq.op] = t1
+                mem64[t0 + paud.AudReq.seq] = seq
+                mem32[t0 + paud.AudReq.arg0] = vol:32
+                mem32[t0 + paud.AudReq.arg1] = muted:32
+                t1 = 0
+                mem32[t0 + paud.AudReq.arg2] = t1:32
+                mem32[t0 + paud.AudReq.arg3] = t1:32
+
+                movi @a0, HANDLE_AUDIO_CTL
+                addr_stack @a1, frame.req
+                a2 = paud.AudReq.SIZE
+                a3 = 0
+                invoke window.send_raw
+                if r0 ~= err.OK then
+                    goto .done
+                end
+
+                invoke usys.u_clock_monotonic
+                movi @a4, 1000000000
+                a4 += r0
+
+                a0 = sc.SYS_PORT_WAIT
+                a1 := pt
+                addr_stack @a2, frame.ev
+                a3 = 1
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                if r0 == 0 then
+                    goto .done
+                end
+
+                movi @a0, HANDLE_AUDIO_CTL
+                addr_stack @a1, frame.resp
+                a2 = paud.AudResp.SIZE
+                addr_stack @a3, frame.rxh
+                invoke window.receive_event
+                if r1 ~= err.OK then
+                    goto .drop_h
+                end
+                if r0 <u paud.AudResp.SIZE then
+                    goto .drop_h
+                end
+
+                addr_stack @t0, frame.resp
+                t1:32 = mem32[t0 + paud.AudResp.magic]
+                movi @a0, paud.AUD_MAGIC
+                if t1:32 ~= a0:32 then
+                    goto .drop_h
+                end
+                t1 = smem32[t0 + paud.AudResp.status]
+                if t1 ~= err.OK then
+                    goto .drop_h
+                end
+
+                a0:32 = mem32[t0 + paud.AudResp.volume_pct]
+                if a0:32 >u 100 then
+                    a0 = 100
+                end
+                a1:32 = mem32[t0 + paud.AudResp.muted]
+                if a1:32 ~= 0 then
+                    a1 = 1
+                end
+                addr @t0, sst
+                t1 = 1
+                mem32[t0 + SessionState.audio_present] = t1:32
+                mem32[t0 + SessionState.audio_vol] = a0:32
+                mem32[t0 + SessionState.audio_muted] = a1:32
+
+                invoke send_audio_state_to_all
+
+            .drop_h:
+                a0 = mem64[stack + frame.rxh]
+                invoke close_if_nonzero
+            .done:
             end
             ret
         end
@@ -2989,6 +3297,27 @@ region text, exec, align=16
                 t0 += 1
                 mem64[stack + frame.gcnt] = t0
 
+                // Grant Slot 9 (HANDLE_TELEMETRY, RIGHT_INSPECT ONLY) to Wingull for AML-free battery telemetry
+                if ckey == KEY_WINGULL_CTL then
+                    addr @t0, sst
+                    a1:32 = mem32[t0 + SessionState.has_telemetry]
+                    if a1:32 ~= 0 then
+                        a0 = mem64[stack + frame.gcnt]
+                        movi @t0, st.HandleGrant.SIZE
+                        a0 *= t0
+                        addr @t0, grants_buf
+                        a0 += t0
+                        movi @a1, HANDLE_TELEMETRY
+                        a2 = 9
+                        movi @a3, typ.RIGHT_INSPECT
+                        a4 = 0
+                        invoke fill_grant
+                        t0 = mem64[stack + frame.gcnt]
+                        t0 += 1
+                        mem64[stack + frame.gcnt] = t0
+                    end
+                end
+
                 // 6. Spawn process in its isolated Job & retain Proc handle for supervision
                 addr @t0, spawn_name_ptr
                 a0 = mem64[stack + frame.nm_ptr]
@@ -3319,7 +3648,7 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, storage_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, net_ch: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, storage_ch: u64, vol_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, net_ch: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
                 bundle_vmo = 0
                 bundle_va = 0
                 bundle_mlen = 0
@@ -3332,6 +3661,7 @@ region text, exec, align=16
                 mem64[stack + frame.own_exec] = t0
                 mem64[stack + frame.opt_ch] = t0
                 mem64[stack + frame.storage_ch] = t0
+                mem64[stack + frame.vol_ch] = t0
                 mem64[stack + frame.bundle_ch] = t0
                 mem64[stack + frame.bundle_dir_id] = t0
                 mem64[stack + frame.bundle_dir_flags] = t0
@@ -3787,6 +4117,22 @@ region text, exec, align=16
                             a3:32 = mem32[t0 + core.DesktopConfig.keymap_id]
                             invoke window.send_header
 
+                            // Push cached SHELL_AUDIO_STATE so newly spawned Settings.app gets live audio state
+                            addr @t0, sst
+                            a3:32 = mem32[t0 + SessionState.audio_present]
+                            a3 <<= 16
+                            t1:32 = mem32[t0 + SessionState.audio_muted]
+                            t1 <<= 8
+                            a3 |= t1
+                            t1:32 = mem32[t0 + SessionState.audio_vol]
+                            a3 |= t1
+                            t0 = mem64[stack + frame.opt_slot]
+                            addr @t1, settings_chans
+                            a0 = mem64[t1 + t0 * 8]
+                            a1 = proto.SHELL_AUDIO_STATE
+                            a2 = 0
+                            invoke window.send_header
+
                             // Also push cached SHELL_DISPLAY_INFO so Settings.app gets live monitor specs immediately
                             addr @t0, sst
                             t1:32 = mem32[t0 + SessionState.has_display_info]
@@ -3829,6 +4175,36 @@ region text, exec, align=16
                                 a0 += t0
                                 a1 = mem64[stack + frame.storage_ch]
                                 a2 = 8
+                                movi @a3, typ.RIGHT_ALL
+                                a4 = st.GRANT_MOVE
+                                invoke fill_grant
+                                t0 = mem64[stack + frame.gcnt]
+                                t0 += 1
+                                mem64[stack + frame.gcnt] = t0
+                            end
+                        end
+                    end
+
+                    // Optional Slot 11 (HANDLE_VOLUMES): fresh derived /Volumes ChannelEnd (RIGHT_EXEC stripped, GRANT_MOVE)
+                    addr @t0, sst
+                    t0:32 = mem32[t0 + SessionState.has_volumes_ctl]
+                    if t0:32 ~= 0 then
+                        movi @a0, HANDLE_VOLUMES_CTL
+                        addr @a1, sst
+                        a1 += SessionState.vol_port_h
+                        a2 = 0
+                        movi @a3, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
+                        invoke storage.derive_root
+                        if r1 == err.OK then
+                            if r0 ~= 0 then
+                                mem64[stack + frame.vol_ch] = r0
+                                a0 = mem64[stack + frame.gcnt]
+                                movi @t0, st.HandleGrant.SIZE
+                                a0 *= t0
+                                addr @t0, grants_buf
+                                a0 += t0
+                                a1 = mem64[stack + frame.vol_ch]
+                                a2 = 11
                                 movi @a3, typ.RIGHT_ALL
                                 a4 = st.GRANT_MOVE
                                 invoke fill_grant
@@ -4005,6 +4381,7 @@ region text, exec, align=16
                 mem64[stack + frame.bundle_ch] = t0
                 mem64[stack + frame.opt_ch] = t0
                 mem64[stack + frame.storage_ch] = t0
+                mem64[stack + frame.vol_ch] = t0
                 mem64[stack + frame.launch_arg_vmo] = t0
                 mem64[stack + frame.net_ch] = t0
 
@@ -4030,6 +4407,8 @@ region text, exec, align=16
                 a0 = mem64[stack + frame.bundle_ch]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.storage_ch]
+                invoke close_if_nonzero
+                a0 = mem64[stack + frame.vol_ch]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.opt_ch]
                 if a0 ~= 0 then
@@ -6244,6 +6623,19 @@ region text, exec, align=16
                     a0:32 = mem32[t0 + proto.Header.aux]
                     invoke handle_set_keymap
 
+                when proto.SHELL_AUDIO_SET then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        movi @a2, core.PERM_SYSTEM_SETTINGS | core.PERM_SHELL_CONTROL
+                        a3 &= a2
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
+                    addr @t0, rx_msg_buf
+                    a0:32 = mem32[t0 + proto.Header.aux]
+                    invoke handle_audio_set
+
                 when proto.SHELL_NOTIFY then
                     if sidx >=s 0 then
                         a3 := a4
@@ -6517,6 +6909,52 @@ region text, exec, align=16
                             addr @t0, sst
                             t1 = 1
                             mem32[t0 + SessionState.has_http_ctl] = t1:32
+                        end
+                    end
+                end
+
+                // Probe optional Slot 12 (HANDLE_AUDIO_CTL — broker ChannelEnd to audio.exe)
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, HANDLE_AUDIO_CTL
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    t0 := r0
+                    t0 &= 0xFFFF
+                    if t0 == typ.OBJ_CHANNEL_END then
+                        r0 >>= 16
+                        movi @t1, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_WAIT
+                        r0 &= t1
+                        if r0 == t1 then
+                            addr @t0, sst
+                            t1 = 1
+                            mem32[t0 + SessionState.has_audio_ctl] = t1:32
+                        end
+                    end
+                end
+
+                // Probe optional Slot 13 (HANDLE_VOLUMES_CTL — Storage Protocol ChannelEnd to volumes.exe)
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, HANDLE_VOLUMES_CTL
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    t0 := r0
+                    t0 &= 0xFFFF
+                    if t0 == typ.OBJ_CHANNEL_END then
+                        r0 >>= 16
+                        movi @t1, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_WAIT
+                        r0 &= t1
+                        if r0 == t1 then
+                            addr @t0, sst
+                            t1 = 1
+                            mem32[t0 + SessionState.has_volumes_ctl] = t1:32
                         end
                     end
                 end
@@ -6809,6 +7247,7 @@ region text, exec, align=16
                     mem64[t0 + proc_off] = r0
                     invoke discover_and_push_app_catalog
                     invoke send_prefs_to_all
+                    invoke send_audio_state_to_all
                 end
             .done:
             end
@@ -6950,6 +7389,8 @@ region text, exec, align=16
                 invoke send_appearance_to_porygon
                 invoke discover_and_push_app_catalog
                 invoke send_prefs_to_all
+                invoke send_keymap_to_all
+                invoke send_audio_state_to_all
                 addr @t0, sst
                 t1:32 = mem32[t0 + SessionState.session_locked]
                 if t1:32 == 0 then
@@ -7071,6 +7512,29 @@ region text, exec, align=16
                     a4 = 1
                     a5 = 0
                     invoke usys.u_syscall5
+                end
+            end
+            addr @t0, sst
+            t1:32 = mem32[t0 + SessionState.has_audio_ctl]
+            if t1:32 ~= 0 then
+                a0 = sc.SYS_PORT_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                a2 = 4
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, sst
+                    mem64[t0 + SessionState.audio_port_h] = r0
+                    a1 := r0
+                    a0 = sc.SYS_PORT_BIND
+                    movi @a2, HANDLE_AUDIO_CTL
+                    a3 = ipc.SIG_READABLE
+                    a4 = 1
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    invoke query_audio_state
                 end
             end
             invoke query_overseer_user_info
@@ -7303,6 +7767,7 @@ region text, exec, align=16
             end
             invoke send_prefs_to_all
             invoke send_keymap_to_all
+            invoke send_audio_state_to_all
 
             // 11. Launch Terminal.app (from /Applications/Terminal.app bundle or initrd terminal.exe fallback)
             addr @a0, str_terminal_app

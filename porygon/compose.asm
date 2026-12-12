@@ -365,6 +365,14 @@ contract flush_client_frame_events
     stack_net 0
 end
 
+contract present_secondary_outputs
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 2560
+    stack_net 0
+end
+
 contract compose_and_present
     inputs    none
     outputs   none
@@ -465,6 +473,9 @@ region bss, nobits, align=16
     present_rects:        reserve u8[(pstate.MAX_DIRTY_RECTS + 4) * devt.RectU32.SIZE]
     present_req:          reserve u8[devt.PresentReq.SIZE]
     present_sqe:          reserve u8[ipc.IoSubmitEntry.SIZE]
+    sec_damage_rect:      reserve u8[devt.RectU32.SIZE]
+    out_off_x_px:         reserve i32
+    out_off_y_px:         reserve i32
     porygon_font_svc:     reserve u8[font.Service.SIZE]
     porygon_font_cache:   reserve u8[font.MIN_CACHE_BYTES]
 end
@@ -4206,6 +4217,13 @@ region text, align=16
                 px_h := r0
 
             .rect_ready:
+                // Translate by active secondary output origin (0, 0 on primary output 0)
+                addr @t0, out_off_x_px
+                a0 = smem32[t0]
+                px_x -= a0
+                addr @t0, out_off_y_px
+                a0 = smem32[t0]
+                px_y -= a0
 
                 // Apply smooth intellihide vertical slide offset to ANCHOR_BOTTOM panels (skip when fully off-screen)
                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
@@ -8088,6 +8106,269 @@ region text, align=16
             ret
         end
 
+    // present_secondary_outputs() — composites & presents enabled secondary outputs k = 1..output_count-1.
+    // Never called on single-monitor boots (output_count <= 1). Enforces fail-closed lock backdrop across ALL outputs.
+    align 4
+    present_secondary_outputs:
+        do
+            let k @ abi.s0, outp @ abi.s1, ow @ abi.s2, oh @ abi.s3, ox @ abi.s4, oy @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(surf: u8[blit.BlitSurface.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], ocnt: u64, act_ws: u64, pass: u64, i: u64, cnt: u64), align 16
+                addr @t0, pstate.comp
+                a0:32 = mem32[t0 + pstate.CompositorState.output_count]
+                if a0 <=u 1 then
+                    goto .done
+                end
+                if a0 >u devt.DISP_MAX_OUTPUTS then
+                    a0 = devt.DISP_MAX_OUTPUTS
+                end
+                mem64[stack + frame.ocnt] = a0
+                a0:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                mem64[stack + frame.act_ws] = a0
+
+                k = 1
+                t0 = mem64[stack + frame.ocnt]
+                while k <u t0 do
+                    outp := k
+                    movi @t0, pstate.OutputSlot.SIZE
+                    outp *= t0
+                    addr @t0, pstate.comp
+                    outp += t0
+                    outp += pstate.CompositorState.outputs
+
+                    t0:32 = mem32[outp + pstate.OutputSlot.enabled]
+                    if t0:32 == 0 then
+                        goto .next_out
+                    end
+                    a1 = mem64[outp + pstate.OutputSlot.scanout_va]
+                    if a1 == 0 then
+                        goto .next_out
+                    end
+                    t0 = mem64[outp + pstate.OutputSlot.scanout_backing_id]
+                    if t0 == 0 then
+                        goto .next_out
+                    end
+
+                    ox = smem32[outp + pstate.OutputSlot.origin_x_px]
+                    oy = smem32[outp + pstate.OutputSlot.origin_y_px]
+                    ow:32 = mem32[outp + pstate.OutputSlot.width_px]
+                    oh:32 = mem32[outp + pstate.OutputSlot.height_px]
+
+                    addr_stack @a0, frame.surf
+                    a2 := ow
+                    a3 := oh
+                    a4 := ow
+                    invoke blit.surface_init
+
+                    addr_stack @a0, frame.surf
+                    a1 = 0
+                    a2 = 0
+                    a3 := ow
+                    a4 := oh
+                    invoke blit.set_clip
+
+                    // Fail-closed LOCKED mode: solid dark lock backdrop across ALL secondary outputs!
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        addr_stack @a0, frame.surf
+                        a1 = 0
+                        a2 = 0
+                        a3 := ow
+                        a4 := oh
+                        movi @a5, 0xFF0D111A
+                        invoke blit.fill_rect
+                        goto .draw_sec_cursor
+                    end
+
+                    // Clean theme-calibrated secondary desktop backdrop
+                    t1:32 = mem32[t0 + pstate.CompositorState.theme]
+                    if t1:32 == color.THEME_DARK then
+                        movi @a5, 0xFF1A2230
+                    else
+                        movi @a5, 0xFF283A52
+                    end
+                    addr_stack @a0, frame.surf
+                    a1 = 0
+                    a2 = 0
+                    a3 := ow
+                    a4 := oh
+                    invoke blit.fill_rect
+
+                    // Set translation offset for composite_surface_slot
+                    addr @t0, out_off_x_px
+                    mem32[t0] = ox:32
+                    addr @t0, out_off_y_px
+                    mem32[t0] = oy:32
+
+                    // Composite ROLE_WINDOW (pass 0), ROLE_DIALOG (pass 1), ROLE_POPOVER (pass 2) translated by (-ox, -oy)
+                    t0 = 0
+                    mem64[stack + frame.pass] = t0
+                    while t0 <u 3 do
+                        a0 = 0
+                        mem64[stack + frame.i] = a0
+                        while a0 <u pstate.MAX_SURFACES do
+                            invoke pstate.slot_ptr
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            if t1:32 >=u 2 then
+                                a1:32 = mem32[r0 + pstate.SurfaceSlot.role]
+                                a2 = mem64[stack + frame.pass]
+                                a3 = 0
+                                if a2 == 0 then
+                                    if a1:32 == proto.ROLE_WINDOW then
+                                        t1:32 = mem32[r0 + pstate.SurfaceSlot.workspace]
+                                        a4 = mem64[stack + frame.act_ws]
+                                        if t1:32 == a4:32 then
+                                            t1:32 = mem32[r0 + pstate.SurfaceSlot.states]
+                                            t1 &= proto.STATE_MINIMIZED
+                                            if t1 == 0 then
+                                                a3 = 1
+                                            end
+                                        end
+                                    end
+                                elseif a2 == 1 then
+                                    if a1:32 == proto.ROLE_DIALOG then
+                                        t1:32 = mem32[r0 + pstate.SurfaceSlot.workspace]
+                                        a4 = mem64[stack + frame.act_ws]
+                                        if t1:32 == a4:32 then
+                                            a3 = 1
+                                        end
+                                    end
+                                else
+                                    if a1:32 == proto.ROLE_POPOVER then
+                                        a3 = 1
+                                    end
+                                end
+                                if a3 ~= 0 then
+                                    a1 := r0
+                                    addr_stack @a0, frame.surf
+                                    invoke composite_surface_slot
+                                end
+                            end
+                            a0 = mem64[stack + frame.i]
+                            a0 += 1
+                            mem64[stack + frame.i] = a0
+                        end
+                        t0 = mem64[stack + frame.pass]
+                        t0 += 1
+                        mem64[stack + frame.pass] = t0
+                    end
+
+                    // Restore zero translation offset immediately
+                    t1 = 0
+                    addr @t0, out_off_x_px
+                    mem32[t0] = t1:32
+                    addr @t0, out_off_y_px
+                    mem32[t0] = t1:32
+
+                .draw_sec_cursor:
+                    // Draw hardware cursor translated by (-ox, -oy) if pointer overlaps this secondary output
+                    addr @t0, pstate.comp
+                    t1 = mem64[t0 + pstate.CompositorState.active_cursor_ptr]
+                    if t1 ~= 0 then
+                        a2 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                        a3 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
+                        a2 -= a3
+                        a2 -= ox
+                        a4 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                        a5 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
+                        a4 -= a5
+                        a4 -= oy
+                        addr_stack @a1, frame.bl_spec
+                        mem64[a1 + surface.RetinaBlitSpec.src_pixels] = t1
+                        t1:32 = mem32[t0 + pstate.CompositorState.cursor_w]
+                        mem32[a1 + surface.RetinaBlitSpec.src_width] = t1:32
+                        mem32[a1 + surface.RetinaBlitSpec.dst_width] = t1:32
+                        t1:32 = mem32[t0 + pstate.CompositorState.cursor_h]
+                        mem32[a1 + surface.RetinaBlitSpec.src_height] = t1:32
+                        mem32[a1 + surface.RetinaBlitSpec.dst_height] = t1:32
+                        t1:32 = mem32[t0 + pstate.CompositorState.cursor_active_stride]
+                        if t1 == 0 then
+                            t1 = pstate.CURSOR_MAX_PX
+                        end
+                        mem32[a1 + surface.RetinaBlitSpec.src_stride_px] = t1:32
+                        mem32[a1 + surface.RetinaBlitSpec.dst_x] = a2:32
+                        mem32[a1 + surface.RetinaBlitSpec.dst_y] = a4:32
+                        t1 = 0
+                        mem32[a1 + surface.RetinaBlitSpec.corner_radius] = t1:32
+                        t1 = surface.BLIT_FLAG_PREMUL
+                        mem32[a1 + surface.RetinaBlitSpec.flags] = t1:32
+                        t1 = 0
+                        mem32[a1 + surface.RetinaBlitSpec._pad] = t1:32
+                        addr_stack @a0, frame.surf
+                        invoke surface.blit_retina
+                    end
+
+                    // Submit IO_OP_PRESENT for secondary output k (PresentReq.surf_flags = k)
+                    addr @a0, sec_damage_rect
+                    t0 = 0
+                    mem32[a0 + devt.RectU32.x] = t0:32
+                    mem32[a0 + devt.RectU32.y] = t0:32
+                    mem32[a0 + devt.RectU32.w] = ow:32
+                    mem32[a0 + devt.RectU32.h] = oh:32
+
+                    addr @a0, present_req
+                    a1 = 0
+                    t0 = 0
+                    while a1 <u devt.PresentReq.SIZE do
+                        mem64[a0 + a1] = t0
+                        a1 += 8
+                    end
+                    t1 = mem64[outp + pstate.OutputSlot.scanout_backing_id]
+                    mem64[a0 + devt.PresentReq.backing_id] = t1
+                    mem32[a0 + devt.PresentReq.width] = ow:32
+                    mem32[a0 + devt.PresentReq.height] = oh:32
+                    t1:32 = mem32[outp + pstate.OutputSlot.stride_bytes]
+                    mem32[a0 + devt.PresentReq.stride_bytes] = t1:32
+                    t1 = devt.FMT_XRGB8888
+                    mem16[a0 + devt.PresentReq.format] = t1
+                    mem16[a0 + devt.PresentReq.surf_flags] = k
+
+                    addr @t0, pstate.comp
+                    t1 = mem64[t0 + pstate.CompositorState.present_seq]
+                    t1 += 1
+                    mem64[t0 + pstate.CompositorState.present_seq] = t1
+                    mem64[a0 + devt.PresentReq.present_id] = t1
+                    addr @t1, sec_damage_rect
+                    mem64[a0 + devt.PresentReq.damage_ptr] = t1
+                    t1 = 1
+                    mem32[a0 + devt.PresentReq.damage_count] = t1:32
+
+                    addr @a1, present_sqe
+                    a2 = 0
+                    t1 = 0
+                    while a2 <u ipc.IoSubmitEntry.SIZE do
+                        mem64[a1 + a2] = t1
+                        a2 += 8
+                    end
+                    t1 = pstate.KEY_PRESENT_SEC
+                    mem64[a1 + ipc.IoSubmitEntry.user_key] = t1
+                    movi @t1, pstate.HANDLE_DISPLAY
+                    mem64[a1 + ipc.IoSubmitEntry.target] = t1
+                    t1 = ipc.IO_OP_PRESENT
+                    mem16[a1 + ipc.IoSubmitEntry.opcode] = t1
+                    mem64[a1 + ipc.IoSubmitEntry.buf_off] = a0
+
+                    a0 = sc.SYS_PORT_SUBMIT_BATCH
+                    addr @t0, pstate.comp
+                    a1 = mem64[t0 + pstate.CompositorState.port_h]
+                    addr @a2, present_sqe
+                    a3 = 1
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+
+                .next_out:
+                    k += 1
+                    t0 = mem64[stack + frame.ocnt]
+                end
+            .done:
+            end
+            ret
+        end
+
     // compose_and_present() — composites dirty regions at <=60 Hz cadence, submits 2-credit IO_OP_PRESENT,
     // and notifies clients strictly AFTER submit succeeds.
     align 4
@@ -8098,6 +8379,10 @@ region text, align=16
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
             addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.dpms_blanked]
+            if t1:32 ~= 0 then
+                ret
+            end
             t1:32 = mem32[t0 + pstate.CompositorState.needs_compose]
             if t1:32 == 0 then
                 ret
@@ -8403,6 +8688,12 @@ region text, align=16
                     mem64[t0 + pstate.CompositorState.last_present_ns] = t1
                     // Send EVENT_FRAME_SHOWN + EVENT_BUFFER_RELEASED strictly AFTER IO_OP_PRESENT submit succeeds
                     invoke flush_client_frame_events
+                    // Composite & present enabled secondary outputs (zero overhead on single-monitor!)
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.output_count]
+                    if t1:32 >u 1 then
+                        invoke present_secondary_outputs
+                    end
                 else
                     // Backpressure (e.g. ERR_AGAIN when < 2 CQ credits): arm 8 ms retry timer
                     addr @t0, pstate.comp
