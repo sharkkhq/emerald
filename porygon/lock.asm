@@ -518,6 +518,7 @@ region text, align=16
                 mem32[t0 + pstate.CompositorState.lock_hover_btn] = t1:32
                 mem32[t0 + pstate.CompositorState.super_solo] = t1:32
                 mem32[t0 + pstate.CompositorState.halo_cursor] = t1:32
+                mem32[t0 + pstate.CompositorState.remote_btn_mask] = t1:32
                 t1:32 = mem32[t0 + pstate.CompositorState.lock_flags]
                 t1 &= LOCK_FLAG_PASSWORDLESS
                 mem32[t0 + pstate.CompositorState.lock_flags] = t1:32

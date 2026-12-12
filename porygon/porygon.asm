@@ -123,6 +123,46 @@ contract handle_shell_messages
     stack_net 0
 end
 
+contract remote_release_all_buttons
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 2304
+    stack_net 0
+end
+
+contract close_remote_endpoint
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 2432
+    stack_net 0
+end
+
+contract remote_send_scanout_attach
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1280
+    stack_net 0
+end
+
+contract remote_check_wait_idle
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
+contract handle_remote_messages
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 3072
+    stack_net 0
+end
+
 contract close_surface_slot
     inputs    abi.arg0
     outputs   none
@@ -1436,6 +1476,7 @@ region text, exec, align=16
                 invoke pstate.log_cstr
 
                 invoke pstate.mark_full_repaint
+                invoke remote_send_scanout_attach
                 goto .done
 
             .mode_failed:
@@ -2238,10 +2279,944 @@ region text, exec, align=16
                             end
                         end
                     end
+                when proto.SHELL_SET_REMOTE then
+                    invoke close_remote_endpoint
+                    if rxh ~= 0 then
+                        // Verify handle is an OBJ_CHANNEL_END before binding
+                        a0 = sc.SYS_HANDLE_INSPECT
+                        a1 := rxh
+                        a2 = 0
+                        a3 = 0
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        if r1 == err.OK then
+                            t0 := r0
+                            t0 &= 0xFFFF
+                            if t0 == typ.OBJ_CHANNEL_END then
+                                addr @t0, pstate.comp
+                                a1 = mem64[t0 + pstate.CompositorState.port_h]
+                                a0 = sc.SYS_PORT_BIND
+                                a2 := rxh
+                                a3 = ipc.SIG_READABLE | ipc.SIG_PEER_CLOSED
+                                a4 = pstate.KEY_REMOTE
+                                a5 = 0
+                                invoke usys.u_syscall5
+                                if r1 == err.OK then
+                                    addr @t0, pstate.comp
+                                    mem64[t0 + pstate.CompositorState.remote_h] = rxh
+                                    addr @a0, rx_msg_buf
+                                    t1:32 = mem32[a0 + proto.Header.aux]
+                                    mem32[t0 + pstate.CompositorState.remote_caps] = t1:32
+                                    t1 = 2
+                                    mem32[t0 + pstate.CompositorState.remote_credits] = t1:32
+                                    t1 = 0
+                                    mem32[t0 + pstate.CompositorState.remote_accum_valid] = t1:32
+                                    mem32[t0 + pstate.CompositorState.remote_btn_mask] = t1:32
+                                    mem32[t0 + pstate.CompositorState.remote_wait_idle_active] = t1:32
+                                    rxh = 0             // consumed!
+                                end
+                            end
+                        end
+                    end
                 end
 
             .shell_after_switch:
                 // Close any unconsumed handle
+                if rxh ~= 0 then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := rxh
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                goto .loop
+            .done:
+            end
+            ret
+        end
+
+    // remote_release_all_buttons() — releases any mouse buttons currently held by REMOTE_INJECT_INPUT
+    align 4
+    remote_release_all_buttons:
+        do
+            let b @ abi.s0, had_any @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.remote_btn_mask]
+            if t1:32 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, locals(ev: u8[devt.InputEvent.SIZE]), align 16
+                had_any = 0
+                b = 1
+                while b <=u 3 do
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_btn_mask]
+                    if b == 1 then
+                        a1 = 1
+                    elseif b == 2 then
+                        a1 = 2
+                    else
+                        a1 = 4
+                    end
+                    a2 := t1
+                    a2 &= a1
+                    if a2 ~= 0 then
+                        had_any = 1
+                        a2 := a1
+                        a2 = ~a2
+                        t1 &= a2
+                        mem32[t0 + pstate.CompositorState.remote_btn_mask] = t1:32
+                        t1:32 = mem32[t0 + pstate.CompositorState.btn_mask]
+                        t1 &= a2
+                        mem32[t0 + pstate.CompositorState.btn_mask] = t1:32
+
+                        addr_stack @a0, frame.ev
+                        a1 = devt.InputEvent.SIZE
+                        invoke mem.zero
+                        addr_stack @t0, frame.ev
+                        a0 = devt.IN_POINTER_BTN
+                        mem16[t0 + devt.InputEvent.kind] = a0
+                        a0 = 0
+                        mem16[t0 + devt.InputEvent.flags] = a0
+                        mem32[t0 + devt.InputEvent.code] = b:32
+                        addr @a1, pstate.comp
+                        a0:32 = mem32[a1 + pstate.CompositorState.btn_mask]
+                        mem32[t0 + devt.InputEvent.c] = a0:32
+                        a0:32 = mem32[a1 + pstate.CompositorState.key_mods]
+                        mem32[t0 + devt.InputEvent.mods] = a0:32
+
+                        addr_stack @a0, frame.ev
+                        invoke inp.process_input_event
+                    end
+                    b += 1
+                end
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.remote_btn_mask] = t1:32
+                if had_any ~= 0 then
+                    invoke inp.cancel_active_interactions
+                end
+            end
+            ret
+        end
+
+    // close_remote_endpoint() — releases held remote buttons, closes active remote_h & zeroes remote state
+    align 4
+    close_remote_endpoint:
+        do
+            let h @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            a1 = mem64[t0 + pstate.CompositorState.remote_h]
+            if a1 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, align 16
+                h := a1
+                invoke remote_release_all_buttons
+                addr @t0, pstate.comp
+                t1 = 0
+                mem64[t0 + pstate.CompositorState.remote_h] = t1
+                mem32[t0 + pstate.CompositorState.remote_caps] = t1:32
+                mem32[t0 + pstate.CompositorState.remote_credits] = t1:32
+                mem32[t0 + pstate.CompositorState.remote_accum_valid] = t1:32
+                mem32[t0 + pstate.CompositorState.remote_wait_idle_active] = t1:32
+
+                a0 = sc.SYS_HANDLE_CLOSE
+                a1 := h
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+            end
+            ret
+        end
+
+    // remote_send_scanout_attach() — sends REMOTE_SCANOUT_ATTACH (with RO VmObj attenuated to READ|MAP|INSPECT)
+    // followed by a full-frame REMOTE_FRAME_DAMAGE when remote_h != 0 && (remote_caps & REMOTE_CAP_VIEW) != 0.
+    align 4
+    remote_send_scanout_attach:
+        do
+            let dup_vmo @ abi.s0, gen @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            a1 = mem64[t0 + pstate.CompositorState.remote_h]
+            if a1 == 0 then
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+            t1 &= proto.REMOTE_CAP_VIEW
+            if t1 == 0 then
+                ret
+            end
+            a1 = mem64[t0 + pstate.CompositorState.scanout_vmo]
+            if a1 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, locals(att: u8[proto.RemoteScanoutAttach.SIZE], frect: u8[devt.RectU32.SIZE]), align 16
+                // Duplicate scanout_vmo with READ|MAP|INSPECT|TRANSFER so send_channel_bytes_move_rights attenuates to READ|MAP|INSPECT
+                a0 = sc.SYS_HANDLE_DUP
+                movi @a2, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT | typ.RIGHT_TRANSFER
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                dup_vmo := r0
+
+                addr @t0, pstate.comp
+                gen:32 = mem32[t0 + pstate.CompositorState.remote_scanout_gen]
+                gen += 1
+                mem32[t0 + pstate.CompositorState.remote_scanout_gen] = gen:32
+
+                addr_stack @t1, frame.att
+                a0 = proto.REMOTE_SCANOUT_ATTACH
+                mem16[t1 + proto.Header.kind] = a0
+                a0 = 0
+                mem16[t1 + proto.Header.flags] = a0
+                a0 = proto.RemoteScanoutAttach.SIZE
+                mem32[t1 + proto.Header.size] = a0:32
+                mem32[t1 + proto.Header.serial] = gen:32
+                a0 = 0
+                mem32[t1 + proto.Header.aux] = a0:32
+                a0:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                mem32[t1 + proto.RemoteScanoutAttach.width] = a0:32
+                a0:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                mem32[t1 + proto.RemoteScanoutAttach.height] = a0:32
+                a0:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
+                mem32[t1 + proto.RemoteScanoutAttach.stride_bytes] = a0:32
+                a0:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                mem32[t1 + proto.RemoteScanoutAttach.scale_q16] = a0:32
+                a0 = proto.PIXEL_XRGB8888
+                mem32[t1 + proto.RemoteScanoutAttach.pixel_format] = a0:32
+                a0 = 0
+                mem32[t1 + proto.RemoteScanoutAttach.flags] = a0:32
+
+                a0 = mem64[t0 + pstate.CompositorState.remote_h]
+                addr_stack @a1, frame.att
+                a2 = proto.RemoteScanoutAttach.SIZE
+                a3 := dup_vmo
+                movi @a4, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
+                invoke pstate.send_channel_bytes_move_rights
+                if r0 ~= err.OK then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := dup_vmo
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    goto .done
+                end
+
+                // Follow with a full-frame REMOTE_FRAME_DAMAGE
+                addr @t0, pstate.comp
+                addr_stack @t1, frame.frect
+                a0 = 0
+                mem32[t1 + devt.RectU32.x] = a0:32
+                mem32[t1 + devt.RectU32.y] = a0:32
+                a0:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                mem32[t1 + devt.RectU32.w] = a0:32
+                a0:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                mem32[t1 + devt.RectU32.h] = a0:32
+
+                addr_stack @a0, frame.frect
+                a1 = 1
+                a2 = proto.REMOTE_DMG_FULL_FRAME
+                invoke comp.send_remote_frame_damage
+            .done:
+            end
+            ret
+        end
+
+    // remote_check_wait_idle() — completes pending REMOTE_WAIT_IDLE_REQ as soon as needs_compose == 0 && anim_active == 0
+    align 4
+    remote_check_wait_idle:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.remote_wait_idle_active]
+            if t1:32 == 0 then
+                ret
+            end
+            a0 = mem64[t0 + pstate.CompositorState.remote_h]
+            if a0 == 0 then
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.remote_wait_idle_active] = t1:32
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.needs_compose]
+            if t1:32 ~= 0 then
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.anim_active]
+            if t1:32 ~= 0 then
+                ret
+            end
+
+            frame save abi.lr, align 16
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.remote_wait_idle_active] = t1:32
+                a0 = mem64[t0 + pstate.CompositorState.remote_h]
+                a1 = proto.REMOTE_WAIT_IDLE_RESP
+                a2 = mem64[t0 + pstate.CompositorState.present_seq]
+                a3 = 1
+                invoke pstate.send_header
+            end
+            ret
+        end
+
+    // handle_remote_messages() — drains HANDLE_REMOTE control & input messages from remote.exe
+    align 4
+    handle_remote_messages:
+        do
+            let blen @ abi.s0, kind @ abi.s1, rxh @ abi.s2, i @ abi.s3, slotp @ abi.s4, wcnt @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(ev: u8[devt.InputEvent.SIZE], ht: u8[proto.RemoteHitTestResp.SIZE], xpt: u64, ypt: u64, tmp_a: u64), align 16
+            .loop:
+                addr @t0, pstate.comp
+                a0 = mem64[t0 + pstate.CompositorState.remote_h]
+                if a0 == 0 then
+                    goto .done
+                end
+                addr @a1, rx_msg_buf
+                movi @a2, ipc.CHAN_MAX_MSG_BYTES
+                addr @a3, rx_handle_buf
+                invoke window.receive_event
+                if r1 ~= err.OK then
+                    movi @t0, err.ERR_PEER_CLOSED
+                    if r1 == t0 then
+                        invoke close_remote_endpoint
+                    end
+                    goto .done
+                end
+                blen := r0
+                addr @t0, rx_handle_buf
+                rxh = mem64[t0]
+
+                if blen <u proto.Header.SIZE then
+                    goto .drop_h
+                end
+
+                addr @t0, rx_msg_buf
+                kind = mem16[t0 + proto.Header.kind]
+
+                match kind
+                when proto.REMOTE_HELLO then
+                    invoke remote_send_scanout_attach
+
+                when proto.REMOTE_FRAME_ACK then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_credits]
+                    if t1:32 <u 2 then
+                        t1 += 1
+                        mem32[t0 + pstate.CompositorState.remote_credits] = t1:32
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_accum_valid]
+                    if t1:32 ~= 0 then
+                        invoke comp.flush_remote_damage_accum
+                    end
+
+                when proto.REMOTE_INJECT_INPUT then
+                    if blen <u proto.RemoteInputMsg.SIZE then
+                        goto .drop_h
+                    end
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                    t1 &= proto.REMOTE_CAP_INPUT
+                    if t1 == 0 then
+                        goto .drop_h
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                        t1 &= proto.REMOTE_CAP_UNLOCK
+                        if t1 == 0 then
+                            goto .drop_h
+                        end
+                    end
+
+                    invoke lock.note_hardware_input
+                    invoke lock.wake_from_dpms
+
+                    addr @slotp, rx_msg_buf
+                    i = mem8[slotp + proto.RemoteInputMsg.kind]
+
+                    if i == proto.REMOTE_IN_RELEASE_ALL then
+                        invoke remote_release_all_buttons
+                        addr @t0, pstate.comp
+                        t1 = 0
+                        mem32[t0 + pstate.CompositorState.key_mods] = t1:32
+                        goto .drop_h
+                    end
+
+                    addr_stack @a0, frame.ev
+                    a1 = devt.InputEvent.SIZE
+                    invoke mem.zero
+
+                    if i == proto.REMOTE_IN_ABS_PTR then
+                        a0 = smem32[slotp + proto.RemoteInputMsg.x_or_dx]
+                        if a0 <s 0 then
+                            a0 = 0
+                        end
+                        addr @t0, pstate.comp
+                        a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                        invoke math.scale_q16
+                        mem64[stack + frame.xpt] = r0
+
+                        a0 = smem32[slotp + proto.RemoteInputMsg.y_or_dy]
+                        if a0 <s 0 then
+                            a0 = 0
+                        end
+                        addr @t0, pstate.comp
+                        a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                        invoke math.scale_q16
+                        mem64[stack + frame.ypt] = r0
+
+                        addr @t1, pstate.comp
+                        a0 = mem64[stack + frame.xpt]
+                        a2 = smem32[t1 + pstate.CompositorState.pointer_px_x]
+                        a0 -= a2
+                        a1 = mem64[stack + frame.ypt]
+                        a2 = smem32[t1 + pstate.CompositorState.pointer_px_y]
+                        a1 -= a2
+
+                        addr_stack @t0, frame.ev
+                        a2 = devt.IN_POINTER_MOVE
+                        mem16[t0 + devt.InputEvent.kind] = a2
+                        a2 = 0
+                        mem16[t0 + devt.InputEvent.flags] = a2
+                        mem32[t0 + devt.InputEvent.a] = a0:32
+                        mem32[t0 + devt.InputEvent.b] = a1:32
+                        a2:32 = mem32[t1 + pstate.CompositorState.key_mods]
+                        mem32[t0 + devt.InputEvent.mods] = a2:32
+                        addr_stack @a0, frame.ev
+                        invoke inp.process_input_event
+
+                    elseif i == proto.REMOTE_IN_REL_PTR then
+                        addr @t1, pstate.comp
+                        addr_stack @t0, frame.ev
+                        a2 = devt.IN_POINTER_MOVE
+                        mem16[t0 + devt.InputEvent.kind] = a2
+                        a2 = 0
+                        mem16[t0 + devt.InputEvent.flags] = a2
+                        a0:32 = mem32[slotp + proto.RemoteInputMsg.x_or_dx]
+                        a1:32 = mem32[slotp + proto.RemoteInputMsg.y_or_dy]
+                        mem32[t0 + devt.InputEvent.a] = a0:32
+                        mem32[t0 + devt.InputEvent.b] = a1:32
+                        a2:32 = mem32[t1 + pstate.CompositorState.key_mods]
+                        mem32[t0 + devt.InputEvent.mods] = a2:32
+                        addr_stack @a0, frame.ev
+                        invoke inp.process_input_event
+
+                    elseif i == proto.REMOTE_IN_BTN then
+                        a0 = mem8[slotp + proto.RemoteInputMsg.button_or_mods]
+                        if a0 >=u 1 then
+                            if a0 <=u 3 then
+                                a1 = mem16[slotp + proto.RemoteInputMsg.keycode]
+                                if a0 == 1 then
+                                    a3 = 1
+                                elseif a0 == 2 then
+                                    a3 = 2
+                                else
+                                    a3 = 4
+                                end
+                                addr @t1, pstate.comp
+                                a4:32 = mem32[t1 + pstate.CompositorState.remote_btn_mask]
+                                a5:32 = mem32[t1 + pstate.CompositorState.btn_mask]
+                                if a1 ~= 0 then
+                                    a4 |= a3
+                                    a5 |= a3
+                                    a1 = devt.KEY_DOWN
+                                else
+                                    a3 = ~a3
+                                    a4 &= a3
+                                    a5 &= a3
+                                    a1 = 0
+                                end
+                                mem32[t1 + pstate.CompositorState.remote_btn_mask] = a4:32
+                                mem32[t1 + pstate.CompositorState.btn_mask] = a5:32
+
+                                addr_stack @t0, frame.ev
+                                a2 = devt.IN_POINTER_BTN
+                                mem16[t0 + devt.InputEvent.kind] = a2
+                                mem16[t0 + devt.InputEvent.flags] = a1
+                                mem32[t0 + devt.InputEvent.code] = a0:32
+                                mem32[t0 + devt.InputEvent.c] = a5:32
+                                a2:32 = mem32[t1 + pstate.CompositorState.key_mods]
+                                mem32[t0 + devt.InputEvent.mods] = a2:32
+                                addr_stack @a0, frame.ev
+                                invoke inp.process_input_event
+                            end
+                        end
+
+                    elseif i == proto.REMOTE_IN_SCROLL then
+                        addr @t1, pstate.comp
+                        addr_stack @t0, frame.ev
+                        a2 = devt.IN_POINTER_WHEEL
+                        mem16[t0 + devt.InputEvent.kind] = a2
+                        a2 = 0
+                        mem16[t0 + devt.InputEvent.flags] = a2
+                        a0:32 = mem32[slotp + proto.RemoteInputMsg.x_or_dx]
+                        a1:32 = mem32[slotp + proto.RemoteInputMsg.y_or_dy]
+                        mem32[t0 + devt.InputEvent.a] = a0:32
+                        mem32[t0 + devt.InputEvent.b] = a1:32
+                        a2:32 = mem32[t1 + pstate.CompositorState.key_mods]
+                        mem32[t0 + devt.InputEvent.mods] = a2:32
+                        addr_stack @a0, frame.ev
+                        invoke inp.process_input_event
+
+                    elseif i == proto.REMOTE_IN_KEY then
+                        addr_stack @t0, frame.ev
+                        a2 = devt.IN_KEY
+                        mem16[t0 + devt.InputEvent.kind] = a2
+                        a0 = mem16[slotp + proto.RemoteInputMsg.keycode]
+                        mem32[t0 + devt.InputEvent.code] = a0:32
+                        a1 = mem8[slotp + proto.RemoteInputMsg.button_or_mods]
+                        mem32[t0 + devt.InputEvent.mods] = a1:32
+                        a3:32 = mem32[slotp + proto.RemoteInputMsg.x_or_dx]
+                        a4 = 0
+                        t1 := a3
+                        t1 &= 1
+                        if t1 ~= 0 then
+                            a4 |= devt.KEY_DOWN
+                        end
+                        t1 := a3
+                        t1 &= (2 | devt.KEY_REPEAT)
+                        if t1 ~= 0 then
+                            a4 |= devt.KEY_REPEAT
+                        end
+                        mem16[t0 + devt.InputEvent.flags] = a4
+                        addr_stack @a0, frame.ev
+                        invoke inp.process_input_event
+                    end
+
+                when proto.REMOTE_STATE_SNAPSHOT_REQ then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                    t1 &= proto.REMOTE_CAP_INSPECT
+                    if t1 == 0 then
+                        goto .drop_h
+                    end
+
+                    addr @a0, pstate.clip_tx_buf
+                    a1 = proto.RemoteSnapshotHeader.SIZE
+                    invoke mem.zero
+
+                    addr @t0, pstate.comp
+                    a0:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                    invoke math.px_to_pt
+                    mem64[stack + frame.xpt] = r0
+
+                    addr @t0, pstate.comp
+                    a0:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                    invoke math.px_to_pt
+                    mem64[stack + frame.ypt] = r0
+
+                    addr @t0, pstate.comp
+                    addr @a5, pstate.clip_tx_buf
+                    t1 = proto.REMOTE_STATE_SNAPSHOT_RESP
+                    mem16[a5 + proto.Header.kind] = t1
+                    addr @a0, rx_msg_buf
+                    t1:32 = mem32[a0 + proto.Header.serial]
+                    mem32[a5 + proto.Header.serial] = t1:32
+                    t1 = mem64[stack + frame.xpt]
+                    mem32[a5 + proto.RemoteSnapshotHeader.logical_w] = t1:32
+                    t1 = mem64[stack + frame.ypt]
+                    mem32[a5 + proto.RemoteSnapshotHeader.logical_h] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                    mem32[a5 + proto.RemoteSnapshotHeader.native_w] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                    mem32[a5 + proto.RemoteSnapshotHeader.native_h] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                    mem32[a5 + proto.RemoteSnapshotHeader.scale_q16] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                    mem32[a5 + proto.RemoteSnapshotHeader.active_workspace] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.workspace_count]
+                    mem32[a5 + proto.RemoteSnapshotHeader.workspace_count] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.rendered_cursor_kind]
+                    if t1:32 >=u pstate.CURSOR_KIND_COUNT then
+                        t1 = proto.CURSOR_DEFAULT
+                    end
+                    mem32[a5 + proto.RemoteSnapshotHeader.cursor_kind] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.theme]
+                    mem32[a5 + proto.RemoteSnapshotHeader.theme] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.accent]
+                    mem32[a5 + proto.RemoteSnapshotHeader.accent] = t1:32
+
+                    a4 = 0
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        a4 |= proto.REMOTE_SNAP_LOCKED
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
+                    if t1:32 ~= 0 then
+                        a4 |= proto.REMOTE_SNAP_OVERVIEW
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.dpms_blanked]
+                    if t1:32 ~= 0 then
+                        a4 |= proto.REMOTE_SNAP_DPMS
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.anim_active]
+                    if t1:32 ~= 0 then
+                        a4 |= proto.REMOTE_SNAP_ANIM_ACTIVE
+                    end
+                    mem32[a5 + proto.RemoteSnapshotHeader.flags] = a4:32
+                    t1 = mem64[t0 + pstate.CompositorState.present_seq]
+                    mem32[a5 + proto.RemoteSnapshotHeader.frame_seq] = t1:32
+
+                    // Redact windows & focus/capture/hover IDs when locked without REMOTE_CAP_UNLOCK
+                    wcnt = 0
+                    a3 = 0
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                        t1 &= proto.REMOTE_CAP_UNLOCK
+                        if t1 == 0 then
+                            a3 = 1
+                        end
+                    end
+
+                    if a3 == 0 then
+                        // Populate focused_id, capture_id, hover_id
+                        a0 = smem32[t0 + pstate.CompositorState.focused_slot]
+                        if a0 >=s 0 then
+                            if a0 <s pstate.MAX_SURFACES then
+                                invoke pstate.slot_ptr
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.surface_id]
+                                addr @a5, pstate.clip_tx_buf
+                                mem32[a5 + proto.RemoteSnapshotHeader.focused_id] = t1:32
+                            end
+                        end
+                        addr @t0, pstate.comp
+                        a0 = smem32[t0 + pstate.CompositorState.capture_slot]
+                        if a0 >=s 0 then
+                            if a0 <s pstate.MAX_SURFACES then
+                                invoke pstate.slot_ptr
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.surface_id]
+                                addr @a5, pstate.clip_tx_buf
+                                mem32[a5 + proto.RemoteSnapshotHeader.capture_id] = t1:32
+                            end
+                        end
+                        addr @t0, pstate.comp
+                        a0 = smem32[t0 + pstate.CompositorState.hover_slot]
+                        if a0 >=s 0 then
+                            if a0 <s pstate.MAX_SURFACES then
+                                invoke pstate.slot_ptr
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.surface_id]
+                                addr @a5, pstate.clip_tx_buf
+                                mem32[a5 + proto.RemoteSnapshotHeader.hover_id] = t1:32
+                            end
+                        end
+
+                        // Populate RemoteWindowEntry[0..wcnt) for all live surfaces (<= 32)
+                        i = 0
+                        while i <u pstate.MAX_SURFACES do
+                            if wcnt >=u proto.REMOTE_MAX_WINDOWS then
+                                break
+                            end
+                            a0 := i
+                            invoke pstate.slot_ptr
+                            slotp := r0
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
+                            if t0:32 >=u 2 then
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                                if t0:32 == 0 then
+                                    a0 := wcnt
+                                    movi @t1, proto.RemoteWindowEntry.SIZE
+                                    a0 *= t1
+                                    addr @t0, pstate.clip_tx_buf
+                                    a0 += t0
+                                    a0 += proto.RemoteSnapshotHeader.SIZE
+                                    mem64[stack + frame.tmp_a] = a0
+                                    a1 = proto.RemoteWindowEntry.SIZE
+                                    invoke mem.zero
+
+                                    a4 = mem64[stack + frame.tmp_a]
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                                    mem32[a4 + proto.RemoteWindowEntry.surface_id] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                                    mem32[a4 + proto.RemoteWindowEntry.role] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
+                                    mem32[a4 + proto.RemoteWindowEntry.workspace] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                                    mem32[a4 + proto.RemoteWindowEntry.states] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                                    mem32[a4 + proto.RemoteWindowEntry.surface_flags] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.z_order]
+                                    mem32[a4 + proto.RemoteWindowEntry.z_order] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.x]
+                                    mem32[a4 + proto.RemoteWindowEntry.x_pt] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.y]
+                                    mem32[a4 + proto.RemoteWindowEntry.y_pt] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                    mem32[a4 + proto.RemoteWindowEntry.w_pt] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                    mem32[a4 + proto.RemoteWindowEntry.h_pt] = t1:32
+
+                                    a2:32 = mem32[slotp + pstate.SurfaceSlot.title_len]
+                                    if a2 >u 31 then
+                                        a2 = 31
+                                    end
+                                    mem16[a4 + proto.RemoteWindowEntry.title_len] = a2
+                                    if a2 >u 0 then
+                                        a0 := a4
+                                        a0 += proto.RemoteWindowEntry.title
+                                        a1 := slotp
+                                        a1 += pstate.SurfaceSlot.title
+                                        invoke mem.copy
+                                    end
+
+                                    a4 = mem64[stack + frame.tmp_a]
+                                    a2:32 = mem32[slotp + pstate.SurfaceSlot.app_id_len]
+                                    if a2 >u 31 then
+                                        a2 = 31
+                                    end
+                                    mem16[a4 + proto.RemoteWindowEntry.app_id_len] = a2
+                                    if a2 >u 0 then
+                                        a0 := a4
+                                        a0 += proto.RemoteWindowEntry.app_id
+                                        a1 := slotp
+                                        a1 += pstate.SurfaceSlot.app_id
+                                        invoke mem.copy
+                                    end
+
+                                    wcnt += 1
+                                end
+                            end
+                            i += 1
+                        end
+                    end
+
+                    addr @a5, pstate.clip_tx_buf
+                    mem32[a5 + proto.RemoteSnapshotHeader.window_count] = wcnt:32
+                    a2 := wcnt
+                    movi @t1, proto.RemoteWindowEntry.SIZE
+                    a2 *= t1
+                    a2 += proto.RemoteSnapshotHeader.SIZE
+                    mem32[a5 + proto.Header.size] = a2:32
+
+                    addr @t0, pstate.comp
+                    a0 = mem64[t0 + pstate.CompositorState.remote_h]
+                    addr @a1, pstate.clip_tx_buf
+                    invoke pstate.send_channel_bytes
+
+                when proto.REMOTE_HIT_TEST_REQ then
+                    if blen <u proto.RemoteHitTestReq.SIZE then
+                        goto .drop_h
+                    end
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                    t1 &= proto.REMOTE_CAP_INSPECT
+                    if t1 == 0 then
+                        goto .drop_h
+                    end
+
+                    addr_stack @a0, frame.ht
+                    a1 = proto.RemoteHitTestResp.SIZE
+                    invoke mem.zero
+                    addr_stack @a5, frame.ht
+                    t1 = proto.REMOTE_HIT_TEST_RESP
+                    mem16[a5 + proto.Header.kind] = t1
+                    t1 = proto.RemoteHitTestResp.SIZE
+                    mem32[a5 + proto.Header.size] = t1:32
+                    addr @a0, rx_msg_buf
+                    t1:32 = mem32[a0 + proto.Header.serial]
+                    mem32[a5 + proto.Header.serial] = t1:32
+
+                    // Redact when locked without REMOTE_CAP_UNLOCK
+                    a3 = 0
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                        t1 &= proto.REMOTE_CAP_UNLOCK
+                        if t1 == 0 then
+                            a3 = 1
+                        end
+                    end
+
+                    if a3 == 0 then
+                        addr @a0, rx_msg_buf
+                        a1 = smem32[a0 + proto.RemoteHitTestReq.x_pt]
+                        a2 = smem32[a0 + proto.RemoteHitTestReq.y_pt]
+                        mem64[stack + frame.xpt] = a1
+                        mem64[stack + frame.ypt] = a2
+
+                        a0 := a1
+                        a1 := a2
+                        invoke inp.hit_test_logical
+                        i := r0
+                        if i >=s 0 then
+                            a0 := i
+                            invoke pstate.slot_ptr
+                            slotp := r0
+                            addr_stack @a5, frame.ht
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                            mem32[a5 + proto.RemoteHitTestResp.surface_id] = t1:32
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                            mem32[a5 + proto.RemoteHitTestResp.role] = t1:32
+                            a0 = mem64[stack + frame.xpt]
+                            t1 = smem32[slotp + pstate.SurfaceSlot.x]
+                            a0 -= t1
+                            a0 <<= 8
+                            mem32[a5 + proto.RemoteHitTestResp.local_x_q8] = a0:32
+                            a0 = mem64[stack + frame.ypt]
+                            t1 = smem32[slotp + pstate.SurfaceSlot.y]
+                            a0 -= t1
+                            a0 <<= 8
+                            mem32[a5 + proto.RemoteHitTestResp.local_y_q8] = a0:32
+                        else
+                            a0 = mem64[stack + frame.xpt]
+                            a1 = mem64[stack + frame.ypt]
+                            invoke inp.hit_test_resize_halo
+                            if r0 >=s 0 then
+                                mem64[stack + frame.tmp_a] = r1
+                                a0 := r0
+                                invoke pstate.slot_ptr
+                                slotp := r0
+                                addr_stack @a5, frame.ht
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                                mem32[a5 + proto.RemoteHitTestResp.surface_id] = t1:32
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                                mem32[a5 + proto.RemoteHitTestResp.role] = t1:32
+                                t1 = mem64[stack + frame.tmp_a]
+                                mem32[a5 + proto.RemoteHitTestResp.halo_edges] = t1:32
+                                a0 = mem64[stack + frame.xpt]
+                                t1 = smem32[slotp + pstate.SurfaceSlot.x]
+                                a0 -= t1
+                                a0 <<= 8
+                                mem32[a5 + proto.RemoteHitTestResp.local_x_q8] = a0:32
+                                a0 = mem64[stack + frame.ypt]
+                                t1 = smem32[slotp + pstate.SurfaceSlot.y]
+                                a0 -= t1
+                                a0 <<= 8
+                                mem32[a5 + proto.RemoteHitTestResp.local_y_q8] = a0:32
+                            end
+                        end
+                    end
+
+                    addr @t0, pstate.comp
+                    a0 = mem64[t0 + pstate.CompositorState.remote_h]
+                    addr_stack @a1, frame.ht
+                    a2 = proto.RemoteHitTestResp.SIZE
+                    invoke pstate.send_channel_bytes
+
+                when proto.REMOTE_CLIPBOARD_SET then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .drop_h
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                    t1 &= proto.REMOTE_CAP_CLIPBOARD
+                    if t1 == 0 then
+                        goto .drop_h
+                    end
+                    addr @a0, pstate.clip_offer
+                    a1 = 0
+                    mem64[a0 + pstate.DataOfferSlot.offer_id] = a1
+                    invoke pstate.close_clip_sys_vmo
+                    addr @t0, pstate.comp
+                    addr @a5, rx_msg_buf
+                    a2 := blen
+                    a2 -= proto.Header.SIZE
+                    a1:32 = mem32[a5 + proto.Header.aux]
+                    if a1 <u a2 then
+                        a2 := a1
+                    end
+                    movi @t1, pstate.CLIPBOARD_MAX_BYTES
+                    if a2 >u t1 then
+                        a2 := t1
+                    end
+                    mem32[t0 + pstate.CompositorState.clipboard_len] = a2:32
+                    addr @a0, pstate.clipboard_buf
+                    a1 := a5
+                    a1 += proto.Header.SIZE
+                    invoke mem.copy
+
+                when proto.REMOTE_CLIPBOARD_GET then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        goto .drop_h
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                    t1 &= proto.REMOTE_CAP_CLIPBOARD
+                    if t1 == 0 then
+                        goto .drop_h
+                    end
+                    a2:32 = mem32[t0 + pstate.CompositorState.clipboard_len]
+                    movi @t1, pstate.CLIPBOARD_MAX_BYTES
+                    if a2 >u t1 then
+                        a2 := t1
+                    end
+                    addr @a0, pstate.clip_tx_buf
+                    t1 = proto.REMOTE_CLIPBOARD_DATA
+                    mem16[a0 + proto.Header.kind] = t1
+                    t1 = 0
+                    mem16[a0 + proto.Header.flags] = t1
+                    t0 := a2
+                    t0 += proto.Header.SIZE
+                    mem32[a0 + proto.Header.size] = t0:32
+                    addr @a1, rx_msg_buf
+                    t1:32 = mem32[a1 + proto.Header.serial]
+                    mem32[a0 + proto.Header.serial] = t1:32
+                    mem32[a0 + proto.Header.aux] = a2:32
+                    a0 += proto.Header.SIZE
+                    addr @a1, pstate.clipboard_buf
+                    invoke mem.copy
+                    addr @a1, pstate.clip_tx_buf
+                    a2:32 = mem32[a1 + proto.Header.size]
+                    addr @t0, pstate.comp
+                    a0 = mem64[t0 + pstate.CompositorState.remote_h]
+                    invoke pstate.send_channel_bytes
+
+                when proto.REMOTE_WAIT_IDLE_REQ then
+                    addr @t0, pstate.comp
+                    a1:32 = mem32[t0 + pstate.CompositorState.needs_compose]
+                    a2:32 = mem32[t0 + pstate.CompositorState.anim_active]
+                    if a1:32 == 0 then
+                        if a2:32 == 0 then
+                            a0 = mem64[t0 + pstate.CompositorState.remote_h]
+                            a1 = proto.REMOTE_WAIT_IDLE_RESP
+                            a2 = mem64[t0 + pstate.CompositorState.present_seq]
+                            a3 = 1
+                            invoke pstate.send_header
+                            goto .drop_h
+                        end
+                    end
+                    addr @a0, rx_msg_buf
+                    t1:32 = mem32[a0 + proto.Header.serial]
+                    mem32[t0 + pstate.CompositorState.remote_wait_idle_serial] = t1:32
+                    t1 = 1
+                    mem32[t0 + pstate.CompositorState.remote_wait_idle_active] = t1:32
+                end
+
+            .drop_h:
                 if rxh ~= 0 then
                     a0 = sc.SYS_HANDLE_CLOSE
                     a1 := rxh
@@ -5027,6 +6002,8 @@ region text, exec, align=16
                             end
                         end
                     end
+                elseif a0 == pstate.KEY_REMOTE then
+                    invoke handle_remote_messages
                 elseif a0 >=u pstate.KEY_CLIENT_BASE then
                     a0 -= pstate.KEY_CLIENT_BASE
                     if a0 <u pstate.MAX_SURFACES then
@@ -5066,6 +6043,7 @@ region text, exec, align=16
 
             // Compose & submit 2-credit scanout if any damage accumulated and scanout slot is free
             invoke comp.compose_and_present
+            invoke remote_check_wait_idle
             goto .event_loop
         end
 

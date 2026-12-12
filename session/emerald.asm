@@ -482,6 +482,30 @@ contract spawn_porygon
     stack_net 0
 end
 
+contract teardown_remote_service
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
+contract spawn_remote_service
+    inputs    none
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 7680
+    stack_net 0
+end
+
+contract handle_remote_exit
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 7936
+    stack_net 0
+end
+
 contract handle_panel_exit
     inputs    abi.arg0
     outputs   none
@@ -516,6 +540,7 @@ HANDLE_TELEMETRY    = (1 << 16) | 10
 HANDLE_HTTP_CTL     = (1 << 16) | 11
 HANDLE_AUDIO_CTL    = (1 << 16) | 12
 HANDLE_VOLUMES_CTL  = (1 << 16) | 13
+HANDLE_NET_LISTEN   = (1 << 16) | 14
 
 KEY_PORYGON_CTL     = 1
 KEY_WINGULL_CTL     = 2
@@ -523,6 +548,7 @@ KEY_PELIPPER_CTL    = 3
 KEY_PROC_PORYGON    = 4
 KEY_PROC_WINGULL    = 5
 KEY_PROC_PELIPPER   = 6
+KEY_PROC_REMOTE     = 7
 KEY_SETTINGS_BASE   = 0x100
 
 MAX_APP_JOBS          = 32
@@ -594,8 +620,14 @@ struct SessionState, layout=c
     audio_muted:       u32      // +0x1F0 cached master mute 0|1
     _pad_audio:        u32      // +0x1F4 alignment padding
     vol_port_h:        u64      // +0x1F8 private Port for HANDLE_VOLUMES_CTL storage.derive_root
+    has_net_listen:    u32      // +0x200 1 if HANDLE_NET_LISTEN (Slot 14) is valid & dupable
+    remote_restarts:   u32      // +0x204 bounded remote.exe restart counter (<= MAX_SERVICE_RESTARTS)
+    remote_job:        u64      // +0x208 isolated 32 MiB child Job for remote.exe
+    remote_proc_h:     u64      // +0x210 remote.exe Proc handle (bound for SIG_PROC_TERMINATED)
+    remote_dev_boot:   u32      // +0x218 1 if booted with --remote-dev / boot.toml remote_dev
+    _pad_remote:       u32      // +0x21C alignment padding
 end
-assert SessionState.SIZE == 0x200
+assert SessionState.SIZE == 0x220
 assert SessionState.ALIGN == 8
 assert SessionState.display_info == 0xE8
 
@@ -637,6 +669,9 @@ region rodata, alloc, align=8
     str_porygon_exe:      byte "porygon.exe", 0
     str_wingull_exe:      byte "wingull.exe", 0
     str_pelipper_exe:     byte "pelipper.exe", 0
+    str_remote_exe:       byte "remote.exe", 0
+    str_remote_ok:        byte "[emerald] remote.exe online\n", 0
+    str_remote_respawn:   byte "[emerald] remote.exe exited; respawning...\n", 0
     str_milotic_exe:      byte "milotic.exe", 0
     str_services_pfx:     byte "System/Services/", 0
     str_gfs_milotic:      byte "System/Services/milotic.exe", 0
@@ -6372,7 +6407,9 @@ region text, exec, align=16
                     i += 1
                 end
 
-                // Tear down Wingull, Pelipper, and Porygon Jobs/Procs/Ctls cleanly
+                // Tear down remote.exe, Wingull, Pelipper, and Porygon Jobs/Procs/Ctls cleanly
+                invoke teardown_remote_service
+
                 addr @a0, sst
                 a0 += SessionState.wingull_job
                 addr @a1, sst
@@ -7000,6 +7037,401 @@ region text, exec, align=16
                         end
                     end
                 end
+
+                // Probe optional Slot 14 (HANDLE_NET_LISTEN — listen-capable netd ChannelEnd for remote.exe)
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, HANDLE_NET_LISTEN
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    t0 := r0
+                    t0 &= 0xFFFF
+                    if t0 == typ.OBJ_CHANNEL_END then
+                        r0 >>= 16
+                        movi @t1, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_WAIT | typ.RIGHT_DUP | typ.RIGHT_TRANSFER
+                        r0 &= t1
+                        if r0 == t1 then
+                            addr @t0, sst
+                            t1 = 1
+                            mem32[t0 + SessionState.has_net_listen] = t1:32
+                        end
+                    end
+                end
+            end
+            ret
+        end
+
+    // teardown_remote_service() — revokes HANDLE_REMOTE in Porygon & kills isolated remote.exe Job cleanly
+    align 4
+    teardown_remote_service:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, locals(hdr: u8[proto.Header.SIZE]), align 16
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.porygon_ctl]
+                if a0 ~= 0 then
+                    addr_stack @t1, frame.hdr
+                    a1 = proto.SHELL_SET_REMOTE
+                    mem16[t1 + proto.Header.kind] = a1
+                    a1 = 0
+                    mem16[t1 + proto.Header.flags] = a1
+                    a1 = proto.Header.SIZE
+                    mem32[t1 + proto.Header.size] = a1:32
+                    a1 = 0
+                    mem32[t1 + proto.Header.serial] = a1:32
+                    mem32[t1 + proto.Header.aux] = a1:32
+                    addr_stack @a1, frame.hdr
+                    a2 = proto.Header.SIZE
+                    a3 = 0
+                    invoke window.send_raw
+                end
+
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.remote_proc_h]
+                if a0 ~= 0 then
+                    t1 = 0
+                    mem64[t0 + SessionState.remote_proc_h] = t1
+                    invoke unbind_and_close
+                end
+
+                addr @t0, sst
+                a1 = mem64[t0 + SessionState.remote_job]
+                if a1 ~= 0 then
+                    a0 = sc.SYS_JOB_KILL
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    addr @t0, sst
+                    a0 = mem64[t0 + SessionState.remote_job]
+                    t1 = 0
+                    mem64[t0 + SessionState.remote_job] = t1
+                    invoke close_if_nonzero
+                end
+            end
+            ret
+        end
+
+    // spawn_remote_service() -> ret0 = 1 if spawned, 0 if disabled/unavailable/failed
+    // Spawns remote.exe in an isolated 32 MiB child Job holding ONLY:
+    //   Slot 3 = HANDLE_REMOTE (ChannelEnd to Porygon, registered via SHELL_SET_REMOTE)
+    //   Slot 4 = HANDLE_NET    (duplicated from Slot 14 HANDLE_NET_LISTEN)
+    //   Slot 5 = HANDLE_REMOTE_CFG (sealed RO RemoteConfigVmo)
+    align 4
+    spawn_remote_service:
+        do
+            let exec_h @ abi.s0, jh @ abi.s1, pory_end @ abi.s2, rem_end @ abi.s3, cfg_vmo @ abi.s4, cap_m @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(hdr: u8[proto.Header.SIZE], cfg_va: u64, ph: u64), align 16
+                exec_h = 0
+                jh = 0
+                pory_end = 0
+                rem_end = 0
+                cfg_vmo = 0
+                t0 = 0
+                mem64[stack + frame.cfg_va] = t0
+                mem64[stack + frame.ph] = t0
+
+                // 1. Fail-closed gate: require Slot 14 HANDLE_NET_LISTEN, live Porygon, and (remote_enabled || remote_dev_mode)
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_net_listen]
+                if t1:32 == 0 then
+                    goto .fail
+                end
+                t1 = mem64[t0 + SessionState.porygon_ctl]
+                if t1 == 0 then
+                    goto .fail
+                end
+                addr @t0, desktop_cfg
+                a0:32 = mem32[t0 + core.DesktopConfig.remote_enabled]
+                a1:32 = mem32[t0 + core.DesktopConfig.remote_dev_mode]
+                if a0:32 == 0 then
+                    if a1:32 == 0 then
+                        goto .fail
+                    end
+                end
+
+                // 2. Load remote.exe from GFS /System/Services/remote.exe or initrd
+                addr @a0, str_remote_exe
+                a1 = 10
+                invoke load_service_vmo_gfs_or_initrd
+                if r0 == 0 then
+                    goto .fail
+                end
+                exec_h := r0
+
+                // 3. Create isolated 32 MiB child Job (64 handles max)
+                movi @a0, 33554432
+                a1 = 64
+                invoke create_bounded_job
+                if r0 == 0 then
+                    goto .fail
+                end
+                jh := r0
+
+                // 4. Create HANDLE_REMOTE ChannelEnd pair
+                a0 = sc.SYS_CHAN_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                a2 = 16
+                a3 = 0
+                addr @a4, chan_ends
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+                addr @t0, chan_ends
+                pory_end = mem64[t0 + 0]
+                rem_end = mem64[t0 + 8]
+
+                // 5. Compute capability mask & send pory_end to Porygon via SHELL_SET_REMOTE
+                cap_m = proto.REMOTE_CAP_VIEW | proto.REMOTE_CAP_INPUT | proto.REMOTE_CAP_INSPECT | proto.REMOTE_CAP_CLIPBOARD
+                addr @t0, desktop_cfg
+                t1:32 = mem32[t0 + core.DesktopConfig.remote_dev_mode]
+                if t1:32 ~= 0 then
+                    cap_m |= proto.REMOTE_CAP_UNLOCK
+                end
+
+                addr_stack @t0, frame.hdr
+                t1 = proto.SHELL_SET_REMOTE
+                mem16[t0 + proto.Header.kind] = t1
+                t1 = 0
+                mem16[t0 + proto.Header.flags] = t1
+                t1 = proto.Header.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                t1 = 0
+                mem32[t0 + proto.Header.serial] = t1:32
+                mem32[t0 + proto.Header.aux] = cap_m:32
+
+                addr @t1, sst
+                a0 = mem64[t1 + SessionState.porygon_ctl]
+                addr_stack @a1, frame.hdr
+                a2 = proto.Header.SIZE
+                a3 := pory_end
+                movi @a4, typ.RIGHT_ALL
+                invoke send_chan_move
+                if r0 ~= err.OK then
+                    goto .fail
+                end
+                pory_end = 0                            // moved to Porygon!
+
+                // 6. Create & seal RO RemoteConfigVmo for Slot 5 (HANDLE_REMOTE_CFG)
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                movi @a2, typ.PAGE_SIZE
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+                cfg_vmo := r0
+
+                movi @a0, HANDLE_SELF_SPACE
+                a1 := cfg_vmo
+                a2 = 0
+                a3 = 0
+                movi @a4, typ.PAGE_SIZE
+                a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+                mem64[stack + frame.cfg_va] = r0
+
+                a0 := r0
+                movi @a1, typ.PAGE_SIZE
+                invoke mem.zero
+
+                a0 = mem64[stack + frame.cfg_va]
+                movi @t1, proto.REMOTE_CFG_MAGIC
+                mem32[a0 + proto.RemoteConfigVmo.magic] = t1:32
+                t1 = proto.REMOTE_CFG_VERSION
+                mem32[a0 + proto.RemoteConfigVmo.version] = t1:32
+
+                addr @t0, desktop_cfg
+                a1 = 0
+                t1:32 = mem32[t0 + core.DesktopConfig.remote_enabled]
+                if t1:32 ~= 0 then
+                    a1 |= proto.REMOTE_CFG_ENABLED
+                end
+                t1:32 = mem32[t0 + core.DesktopConfig.remote_dev_mode]
+                if t1:32 ~= 0 then
+                    a1 |= proto.REMOTE_CFG_DEV_MODE
+                end
+                mem32[a0 + proto.RemoteConfigVmo.flags] = a1:32
+                t1:32 = mem32[t0 + core.DesktopConfig.remote_port]
+                if t1:32 == 0 then
+                    movi @t1, 7070
+                end
+                mem16[a0 + proto.RemoteConfigVmo.port] = t1
+                t1 = 0
+                mem16[a0 + proto.RemoteConfigVmo.pad] = t1
+                mem32[a0 + proto.RemoteConfigVmo.cap_mask] = cap_m:32
+
+                // Unmap from Emerald & seal permanently RO+NX
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 = mem64[stack + frame.cfg_va]
+                movi @a3, typ.PAGE_SIZE
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                t0 = 0
+                mem64[stack + frame.cfg_va] = t0
+
+                a0 = sc.SYS_VMOBJ_SEAL_EXEC
+                a1 := cfg_vmo
+                a2 = mm.VMO_SEAL_FLAG_READ_ONLY
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+
+                // 7. Build STRICT least-privilege grants for remote.exe (ONLY Slots 3, 4, 5 — zero GFS/Shell/HW!)
+                addr @t0, grants_buf
+                // Slot 3: HANDLE_REMOTE (GRANT_MOVE rem_end)
+                mem64[t0 + st.HandleGrant.src_handle] = rem_end
+                t1 = 3
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, typ.RIGHT_ALL
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                // Slot 4: HANDLE_NET (GRANT_DUP from Slot 14 HANDLE_NET_LISTEN)
+                t0 += st.HandleGrant.SIZE
+                movi @t1, HANDLE_NET_LISTEN
+                mem64[t0 + st.HandleGrant.src_handle] = t1
+                t1 = 4
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_WAIT | typ.RIGHT_INSPECT
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = 0                                  // GRANT_DUP so respawns preserve HANDLE_NET_LISTEN
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                // Slot 5: HANDLE_REMOTE_CFG (GRANT_MOVE sealed RO RemoteConfigVmo)
+                t0 += st.HandleGrant.SIZE
+                mem64[t0 + st.HandleGrant.src_handle] = cfg_vmo
+                t1 = 5
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                addr @t0, spawn_name_ptr
+                addr @t1, str_remote_exe
+                mem64[t0] = t1
+                addr @t0, spawn_name_len
+                t1 = 10
+                mem64[t0] = t1
+
+                a0 := jh
+                a1 := exec_h
+                addr @a2, grants_buf
+                a3 = 3
+                movi @a4, 65536                         // 64 KiB stack for crypto + framing
+                a5 = 0
+                invoke spawn_in_job
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+                mem64[stack + frame.ph] = r0
+                rem_end = 0                             // moved into remote.exe Slot 3
+                cfg_vmo = 0                             // moved into remote.exe Slot 5
+
+                a0 := exec_h
+                invoke close_if_nonzero
+                exec_h = 0
+
+                // Bind remote_proc_h to master session Port for SIG_PROC_TERMINATED supervision
+                a0 = sc.SYS_PORT_BIND
+                addr @t0, sst
+                a1 = mem64[t0 + SessionState.port_h]
+                a2 = mem64[stack + frame.ph]
+                a3 = ipc.SIG_PROC_TERMINATED
+                a4 = KEY_PROC_REMOTE
+                a5 = 0
+                invoke usys.u_syscall5
+
+                addr @t0, sst
+                mem64[t0 + SessionState.remote_job] = jh
+                t1 = mem64[stack + frame.ph]
+                mem64[t0 + SessionState.remote_proc_h] = t1
+                addr @a0, str_remote_ok
+                invoke log_cstr
+                r0 = 1
+                goto .done
+
+            .fail:
+                a0 = mem64[stack + frame.cfg_va]
+                if a0 ~= 0 then
+                    a2 := a0
+                    a0 = sc.SYS_VM_UNMAP
+                    movi @a1, HANDLE_SELF_SPACE
+                    movi @a3, typ.PAGE_SIZE
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                a0 := cfg_vmo
+                invoke close_if_nonzero
+                a0 := pory_end
+                invoke close_if_nonzero
+                a0 := rem_end
+                invoke close_if_nonzero
+                a0 := exec_h
+                invoke close_if_nonzero
+                if jh ~= 0 then
+                    a0 = sc.SYS_JOB_KILL
+                    a1 := jh
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    a0 := jh
+                    invoke close_if_nonzero
+                end
+                r0 = 0
+            .done:
+            end
+            ret
+        end
+
+    // handle_remote_exit() — bounded restart supervisor for isolated remote.exe
+    align 4
+    handle_remote_exit:
+        do
+            let a0 @ abi.arg0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                invoke teardown_remote_service
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.remote_restarts]
+                if t1:32 <u MAX_SERVICE_RESTARTS then
+                    t1:32 += 1
+                    mem32[t0 + SessionState.remote_restarts] = t1:32
+                    addr @a0, str_remote_respawn
+                    invoke log_cstr
+                    invoke spawn_remote_service
+                end
             end
             ret
         end
@@ -7435,6 +7867,10 @@ region text, exec, align=16
                     mem64[t0 + SessionState.pelipper_proc_h] = r0
                 end
 
+                // Respawn remote.exe cleanly if enabled so HANDLE_REMOTE attaches to the new Porygon
+                invoke teardown_remote_service
+                invoke spawn_remote_service
+
                 // Restore live system font, appearance, app catalog, and preferences onto the fresh compositor + panels
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.fonts_vmo]
@@ -7471,7 +7907,11 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            // 1. Initialize default appearance config, auto-detect Retina (>= 2400px -> 2.0x HiDPI) & probe handles
+            // 1. Capture boot entry_arg (bit 0 = --remote-dev), initialize default appearance config, auto-detect Retina & probe handles
+            t1 := a0
+            t1 &= 1
+            addr @t0, sst
+            mem32[t0 + SessionState.remote_dev_boot] = t1:32
             addr @a0, desktop_cfg
             invoke core.init_desktop_config
             a0 = sc.SYS_DEV_QUERY
@@ -7827,6 +8267,15 @@ region text, exec, align=16
             invoke send_keymap_to_all
             invoke send_audio_state_to_all
 
+            // 10b. Apply --remote-dev boot flag & spawn isolated remote.exe if enabled
+            addr @t0, sst
+            t1:32 = mem32[t0 + SessionState.remote_dev_boot]
+            if t1:32 ~= 0 then
+                addr @t0, desktop_cfg
+                mem32[t0 + core.DesktopConfig.remote_dev_mode] = t1:32
+            end
+            invoke spawn_remote_service
+
             // 11. Launch Terminal.app (from /Applications/Terminal.app bundle or initrd terminal.exe fallback)
             addr @a0, str_terminal_app
             a1 = 26
@@ -7909,6 +8358,8 @@ region text, exec, align=16
                 elseif a0 == KEY_PROC_PELIPPER then
                     a0 = 1
                     invoke handle_panel_exit
+                elseif a0 == KEY_PROC_REMOTE then
+                    invoke handle_remote_exit
                 elseif a0 >=u KEY_SETTINGS_BASE then
                     a1 := a0
                     a1 -= KEY_SETTINGS_BASE

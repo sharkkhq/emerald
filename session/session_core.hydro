@@ -59,6 +59,9 @@ export struct DesktopConfig
     system_font_len:     u32
     system_font_role:    u32
     scale_explicit:      u32
+    remote_enabled:      u32
+    remote_port:         u32
+    remote_dev_mode:     u32
     system_font:         [128]u8
 end
 
@@ -247,6 +250,9 @@ region text
         cfg.system_font_len = 0
         cfg.system_font_role = 0xFF
         cfg.scale_explicit = 0
+        cfg.remote_enabled = 0
+        cfg.remote_port = 7070
+        cfg.remote_dev_mode = 0
         cfg.system_font[0] = 0
     end
 
@@ -363,6 +369,7 @@ region text
         end
         local p: toml.TomlParser
         local ev: toml.TomlEvent
+        local in_remote_sec: u32 = 0
         toml.init(&p, src, len as usize)
 
         while true do
@@ -373,6 +380,14 @@ region text
             when toml.TOML_ERR then
                 if p.pos >= len then break end
                 p.pos = skip_to_eol(src, len, p.pos)
+            when toml.TOML_TABLE then
+                local tp: *const u8 = ev.key_ptr as *const u8
+                local tl: u64 = ev.key_len
+                if streq_ci(tp, tl, "remote", 6) then
+                    in_remote_sec = 1
+                else
+                    in_remote_sec = 0
+                end
             when toml.TOML_KV_STR then
                 local kp: *const u8 = ev.key_ptr as *const u8
                 local kl: u64 = ev.key_len
@@ -447,6 +462,8 @@ region text
                     cfg.reduce_motion = bv
                 elseif streq(kp, kl, "night_light", 11) then
                     if bv ~= 0 then cfg.night_light = 50 else cfg.night_light = 0 end
+                elseif streq(kp, kl, "remote_enabled", 14) or (in_remote_sec ~= 0 and streq(kp, kl, "enabled", 7)) then
+                    cfg.remote_enabled = bv
                 end
             when toml.TOML_KV_INT then
                 local kp: *const u8 = ev.key_ptr as *const u8
@@ -503,6 +520,12 @@ region text
                 elseif streq(kp, kl, "system_font_role", 16) then
                     if ev.int_val == 0 or ev.int_val == 2 or ev.int_val == 255 then
                         cfg.system_font_role = ev.int_val as u32
+                    end
+                elseif streq(kp, kl, "remote_enabled", 14) or (in_remote_sec ~= 0 and streq(kp, kl, "enabled", 7)) then
+                    if ev.int_val ~= 0 then cfg.remote_enabled = 1 else cfg.remote_enabled = 0 end
+                elseif streq(kp, kl, "remote_port", 11) or (in_remote_sec ~= 0 and streq(kp, kl, "port", 4)) then
+                    if ev.int_val >= 1024 and ev.int_val <= 65535 then
+                        cfg.remote_port = ev.int_val as u32
                     end
                 end
             end
@@ -715,6 +738,11 @@ region text
                 pos = append_str(dst, cap, pos, "system_font_role = \"mono\"\n", 26)
             end
         end
+        pos = append_str(dst, cap, pos, "\n[remote]\nremote_enabled = ", 27)
+        pos = append_bool(dst, cap, pos, cfg.remote_enabled)
+        pos = append_str(dst, cap, pos, "\nremote_port = ", 15)
+        pos = append_u32(dst, cap, pos, cfg.remote_port)
+        pos = append_str(dst, cap, pos, "\n", 1)
         return pos
     end
 

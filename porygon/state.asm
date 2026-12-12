@@ -41,6 +41,7 @@ KEY_PACE_TIMER         = 8
 KEY_IDLE_LOCK_TIMER    = 10
 KEY_DPMS_TIMER         = 11
 KEY_PRESENT_SEC        = 12
+KEY_REMOTE             = 16
 KEY_CLIENT_BASE        = 0x100
 
 MAX_SURFACES           = proto.MAX_SURFACES
@@ -376,9 +377,24 @@ struct CompositorState, layout=c
     desktop_w_px:        u32        // +0x630  virtual desktop bounding width across all enabled outputs
     desktop_h_px:        u32        // +0x634  virtual desktop bounding height across all enabled outputs
     outputs:             u8[devt.DISP_MAX_OUTPUTS * OutputSlot.SIZE] // +0x638  4 x 64 B = 256 B
+    // Wave 3 M3.2: Remote Desktop & Control subscriber (HANDLE_REMOTE)
+    remote_h:                u64    // +0x738  active remote ChannelEnd handle (0 = none)
+    remote_caps:             u32    // +0x740  REMOTE_CAP_* bitmask granted by Emerald
+    remote_scanout_gen:      u32    // +0x744  monotonic scanout VMO generation
+    remote_credits:          u32    // +0x748  2-credit pacing counter (0..2)
+    remote_accum_valid:      u32    // +0x74C  1 when unacked damage union is pending
+    remote_accum_x0:         i32    // +0x750  accumulated damage union left (px)
+    remote_accum_y0:         i32    // +0x754  accumulated damage union top (px)
+    remote_accum_x1:         i32    // +0x758  accumulated damage union right (px)
+    remote_accum_y1:         i32    // +0x75C  accumulated damage union bottom (px)
+    remote_btn_mask:         u32    // +0x760  buttons currently held via REMOTE_INJECT_INPUT
+    remote_wait_idle_serial: u32    // +0x764  Header.serial of pending REMOTE_WAIT_IDLE_REQ
+    remote_wait_idle_active: u32    // +0x768  1 when waiting for idle to reply
+    _pad_remote:             u32    // +0x76C  8-byte alignment tail
 end
-assert CompositorState.SIZE == 0x738
+assert CompositorState.SIZE == 0x770
 assert CompositorState.ALIGN == 8
+assert CompositorState.remote_h == 0x738
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
 assert CompositorState.nl_g_lut == 0x300

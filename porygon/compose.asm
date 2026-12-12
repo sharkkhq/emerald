@@ -373,6 +373,30 @@ contract present_secondary_outputs
     stack_net 0
 end
 
+contract remote_accum_rect
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract send_remote_frame_damage
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 768
+    stack_net 0
+end
+
+contract flush_remote_damage_accum
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 896
+    stack_net 0
+end
+
 contract compose_and_present
     inputs    none
     outputs   none
@@ -8496,6 +8520,258 @@ region text, align=16
             ret
         end
 
+    // remote_accum_rect(x: u32, y: u32, w: u32, h: u32) — unions rect into comp.remote_accum_* (0-alloc)
+    align 4
+    remote_accum_rect:
+        do
+            let rx @ abi.arg0, ry @ abi.arg1, rw @ abi.arg2, rh @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+            if rw == 0 then
+                ret
+            end
+            if rh == 0 then
+                ret
+            end
+            rx = sext32(rx)
+            ry = sext32(ry)
+            rw = sext32(rw)
+            rh = sext32(rh)
+            rw += rx                                    // x1 = x + w
+            rh += ry                                    // y1 = y + h
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.remote_accum_valid]
+            if t1:32 == 0 then
+                mem32[t0 + pstate.CompositorState.remote_accum_x0] = rx:32
+                mem32[t0 + pstate.CompositorState.remote_accum_y0] = ry:32
+                mem32[t0 + pstate.CompositorState.remote_accum_x1] = rw:32
+                mem32[t0 + pstate.CompositorState.remote_accum_y1] = rh:32
+                t1 = 1
+                mem32[t0 + pstate.CompositorState.remote_accum_valid] = t1:32
+            else
+                t1 = smem32[t0 + pstate.CompositorState.remote_accum_x0]
+                if rx <s t1 then
+                    mem32[t0 + pstate.CompositorState.remote_accum_x0] = rx:32
+                end
+                t1 = smem32[t0 + pstate.CompositorState.remote_accum_y0]
+                if ry <s t1 then
+                    mem32[t0 + pstate.CompositorState.remote_accum_y0] = ry:32
+                end
+                t1 = smem32[t0 + pstate.CompositorState.remote_accum_x1]
+                if rw >s t1 then
+                    mem32[t0 + pstate.CompositorState.remote_accum_x1] = rw:32
+                end
+                t1 = smem32[t0 + pstate.CompositorState.remote_accum_y1]
+                if rh >s t1 then
+                    mem32[t0 + pstate.CompositorState.remote_accum_y1] = rh:32
+                end
+            end
+            ret
+        end
+
+    // send_remote_frame_damage(rects_ptr, rect_cnt, dmg_flags) — sends REMOTE_FRAME_DAMAGE if credits > 0,
+    // else unions rects into comp.remote_accum_* (never blocks local 60 Hz scanout!).
+    align 4
+    send_remote_frame_damage:
+        do
+            let rptr @ abi.s0, rcnt @ abi.s1, dflg @ abi.s2, outn @ abi.s3, i @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1 = mem64[t0 + pstate.CompositorState.remote_h]
+            if t1 == 0 then
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+            t1 &= proto.REMOTE_CAP_VIEW
+            if t1 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(msg: u8[proto.RemoteFrameDamage.SIZE + proto.MAX_DAMAGE_RECTS * proto.DamageRect.SIZE]), align 16
+                rptr := a0
+                rcnt := a1
+                dflg := a2
+                if rcnt >u proto.MAX_DAMAGE_RECTS then
+                    rcnt = proto.MAX_DAMAGE_RECTS
+                end
+
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.remote_credits]
+                if t1:32 == 0 then
+                    // No credits: accumulate damage union without blocking local scanout
+                    i = 0
+                    while i <u rcnt do
+                        a0 := i
+                        a0 <<= 4
+                        a0 += rptr
+                        a1:32 = mem32[a0 + devt.RectU32.y]
+                        a2:32 = mem32[a0 + devt.RectU32.w]
+                        a3:32 = mem32[a0 + devt.RectU32.h]
+                        a0:32 = mem32[a0 + devt.RectU32.x]
+                        invoke remote_accum_rect
+                        i += 1
+                    end
+                    goto .done
+                end
+
+                // Consume 1 credit
+                t1 -= 1
+                mem32[t0 + pstate.CompositorState.remote_credits] = t1:32
+
+                // Copy incoming rects into msg payload
+                outn := rcnt
+                if outn >u 0 then
+                    addr_stack @a0, frame.msg
+                    a0 += proto.RemoteFrameDamage.SIZE
+                    a1 := rptr
+                    a2 := outn
+                    a2 <<= 4
+                    invoke mem.copy
+                end
+
+                // Merge any prior accumulated damage rect
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.remote_accum_valid]
+                if t1:32 ~= 0 then
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.remote_accum_valid] = t1:32
+                    a0 = smem32[t0 + pstate.CompositorState.remote_accum_x0]
+                    a1 = smem32[t0 + pstate.CompositorState.remote_accum_y0]
+                    a2 = smem32[t0 + pstate.CompositorState.remote_accum_x1]
+                    a3 = smem32[t0 + pstate.CompositorState.remote_accum_y1]
+                    if a2 >s a0 then
+                        if a3 >s a1 then
+                            a2 -= a0                    // aw
+                            a3 -= a1                    // ah
+                            if outn <u proto.MAX_DAMAGE_RECTS then
+                                addr_stack @t0, frame.msg
+                                t0 += proto.RemoteFrameDamage.SIZE
+                                t1 := outn
+                                t1 <<= 4
+                                t0 += t1
+                                mem32[t0 + proto.DamageRect.x] = a0:32
+                                mem32[t0 + proto.DamageRect.y] = a1:32
+                                mem32[t0 + proto.DamageRect.width] = a2:32
+                                mem32[t0 + proto.DamageRect.height] = a3:32
+                                outn += 1
+                            else
+                                // Collapse into full screen rect if 16 rects already full
+                                addr @t1, pstate.comp
+                                addr_stack @t0, frame.msg
+                                t0 += proto.RemoteFrameDamage.SIZE
+                                a0 = 0
+                                mem32[t0 + proto.DamageRect.x] = a0:32
+                                mem32[t0 + proto.DamageRect.y] = a0:32
+                                a0:32 = mem32[t1 + pstate.CompositorState.screen_w]
+                                mem32[t0 + proto.DamageRect.width] = a0:32
+                                a0:32 = mem32[t1 + pstate.CompositorState.screen_h]
+                                mem32[t0 + proto.DamageRect.height] = a0:32
+                                outn = 1
+                                dflg |= proto.REMOTE_DMG_FULL_FRAME
+                            end
+                        end
+                    end
+                end
+
+                // Build RemoteFrameDamage header
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if t1:32 ~= 0 then
+                    dflg |= proto.REMOTE_DMG_LOCKED
+                end
+
+                a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                invoke math.px_to_pt
+                i := r0                                 // cursor_x_pt
+
+                addr @t0, pstate.comp
+                a0 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                invoke math.px_to_pt
+                a3 := r0                                // cursor_y_pt (preserve across a0 clobber on aapcs64)
+
+                addr @t1, pstate.comp
+                addr_stack @t0, frame.msg
+                a0 = proto.REMOTE_FRAME_DAMAGE
+                mem16[t0 + proto.Header.kind] = a0
+                a0 = 0
+                mem16[t0 + proto.Header.flags] = a0
+                a2 := outn
+                a2 <<= 4
+                a2 += proto.RemoteFrameDamage.SIZE
+                mem32[t0 + proto.Header.size] = a2:32
+                a0 = mem64[t1 + pstate.CompositorState.present_seq]
+                mem32[t0 + proto.Header.serial] = a0:32
+                a0:32 = mem32[t1 + pstate.CompositorState.remote_scanout_gen]
+                mem32[t0 + proto.Header.aux] = a0:32
+                mem32[t0 + proto.RemoteFrameDamage.flags] = dflg:32
+                mem16[t0 + proto.RemoteFrameDamage.cursor_x_pt] = i
+                mem16[t0 + proto.RemoteFrameDamage.cursor_y_pt] = a3
+                a0:32 = mem32[t1 + pstate.CompositorState.rendered_cursor_kind]
+                if a0:32 >=u pstate.CURSOR_KIND_COUNT then
+                    a0 = proto.CURSOR_DEFAULT
+                end
+                mem16[t0 + proto.RemoteFrameDamage.cursor_kind] = a0
+                mem16[t0 + proto.RemoteFrameDamage.rect_count] = outn
+
+                a0 = mem64[t1 + pstate.CompositorState.remote_h]
+                addr_stack @a1, frame.msg
+                invoke pstate.send_channel_bytes
+            .done:
+            end
+            ret
+        end
+
+    // flush_remote_damage_accum() — immediately sends accumulated remote damage when REMOTE_FRAME_ACK restores credits
+    align 4
+    flush_remote_damage_accum:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1 = mem64[t0 + pstate.CompositorState.remote_h]
+            if t1 == 0 then
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.remote_credits]
+            if t1:32 == 0 then
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.remote_accum_valid]
+            if t1:32 == 0 then
+                ret
+            end
+
+            frame save abi.lr, locals(r: u8[devt.RectU32.SIZE]), align 16
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.remote_accum_valid] = t1:32
+                a0 = smem32[t0 + pstate.CompositorState.remote_accum_x0]
+                a1 = smem32[t0 + pstate.CompositorState.remote_accum_y0]
+                a2 = smem32[t0 + pstate.CompositorState.remote_accum_x1]
+                a3 = smem32[t0 + pstate.CompositorState.remote_accum_y1]
+                if a2 >s a0 then
+                    if a3 >s a1 then
+                        a2 -= a0
+                        a3 -= a1
+                        addr_stack @t0, frame.r
+                        mem32[t0 + devt.RectU32.x] = a0:32
+                        mem32[t0 + devt.RectU32.y] = a1:32
+                        mem32[t0 + devt.RectU32.w] = a2:32
+                        mem32[t0 + devt.RectU32.h] = a3:32
+                        addr_stack @a0, frame.r
+                        a1 = 1
+                        a2 = 0
+                        invoke send_remote_frame_damage
+                    end
+                end
+            end
+            ret
+        end
+
     // compose_and_present() — composites dirty regions at <=60 Hz cadence, submits 2-credit IO_OP_PRESENT,
     // and notifies clients strictly AFTER submit succeeds.
     align 4
@@ -8527,7 +8803,7 @@ region text, align=16
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, locals(start_ns: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, locals(start_ns: u64, rem_flags: u64), align 16
                 // 60 Hz compositor frame pacing (0 ms idle latency, 0% idle CPU when settled)
                 invoke usys.u_clock_monotonic
                 a3 := r0
@@ -8809,6 +9085,16 @@ region text, align=16
                 invoke usys.u_syscall5
                 if r0 == 1 then
                     addr @t0, pstate.comp
+                    a4 = 0
+                    t1:32 = mem32[t0 + pstate.CompositorState.cursor_dirty]
+                    if t1:32 ~= 0 then
+                        a4 |= proto.REMOTE_DMG_CURSOR_MOVED
+                    end
+                    t1:32 = mem32[t0 + pstate.CompositorState.full_repaint]
+                    if t1:32 ~= 0 then
+                        a4 |= proto.REMOTE_DMG_FULL_FRAME
+                    end
+                    mem64[stack + frame.rem_flags] = a4
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.present_in_flight] = t1:32
                     t1 = 0
@@ -8825,6 +9111,19 @@ region text, align=16
                     t1:32 = mem32[t0 + pstate.CompositorState.output_count]
                     if t1:32 >u 1 then
                         invoke present_secondary_outputs
+                    end
+                    // Notify optional HANDLE_REMOTE subscriber (2-credit paced, never blocks local 60 Hz scanout!)
+                    addr @t0, pstate.comp
+                    t1 = mem64[t0 + pstate.CompositorState.remote_h]
+                    if t1 ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.remote_caps]
+                        t1 &= proto.REMOTE_CAP_VIEW
+                        if t1 ~= 0 then
+                            addr @a0, present_rects
+                            a1 := rcnt
+                            a2 = mem64[stack + frame.rem_flags]
+                            invoke send_remote_frame_damage
+                        end
                     end
                 else
                     // Backpressure (e.g. ERR_AGAIN when < 2 CQ credits): arm 8 ms retry timer

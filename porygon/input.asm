@@ -246,11 +246,19 @@ contract clamp_pointer_outputs
     stack_net 0
 end
 
+contract process_input_event
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1792
+    stack_net 0
+end
+
 contract drain_hardware_input
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1792
+    stack_max 1920
     stack_net 0
 end
 
@@ -3335,47 +3343,21 @@ region text, align=16
             ret
         end
 
-    drain_hardware_input:
+    // process_input_event(evp: *devt.InputEvent) — shared event pipeline for hardware HANDLE_INPUT and REMOTE_INJECT_INPUT
+    align 4
+    process_input_event:
         do
-            let cnt @ abi.s0, idx @ abi.s1, evp @ abi.s2, slotp @ abi.s3, hit_s @ abi.s4, sc_q @ abi.s5
+            let evp @ abi.s2, slotp @ abi.s3, hit_s @ abi.s4, sc_q @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            addr @t0, pstate.comp
-            t1:32 = mem32[t0 + pstate.CompositorState.has_input]
-            if t1:32 == 0 then
+            if a0 == 0 then
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(kev: u8[proto.KeyEvent.SIZE], pxx: u64, pxy: u64, lx: u64, ly: u64, hid: u64, mods: u64, kflg: u64, utf_s: u64, snap_m: u64), align 16
-            .read_more:
-                a0 = sc.SYS_DEV_CONTROL
-                movi @a1, pstate.HANDLE_INPUT
-                a2 = devt.DEV_OP_INPUT_READ
-                addr @a3, hw_ev_buf
-                a4 = 16
-                a5 = 0
-                invoke usys.u_syscall5
-                if r1 ~= err.OK then
-                    goto .done
-                end
-                cnt := r0
-                if cnt == 0 then
-                    goto .done
-                end
-
-                // Tickless idle auto-lock: throttled (1s) re-arm on any hardware input when unlocked
-                invoke lock.note_hardware_input
-
-                idx = 0
-                while idx <u cnt do
-                    evp := idx
-                    movi @t0, devt.InputEvent.SIZE
-                    evp *= t0
-                    addr @t0, hw_ev_buf
-                    evp += t0
-
-                    a0 = mem16[evp + devt.InputEvent.kind]
+            frame save abi.lr, abi.s2, abi.s3, abi.s4, abi.s5, locals(kev: u8[proto.KeyEvent.SIZE], pxx: u64, pxy: u64, lx: u64, ly: u64, hid: u64, mods: u64, kflg: u64, utf_s: u64, snap_m: u64), align 16
+                evp := a0
+                a0 = mem16[evp + devt.InputEvent.kind]
                     // Instant IRQ wake from DPMS blanking on any hardware key/pointer event
                     addr @t1, pstate.comp
                     t0:32 = mem32[t1 + pstate.CompositorState.dpms_blanked]
@@ -5162,6 +5144,50 @@ region text, align=16
                     end
 
                 .next_ev:
+            end
+            ret
+        end
+
+    drain_hardware_input:
+        do
+            let cnt @ abi.s0, idx @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.has_input]
+            if t1:32 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, align 16
+            .read_more:
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, pstate.HANDLE_INPUT
+                a2 = devt.DEV_OP_INPUT_READ
+                addr @a3, hw_ev_buf
+                a4 = 16
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                cnt := r0
+                if cnt == 0 then
+                    goto .done
+                end
+
+                // Tickless idle auto-lock: throttled (1s) re-arm on any hardware input when unlocked
+                invoke lock.note_hardware_input
+
+                idx = 0
+                while idx <u cnt do
+                    a0 := idx
+                    movi @t0, devt.InputEvent.SIZE
+                    a0 *= t0
+                    addr @t0, hw_ev_buf
+                    a0 += t0
+                    invoke process_input_event
                     idx += 1
                 end
                 goto .read_more
