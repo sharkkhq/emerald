@@ -318,6 +318,7 @@ region text, align=16
                             mem32[t0 + pstate.CompositorState.overview_drag_slot] = t1:32
                             movi @t1, math.SCALE_ONE
                             mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
+                            invoke pstate.release_overview_blur
                             i = 0
                             while i <u pstate.MAX_SURFACES do
                                 a0 := i
@@ -368,12 +369,17 @@ region text, align=16
                         end
                     end
                 elseif prop == PROP_WALLPAPER_FADE then
-                    if cval <s 0 then
+                    if done ~= 0 then
+                        cval = 255
+                    elseif cval <s 0 then
                         cval = 0
                     elseif cval >s 255 then
                         cval = 255
                     end
                     mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = cval:32
+                    if done ~= 0 then
+                        invoke pstate.release_wallpaper_prev
+                    end
                     dkind = 1
                 elseif prop == PROP_SHADOW_FOCUS then
                     if tslot >=s 0 then

@@ -1064,29 +1064,14 @@ region text, exec, align=16
                 a0 = anim.PROP_WALLPAPER_FADE
                 invoke anim.cancel_prop
                 addr @t0, pstate.comp
-                a0 = mem64[t0 + pstate.CompositorState.wallpaper_prev_vmo]
-                a1 = mem64[t0 + pstate.CompositorState.wallpaper_prev_va]
-                a2 = mem64[t0 + pstate.CompositorState.wallpaper_prev_bytes]
                 t1 = 0
-                mem64[t0 + pstate.CompositorState.wallpaper_prev_vmo] = t1
-                mem64[t0 + pstate.CompositorState.wallpaper_prev_va] = t1
-                mem64[t0 + pstate.CompositorState.wallpaper_prev_bytes] = t1
                 mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
                 t1 = 255
                 mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
-                invoke rt.free_vmo
+                invoke pstate.release_wallpaper_prev
 
                 // Release cached overview blurred wallpaper VMO BEFORE reallocating scanout/wallpaper
-                addr @t0, pstate.comp
-                a0 = mem64[t0 + pstate.CompositorState.overview_blur_vmo]
-                a1 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                a2 = mem64[t0 + pstate.CompositorState.overview_blur_bytes]
-                t1 = 0
-                mem64[t0 + pstate.CompositorState.overview_blur_vmo] = t1
-                mem64[t0 + pstate.CompositorState.overview_blur_va] = t1
-                mem64[t0 + pstate.CompositorState.overview_blur_bytes] = t1
-                mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
-                invoke rt.free_vmo
+                invoke pstate.release_overview_blur
 
                 // 3. Commit new mode & allocate new scanout + backing + wallpaper (with fallback to old_w x old_h)
                 t0 = 0
@@ -1363,6 +1348,7 @@ region text, exec, align=16
                             mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
                             movi @t1, math.SCALE_ONE
                             mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
+                            invoke pstate.release_overview_blur
                             blen = 0
                             while blen <u pstate.MAX_SURFACES do
                                 a0 := blen
@@ -2894,7 +2880,6 @@ region text, exec, align=16
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.pend_geom_ready]
                     if t0:32 ~= 0 then
                         // Always verify active buffer dimensions match staged pend_w x pend_h (even if pool_chg == 1)
-                        t1 = 0
                         addr @t0, pstate.comp
                         a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
                         a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_w]
@@ -2906,6 +2891,7 @@ region text, exec, align=16
                         invoke math.scale_q16_min1
                         a1 := r0
                         a0 = mem64[stack + frame.old_vmo]
+                        t1 = 0
                         t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
                         if t0:32 == a0:32 then
                             t0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
@@ -2965,7 +2951,6 @@ region text, exec, align=16
                     // Clear resize_settle once client presents a matching buffer after GRAB_RESIZE mouse-up
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.resize_settle]
                     if t0:32 ~= 0 then
-                        t1 = 0
                         addr @t0, pstate.comp
                         a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
                         a0:32 = mem32[slotp + pstate.SurfaceSlot.width]
@@ -2977,6 +2962,7 @@ region text, exec, align=16
                         invoke math.scale_q16_min1
                         a1 := r0
                         a0 = mem64[stack + frame.old_vmo]
+                        t1 = 0
                         t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
                         if t0:32 == a0:32 then
                             t0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]

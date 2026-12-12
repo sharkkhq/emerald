@@ -2084,14 +2084,7 @@ region text, align=16
                     goto .alloc_prev
                 elseif t1 ~= wp_bytes then
                 .alloc_prev:
-                    a0 = mem64[t0 + pstate.CompositorState.wallpaper_prev_vmo]
-                    a1 = mem64[t0 + pstate.CompositorState.wallpaper_prev_va]
-                    a2 = mem64[t0 + pstate.CompositorState.wallpaper_prev_bytes]
-                    t1 = 0
-                    mem64[t0 + pstate.CompositorState.wallpaper_prev_vmo] = t1
-                    mem64[t0 + pstate.CompositorState.wallpaper_prev_va] = t1
-                    mem64[t0 + pstate.CompositorState.wallpaper_prev_bytes] = t1
-                    invoke pstate.unmap_and_close_vmo
+                    invoke pstate.release_wallpaper_prev
 
                     a0 := wp_bytes
                     invoke rt.alloc_rw_vmo
@@ -2209,6 +2202,7 @@ region text, align=16
                 else
                     t1 = 255
                     mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
+                    invoke pstate.release_wallpaper_prev
                 end
             end
             ret
@@ -2309,6 +2303,7 @@ region text, align=16
                     else
                         t1 = 255
                         mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
+                        invoke pstate.release_wallpaper_prev
                         invoke pstate.mark_full_repaint
                     end
                 elseif snap_ok ~= 0 then
@@ -2330,6 +2325,7 @@ region text, align=16
                             end
                         end
                     end
+                    invoke pstate.release_wallpaper_prev
                 end
             .done:
                 a0 := vh
@@ -4796,15 +4792,7 @@ region text, align=16
                                         goto .alloc_ov_blur
                                     elseif a3 ~= a1 then
                                     .alloc_ov_blur:
-                                        a0 = mem64[t0 + pstate.CompositorState.overview_blur_vmo]
-                                        a1 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                        a2 = mem64[t0 + pstate.CompositorState.overview_blur_bytes]
-                                        t1 = 0
-                                        mem64[t0 + pstate.CompositorState.overview_blur_vmo] = t1
-                                        mem64[t0 + pstate.CompositorState.overview_blur_va] = t1
-                                        mem64[t0 + pstate.CompositorState.overview_blur_bytes] = t1
-                                        mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
-                                        invoke pstate.unmap_and_close_vmo
+                                        invoke pstate.release_overview_blur
 
                                         addr @t0, pstate.comp
                                         a0 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]

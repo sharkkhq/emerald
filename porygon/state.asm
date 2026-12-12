@@ -491,6 +491,22 @@ contract unmap_and_close_vmo
     stack_net 0
 end
 
+contract release_wallpaper_prev
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 96
+    stack_net 0
+end
+
+contract release_overview_blur
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 96
+    stack_net 0
+end
+
 contract cleanup_surface
     inputs    abi.arg0
     outputs   abi.ret0
@@ -1351,6 +1367,49 @@ region text, align=16
     unmap_and_close_vmo:
         do
             tail_invoke rt.free_vmo
+        end
+
+    // release_wallpaper_prev() — zeroes wallpaper_prev_* fields BEFORE unmapping & closing VMO
+    align 4
+    release_wallpaper_prev:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, comp
+            a0 = mem64[t0 + CompositorState.wallpaper_prev_vmo]
+            a1 = mem64[t0 + CompositorState.wallpaper_prev_va]
+            a2 = mem64[t0 + CompositorState.wallpaper_prev_bytes]
+            t1 = 0
+            mem64[t0 + CompositorState.wallpaper_prev_vmo] = t1
+            mem64[t0 + CompositorState.wallpaper_prev_va] = t1
+            mem64[t0 + CompositorState.wallpaper_prev_bytes] = t1
+            if a0 ~= 0 then
+                tail_invoke unmap_and_close_vmo
+            elseif a1 ~= 0 then
+                tail_invoke unmap_and_close_vmo
+            end
+            ret
+        end
+
+    // release_overview_blur() — zeroes overview_blur_* fields BEFORE unmapping & closing VMO
+    align 4
+    release_overview_blur:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, comp
+            a0 = mem64[t0 + CompositorState.overview_blur_vmo]
+            a1 = mem64[t0 + CompositorState.overview_blur_va]
+            a2 = mem64[t0 + CompositorState.overview_blur_bytes]
+            t1 = 0
+            mem64[t0 + CompositorState.overview_blur_vmo] = t1
+            mem64[t0 + CompositorState.overview_blur_va] = t1
+            mem64[t0 + CompositorState.overview_blur_bytes] = t1
+            mem32[t0 + CompositorState.overview_blur_valid] = t1:32
+            if a0 ~= 0 then
+                tail_invoke unmap_and_close_vmo
+            elseif a1 ~= 0 then
+                tail_invoke unmap_and_close_vmo
+            end
+            ret
         end
 
     // finalize_closing_surface(slot_idx) — frees remaining VMOs, dirties bounds & zeroes SurfaceSlot

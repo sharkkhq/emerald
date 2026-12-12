@@ -2052,6 +2052,7 @@ region text, align=16
                         mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
                         movi @t1, math.SCALE_ONE
                         mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
+                        invoke pstate.release_overview_blur
                         i = 0
                         while i <u pstate.MAX_SURFACES do
                             a0 := i
