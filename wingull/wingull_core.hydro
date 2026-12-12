@@ -203,6 +203,8 @@ export struct PanelState
     active_workspace: u32
     workspace_count:  u32
     popover:          u32
+    bar_press_pop:    u32       // active popover snapshot on top-bar POINTER_DOWN
+    scrubbed_bar:     u32       // 1 if active popover was just switched via top-bar hover-scrubbing
     hover_zone:       i32
     pressed_zone:     i32
     clock_minute:     u32
@@ -234,7 +236,10 @@ export struct PanelState
     cal_today_year:     u32
     cal_today_month:    u32       // 1..12
     cal_today_day:      u32       // 1..31
+    cal_sel_year:       u32       // selected date year
+    cal_sel_month:      u32       // selected date month (1..12)
     cal_selected_day:   u32       // 1..31
+    cal_user_picked:    u32       // 0 = auto-follows today, 1 = manually selected date
     rtc_valid:          u32
     clock_hh:           u32
     clock_mm:           u32
@@ -415,6 +420,19 @@ region text
             if app_matches_filter(st, i) then
                 if vis == target then
                     return i as i32
+                end
+                vis += 1
+            end
+        end
+        return -1
+    end
+
+    function filtered_index_of_app(st: *const PanelState, app_idx: u32): i32
+        local vis: i32 = 0
+        for i in 0 ..< st.catalog_count do
+            if app_matches_filter(st, i) then
+                if i == app_idx then
+                    return vis
                 end
                 vis += 1
             end
@@ -732,6 +750,8 @@ region text
         st.active_workspace = 0
         st.workspace_count = 2
         st.popover = POPOVER_NONE
+        st.bar_press_pop = POPOVER_NONE
+        st.scrubbed_bar = 0
         st.closing_popover = POPOVER_NONE
         st.pop_anim_q16 = 0
         st.pop_start_q16 = 0
@@ -765,7 +785,10 @@ region text
         st.cal_today_year = 2026
         st.cal_today_month = 12
         st.cal_today_day = 9
+        st.cal_sel_year = 2026
+        st.cal_sel_month = 12
         st.cal_selected_day = 9
+        st.cal_user_picked = 0
         st.rtc_valid = 0
         st.clock_hh = 12
         st.clock_mm = 0
@@ -1069,7 +1092,15 @@ region text
         if mx < 8 then mx = 8 end
         if mx > max_x then mx = max_x end
         local scr_h: i32 = st.screen_h_pt
-        if scr_h <= 0 then scr_h = 768 end
+        if scr_h <= 0 then
+            if st.width_pt > 0 then
+                scr_h = math.divide_unsigned_32((st.width_pt as u32) * 3, 4) as i32
+                if scr_h < 480 then scr_h = 480 end
+                if scr_h > 1440 then scr_h = 1440 end
+            else
+                scr_h = 768
+            end
+        end
         local max_y: i32 = scr_h - DMENU_H - 12
         if max_y < 32 then max_y = 32 end
         if my < 32 then my = 32 end
@@ -1139,7 +1170,8 @@ region text
             local year: u32 = y as u32
 
             local first_sync: bool = (st.rtc_valid == 0)
-            local changed: bool = first_sync or (year ~= st.cal_today_year) or (m ~= st.cal_today_month) or (d ~= st.cal_today_day) or (hour ~= st.clock_hh) or (minute ~= st.clock_mm)
+            local date_rolled: bool = (year ~= st.cal_today_year) or (m ~= st.cal_today_month) or (d ~= st.cal_today_day)
+            local changed: bool = first_sync or date_rolled or (hour ~= st.clock_hh) or (minute ~= st.clock_mm)
             st.cal_today_year = year
             st.cal_today_month = m
             st.cal_today_day = d
@@ -1149,6 +1181,13 @@ region text
             if first_sync then
                 st.cal_year = year
                 st.cal_month = m
+                st.cal_sel_year = year
+                st.cal_sel_month = m
+                st.cal_selected_day = d
+                st.cal_user_picked = 0
+            elseif date_rolled and st.cal_user_picked == 0 then
+                st.cal_sel_year = year
+                st.cal_sel_month = m
                 st.cal_selected_day = d
             end
             if changed then
@@ -1324,12 +1363,47 @@ region text
         return tx
     end
 
+    function popover_bounds_pt(st: *const PanelState, pop: u32, out: *ui.Rect): bool
+        match pop
+        when POPOVER_LAUNCHER then
+            ui.set_rect(out, LAUNCHER_X, LAUNCHER_Y, LAUNCHER_W, LAUNCHER_H)
+            return true
+        when POPOVER_CALENDAR then
+            ui.set_rect(out, cal_card_x(st), CAL_Y, CAL_W, CAL_H)
+            return true
+        when POPOVER_NETWORK then
+            ui.set_rect(out, net_card_x(st), NET_Y, NET_W, NET_H)
+            return true
+        when POPOVER_NOTIF then
+            ui.set_rect(out, notif_card_x(st), NOTIF_Y, NOTIF_W, NOTIF_H)
+            return true
+        when POPOVER_QUICK then
+            local qh: i32 = QUICK_H
+            if st.audio_present ~= 0 then qh = QUICK_H + 40 end
+            ui.set_rect(out, quick_card_x(st), QUICK_Y, QUICK_W, qh)
+            return true
+        when POPOVER_DESKTOP_MENU then
+            ui.set_rect(out, st.dmenu_x, st.dmenu_y, DMENU_W, DMENU_H)
+            return true
+        else
+            return false
+        end
+    end
+
+    function point_in_active_popover(st: *const PanelState, x: i32, y: i32): bool
+        local br: ui.Rect
+        if not popover_bounds_pt(st, st.popover, &br) then
+            return false
+        end
+        return x >= br.x and x < (br.x + br.w) and y >= br.y and y < (br.y + br.h)
+    end
+
     function hit_test_top_bar(st: *const PanelState, x: i32): i32
         if x >= 0 and x < 132 then
             return ZONE_BAR_APPS
         end
         local rx_pt: i32 = st.width_pt - 96
-        if x >= (rx_pt + 50) and x < st.width_pt then
+        if x >= (rx_pt + 50) and x < (rx_pt + 80) then
             return ZONE_BAR_QUICK
         end
         if x >= (rx_pt + 22) and x < (rx_pt + 50) then
@@ -1338,7 +1412,7 @@ region text
         if x >= (rx_pt - 8) and x < (rx_pt + 22) then
             return ZONE_BAR_NET
         end
-        if x >= (rx_pt - 40) and x < (rx_pt - 10) then
+        if x >= (rx_pt - 40) and x < (rx_pt - 8) then
             return ZONE_BAR_KEYMAP
         end
         local cx: i32 = st.width_pt >> 1
@@ -1505,7 +1579,7 @@ region text
             if ly >= 14 and ly < 50 and lx >= 14 and lx < (QUICK_W - 14) then
                 return ZONE_QUICK_DARK
             end
-            if ly >= 76 and ly < 112 then
+            if ly >= 76 and ly < 106 then
                 for ai in 0 ..< (8 as i32) do
                     local ax: i32 = 16 + ai * 30
                     if lx >= ax and lx < (ax + 24) then
@@ -1750,12 +1824,32 @@ region text
     // Pointer & Keyboard Input Handling (With Hover-Scrubbing!)
     // ========================================================================
 
+    function apply_audio_bar_x(st: *PanelState, x: i32, out_act: *Action): u32
+        local lx: i32 = x - quick_card_x(st)
+        local rel: i32 = lx - 74
+        if rel < 0 then rel = 0 end
+        if rel > 152 then rel = 152 end
+        local pct: u32 = math.divide_unsigned_32((rel as u32) * 100, 152)
+        if pct > 100 then pct = 100 end
+        if pct == st.audio_vol and st.audio_muted == 0 then
+            return ACTION_NONE
+        end
+        st.audio_vol = pct
+        st.audio_muted = 0
+        st.dirty = 1
+        out_act.kind = ACTION_SET_AUDIO
+        out_act.audio_vol = pct
+        out_act.audio_muted = 0
+        return ACTION_SET_AUDIO
+    end
+
     export function on_pointer(st: *PanelState, kind: u32, x_q8: i32, y_q8: i32, button: u32, out_act: *Action): u32
         clear_action(out_act)
         local x: i32 = x_q8 >> 8
         local y: i32 = y_q8 >> 8
 
         if kind == proto.POINTER_LEAVE then
+            st.scrubbed_bar = 0
             if st.hover_zone ~= ZONE_NONE or st.pressed_zone ~= ZONE_NONE then
                 st.hover_zone = ZONE_NONE
                 st.pressed_zone = ZONE_NONE
@@ -1786,17 +1880,33 @@ region text
 
         local hz: i32 = hit_test(st, x, y)
         if kind == proto.POINTER_MOVE or kind == proto.POINTER_ENTER then
+            // True drag slider for Quick Settings volume bar
+            if st.popover == POPOVER_QUICK and st.pressed_zone == ZONE_QUICK_AUDIO_BAR then
+                return apply_audio_bar_x(st, x, out_act)
+            end
             // Elementary/macOS Hover-Scrubbing across top-bar triggers
             if st.popover ~= POPOVER_NONE and st.popover ~= POPOVER_DESKTOP_MENU and y >= 0 and y < (BAR_HEIGHT_PT as i32) then
                 local want_pop: u32 = zone_to_popover(hz)
                 if want_pop ~= POPOVER_NONE and want_pop ~= st.popover then
                     set_popover(st, want_pop, out_act)
+                    st.scrubbed_bar = 1
                     st.hover_zone = hz
                     return out_act.kind
                 end
+            else
+                st.scrubbed_bar = 0
             end
             if hz ~= st.hover_zone then
+                if st.scrubbed_bar ~= 0 and zone_to_popover(hz) ~= st.popover then
+                    st.scrubbed_bar = 0
+                end
                 st.hover_zone = hz
+                if st.popover == POPOVER_LAUNCHER and hz >= ZONE_APP_BASE and hz < (ZONE_APP_BASE + (MAX_CATALOG as i32)) then
+                    local fi: i32 = filtered_index_of_app(st, (hz - ZONE_APP_BASE) as u32)
+                    if fi >= 0 then
+                        st.selected_idx = fi
+                    end
+                end
                 st.dirty = 1
             end
             return ACTION_NONE
@@ -1825,9 +1935,16 @@ region text
 
         if kind == proto.POINTER_DOWN and button == 1 then
             st.pressed_zone = hz
+            st.bar_press_pop = st.popover
+            if st.popover == POPOVER_QUICK and hz == ZONE_QUICK_AUDIO_BAR then
+                return apply_audio_bar_x(st, x, out_act)
+            end
             if st.popover ~= POPOVER_NONE and hz == ZONE_NONE and y >= (BAR_HEIGHT_PT as i32) then
-                set_popover(st, POPOVER_NONE, out_act)
-                return out_act.kind
+                if not point_in_active_popover(st, x, y) then
+                    st.scrubbed_bar = 0
+                    set_popover(st, POPOVER_NONE, out_act)
+                    return out_act.kind
+                end
             end
             // Self-heal any oversized panel state if a click ever reaches Wingull below the top bar with no popover open
             if st.popover == POPOVER_NONE and st.closing_popover == POPOVER_NONE and hz == ZONE_NONE and y >= (BAR_HEIGHT_PT as i32) then
@@ -1848,6 +1965,9 @@ region text
         if kind == proto.POINTER_UP and button == 1 then
             local pz: i32 = st.pressed_zone
             st.pressed_zone = ZONE_NONE
+            if pz == ZONE_QUICK_AUDIO_BAR and st.popover == POPOVER_QUICK then
+                return apply_audio_bar_x(st, x, out_act)
+            end
             if pz == ZONE_NONE or pz ~= hz then
                 return ACTION_NONE
             end
@@ -1855,7 +1975,12 @@ region text
             // Top-bar triggers
             local bar_pop: u32 = zone_to_popover(pz)
             if bar_pop ~= POPOVER_NONE then
-                if st.popover == bar_pop then
+                if st.scrubbed_bar ~= 0 and st.popover == bar_pop then
+                    st.scrubbed_bar = 0
+                    return ACTION_NONE
+                end
+                st.scrubbed_bar = 0
+                if st.bar_press_pop == bar_pop and st.popover == bar_pop then
                     set_popover(st, POPOVER_NONE, out_act)
                 else
                     set_popover(st, bar_pop, out_act)
@@ -1911,7 +2036,10 @@ region text
             when ZONE_CAL_TODAY then
                 st.cal_year = st.cal_today_year
                 st.cal_month = st.cal_today_month
+                st.cal_sel_year = st.cal_today_year
+                st.cal_sel_month = st.cal_today_month
                 st.cal_selected_day = st.cal_today_day
+                st.cal_user_picked = 0
                 st.dirty = 1
                 return ACTION_NONE
             when ZONE_CAL_SETTINGS, ZONE_NET_SETTINGS, ZONE_DMENU_BASE + 0, ZONE_DMENU_BASE + 1 then
@@ -2005,19 +2133,7 @@ region text
                 out_act.audio_muted = 0
                 return ACTION_SET_AUDIO
             when ZONE_QUICK_AUDIO_BAR then
-                local lx: i32 = x - quick_card_x(st)
-                local rel: i32 = lx - 74
-                if rel < 0 then rel = 0 end
-                if rel > 152 then rel = 152 end
-                local pct: u32 = math.divide_unsigned_32((rel as u32) * 100, 152)
-                if pct > 100 then pct = 100 end
-                st.audio_vol = pct
-                st.audio_muted = 0
-                st.dirty = 1
-                out_act.kind = ACTION_SET_AUDIO
-                out_act.audio_vol = pct
-                out_act.audio_muted = 0
-                return ACTION_SET_AUDIO
+                return apply_audio_bar_x(st, x, out_act)
             when ZONE_DMENU_BASE + 2 then
                 return trigger_path_launch(st, "/Applications/Terminal.app", 26, out_act)
             when ZONE_DMENU_BASE + 3 then
@@ -2034,6 +2150,7 @@ region text
             end
             if pz >= ZONE_PAGE_BASE and pz < (ZONE_PAGE_BASE + 3) then
                 st.launcher_page = (pz - ZONE_PAGE_BASE) as u32
+                st.selected_idx = (st.launcher_page * GRID_PER_PAGE) as i32
                 st.dirty = 1
                 return ACTION_NONE
             end
@@ -2041,7 +2158,10 @@ region text
                 return trigger_app_launch(st, (pz - ZONE_APP_BASE) as u32, out_act)
             end
             if pz >= ZONE_CAL_DAY_BASE and pz < (ZONE_CAL_DAY_BASE + 31) then
+                st.cal_sel_year = st.cal_year
+                st.cal_sel_month = st.cal_month
                 st.cal_selected_day = ((pz - ZONE_CAL_DAY_BASE) + 1) as u32
+                st.cal_user_picked = 1
                 st.dirty = 1
                 return ACTION_NONE
             end
@@ -2315,7 +2435,8 @@ region text
                     height = caret_h,
                     dir = ui.CARET_UP,
                     fill = pal.bg,
-                    border = pal.border
+                    border = pal.border,
+                    scale_q16 = q
                 }
                 ui.draw_caret(s, &caret)
             end
@@ -2495,7 +2616,7 @@ region text
                         local col: i32 = (slot as i32) - row * 5
                         local tx: i32 = gx0 + col * 107
                         local ty: i32 = gy0 + row * 102
-                        local is_sel: bool = (st.hover_zone == (ZONE_APP_BASE + (i as i32))) or (st.selected_idx == (vis as i32))
+                        local is_sel: bool = (st.selected_idx == (vis as i32))
                         if is_sel then
                             ui.set_rect(&r, ui.scale_px(tx, q), ui.scale_px(ty, q), ui.scale_px_min1(104, q), ui.scale_px_min1(96, q))
                             ui.draw_card(env.surface, &r, ui.scale_px_min1(8, q), pal.hover_bg, 0x64000000 | (accent500 & 0x00FFFFFF), 0)
@@ -2527,21 +2648,31 @@ region text
             ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 132, q), ui.scale_px(ly0 + 52, q), ui.scale_px_min1(1, q), ui.scale_px_min1(LAUNCHER_H - 64, q))
             ui.fill_box(env.surface, &r, 0, pal.divider)
 
+            local searching: bool = (st.search_len > 0)
             for ci in 0 ..< CAT_COUNT do
                 local cy: i32 = ly0 + 54 + (ci as i32) * 34
-                local c_act: bool = (st.launcher_cat == ci)
-                local c_hov: bool = (st.hover_zone == (ZONE_CAT_BASE + (ci as i32)))
+                local c_act: bool = (not searching) and (st.launcher_cat == ci)
+                local c_hov: bool = (not searching) and (st.hover_zone == (ZONE_CAT_BASE + (ci as i32)))
                 if c_act then
                     ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 14, q), ui.scale_px(cy, q), ui.scale_px_min1(112, q), ui.scale_px_min1(30, q))
                     ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), accent500)
                 elseif c_hov then
                     ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 14, q), ui.scale_px(cy, q), ui.scale_px_min1(112, q), ui.scale_px_min1(30, q))
                     ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
+                elseif searching and st.launcher_cat == ci then
+                    ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 14, q), ui.scale_px(cy, q), ui.scale_px_min1(112, q), ui.scale_px_min1(30, q))
+                    ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.pill_bg)
                 end
                 ts.face = font.FACE_SANS_MEDIUM as u32
                 ts.size_pt = 12
                 ts.flags = 0
-                if c_act then ts.fg = on_acc else ts.fg = pal.fg end
+                if c_act then
+                    ts.fg = on_acc
+                elseif searching then
+                    ts.fg = pal.fg_dim
+                else
+                    ts.fg = pal.fg
+                end
                 ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 24, q), ui.scale_px(cy, q), ui.scale_px_min1(96, q), ui.scale_px_min1(30, q))
                 ui.draw_text(env, &r, &ts, cat_label_ptr(ci), cat_label_len(ci) as u64)
             end
@@ -2573,7 +2704,7 @@ region text
                 if app_matches_filter(st, i) then
                     if vis >= scr_off then
                         local ry_px: i32 = list_y0_px + drawn * row_h_px - frac_px
-                        local is_sel: bool = (st.hover_zone == (ZONE_APP_BASE + (i as i32))) or (st.selected_idx == (vis as i32))
+                        local is_sel: bool = (st.selected_idx == (vis as i32))
                         if is_sel then
                             ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 140, q), ry_px, ui.scale_px_min1(row_w, q), ui.scale_px_min1(36, q))
                             ui.fill_box(s, &r, ui.scale_px_min1(6, q), pal.hover_bg)
@@ -2734,7 +2865,7 @@ region text
                 local d: u32 = cell - first_dow + 1
                 disp_d = d
                 local is_today: bool = (st.cal_year == st.cal_today_year and st.cal_month == st.cal_today_month and d == st.cal_today_day)
-                local is_sel: bool = (d == st.cal_selected_day)
+                local is_sel: bool = (st.cal_year == st.cal_sel_year and st.cal_month == st.cal_sel_month and d == st.cal_selected_day)
                 local is_hov: bool = (st.hover_zone == (ZONE_CAL_DAY_BASE + ((d - 1) as i32)))
 
                 if is_sel then
@@ -3510,10 +3641,7 @@ region text
 
         local drew_below: bool = false
         if active_pop ~= POPOVER_NONE then
-            local alpha_u8: u32 = 255
-            if st.pop_anim_q16 < 65536 then
-                alpha_u8 = (st.pop_anim_q16 * 255) >> 16
-            end
+            local alpha_u8: u32 = ui.q16_to_u8(st.pop_anim_q16)
             if alpha_u8 > 0 then
                 drew_below = true
                 local start_slide: i32 = -6
@@ -3535,14 +3663,24 @@ region text
                 s.clip_y0 = old_cy0
 
                 if alpha_u8 < 255 then
-                    ui.fade_straight_rect(s, 0, bar_h_px, w_px, h_px - bar_h_px, alpha_u8)
+                    local br: ui.Rect
+                    if popover_bounds_pt(st, active_pop, &br) then
+                        local fx0: i32 = ui.scale_px(br.x - 14, q)
+                        local fy0: i32 = ui.scale_px(br.y + slide_pt - 14, q)
+                        local fx1: i32 = ui.scale_px(br.x + br.w + 14, q)
+                        local fy1: i32 = ui.scale_px(br.y + slide_pt + br.h + 20, q)
+                        if fy0 < bar_h_px then fy0 = bar_h_px end
+                        if fx0 < 0 then fx0 = 0 end
+                        if fx1 > w_px then fx1 = w_px end
+                        if fy1 > h_px then fy1 = h_px end
+                        if fx1 > fx0 and fy1 > fy0 then
+                            ui.fade_straight_rect(s, fx0, fy0, fx1 - fx0, fy1 - fy0, alpha_u8)
+                        end
+                    end
                 end
             end
         elseif st.toast_active ~= 0 then
-            local alpha_u8: u32 = 255
-            if st.toast_anim_q16 < 65536 then
-                alpha_u8 = (st.toast_anim_q16 * 255) >> 16
-            end
+            local alpha_u8: u32 = ui.q16_to_u8(st.toast_anim_q16)
             if alpha_u8 > 0 then
                 drew_below = true
                 local start_slide: i32 = -8
@@ -3555,7 +3693,18 @@ region text
                 s.clip_y0 = old_cy0
 
                 if alpha_u8 < 255 then
-                    ui.fade_straight_rect(s, 0, bar_h_px, w_px, h_px - bar_h_px, alpha_u8)
+                    local tx: i32 = toast_card_x(st)
+                    local fx0: i32 = ui.scale_px(tx - 14, q)
+                    local fy0: i32 = ui.scale_px(TOAST_Y + slide_pt - 14, q)
+                    local fx1: i32 = ui.scale_px(tx + TOAST_W + 14, q)
+                    local fy1: i32 = ui.scale_px(TOAST_Y + slide_pt + TOAST_H + 20, q)
+                    if fy0 < bar_h_px then fy0 = bar_h_px end
+                    if fx0 < 0 then fx0 = 0 end
+                    if fx1 > w_px then fx1 = w_px end
+                    if fy1 > h_px then fy1 = h_px end
+                    if fx1 > fx0 and fy1 > fy0 then
+                        ui.fade_straight_rect(s, fx0, fy0, fx1 - fx0, fy1 - fy0, alpha_u8)
+                    end
                 end
             end
         end
