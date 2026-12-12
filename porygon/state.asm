@@ -37,6 +37,7 @@ KEY_RETRY_TIMER        = 4
 KEY_ANIM_TIMER         = 5
 KEY_CURSOR_ANIM_TIMER  = 6
 KEY_DISPLAY            = 7
+KEY_PACE_TIMER         = 8
 KEY_CLIENT_BASE        = 0x100
 
 MAX_SURFACES           = proto.MAX_SURFACES
@@ -126,15 +127,39 @@ struct SurfaceSlot, layout=c
     overview_h:          i32        // +0x0FC  thumbnail physical H in Multitasking View
     title:               u8[48]     // +0x100
     app_id:              u8[48]     // +0x130
-    open_anim_q16:       u32        // +0x160  0..65536 window open animation progress
-    _pad1:               u32        // +0x164  tail alignment
+    open_anim_q16:       u32        // +0x160  0..65536 window open/close animation progress
+    shadow_focus_q16:    u32        // +0x164  0..65536 elevation shadow focus progress
+    closing:             u32        // +0x168  0=live, 1=closing ghost fading out
+    geom_anim_q16:       u32        // +0x16C  0..65536 maximize/restore/tile geometry morph
+    geom_start_x:        i32        // +0x170  morph start logical X (pt)
+    geom_start_y:        i32        // +0x174  morph start logical Y (pt)
+    geom_start_w:        i32        // +0x178  morph start logical width (pt)
+    geom_start_h:        i32        // +0x17C  morph start logical height (pt)
+    pend_geom_ready:     u32        // +0x180  1 when new geometry is staged waiting for matching MSG_PRESENT
+    pend_x:              i32        // +0x184  staged logical X (pt)
+    pend_y:              i32        // +0x188  staged logical Y (pt)
+    pend_w:              i32        // +0x18C  staged logical width (pt)
+    pend_h:              i32        // +0x190  staged logical height (pt)
+    pend_excl_zone:      u32        // +0x194  staged exclusive_zone (panel)
+    pend_sflags:         u32        // +0x198  staged surface_flags
+    pend_has_sflags:     u32        // +0x19C  1 when pend_sflags promotes with staged geometry
+    prev_slot_idx:       u32        // +0x1A0  previously active buffer slot (retired on present)
+    resize_settle:       u32        // +0x1A4  1 after GRAB_RESIZE mouse-up until next matching MSG_PRESENT
+    resize_settle_edges: u32        // +0x1A8  grab_edges retained during resize_settle for edge pinning
+    _pad_slot_tail:      u32        // +0x1AC  8-byte alignment tail
 end
-assert SurfaceSlot.SIZE == 360
+assert SurfaceSlot.SIZE == 432
 assert SurfaceSlot.ALIGN == 8
 assert SurfaceSlot.channel == 0x60
 assert SurfaceSlot.act_vmo == 0x68
 assert SurfaceSlot.pend_vmo == 0xA0
 assert SurfaceSlot.title == 0x100
+assert SurfaceSlot.shadow_focus_q16 == 0x164
+assert SurfaceSlot.closing == 0x168
+assert SurfaceSlot.geom_anim_q16 == 0x16C
+assert SurfaceSlot.pend_geom_ready == 0x180
+assert SurfaceSlot.prev_slot_idx == 0x1A0
+assert SurfaceSlot.resize_settle == 0x1A4
 
 struct CompositorState, layout=c
     // 64-bit handles, pointers & counters
@@ -268,8 +293,26 @@ struct CompositorState, layout=c
     scale_override:      u32        // +0x518  1 once scale explicitly overridden via SHELL_SET_APPEARANCE
     _pad_edid:           u32        // +0x51C  tail alignment
     model:               u8[32]     // +0x520  NUL-terminated EDID model / manufacturer string
+    // Wave 2: Crisp transitions, wallpaper crossfade, accent morph, natural scroll & reduce_motion
+    wallpaper_prev_vmo:  u64        // +0x540  previous wallpaper RW VmObj handle (lazy alloc)
+    wallpaper_prev_va:   u64        // +0x548  mapped previous wallpaper VA
+    wallpaper_prev_bytes: u64       // +0x550  mapped previous wallpaper byte size
+    natural_scroll:      u32        // +0x558  1=natural [default], 0=classic
+    reduce_motion:       u32        // +0x55C  0=smooth [default], 1=reduce motion
+    wallpaper_fade_u8:   u32        // +0x560  0..255 wallpaper crossfade progress (255=settled)
+    wallpaper_loaded:    u32        // +0x564  0 before first boot wallpaper, 1 after
+    prev_accent:         u32        // +0x568  outgoing ACCENT_* for accent morph
+    accent_fade_q16:     u32        // +0x56C  0..65536 accent morph progress (65536=settled)
+    alttab_anim_q16:     u32        // +0x570  0..65536 Alt+Tab card fade progress
+    alttab_exiting:      u32        // +0x574  1 while Alt+Tab overlay is fading out
+    snap_anim_q16:       u32        // +0x578  0..65536 snap preview fade progress
+    snap_last_zone:      u32        // +0x57C  last SNAP_* zone held during fade-out
+    // 60 Hz frame pacing & stationary cursor optimization
+    last_present_ns:     u64        // +0x580  monotonic ns of last submitted scanout present
+    pace_timer_armed:    u32        // +0x588  1 while one-shot KEY_PACE_TIMER is armed
+    cursor_dirty:        u32        // +0x58C  1 when cursor moved, changed shape, or advanced anim frame
 end
-assert CompositorState.SIZE == 0x540
+assert CompositorState.SIZE == 0x590
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
@@ -277,6 +320,16 @@ assert CompositorState.nl_g_lut == 0x300
 assert CompositorState.nl_b_lut == 0x400
 assert CompositorState.edid_flags == 0x500
 assert CompositorState.model == 0x520
+assert CompositorState.wallpaper_prev_vmo == 0x540
+assert CompositorState.natural_scroll == 0x558
+assert CompositorState.reduce_motion == 0x55C
+assert CompositorState.wallpaper_fade_u8 == 0x560
+assert CompositorState.accent_fade_q16 == 0x56C
+assert CompositorState.alttab_anim_q16 == 0x570
+assert CompositorState.snap_anim_q16 == 0x578
+assert CompositorState.last_present_ns == 0x580
+assert CompositorState.pace_timer_armed == 0x588
+assert CompositorState.cursor_dirty == 0x58C
 
 // ============================================================================
 // Machine-Checked Routine Contracts
@@ -428,9 +481,25 @@ end
 
 contract cleanup_surface
     inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 576
+    stack_net 0
+end
+
+contract detach_closing_surface
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract finalize_closing_surface
+    inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 480
+    stack_max 320
     stack_net 0
 end
 
@@ -597,10 +666,13 @@ region text, align=16
             while i <u MAX_SURFACES do
                 t0:32 = mem32[ptr + SurfaceSlot.in_use]
                 if t0:32 >=u 2 then
-                    t1:32 = mem32[ptr + SurfaceSlot.surface_id]
-                    if t1:32 == want_id:32 then
-                        r0 := i
-                        ret
+                    t0:32 = mem32[ptr + SurfaceSlot.closing]
+                    if t0:32 == 0 then
+                        t1:32 = mem32[ptr + SurfaceSlot.surface_id]
+                        if t1:32 == want_id:32 then
+                            r0 := i
+                            ret
+                        end
                     end
                 end
                 ptr += SurfaceSlot.SIZE
@@ -794,19 +866,22 @@ region text, align=16
                     invoke slot_ptr
                     t0:32 = mem32[r0 + SurfaceSlot.in_use]
                     if t0:32 >=u 2 then
-                        t0:32 = mem32[r0 + SurfaceSlot.role]
-                        if t0:32 == proto.ROLE_PANEL then
-                            t0:32 = mem32[r0 + SurfaceSlot.panel_visible]
-                            if t0:32 ~= 0 then
-                                t0:32 = mem32[r0 + SurfaceSlot.anchor]
-                                t1:32 = mem32[r0 + SurfaceSlot.exclusive_zone]
-                                if t0:32 == proto.ANCHOR_TOP then
-                                    if t1 >u top_z then
-                                        top_z := t1
-                                    end
-                                elseif t0:32 == proto.ANCHOR_BOTTOM then
-                                    if t1 >u bot_z then
-                                        bot_z := t1
+                        t0:32 = mem32[r0 + SurfaceSlot.closing]
+                        if t0:32 == 0 then
+                            t0:32 = mem32[r0 + SurfaceSlot.role]
+                            if t0:32 == proto.ROLE_PANEL then
+                                t0:32 = mem32[r0 + SurfaceSlot.panel_visible]
+                                if t0:32 ~= 0 then
+                                    t0:32 = mem32[r0 + SurfaceSlot.anchor]
+                                    t1:32 = mem32[r0 + SurfaceSlot.exclusive_zone]
+                                    if t0:32 == proto.ANCHOR_TOP then
+                                        if t1 >u top_z then
+                                            top_z := t1
+                                        end
+                                    elseif t0:32 == proto.ANCHOR_BOTTOM then
+                                        if t1 >u bot_z then
+                                            bot_z := t1
+                                        end
                                     end
                                 end
                             end
@@ -982,8 +1057,11 @@ region text, align=16
             end
             a0:32 = mem32[t0 + CompositorState.alttab_active]
             if a0:32 ~= 0 then
-                r0 = proto.CURSOR_DEFAULT
-                ret
+                a0:32 = mem32[t0 + CompositorState.alttab_exiting]
+                if a0:32 == 0 then
+                    r0 = proto.CURSOR_DEFAULT
+                    ret
+                end
             end
 
             // Otherwise use hover surface's requested cursor_kind, or 8pt outer resize halo cursor
@@ -996,9 +1074,12 @@ region text, align=16
                     a0 += t1
                     t1:32 = mem32[a0 + SurfaceSlot.in_use]
                     if t1:32 >=u 2 then
-                        r0:32 = mem32[a0 + SurfaceSlot.cursor_kind]
-                        if r0 <u CURSOR_KIND_COUNT then
-                            ret
+                        t1:32 = mem32[a0 + SurfaceSlot.closing]
+                        if t1:32 == 0 then
+                            r0:32 = mem32[a0 + SurfaceSlot.cursor_kind]
+                            if r0 <u CURSOR_KIND_COUNT then
+                                ret
+                            end
                         end
                     end
                 end
@@ -1037,6 +1118,10 @@ region text, align=16
             end
             frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(ev: u8[proto.ConfigureEvent.SIZE]), align 16
                 slotp := a0
+                t0:32 = mem32[slotp + SurfaceSlot.closing]
+                if t0:32 ~= 0 then
+                    goto .done
+                end
                 t0 = mem64[slotp + SurfaceSlot.channel]
                 if t0 == 0 then
                     goto .done
@@ -1050,12 +1135,26 @@ region text, align=16
                 mem32[t0 + CompositorState.next_config_serial] = t1:32
                 mem32[slotp + SurfaceSlot.config_serial] = ser:32
 
-                a0:32 = mem32[slotp + SurfaceSlot.width]
+                t0:32 = mem32[slotp + SurfaceSlot.pend_geom_ready]
+                if t0:32 ~= 0 then
+                    a0:32 = mem32[slotp + SurfaceSlot.pend_w]
+                else
+                    a0:32 = mem32[slotp + SurfaceSlot.width]
+                end
+                addr_stack @t0, frame.ev
+                mem32[t0 + proto.ConfigureEvent.width] = a0:32
                 a1 := sc_q
                 invoke math.scale_q16_min1
                 nw := r0
 
-                a0:32 = mem32[slotp + SurfaceSlot.height]
+                t0:32 = mem32[slotp + SurfaceSlot.pend_geom_ready]
+                if t0:32 ~= 0 then
+                    a0:32 = mem32[slotp + SurfaceSlot.pend_h]
+                else
+                    a0:32 = mem32[slotp + SurfaceSlot.height]
+                end
+                addr_stack @t0, frame.ev
+                mem32[t0 + proto.ConfigureEvent.height] = a0:32
                 a1 := sc_q
                 invoke math.scale_q16_min1
                 nh := r0
@@ -1071,10 +1170,6 @@ region text, align=16
                 t1:32 = mem32[slotp + SurfaceSlot.surface_id]
                 mem32[t0 + proto.Header.aux] = t1:32
 
-                t1:32 = mem32[slotp + SurfaceSlot.width]
-                mem32[t0 + proto.ConfigureEvent.width] = t1:32
-                t1:32 = mem32[slotp + SurfaceSlot.height]
-                mem32[t0 + proto.ConfigureEvent.height] = t1:32
                 mem32[t0 + proto.ConfigureEvent.scale_q16] = sc_q:32
                 mem32[t0 + proto.ConfigureEvent.native_width] = nw:32
                 mem32[t0 + proto.ConfigureEvent.native_height] = nh:32
@@ -1094,8 +1189,13 @@ region text, align=16
 
                 t1:32 = mem32[a1 + CompositorState.active_workspace]
                 mem32[t0 + proto.ConfigureEvent.workspace] = t1:32
-                t1 = 0
-                mem32[t0 + proto.ConfigureEvent._reserved] = t1:32
+                t1:32 = mem32[a1 + CompositorState.reduce_motion]
+                if t1:32 ~= 0 then
+                    t1 = proto.CFG_FLAG_REDUCE_MOTION
+                else
+                    t1 = 0
+                end
+                mem32[t0 + proto.ConfigureEvent.flags] = t1:32
 
                 a0 = mem64[slotp + SurfaceSlot.channel]
                 addr_stack @a1, frame.ev
@@ -1128,8 +1228,10 @@ region text, align=16
                     slotp := r0
                     t0:32 = mem32[slotp + SurfaceSlot.in_use]
                     if t0:32 >=u 2 then
-                        t0:32 = mem32[slotp + SurfaceSlot.role]
-                        if t0:32 == proto.ROLE_WINDOW then
+                        t0:32 = mem32[slotp + SurfaceSlot.closing]
+                        if t0:32 == 0 then
+                            t0:32 = mem32[slotp + SurfaceSlot.role]
+                            if t0:32 == proto.ROLE_WINDOW then
                             // Check has_maximized on active workspace (visible & not minimized)
                             t0:32 = mem32[slotp + SurfaceSlot.workspace]
                             if t0:32 == act_ws:32 then
@@ -1182,6 +1284,7 @@ region text, align=16
                                 dst += proto.WindowSummary.SIZE
                                 wcnt += 1
                             end
+                        end
                         end
                     end
                     i += 1
@@ -1238,13 +1341,13 @@ region text, align=16
             tail_invoke rt.free_vmo
         end
 
-    // cleanup_surface(slot_idx) — frees active+pending VMOs, closes channel, resets slot & updates focus/work area
+    // finalize_closing_surface(slot_idx) — frees remaining VMOs, dirties bounds & zeroes SurfaceSlot
     align 4
-    cleanup_surface:
+    finalize_closing_surface:
         do
-            let slot_i @ abi.s0, slotp @ abi.s1, was_open @ abi.s2, was_panel @ abi.s3
+            let slot_i @ abi.s0, slotp @ abi.s1, was_open @ abi.s2, was_dialog @ abi.s3
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            let r0 @ abi.ret0, t0 @ abi.t0
             if a0 >=u MAX_SURFACES then
                 ret
             end
@@ -1257,20 +1360,24 @@ region text, align=16
                 if was_open:32 == 0 then
                     goto .done
                 end
-                was_panel = 0
+                was_dialog = 0
                 t0:32 = mem32[slotp + SurfaceSlot.role]
-                if t0:32 == proto.ROLE_PANEL then
-                    was_panel = 1
+                if t0:32 == proto.ROLE_DIALOG then
+                    was_dialog = 1
                 end
 
                 // Mark old rect dirty before clearing
                 if was_open:32 >=u 2 then
-                    a0:32 = mem32[slotp + SurfaceSlot.x]
-                    a1:32 = mem32[slotp + SurfaceSlot.y]
-                    a2:32 = mem32[slotp + SurfaceSlot.width]
-                    a3:32 = mem32[slotp + SurfaceSlot.height]
-                    a4 = SHADOW_MARGIN_PT
-                    invoke add_dirty_logical
+                    if was_dialog ~= 0 then
+                        invoke mark_full_repaint
+                    else
+                        a0 = smem32[slotp + SurfaceSlot.x]
+                        a1 = smem32[slotp + SurfaceSlot.y]
+                        a2:32 = mem32[slotp + SurfaceSlot.width]
+                        a3:32 = mem32[slotp + SurfaceSlot.height]
+                        a4 = SHADOW_MARGIN_PT
+                        invoke add_dirty_logical
+                    end
                 end
 
                 // Unmap & close active VMO
@@ -1285,7 +1392,7 @@ region text, align=16
                 a2 = mem64[slotp + SurfaceSlot.pend_map_bytes]
                 invoke unmap_and_close_vmo
 
-                // Close client channel
+                // Close client channel if still open
                 a1 = mem64[slotp + SurfaceSlot.channel]
                 if a1 ~= 0 then
                     a0 = sc.SYS_HANDLE_CLOSE
@@ -1300,6 +1407,71 @@ region text, align=16
                 a0 := slotp
                 a1 = SurfaceSlot.SIZE
                 invoke mem.zero
+            .done:
+            end
+            ret
+        end
+
+    // detach_closing_surface(slot_idx) -> ret0 = newly auto-focused slot_idx (or SLOT_NONE)
+    // Detaches interaction immediately (marks closing=1, closes channel, frees pending VMO,
+    // clears dangling refs, focuses next topmost window & broadcasts window list) while keeping
+    // act_vmo mapped for PROP_WIN_CLOSE fade-out.
+    align 4
+    detach_closing_surface:
+        do
+            let slot_i @ abi.s0, slotp @ abi.s1, new_foc @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            if a0 >=u MAX_SURFACES then
+                r0 = SLOT_NONE
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
+                slot_i := a0
+                new_foc = SLOT_NONE
+                invoke slot_ptr
+                slotp := r0
+
+                t0:32 = mem32[slotp + SurfaceSlot.in_use]
+                if t0:32 == 0 then
+                    goto .done
+                end
+
+                // Mark closing immediately so hit-test, window list, focus & events skip this slot
+                t1 = 1
+                mem32[slotp + SurfaceSlot.closing] = t1:32
+                t1 = 0
+                mem32[slotp + SurfaceSlot.pending_notify] = t1:32
+                mem32[slotp + SurfaceSlot.press_serial] = t1:32
+                t0:32 = mem32[slotp + SurfaceSlot.states]
+                t1 = proto.STATE_FOCUSED
+                t1 = ~t1
+                t0 &= t1
+                mem32[slotp + SurfaceSlot.states] = t0:32
+
+                // Unmap & close pending VMO immediately (only act_vmo is needed for close ghost)
+                a0 = mem64[slotp + SurfaceSlot.pend_vmo]
+                a1 = mem64[slotp + SurfaceSlot.pend_va]
+                a2 = mem64[slotp + SurfaceSlot.pend_map_bytes]
+                t1 = 0
+                mem64[slotp + SurfaceSlot.pend_vmo] = t1
+                mem64[slotp + SurfaceSlot.pend_va] = t1
+                mem64[slotp + SurfaceSlot.pend_map_bytes] = t1
+                mem32[slotp + SurfaceSlot.pend_ready] = t1:32
+                invoke unmap_and_close_vmo
+
+                // Close client channel immediately
+                a1 = mem64[slotp + SurfaceSlot.channel]
+                if a1 ~= 0 then
+                    t1 = 0
+                    mem64[slotp + SurfaceSlot.channel] = t1
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
 
                 // Clear dangling compositor references
                 addr @t0, comp
@@ -1321,6 +1493,9 @@ region text, align=16
                     mem32[t0 + CompositorState.grab_slot] = t1:32
                     t1 = SNAP_NONE
                     mem32[t0 + CompositorState.snap_preview_mode] = t1:32
+                    mem32[t0 + CompositorState.snap_last_zone] = t1:32
+                    t1 = 0
+                    mem32[t0 + CompositorState.snap_anim_q16] = t1:32
                     invoke close_drag_handle
                 end
                 addr @t0, comp
@@ -1338,18 +1513,16 @@ region text, align=16
                 end
                 t1 = 0
                 mem32[t0 + CompositorState.alttab_active] = t1:32
-
-                if was_panel ~= 0 then
-                    invoke recompute_work_area
-                end
+                mem32[t0 + CompositorState.alttab_exiting] = t1:32
+                mem32[t0 + CompositorState.alttab_anim_q16] = t1:32
 
                 // Pick next highest-Z visible window on active workspace to focus if needed
-                addr @t0, comp
                 t1 = smem32[t0 + CompositorState.focused_slot]
                 if t1 <s 0 then
                     a0:32 = mem32[t0 + CompositorState.active_workspace]
                     invoke find_topmost_window
                     if r0 >=s 0 then
+                        new_foc := r0
                         addr @t0, comp
                         mem32[t0 + CompositorState.focused_slot] = r0:32
                         a0 := r0
@@ -1368,9 +1541,52 @@ region text, align=16
                     end
                 end
 
-                invoke mark_full_repaint
                 invoke broadcast_window_list
             .done:
+                r0 := new_foc
+            end
+            ret
+        end
+
+    // cleanup_surface(slot_idx) -> ret0 = newly auto-focused slot_idx (or SLOT_NONE)
+    // Immediate full teardown: detaches interaction, frees active+pending VMOs, zeroes slot & updates work area.
+    align 4
+    cleanup_surface:
+        do
+            let slot_i @ abi.s0, was_panel @ abi.s1, new_foc @ abi.s2
+            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0
+            if a0 >=u MAX_SURFACES then
+                r0 = SLOT_NONE
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
+                slot_i := a0
+                new_foc = SLOT_NONE
+                invoke slot_ptr
+                t0:32 = mem32[r0 + SurfaceSlot.in_use]
+                if t0:32 == 0 then
+                    goto .done
+                end
+                was_panel = 0
+                t0:32 = mem32[r0 + SurfaceSlot.role]
+                if t0:32 == proto.ROLE_PANEL then
+                    was_panel = 1
+                end
+
+                a0 := slot_i
+                invoke detach_closing_surface
+                new_foc := r0
+
+                a0 := slot_i
+                invoke finalize_closing_surface
+
+                if was_panel ~= 0 then
+                    invoke recompute_work_area
+                end
+
+                invoke mark_full_repaint
+            .done:
+                r0 := new_foc
             end
             ret
         end
@@ -1389,20 +1605,23 @@ region text, align=16
             while i <u MAX_SURFACES do
                 t0:32 = mem32[slotp + SurfaceSlot.in_use]
                 if t0:32 >=u 2 then
-                    t0:32 = mem32[slotp + SurfaceSlot.role]
-                    if t0:32 == proto.ROLE_WINDOW then
-                        t0:32 = mem32[slotp + SurfaceSlot.workspace]
-                        if t0:32 == ws:32 then
-                            t0:32 = mem32[slotp + SurfaceSlot.states]
-                            t0 &= proto.STATE_MINIMIZED
-                            if t0 == 0 then
-                                t1:32 = mem32[slotp + SurfaceSlot.z_order]
-                                if best_s <s 0 then
-                                    best_s := i
-                                    best_z := t1
-                                elseif t1 >=u best_z then
-                                    best_s := i
-                                    best_z := t1
+                    t0:32 = mem32[slotp + SurfaceSlot.closing]
+                    if t0:32 == 0 then
+                        t0:32 = mem32[slotp + SurfaceSlot.role]
+                        if t0:32 == proto.ROLE_WINDOW then
+                            t0:32 = mem32[slotp + SurfaceSlot.workspace]
+                            if t0:32 == ws:32 then
+                                t0:32 = mem32[slotp + SurfaceSlot.states]
+                                t0 &= proto.STATE_MINIMIZED
+                                if t0 == 0 then
+                                    t1:32 = mem32[slotp + SurfaceSlot.z_order]
+                                    if best_s <s 0 then
+                                        best_s := i
+                                        best_z := t1
+                                    elseif t1 >=u best_z then
+                                        best_s := i
+                                        best_z := t1
+                                    end
                                 end
                             end
                         end
@@ -1426,17 +1645,20 @@ region text, align=16
             while i <u MAX_SURFACES do
                 t0:32 = mem32[slotp + SurfaceSlot.in_use]
                 if t0:32 >=u 2 then
-                    t0:32 = mem32[slotp + SurfaceSlot.role]
-                    if t0:32 == proto.ROLE_PANEL then
-                        t0:32 = mem32[slotp + SurfaceSlot.anchor]
-                        if t0:32 == proto.ANCHOR_BOTTOM then
-                            r0:32 = mem32[slotp + SurfaceSlot.exclusive_zone]
-                            if r0:32 == 0 then
-                                r0 = 82
-                            else
-                                r0 += 8
+                    t0:32 = mem32[slotp + SurfaceSlot.closing]
+                    if t0:32 == 0 then
+                        t0:32 = mem32[slotp + SurfaceSlot.role]
+                        if t0:32 == proto.ROLE_PANEL then
+                            t0:32 = mem32[slotp + SurfaceSlot.anchor]
+                            if t0:32 == proto.ANCHOR_BOTTOM then
+                                r0:32 = mem32[slotp + SurfaceSlot.exclusive_zone]
+                                if r0:32 == 0 then
+                                    r0 = 82
+                                else
+                                    r0 += 8
+                                end
+                                ret
                             end
-                            ret
                         end
                     end
                 end

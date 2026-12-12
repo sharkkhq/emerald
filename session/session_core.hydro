@@ -51,6 +51,8 @@ export struct DesktopConfig
     dnd_enabled:         u32
     dock_icon_size:      u32
     text_scale:          u32
+    natural_scroll:      u32
+    reduce_motion:       u32
     system_font_len:     u32
     system_font_role:    u32
     scale_explicit:      u32
@@ -234,6 +236,8 @@ region text
         cfg.dnd_enabled = 0
         cfg.dock_icon_size = 48
         cfg.text_scale = 0
+        cfg.natural_scroll = 1
+        cfg.reduce_motion = 0
         cfg.system_font_len = 0
         cfg.system_font_role = 0xFF
         cfg.scale_explicit = 0
@@ -415,6 +419,10 @@ region text
                     cfg.clock_24h = bv
                 elseif streq(kp, kl, "dnd_enabled", 11) then
                     cfg.dnd_enabled = bv
+                elseif streq(kp, kl, "natural_scroll", 14) then
+                    cfg.natural_scroll = bv
+                elseif streq(kp, kl, "reduce_motion", 13) then
+                    cfg.reduce_motion = bv
                 elseif streq(kp, kl, "night_light", 11) then
                     if bv ~= 0 then cfg.night_light = 50 else cfg.night_light = 0 end
                 end
@@ -466,6 +474,10 @@ region text
                     if ts < 0 then ts = 0 end
                     if ts > 2 then ts = 2 end
                     cfg.text_scale = ts as u32
+                elseif streq(kp, kl, "natural_scroll", 14) then
+                    if ev.int_val ~= 0 then cfg.natural_scroll = 1 else cfg.natural_scroll = 0 end
+                elseif streq(kp, kl, "reduce_motion", 13) then
+                    if ev.int_val ~= 0 then cfg.reduce_motion = 1 else cfg.reduce_motion = 0 end
                 elseif streq(kp, kl, "system_font_role", 16) then
                     if ev.int_val == 0 or ev.int_val == 2 or ev.int_val == 255 then
                         cfg.system_font_role = ev.int_val as u32
@@ -563,6 +575,22 @@ region text
                 changed = 1
             end
         end
+        if req.natural_scroll ~= 0xFFFFFFFF then
+            local v: u32 = 0
+            if req.natural_scroll ~= 0 then v = 1 end
+            if cfg.natural_scroll ~= v then
+                cfg.natural_scroll = v
+                changed = 1
+            end
+        end
+        if req.reduce_motion ~= 0xFFFFFFFF then
+            local v: u32 = 0
+            if req.reduce_motion ~= 0 then v = 1 end
+            if cfg.reduce_motion ~= v then
+                cfg.reduce_motion = v
+                changed = 1
+            end
+        end
         return changed
     end
 
@@ -580,6 +608,8 @@ region text
         req.dnd_enabled = cfg.dnd_enabled
         req.dock_icon_size = cfg.dock_icon_size
         req.text_scale = cfg.text_scale
+        req.natural_scroll = cfg.natural_scroll
+        req.reduce_motion = cfg.reduce_motion
     end
 
     export function format_desktop_toml(cfg: *const DesktopConfig, dst: *u8, cap: u64): u64
@@ -632,6 +662,10 @@ region text
         pos = append_u32(dst, cap, pos, cfg.dock_icon_size)
         pos = append_str(dst, cap, pos, "\ntext_scale = ", 14)
         pos = append_u32(dst, cap, pos, cfg.text_scale)
+        pos = append_str(dst, cap, pos, "\nnatural_scroll = ", 18)
+        pos = append_bool(dst, cap, pos, cfg.natural_scroll)
+        pos = append_str(dst, cap, pos, "\nreduce_motion = ", 17)
+        pos = append_bool(dst, cap, pos, cfg.reduce_motion)
         pos = append_str(dst, cap, pos, "\n", 1)
         if cfg.system_font_len > 0 and cfg.system_font_len < 128 then
             pos = append_str(dst, cap, pos, "system_font = \"", 15)

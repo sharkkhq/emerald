@@ -3,12 +3,13 @@
 // Zero bytes emitted on import.
 //
 // Arms a 16 ms SYS_PORT_TIMER (KEY_ANIM_TIMER) ONLY while anim_active != 0.
-// When all tracks reach end_val, no timer is re-armed -> strict 0% idle CPU.
+// When all tracks reach end_val (or when reduce_motion != 0), no timer is armed -> strict 0% idle CPU.
 
 import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "user/lib/system_calls.asm" as usys
 import "user/lib/gfx/math.asm" as math
+import "user/lib/gfx/motion.asm" as motion
 import "user/lib/emerald/protocol.asm" as proto
 import "user/emerald/porygon/state.asm" as pstate
 
@@ -16,18 +17,33 @@ import "user/emerald/porygon/state.asm" as pstate
 // Constants & Animation Track Layout
 // ============================================================================
 
-MAX_TRACKS             = 16
-ANIM_FRAME_NS          = 16000000           // 16 ms (~60 Hz)
-ANIM_WIN_OPEN_NS       = 120000000          // 120 ms subtle window open scale-in
-ANIM_WS_SLIDE_NS       = 160000000          // 160 ms workspace slide
-ANIM_OVERVIEW_NS       = 160000000          // 160 ms Multitasking View transition
-ANIM_DOCK_SLIDE_NS     = 200000000          // 200 ms smooth dock intellihide slide
+MAX_TRACKS               = 32
+ANIM_FRAME_NS            = 16000000           // 16 ms (~60 Hz)
+ANIM_WIN_OPEN_NS         = 130000000          // 130 ms window open scale + fade
+ANIM_DIALOG_OPEN_NS      = 110000000          // 110 ms dialog / popover open
+ANIM_WS_SLIDE_NS         = 160000000          // 160 ms workspace slide
+ANIM_OVERVIEW_NS         = 160000000          // 160 ms Multitasking View transition
+ANIM_DOCK_SLIDE_NS       = 200000000          // 200 ms smooth dock intellihide slide
+ANIM_WALLPAPER_FADE_NS   = 220000000          // 220 ms linear-light wallpaper crossfade
+ANIM_SHADOW_FOCUS_NS     = 140000000          // 140 ms elevation shadow focus shift
+ANIM_ACCENT_FADE_NS      = 160000000          // 160 ms desktop accent color morph
+ANIM_WIN_CLOSE_NS        = 105000000          // 105 ms window / dialog / popover close fade
+ANIM_ALTTAB_NS           = 105000000          // 105 ms Alt+Tab card fade
+ANIM_SNAP_PREVIEW_NS     = 95000000           // 95 ms edge-snap preview fade
+ANIM_WIN_GEOM_NS         = 145000000          // 145 ms maximize / restore / tile morph
 
-PROP_NONE              = 0
-PROP_WIN_OPEN          = 1                  // target_slot = surface slot, 0..65536
-PROP_WS_SLIDE          = 2                  // target_slot = -1, +/-screen_w -> 0 px
-PROP_OVERVIEW          = 3                  // target_slot = -1, 0..65536
-PROP_DOCK_SLIDE        = 4                  // target_slot = -1, 0..hidden_px (px)
+PROP_NONE                = 0
+PROP_WIN_OPEN            = 1                  // target_slot = surface slot, 0..65536
+PROP_WS_SLIDE            = 2                  // target_slot = -1, +/-screen_w -> 0 px
+PROP_OVERVIEW            = 3                  // target_slot = -1, 0..65536
+PROP_DOCK_SLIDE          = 4                  // target_slot = -1, 0..hidden_px (px)
+PROP_WALLPAPER_FADE      = 5                  // target_slot = -1/0, 0 -> 255 (ease_in_out_cubic)
+PROP_SHADOW_FOCUS        = 6                  // target_slot = surface slot, 0..65536 (localized dirty)
+PROP_ACCENT_FADE         = 7                  // target_slot = -1/0, 0 -> 65536
+PROP_WIN_CLOSE           = 8                  // target_slot = surface slot, cur -> 0 (finalize on done)
+PROP_ALTTAB              = 9                  // target_slot = -1, 0..65536 (clear alttab_exiting on done)
+PROP_SNAP_PREVIEW        = 10                 // target_slot = -1, 0..65536
+PROP_WIN_GEOM            = 11                 // target_slot = surface slot, 0 -> 65536
 
 struct AnimTrack, layout=c
     active:            u32                  // +0x00  0=free, 1=running
@@ -47,18 +63,26 @@ assert AnimTrack.ALIGN == 8
 // Machine-Checked Routine Contracts
 // ============================================================================
 
-contract ease_out_cubic_q16
-    inputs    abi.arg0
-    outputs   abi.ret0
-    clobbers  abi.arg0, abi.t0, abi.t1, flags
-    stack_max 0
-    stack_net 0
-end
-
 contract cancel_slot
     inputs    abi.arg0
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract cancel_prop
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract cancel_slot_prop
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.t0, abi.t1, flags
     stack_max 0
     stack_net 0
 end
@@ -79,11 +103,19 @@ contract mark_dock_band_dirty
     stack_net 0
 end
 
+contract apply_prop_value
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
 contract start
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 256
+    stack_max 640
     stack_net 0
 end
 
@@ -91,7 +123,7 @@ contract tick
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 640
+    stack_max 768
     stack_net 0
 end
 
@@ -109,32 +141,6 @@ end
 
 region text, align=16
 
-    // ease_out_cubic_q16(t_q16: u32 in 0..65536) -> ret0 = 65536 - ((65536 - t)^3 >> 32)
-    align 4
-    ease_out_cubic_q16:
-        do
-            let t @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-            movi @t0, 65536
-            if t >=u t0 then
-                r0 := t0
-                ret
-            end
-            // inv = 65536 - t (in 1..65536)
-            t1 := t0
-            t1 -= t
-            // inv2 = (inv * inv) >> 16
-            r0 := t1
-            r0 *= t1
-            r0 >>= 16
-            // inv3 = (inv2 * inv) >> 16
-            r0 *= t1
-            r0 >>= 16
-            // out = 65536 - inv3
-            t0 -= r0
-            r0 := t0
-            ret
-        end
-
     // cancel_slot(slot_idx: i32) — cancels any running track targeting slot_idx
     align 4
     cancel_slot:
@@ -151,6 +157,56 @@ region text, align=16
                     if t1 == want then
                         t0 = 0
                         mem32[tr + AnimTrack.active] = t0:32
+                    end
+                end
+                tr += AnimTrack.SIZE
+                i += 1
+            end
+            ret
+        end
+
+    // cancel_prop(prop: u32) — cancels any running track with matching prop
+    align 4
+    cancel_prop:
+        do
+            let want_p @ abi.arg0, i @ abi.arg1, tr @ abi.arg2
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @tr, tracks
+            i = 0
+            while i <u MAX_TRACKS do
+                t0:32 = mem32[tr + AnimTrack.active]
+                if t0:32 ~= 0 then
+                    t1:32 = mem32[tr + AnimTrack.prop]
+                    if t1:32 == want_p:32 then
+                        t0 = 0
+                        mem32[tr + AnimTrack.active] = t0:32
+                    end
+                end
+                tr += AnimTrack.SIZE
+                i += 1
+            end
+            ret
+        end
+
+    // cancel_slot_prop(slot_idx: i32, prop: u32) — cancels any running track matching (slot_idx, prop)
+    align 4
+    cancel_slot_prop:
+        do
+            let want_s @ abi.arg0, want_p @ abi.arg1, i @ abi.arg2, tr @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+            want_s = sext32(want_s)
+            addr @tr, tracks
+            i = 0
+            while i <u MAX_TRACKS do
+                t0:32 = mem32[tr + AnimTrack.active]
+                if t0:32 ~= 0 then
+                    t1:32 = mem32[tr + AnimTrack.prop]
+                    if t1:32 == want_p:32 then
+                        t1 = smem32[tr + AnimTrack.target_slot]
+                        if t1 == want_s then
+                            t0 = 0
+                            mem32[tr + AnimTrack.active] = t0:32
+                        end
                     end
                 end
                 tr += AnimTrack.SIZE
@@ -226,6 +282,221 @@ region text, align=16
             ret
         end
 
+    // apply_prop_value(prop: u32, target_slot: i32, cval: i32, completed: u32) -> ret0 = dirty_kind
+    // dirty_kind: 0 = none / localized dirty already added, 1 = need full repaint, 2 = dock band dirty
+    // Runs completion side-effects uniformly for both tick() and reduce_motion immediate snaps.
+    align 4
+    apply_prop_value:
+        do
+            let prop @ abi.s0, tslot @ abi.s1, cval @ abi.s2, done @ abi.s3, i @ abi.s4, dkind @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
+                prop:32 := a0:32
+                tslot = sext32(a1)
+                cval = sext32(a2)
+                done:32 := a3:32
+                dkind = 0
+
+                addr @t0, pstate.comp
+                if prop == PROP_WS_SLIDE then
+                    mem32[t0 + pstate.CompositorState.ws_slide_px] = cval:32
+                    dkind = 1
+                elseif prop == PROP_OVERVIEW then
+                    mem32[t0 + pstate.CompositorState.overview_anim_q16] = cval:32
+                    dkind = 1
+                    if done ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.overview_exiting]
+                        if t1:32 ~= 0 then
+                            t1 = 0
+                            mem32[t0 + pstate.CompositorState.overview_active] = t1:32
+                            mem32[t0 + pstate.CompositorState.overview_exiting] = t1:32
+                            mem32[t0 + pstate.CompositorState.overview_dragging] = t1:32
+                            t1 = pstate.SLOT_NONE
+                            mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
+                            mem32[t0 + pstate.CompositorState.overview_drag_slot] = t1:32
+                            movi @t1, math.SCALE_ONE
+                            mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
+                            i = 0
+                            while i <u pstate.MAX_SURFACES do
+                                a0 := i
+                                invoke pstate.slot_ptr
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                                if t1:32 >=u 2 then
+                                    t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                    if t1:32 == 0 then
+                                        t1:32 = mem32[r0 + pstate.SurfaceSlot.role]
+                                        if t1:32 == proto.ROLE_WINDOW then
+                                            a0 := r0
+                                            invoke pstate.send_configure
+                                        end
+                                    end
+                                end
+                                i += 1
+                            end
+                            invoke pstate.broadcast_window_list
+                        end
+                    end
+                elseif prop == PROP_DOCK_SLIDE then
+                    mem32[t0 + pstate.CompositorState.dock_slide_px] = cval:32
+                    dkind = 2
+                elseif prop == PROP_WIN_OPEN then
+                    if tslot >=s 0 then
+                        if tslot <s pstate.MAX_SURFACES then
+                            a0 := tslot
+                            invoke pstate.slot_ptr
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            if t1:32 >=u 2 then
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                if t1:32 == 0 then
+                                    mem32[r0 + pstate.SurfaceSlot.open_anim_q16] = cval:32
+                                    t1:32 = mem32[r0 + pstate.SurfaceSlot.role]
+                                    if t1:32 == proto.ROLE_DIALOG then
+                                        dkind = 1
+                                    else
+                                        t0 := r0
+                                        a0 = smem32[t0 + pstate.SurfaceSlot.x]
+                                        a1 = smem32[t0 + pstate.SurfaceSlot.y]
+                                        a2:32 = mem32[t0 + pstate.SurfaceSlot.width]
+                                        a3:32 = mem32[t0 + pstate.SurfaceSlot.height]
+                                        a4 = pstate.SHADOW_MARGIN_PT
+                                        invoke pstate.add_dirty_logical
+                                    end
+                                end
+                            end
+                        end
+                    end
+                elseif prop == PROP_WALLPAPER_FADE then
+                    if cval <s 0 then
+                        cval = 0
+                    elseif cval >s 255 then
+                        cval = 255
+                    end
+                    mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = cval:32
+                    dkind = 1
+                elseif prop == PROP_SHADOW_FOCUS then
+                    if tslot >=s 0 then
+                        if tslot <s pstate.MAX_SURFACES then
+                            a0 := tslot
+                            invoke pstate.slot_ptr
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            if t1:32 >=u 2 then
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                if t1:32 == 0 then
+                                    mem32[r0 + pstate.SurfaceSlot.shadow_focus_q16] = cval:32
+                                    // Localized damage ONLY: slot rect + SHADOW_MARGIN_PT (never full repaint)
+                                    t0 := r0
+                                    a0 = smem32[t0 + pstate.SurfaceSlot.x]
+                                    a1 = smem32[t0 + pstate.SurfaceSlot.y]
+                                    a2:32 = mem32[t0 + pstate.SurfaceSlot.width]
+                                    a3:32 = mem32[t0 + pstate.SurfaceSlot.height]
+                                    a4 = pstate.SHADOW_MARGIN_PT
+                                    invoke pstate.add_dirty_logical
+                                end
+                            end
+                        end
+                    end
+                elseif prop == PROP_ACCENT_FADE then
+                    mem32[t0 + pstate.CompositorState.accent_fade_q16] = cval:32
+                    if done ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.accent]
+                        mem32[t0 + pstate.CompositorState.prev_accent] = t1:32
+                    end
+                    // Only repaint full screen if Porygon currently draws visible accent-tinted chrome
+                    t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
+                    if t1:32 ~= 0 then
+                        dkind = 1
+                    else
+                        t1:32 = mem32[t0 + pstate.CompositorState.alttab_active]
+                        if t1:32 ~= 0 then
+                            dkind = 1
+                        else
+                            t1:32 = mem32[t0 + pstate.CompositorState.snap_anim_q16]
+                            if t1:32 ~= 0 then
+                                dkind = 1
+                            else
+                                t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
+                                if t1:32 == pstate.GRAB_DRAG then
+                                    dkind = 1
+                                end
+                            end
+                        end
+                    end
+                elseif prop == PROP_WIN_CLOSE then
+                    if tslot >=s 0 then
+                        if tslot <s pstate.MAX_SURFACES then
+                            a0 := tslot
+                            invoke pstate.slot_ptr
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            if t1:32 >=u 2 then
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                if t1:32 ~= 0 then
+                                    mem32[r0 + pstate.SurfaceSlot.open_anim_q16] = cval:32
+                                    if done ~= 0 then
+                                        a0 := tslot
+                                        invoke pstate.finalize_closing_surface
+                                    else
+                                        t1:32 = mem32[r0 + pstate.SurfaceSlot.role]
+                                        if t1:32 == proto.ROLE_DIALOG then
+                                            dkind = 1
+                                        else
+                                            t0 := r0
+                                            a0 = smem32[t0 + pstate.SurfaceSlot.x]
+                                            a1 = smem32[t0 + pstate.SurfaceSlot.y]
+                                            a2:32 = mem32[t0 + pstate.SurfaceSlot.width]
+                                            a3:32 = mem32[t0 + pstate.SurfaceSlot.height]
+                                            a4 = pstate.SHADOW_MARGIN_PT
+                                            invoke pstate.add_dirty_logical
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                elseif prop == PROP_ALTTAB then
+                    mem32[t0 + pstate.CompositorState.alttab_anim_q16] = cval:32
+                    if done ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.alttab_exiting]
+                        if t1:32 ~= 0 then
+                            t1 = 0
+                            mem32[t0 + pstate.CompositorState.alttab_exiting] = t1:32
+                            mem32[t0 + pstate.CompositorState.alttab_active] = t1:32
+                        end
+                    end
+                    dkind = 1
+                elseif prop == PROP_SNAP_PREVIEW then
+                    mem32[t0 + pstate.CompositorState.snap_anim_q16] = cval:32
+                    if done ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.snap_preview_mode]
+                        if t1:32 == pstate.SNAP_NONE then
+                            t1 = pstate.SNAP_NONE
+                            mem32[t0 + pstate.CompositorState.snap_last_zone] = t1:32
+                        end
+                    end
+                    dkind = 1
+                elseif prop == PROP_WIN_GEOM then
+                    if tslot >=s 0 then
+                        if tslot <s pstate.MAX_SURFACES then
+                            a0 := tslot
+                            invoke pstate.slot_ptr
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            if t1:32 >=u 2 then
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                if t1:32 == 0 then
+                                    mem32[r0 + pstate.SurfaceSlot.geom_anim_q16] = cval:32
+                                    dkind = 1
+                                end
+                            end
+                        end
+                    end
+                end
+
+                r0 := dkind
+            end
+            ret
+        end
+
     // start(prop: u32, target_slot: i32, start_val: i32, end_val: i32, duration_ns: u64)
     align 4
     start:
@@ -244,9 +515,34 @@ region text, align=16
                     movi @dur, ANIM_WIN_OPEN_NS
                 end
 
-                // Find existing track with same (prop, target_slot), else first free track, else slot 0
+                // When reduce_motion != 0, immediately apply end_val with completion side-effects & arm NO timer!
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.reduce_motion]
+                if t1:32 ~= 0 then
+                    a0 := tslot
+                    a1 := prop
+                    invoke cancel_slot_prop
+                    if prop == PROP_DOCK_SLIDE then
+                        addr @t0, pstate.comp
+                        mem32[t0 + pstate.CompositorState.dock_slide_target] = eval:32
+                    end
+                    a0 := prop
+                    a1 := tslot
+                    a2 := eval
+                    a3 = 1
+                    invoke apply_prop_value
+                    if r0 == 1 then
+                        invoke pstate.mark_full_repaint
+                    elseif r0 == 2 then
+                        invoke mark_dock_band_dirty
+                    end
+                    goto .done
+                end
+
+                // Find existing track with same (prop, target_slot), else first free track, else evict non-close track
                 chosen = 0
                 a0 = 0                      // free_ptr
+                a3 = 0                      // fallback non-PROP_WIN_CLOSE track
                 addr @a1, tracks
                 a2 = 0
                 while a2 <u MAX_TRACKS do
@@ -260,6 +556,11 @@ region text, align=16
                                 break
                             end
                         end
+                        if a3 == 0 then
+                            if t0:32 ~= PROP_WIN_CLOSE then
+                                a3 := a1
+                            end
+                        end
                     else
                         if a0 == 0 then
                             a0 := a1
@@ -271,8 +572,19 @@ region text, align=16
                 if chosen == 0 then
                     if a0 ~= 0 then
                         chosen := a0
+                    elseif a3 ~= 0 then
+                        chosen := a3
                     else
                         addr @chosen, tracks
+                        // Finalize evicted PROP_WIN_CLOSE slot so no VMO can ever leak
+                        t0:32 = mem32[chosen + AnimTrack.active]
+                        if t0:32 ~= 0 then
+                            t0:32 = mem32[chosen + AnimTrack.prop]
+                            if t0:32 == PROP_WIN_CLOSE then
+                                a0 = smem32[chosen + AnimTrack.target_slot]
+                                invoke pstate.finalize_closing_surface
+                            end
+                        end
                     end
                 end
 
@@ -287,34 +599,28 @@ region text, align=16
                 mem64[chosen + AnimTrack.start_ns] = r0
                 mem64[chosen + AnimTrack.duration_ns] = dur
 
-                // Sync initial value to cached compositor/surface field
-                addr @t0, pstate.comp
-                if prop == PROP_WS_SLIDE then
-                    mem32[t0 + pstate.CompositorState.ws_slide_px] = sval:32
-                elseif prop == PROP_OVERVIEW then
-                    mem32[t0 + pstate.CompositorState.overview_anim_q16] = sval:32
-                elseif prop == PROP_DOCK_SLIDE then
-                    mem32[t0 + pstate.CompositorState.dock_slide_px] = sval:32
+                if prop == PROP_DOCK_SLIDE then
+                    addr @t0, pstate.comp
                     mem32[t0 + pstate.CompositorState.dock_slide_target] = eval:32
-                elseif prop == PROP_WIN_OPEN then
-                    if tslot >=s 0 then
-                        if tslot <s pstate.MAX_SURFACES then
-                            a0 := tslot
-                            invoke pstate.slot_ptr
-                            mem32[r0 + pstate.SurfaceSlot.open_anim_q16] = sval:32
-                        end
-                    end
+                end
+
+                // Sync initial value to cached compositor/surface field & mark appropriate damage
+                a0 := prop
+                a1 := tslot
+                a2 := sval
+                a3 = 0
+                invoke apply_prop_value
+                if r0 == 1 then
+                    invoke pstate.mark_full_repaint
+                elseif r0 == 2 then
+                    invoke mark_dock_band_dirty
                 end
 
                 addr @t0, pstate.comp
                 t1 = 1
                 mem32[t0 + pstate.CompositorState.anim_active] = t1:32
-                if prop == PROP_DOCK_SLIDE then
-                    invoke mark_dock_band_dirty
-                else
-                    invoke pstate.mark_full_repaint
-                end
                 invoke arm_timer_if_needed
+            .done:
             end
             ret
         end
@@ -324,9 +630,10 @@ region text, align=16
     tick:
         do
             let now_ns @ abi.s0, i @ abi.s1, tr @ abi.s2, still @ abi.s3, cval @ abi.s4, prop @ abi.s5
-            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(need_full: u64, dock_dirty: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(need_full: u64, dock_dirty: u64, completed: u64), align 16
                 t1 = 0
                 mem64[stack + frame.need_full] = t1
                 mem64[stack + frame.dock_dirty] = t1
@@ -358,92 +665,45 @@ region text, align=16
                         end
 
                         if a0 >=u t1 then
-                            // Track completed: snap to exact end_val and deactivate!
+                            // Track completed: snap to exact end_val and deactivate (0% idle CPU)
                             cval = smem32[tr + AnimTrack.end_val]
                             mem32[tr + AnimTrack.cur_val] = cval:32
                             t0 = 0
                             mem32[tr + AnimTrack.active] = t0:32
+                            t0 = 1
+                            mem64[stack + frame.completed] = t0
                         else
-                            // t_q16 = (elapsed << 16) / duration_ns
-                            a0 <<= 16
+                            // Shared motion.progress_q16 -> motion.ease_* -> motion.lerp_i32
                             a1 := t1
-                            invoke math.divide_unsigned_64
+                            invoke motion.progress_q16
                             a0 := r0
-                            invoke ease_out_cubic_q16
-                            // cval = start_val + ((end_val - start_val) * ease_q16) >>> 16
-                            t0 = smem32[tr + AnimTrack.start_val]
-                            t1 = smem32[tr + AnimTrack.end_val]
-                            t1 -= t0
-                            t1 *= r0
-                            t1 >>>= 16
-                            cval := t0
-                            cval += t1
+                            if prop == PROP_WALLPAPER_FADE then
+                                invoke motion.ease_in_out_cubic
+                            else
+                                invoke motion.ease_out_cubic
+                            end
+                            a2 := r0
+                            a0 = smem32[tr + AnimTrack.start_val]
+                            a1 = smem32[tr + AnimTrack.end_val]
+                            invoke motion.lerp_i32
+                            cval := r0
                             mem32[tr + AnimTrack.cur_val] = cval:32
                             still += 1
+                            t0 = 0
+                            mem64[stack + frame.completed] = t0
                         end
 
-                        // Propagate updated value to compositor / surface cache
-                        addr @t0, pstate.comp
-                        if prop == PROP_WS_SLIDE then
-                            mem32[t0 + pstate.CompositorState.ws_slide_px] = cval:32
+                        a0 := prop
+                        a1 = smem32[tr + AnimTrack.target_slot]
+                        a2 := cval
+                        a3 = mem64[stack + frame.completed]
+                        invoke apply_prop_value
+                        if r0 == 1 then
                             t1 = 1
                             mem64[stack + frame.need_full] = t1
-                        elseif prop == PROP_OVERVIEW then
-                            mem32[t0 + pstate.CompositorState.overview_anim_q16] = cval:32
-                            t1 = 1
-                            mem64[stack + frame.need_full] = t1
-                            // If symmetric overview exit zoom just completed, finalize exit cleanly!
-                            t1:32 = mem32[tr + AnimTrack.active]
-                            if t1:32 == 0 then
-                                t1:32 = mem32[t0 + pstate.CompositorState.overview_exiting]
-                                if t1:32 ~= 0 then
-                                    t1 = 0
-                                    mem32[t0 + pstate.CompositorState.overview_active] = t1:32
-                                    mem32[t0 + pstate.CompositorState.overview_exiting] = t1:32
-                                    mem32[t0 + pstate.CompositorState.overview_dragging] = t1:32
-                                    t1 = pstate.SLOT_NONE
-                                    mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
-                                    mem32[t0 + pstate.CompositorState.overview_drag_slot] = t1:32
-                                    movi @t1, math.SCALE_ONE
-                                    mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
-                                    a1 = 0
-                                    while a1 <u pstate.MAX_SURFACES do
-                                        mem64[stack + frame.dock_dirty] = a1
-                                        a0 := a1
-                                        invoke pstate.slot_ptr
-                                        t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
-                                        if t1:32 >=u 2 then
-                                            t1:32 = mem32[r0 + pstate.SurfaceSlot.role]
-                                            if t1:32 == proto.ROLE_WINDOW then
-                                                a0 := r0
-                                                invoke pstate.send_configure
-                                            end
-                                        end
-                                        a1 = mem64[stack + frame.dock_dirty]
-                                        a1 += 1
-                                    end
-                                    t1 = 0
-                                    mem64[stack + frame.dock_dirty] = t1
-                                    invoke pstate.broadcast_window_list
-                                end
-                            end
-                        elseif prop == PROP_DOCK_SLIDE then
-                            mem32[t0 + pstate.CompositorState.dock_slide_px] = cval:32
+                        elseif r0 == 2 then
                             t1 = 1
                             mem64[stack + frame.dock_dirty] = t1
-                        elseif prop == PROP_WIN_OPEN then
-                            t1 = 1
-                            mem64[stack + frame.need_full] = t1
-                            a0 = smem32[tr + AnimTrack.target_slot]
-                            if a0 >=s 0 then
-                                if a0 <s pstate.MAX_SURFACES then
-                                    invoke pstate.slot_ptr
-                                    t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
-                                    if t1:32 >=u 2 then
-                                        mem32[r0 + pstate.SurfaceSlot.open_anim_q16] = cval:32
-                                    end
-                                end
-                            end
                         end
                     end
                     tr += AnimTrack.SIZE

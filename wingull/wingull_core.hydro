@@ -17,6 +17,8 @@
 import "std/gfx/blit.asm" as blit
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
+import "user/lib/gfx/motion.asm" as motion
+import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
 import "user/lib/emerald/protocol.asm" as proto
@@ -136,6 +138,22 @@ const HID_UP: u32             = 0x52
 
 const KEY_DOWN_BIT: u32       = 1
 
+// Deliberate motion cadences (nanoseconds) & switch animation track indices
+const DUR_POP_OPEN_NS: u64    = 120000000   // 120 ms popover open
+const DUR_POP_CLOSE_NS: u64   = 90000000    // 90 ms popover close
+const DUR_POP_SCRUB_NS: u64   = 80000000    // 80 ms hover-scrub switch
+const DUR_TOAST_IN_NS: u64    = 130000000   // 130 ms notification toast enter
+const DUR_TOAST_OUT_NS: u64   = 100000000   // 100 ms notification toast exit
+const DUR_BAR_FADE_NS: u64    = 160000000   // 160 ms bar transparency fade
+const DUR_SWITCH_NS: u64      = 110000000   // 110 ms switch knob slide + track fill
+const DUR_APPEAR_NS: u64      = 160000000   // 160 ms linear-light theme/accent morph
+
+const SW_DARK: u32            = 0
+const SW_NIGHT: u32           = 1
+const SW_DND: u32             = 2
+const SW_NET: u32             = 3
+const SW_COUNT: u32           = 4
+
 // ============================================================================
 // Public Structs
 // ============================================================================
@@ -183,35 +201,61 @@ export struct PanelState
     dnd_enabled:      u32
     net_offline:      u32
     text_scale:       u32       // 0=Default, 1=Large, 2=Larger
-    bar_solid_q8:     u32       // 0=transparent scrim .. 255=solid black
-    bar_target_q8:    u32       // 0 or 255 target for smooth maximize fade
-    launcher_view:    u32       // 0 = Grid, 1 = Categories
-    launcher_cat:     u32       // 0..5 selected category
-    launcher_page:    u32       // 0..2 grid page
-    selected_idx:     i32       // keyboard selected index in filtered list
-    cat_scroll:       i32       // vertical scroll offset in Category View
-    search_len:       u32
-    cal_year:         u32
-    cal_month:        u32       // 1..12
-    cal_today_year:   u32
-    cal_today_month:  u32       // 1..12
-    cal_today_day:    u32       // 1..31
-    cal_selected_day: u32       // 1..31
-    rtc_valid:        u32
-    clock_hh:         u32
-    clock_mm:         u32
-    dmenu_x:          i32
-    dmenu_y:          i32
-    catalog_count:    u32
-    notif_count:      u32
-    toast_active:     u32
-    dirty:            u32
-    toast_expire_ns:  u64
-    last_realtime_ns: u64
-    clock_buf:        [24]u8
-    search_buf:       [32]u8
-    catalog:          [24]CatalogApp
-    notifs:           [8]NotifItem
+    bar_solid_q8:       u32       // 0=transparent scrim .. 255=solid black
+    bar_start_q8:       u32       // snapshot start for time-based 160 ms ease_out_cubic fade
+    bar_target_q8:      u32       // 0 or 255 target for smooth maximize fade
+    reduce_motion:      u32       // 0=smooth [default], 1=snap all transitions immediately
+    configured:         u32       // 0 before first ConfigureEvent, 1 after
+    launcher_view:      u32       // 0 = Grid, 1 = Categories
+    launcher_cat:       u32       // 0..5 selected category
+    launcher_page:      u32       // 0..2 grid page
+    selected_idx:       i32       // keyboard selected index in filtered list
+    cat_scroll:         i32       // integer top row cache (cat_scroller.pos_q8 >> 8)
+    search_len:         u32
+    cal_year:           u32
+    cal_month:          u32       // 1..12
+    cal_today_year:     u32
+    cal_today_month:    u32       // 1..12
+    cal_today_day:      u32       // 1..31
+    cal_selected_day:   u32       // 1..31
+    rtc_valid:          u32
+    clock_hh:           u32
+    clock_mm:           u32
+    dmenu_x:            i32
+    dmenu_y:            i32
+    catalog_count:      u32
+    notif_count:        u32
+    toast_active:       u32
+    toast_closing:      u32
+    dirty:              u32
+    closing_popover:    u32       // popover kind fading out while popover == POPOVER_NONE
+    pop_anim_q16:       u32       // 0..65536 eased popover visibility
+    pop_start_q16:      u32
+    pop_target_q16:     u32
+    toast_anim_q16:     u32       // 0..65536 eased toast visibility
+    toast_start_q16:    u32
+    toast_target_q16:   u32
+    prev_theme:         u32
+    prev_accent:        u32
+    appear_anim_q16:    u32       // 0..65536 eased theme/accent morph (65536 = settled)
+    sw_q16:             [4]u32    // 0..65536 switch knob progress (DARK, NIGHT, DND, NET)
+    sw_start_q16:       [4]u32
+    sw_target_q16:      [4]u32
+    last_mono_ns:       u64
+    bar_anim_start_ns:  u64
+    pop_start_ns:       u64
+    pop_dur_ns:         u64
+    toast_expire_ns:    u64
+    toast_anim_start_ns: u64
+    toast_anim_dur_ns:  u64
+    appear_start_ns:    u64
+    last_realtime_ns:   u64
+    sw_start_ns:        [4]u64
+    cat_scroller:       motion.SmoothScroller
+    clock_buf:          [24]u8
+    search_buf:         [32]u8
+    catalog:            [24]CatalogApp
+    notifs:             [8]NotifItem
 end
 
 export struct Action
@@ -499,6 +543,139 @@ region text
     end
 
     // ========================================================================
+    // Motion, Transition & Smooth-Scroll Helpers
+    // ========================================================================
+
+    function elapsed_ns(now_ns: u64, start_ns: u64): u64
+        if now_ns > start_ns then
+            return now_ns - start_ns
+        end
+        return 0
+    end
+
+    function reset_cat_scroll(st: *PanelState)
+        local total: i32 = count_filtered_apps(st) as i32
+        local max_scr: i32 = total - CAT_VIS_ROWS
+        if max_scr < 0 then max_scr = 0 end
+        motion.scroller_init(&st.cat_scroller, 0, max_scr * 256)
+        st.cat_scroll = 0
+    end
+
+    function set_switch_target(st: *PanelState, idx: u32, is_on: bool, animate: bool)
+        if idx >= SW_COUNT then return end
+        local tgt: u32 = 0
+        if is_on then tgt = 65536 end
+        if st.sw_target_q16[idx] == tgt and (animate or st.sw_q16[idx] == tgt) then
+            return
+        end
+        if not animate or st.reduce_motion ~= 0 then
+            st.sw_q16[idx] = tgt
+            st.sw_start_q16[idx] = tgt
+            st.sw_target_q16[idx] = tgt
+            st.sw_start_ns[idx] = 0
+        else
+            st.sw_start_q16[idx] = st.sw_q16[idx]
+            st.sw_target_q16[idx] = tgt
+            st.sw_start_ns[idx] = st.last_mono_ns
+        end
+    end
+
+    function trigger_appearance_morph(st: *PanelState, new_theme: u32, new_accent: u32, animate: bool)
+        if new_theme == st.theme and new_accent == st.accent then
+            return
+        end
+        if not animate or st.reduce_motion ~= 0 then
+            st.prev_theme = new_theme
+            st.prev_accent = new_accent
+            st.theme = new_theme
+            st.accent = new_accent
+            st.appear_anim_q16 = 65536
+            st.appear_start_ns = 0
+        else
+            st.prev_theme = st.theme
+            st.prev_accent = st.accent
+            st.theme = new_theme
+            st.accent = new_accent
+            st.appear_anim_q16 = 0
+            st.appear_start_ns = st.last_mono_ns
+        end
+        set_switch_target(st, SW_DARK, new_theme == (color.THEME_DARK as u32), animate)
+        st.dirty = 1
+    end
+
+    function snap_active_animations(st: *PanelState)
+        st.bar_solid_q8 = st.bar_target_q8
+        st.bar_start_q8 = st.bar_target_q8
+        st.pop_anim_q16 = st.pop_target_q16
+        st.pop_start_q16 = st.pop_target_q16
+        st.pop_dur_ns = 0
+        st.toast_anim_q16 = st.toast_target_q16
+        st.toast_start_q16 = st.toast_target_q16
+        st.toast_anim_dur_ns = 0
+        st.prev_theme = st.theme
+        st.prev_accent = st.accent
+        st.appear_anim_q16 = 65536
+        for i in 0 ..< SW_COUNT do
+            st.sw_q16[i] = st.sw_target_q16[i]
+            st.sw_start_q16[i] = st.sw_target_q16[i]
+        end
+        if st.cat_scroller.active ~= 0 then
+            motion.scroller_jump(&st.cat_scroller, st.cat_scroller.target_q8)
+            st.cat_scroll = st.cat_scroller.pos_q8 >> 8
+        end
+    end
+
+    function clear_toast_immediate(st: *PanelState)
+        st.toast_active = 0
+        st.toast_closing = 0
+        st.toast_anim_q16 = 0
+        st.toast_start_q16 = 0
+        st.toast_target_q16 = 0
+        st.toast_anim_dur_ns = 0
+    end
+
+    function dismiss_toast(st: *PanelState, now_ns: u64, out_act: *Action): u32
+        if st.toast_active == 0 or st.toast_closing ~= 0 then
+            return ACTION_NONE
+        end
+        if st.reduce_motion ~= 0 or st.toast_anim_q16 == 0 then
+            clear_toast_immediate(st)
+            st.dirty = 1
+            if st.popover == POPOVER_NONE and st.closing_popover == POPOVER_NONE then
+                out_act.kind = ACTION_RESIZE_PANEL
+                out_act.panel_h = BAR_HEIGHT_PT
+                out_act.key_grab = 0
+                return ACTION_RESIZE_PANEL
+            end
+            return ACTION_NONE
+        end
+        st.toast_closing = 1
+        st.toast_start_q16 = st.toast_anim_q16
+        st.toast_target_q16 = 0
+        st.toast_anim_start_ns = now_ns
+        st.toast_anim_dur_ns = DUR_TOAST_OUT_NS
+        st.dirty = 1
+        return ACTION_NONE
+    end
+
+    export function is_animating(st: *const PanelState): u32
+        if st.bar_solid_q8 ~= st.bar_target_q8 then return 1 end
+        if st.pop_anim_q16 ~= st.pop_target_q16 then return 1 end
+        if st.closing_popover ~= POPOVER_NONE then return 1 end
+        if st.toast_active ~= 0 then
+            if st.toast_anim_q16 ~= st.toast_target_q16 or st.toast_closing ~= 0 then
+                return 1
+            end
+        end
+        if st.appear_anim_q16 < 65536 then return 1 end
+        if st.cat_scroller.active ~= 0 then return 1 end
+        for i in 0 ..< SW_COUNT do
+            if st.sw_q16[i] ~= st.sw_target_q16[i] then return 1 end
+        end
+        return 0
+    end
+
+    // ========================================================================
     // Public State Lifecycle & Incoming Shell Events
     // ========================================================================
 
@@ -508,11 +685,21 @@ region text
         st.scale_q16 = math.SCALE_ONE as u32
         st.theme = color.THEME_LIGHT as u32
         st.accent = color.ACCENT_BLUE as u32
+        st.prev_theme = color.THEME_LIGHT as u32
+        st.prev_accent = color.ACCENT_BLUE as u32
+        st.appear_anim_q16 = 65536
+        st.appear_start_ns = 0
         st.has_maximized = 0
         st.overview_active = 0
         st.active_workspace = 0
         st.workspace_count = 2
         st.popover = POPOVER_NONE
+        st.closing_popover = POPOVER_NONE
+        st.pop_anim_q16 = 0
+        st.pop_start_q16 = 0
+        st.pop_target_q16 = 0
+        st.pop_start_ns = 0
+        st.pop_dur_ns = 0
         st.hover_zone = ZONE_NONE
         st.pressed_zone = ZONE_NONE
         st.clock_minute = 0xFFFFFFFF
@@ -522,7 +709,11 @@ region text
         st.net_offline = 0
         st.text_scale = 0
         st.bar_solid_q8 = 0
+        st.bar_start_q8 = 0
         st.bar_target_q8 = 0
+        st.bar_anim_start_ns = 0
+        st.reduce_motion = 0
+        st.configured = 0
         st.launcher_view = 0
         st.launcher_cat = 0
         st.launcher_page = 0
@@ -543,31 +734,77 @@ region text
         st.dmenu_y = 100
         st.notif_count = 0
         st.toast_active = 0
+        st.toast_closing = 0
+        st.toast_anim_q16 = 0
+        st.toast_start_q16 = 0
+        st.toast_target_q16 = 0
         st.toast_expire_ns = 0
+        st.toast_anim_start_ns = 0
+        st.toast_anim_dur_ns = 0
+        st.last_mono_ns = 0
         st.last_realtime_ns = 0
+        for si in 0 ..< SW_COUNT do
+            local iv: u32 = 0
+            if si == SW_NET then iv = 65536 end
+            st.sw_q16[si] = iv
+            st.sw_start_q16[si] = iv
+            st.sw_target_q16[si] = iv
+            st.sw_start_ns[si] = 0
+        end
         init_default_catalog(st)
+        reset_cat_scroll(st)
         format_clock_fallback(st, 0)
         st.clock_minute = 0
         st.dirty = 1
     end
 
-    export function on_configure(st: *PanelState, width_pt: u32, height_pt: u32, scale_q16: u32, theme: u32, accent: u32)
-        if width_pt > 0 then st.width_pt = width_pt as i32 end
-        if height_pt > 0 then st.height_pt = height_pt as i32 end
-        if scale_q16 > 0 then st.scale_q16 = scale_q16 end
-        st.theme = theme
-        st.accent = accent
-        st.dirty = 1
+    export function on_configure(st: *PanelState, ev: *const proto.ConfigureEvent)
+        local changed: bool = (st.configured == 0)
+        if ev.width > 0 and (ev.width as i32) ~= st.width_pt then
+            st.width_pt = ev.width as i32
+            changed = true
+        end
+        if ev.height > 0 and (ev.height as i32) ~= st.height_pt then
+            st.height_pt = ev.height as i32
+            changed = true
+        end
+        if ev.scale_q16 > 0 and ev.scale_q16 ~= st.scale_q16 then
+            st.scale_q16 = ev.scale_q16
+            changed = true
+        end
+        local rm: u32 = 0
+        if (ev.flags & (proto.CFG_FLAG_REDUCE_MOTION as u32)) ~= 0 then
+            rm = 1
+        end
+        if st.reduce_motion ~= rm then
+            st.reduce_motion = rm
+            changed = true
+            if rm ~= 0 then
+                snap_active_animations(st)
+            end
+        end
+        local anim: bool = (st.configured ~= 0)
+        trigger_appearance_morph(st, ev.theme, ev.accent, anim)
+        st.configured = 1
+        if changed then
+            st.dirty = 1
+        end
     end
 
     export function on_window_list(st: *PanelState, hdr: *const proto.WindowListHeader)
         local changed: u32 = 0
         if st.has_maximized ~= hdr.has_maximized then
             st.has_maximized = hdr.has_maximized
-            if hdr.has_maximized ~= 0 then
-                st.bar_target_q8 = 255
+            local want_q8: u32 = 0
+            if hdr.has_maximized ~= 0 then want_q8 = 255 end
+            st.bar_target_q8 = want_q8
+            if st.reduce_motion ~= 0 then
+                st.bar_solid_q8 = want_q8
+                st.bar_start_q8 = want_q8
+                st.bar_anim_start_ns = 0
             else
-                st.bar_target_q8 = 0
+                st.bar_start_q8 = st.bar_solid_q8
+                st.bar_anim_start_ns = st.last_mono_ns
             end
             changed = 1
         end
@@ -583,18 +820,7 @@ region text
             st.workspace_count = hdr.workspace_count
             changed = 1
         end
-        if st.theme ~= hdr.theme then
-            st.theme = hdr.theme
-            changed = 1
-        end
-        if st.accent ~= hdr.accent then
-            st.accent = hdr.accent
-            changed = 1
-        end
-        if hdr.scale_q16 ~= 0 and st.scale_q16 ~= hdr.scale_q16 then
-            st.scale_q16 = hdr.scale_q16
-            changed = 1
-        end
+        // EVENT_CONFIGURED (1-hop from Porygon) is the sole authoritative source of theme, accent, and scale_q16.
         if changed ~= 0 then
             st.dirty = 1
         end
@@ -631,7 +857,7 @@ region text
             st.catalog_count = out_n
             st.selected_idx = 0
             st.launcher_page = 0
-            st.cat_scroll = 0
+            reset_cat_scroll(st)
             st.dirty = 1
         end
     end
@@ -642,9 +868,21 @@ region text
         end
         local req: *const proto.PrefsRequest = msg_ptr as *const proto.PrefsRequest
         local changed: u32 = 0
+        if req.reduce_motion ~= 0xFFFFFFFF then
+            local v: u32 = 0
+            if req.reduce_motion ~= 0 then v = 1 end
+            if st.reduce_motion ~= v then
+                st.reduce_motion = v
+                if v ~= 0 then
+                    snap_active_animations(st)
+                end
+                changed = 1
+            end
+        end
         if req.night_light ~= 0xFFFFFFFF and req.night_light <= 100 then
             if st.night_light ~= req.night_light then
                 st.night_light = req.night_light
+                set_switch_target(st, SW_NIGHT, st.night_light ~= 0, true)
                 changed = 1
             end
         end
@@ -653,6 +891,7 @@ region text
             if req.dnd_enabled ~= 0 then v = 1 end
             if st.dnd_enabled ~= v then
                 st.dnd_enabled = v
+                set_switch_target(st, SW_DND, st.dnd_enabled ~= 0, true)
                 changed = 1
             end
         end
@@ -678,6 +917,7 @@ region text
 
     export function on_notify(st: *PanelState, msg_ptr: *const u8, msg_len: u32, mono_ns: u64, out_act: *Action): u32
         clear_action(out_act)
+        st.last_mono_ns = mono_ns
         if msg_len < (sizeof(proto.NotifyMessage) as u32) then
             return ACTION_NONE
         end
@@ -711,8 +951,28 @@ region text
         st.dirty = 1
 
         if st.dnd_enabled == 0 and st.popover == POPOVER_NONE then
+            // Cancel any in-flight popover close so toast takes clean ownership
+            st.closing_popover = POPOVER_NONE
+            st.pop_anim_q16 = 0
+            st.pop_start_q16 = 0
+            st.pop_target_q16 = 0
+            st.pop_dur_ns = 0
+
             st.toast_active = 1
+            st.toast_closing = 0
             st.toast_expire_ns = mono_ns + TOAST_DURATION_NS
+            if st.reduce_motion ~= 0 then
+                st.toast_anim_q16 = 65536
+                st.toast_start_q16 = 65536
+                st.toast_target_q16 = 65536
+                st.toast_anim_dur_ns = 0
+            else
+                st.toast_anim_q16 = 4096
+                st.toast_start_q16 = 4096
+                st.toast_target_q16 = 65536
+                st.toast_anim_start_ns = mono_ns
+                st.toast_anim_dur_ns = DUR_TOAST_IN_NS
+            end
             out_act.kind = ACTION_RESIZE_PANEL
             out_act.panel_h = TOAST_HEIGHT_PT
             out_act.key_grab = 0
@@ -735,9 +995,22 @@ region text
         st.dmenu_x = mx
         st.dmenu_y = my
         st.popover = POPOVER_DESKTOP_MENU
-        st.toast_active = 0
+        st.closing_popover = POPOVER_NONE
+        clear_toast_immediate(st)
         st.hover_zone = ZONE_NONE
         st.pressed_zone = ZONE_NONE
+        if st.reduce_motion ~= 0 then
+            st.pop_anim_q16 = 65536
+            st.pop_start_q16 = 65536
+            st.pop_target_q16 = 65536
+            st.pop_dur_ns = 0
+        else
+            st.pop_anim_q16 = 4096
+            st.pop_start_q16 = 4096
+            st.pop_target_q16 = 65536
+            st.pop_start_ns = st.last_mono_ns
+            st.pop_dur_ns = DUR_POP_OPEN_NS
+        end
         st.dirty = 1
 
         out_act.kind = ACTION_RESIZE_PANEL
@@ -748,6 +1021,7 @@ region text
 
     export function on_clock_tick(st: *PanelState, mono_ns: u64, realtime_ns: u64, out_act: *Action): u32
         clear_action(out_act)
+        st.last_mono_ns = mono_ns
         local mins: u32 = math.divide_unsigned_64(mono_ns, 60000000000) as u32
         st.clock_minute = mins
         st.last_realtime_ns = realtime_ns
@@ -810,34 +1084,142 @@ region text
             end
         end
 
+        local res_act: u32 = ACTION_NONE
+
+        // 1. Top bar transparency fade (160 ms ease_out_cubic)
         if st.bar_solid_q8 ~= st.bar_target_q8 then
-            if st.bar_solid_q8 < st.bar_target_q8 then
-                if (st.bar_solid_q8 + 42) >= st.bar_target_q8 then
+            if st.reduce_motion ~= 0 then
+                st.bar_solid_q8 = st.bar_target_q8
+            else
+                local el: u64 = elapsed_ns(mono_ns, st.bar_anim_start_ns)
+                local t: u32 = motion.progress_q16(el, DUR_BAR_FADE_NS)
+                if t >= 65536 then
                     st.bar_solid_q8 = st.bar_target_q8
                 else
-                    st.bar_solid_q8 += 42
-                end
-            else
-                if st.bar_solid_q8 <= 42 then
-                    st.bar_solid_q8 = 0
-                else
-                    st.bar_solid_q8 -= 42
+                    local e: u32 = motion.ease_out_cubic(t)
+                    st.bar_solid_q8 = motion.lerp_u32(st.bar_start_q8, st.bar_target_q8, e)
                 end
             end
             st.dirty = 1
         end
 
-        if st.toast_active ~= 0 and mono_ns >= st.toast_expire_ns then
-            st.toast_active = 0
+        // 2. Popover open / close / hover-scrub fade+slide
+        if st.pop_anim_q16 ~= st.pop_target_q16 then
+            if st.reduce_motion ~= 0 or st.pop_dur_ns == 0 then
+                st.pop_anim_q16 = st.pop_target_q16
+            else
+                local el: u64 = elapsed_ns(mono_ns, st.pop_start_ns)
+                local t: u32 = motion.progress_q16(el, st.pop_dur_ns)
+                if t >= 65536 then
+                    st.pop_anim_q16 = st.pop_target_q16
+                else
+                    local e: u32 = motion.ease_out_cubic(t)
+                    st.pop_anim_q16 = motion.lerp_u32(st.pop_start_q16, st.pop_target_q16, e)
+                end
+            end
             st.dirty = 1
-            if st.popover == POPOVER_NONE then
+        end
+        if st.popover == POPOVER_NONE and st.closing_popover ~= POPOVER_NONE and st.pop_anim_q16 == 0 then
+            st.closing_popover = POPOVER_NONE
+            st.pop_dur_ns = 0
+            st.dirty = 1
+            out_act.kind = ACTION_RESIZE_PANEL
+            if st.toast_active ~= 0 then
+                out_act.panel_h = TOAST_HEIGHT_PT
+            else
+                out_act.panel_h = BAR_HEIGHT_PT
+            end
+            out_act.key_grab = 0
+            res_act = ACTION_RESIZE_PANEL
+        end
+
+        // 3. Floating notification toast fade+slide in/out & 4s expiry
+        if st.toast_active ~= 0 and st.toast_closing == 0 and mono_ns >= st.toast_expire_ns then
+            local da: u32 = dismiss_toast(st, mono_ns, out_act)
+            if da ~= ACTION_NONE then
+                res_act = da
+            end
+        end
+        if st.toast_active ~= 0 and st.toast_anim_q16 ~= st.toast_target_q16 then
+            if st.reduce_motion ~= 0 or st.toast_anim_dur_ns == 0 then
+                st.toast_anim_q16 = st.toast_target_q16
+            else
+                local el: u64 = elapsed_ns(mono_ns, st.toast_anim_start_ns)
+                local t: u32 = motion.progress_q16(el, st.toast_anim_dur_ns)
+                if t >= 65536 then
+                    st.toast_anim_q16 = st.toast_target_q16
+                else
+                    local e: u32 = motion.ease_out_cubic(t)
+                    st.toast_anim_q16 = motion.lerp_u32(st.toast_start_q16, st.toast_target_q16, e)
+                end
+            end
+            st.dirty = 1
+        end
+        if st.toast_active ~= 0 and st.toast_closing ~= 0 and st.toast_anim_q16 == 0 then
+            clear_toast_immediate(st)
+            st.dirty = 1
+            if st.popover == POPOVER_NONE and st.closing_popover == POPOVER_NONE then
                 out_act.kind = ACTION_RESIZE_PANEL
                 out_act.panel_h = BAR_HEIGHT_PT
                 out_act.key_grab = 0
-                return ACTION_RESIZE_PANEL
+                res_act = ACTION_RESIZE_PANEL
             end
         end
-        return ACTION_NONE
+
+        // 4. Switch knob slides (110 ms ease_out_cubic)
+        for si in 0 ..< SW_COUNT do
+            if st.sw_q16[si] ~= st.sw_target_q16[si] then
+                if st.reduce_motion ~= 0 then
+                    st.sw_q16[si] = st.sw_target_q16[si]
+                else
+                    local el: u64 = elapsed_ns(mono_ns, st.sw_start_ns[si])
+                    local t: u32 = motion.progress_q16(el, DUR_SWITCH_NS)
+                    if t >= 65536 then
+                        st.sw_q16[si] = st.sw_target_q16[si]
+                    else
+                        local e: u32 = motion.ease_out_cubic(t)
+                        st.sw_q16[si] = motion.lerp_u32(st.sw_start_q16[si], st.sw_target_q16[si], e)
+                    end
+                end
+                st.dirty = 1
+            end
+        end
+
+        // 5. Desktop accent & theme linear-light morph (160 ms ease_out_cubic)
+        if st.appear_anim_q16 < 65536 then
+            if st.reduce_motion ~= 0 then
+                st.appear_anim_q16 = 65536
+                st.prev_theme = st.theme
+                st.prev_accent = st.accent
+            else
+                local el: u64 = elapsed_ns(mono_ns, st.appear_start_ns)
+                local t: u32 = motion.progress_q16(el, DUR_APPEAR_NS)
+                if t >= 65536 then
+                    st.appear_anim_q16 = 65536
+                    st.prev_theme = st.theme
+                    st.prev_accent = st.accent
+                else
+                    st.appear_anim_q16 = motion.ease_out_cubic(t)
+                end
+            end
+            st.dirty = 1
+        end
+
+        // 6. Launcher Category View smooth scroller
+        if st.cat_scroller.active ~= 0 then
+            local prev_pos: i32 = st.cat_scroller.pos_q8
+            if st.reduce_motion ~= 0 then
+                motion.scroller_jump(&st.cat_scroller, st.cat_scroller.target_q8)
+            else
+                motion.scroller_step(&st.cat_scroller, mono_ns)
+            end
+            st.cat_scroll = st.cat_scroller.pos_q8 >> 8
+            if st.cat_scroller.pos_q8 ~= prev_pos or st.cat_scroller.active == 0 then
+                st.dirty = 1
+            end
+        end
+
+        return res_act
     end
 
     // ========================================================================
@@ -904,7 +1286,7 @@ region text
         // 2. Active popover or transient toast card
         match st.popover
         when POPOVER_NONE then
-            if st.toast_active ~= 0 then
+            if st.toast_active ~= 0 and st.toast_closing == 0 then
                 local tx: i32 = toast_card_x(st)
                 if x >= tx and x < (tx + TOAST_W) and y >= TOAST_Y and y < (TOAST_Y + TOAST_H) then
                     return ZONE_TOAST_CARD
@@ -964,14 +1346,14 @@ region text
                     end
                 end
                 if lx >= 138 and lx < (LAUNCHER_W - 14) and ly >= 54 and ly < (54 + CAT_VIS_ROWS * 40) then
-                    local row: i32 = math.divide_unsigned_64((ly - 54) as u64, 40) as i32
-                    if row >= 0 and row < CAT_VIS_ROWS then
-                        local target: i32 = st.cat_scroll + row
-                        if target >= 0 then
-                            local idx: i32 = nth_filtered_app(st, target as u32)
-                            if idx >= 0 then
-                                return ZONE_APP_BASE + idx
-                            end
+                    local pos_q8: i32 = st.cat_scroller.pos_q8
+                    if pos_q8 < 0 then pos_q8 = 0 end
+                    local scr_pt: i32 = (pos_q8 * 40) >> 8
+                    local target: i32 = math.divide_unsigned_64(((ly - 54) + scr_pt) as u64, 40) as i32
+                    if target >= 0 then
+                        local idx: i32 = nth_filtered_app(st, target as u32)
+                        if idx >= 0 then
+                            return ZONE_APP_BASE + idx
                         end
                     end
                 end
@@ -1102,12 +1484,67 @@ region text
         return ZONE_NONE
     end
 
+    function close_popover_immediate(st: *PanelState)
+        st.popover = POPOVER_NONE
+        st.closing_popover = POPOVER_NONE
+        st.pop_anim_q16 = 0
+        st.pop_start_q16 = 0
+        st.pop_target_q16 = 0
+        st.pop_dur_ns = 0
+    end
+
     function set_popover(st: *PanelState, mode: u32, act: *Action)
-        st.popover = mode
-        st.toast_active = 0
+        local old: u32 = st.popover
+        if old == mode then return end
+
         st.hover_zone = ZONE_NONE
         st.pressed_zone = ZONE_NONE
         st.dirty = 1
+
+        if mode == POPOVER_NONE then
+            st.popover = POPOVER_NONE
+            if st.reduce_motion ~= 0 or st.pop_anim_q16 == 0 then
+                close_popover_immediate(st)
+                act.kind = ACTION_RESIZE_PANEL
+                if st.toast_active ~= 0 then
+                    act.panel_h = TOAST_HEIGHT_PT
+                else
+                    act.panel_h = BAR_HEIGHT_PT
+                end
+                act.key_grab = 0
+            else
+                st.closing_popover = old
+                st.pop_start_q16 = st.pop_anim_q16
+                st.pop_target_q16 = 0
+                st.pop_start_ns = st.last_mono_ns
+                st.pop_dur_ns = DUR_POP_CLOSE_NS
+            end
+            return
+        end
+
+        st.popover = mode
+        st.closing_popover = POPOVER_NONE
+        clear_toast_immediate(st)
+
+        if st.reduce_motion ~= 0 then
+            st.pop_anim_q16 = 65536
+            st.pop_start_q16 = 65536
+            st.pop_target_q16 = 65536
+            st.pop_dur_ns = 0
+        elseif old ~= POPOVER_NONE then
+            st.pop_anim_q16 = 16384
+            st.pop_start_q16 = 16384
+            st.pop_target_q16 = 65536
+            st.pop_start_ns = st.last_mono_ns
+            st.pop_dur_ns = DUR_POP_SCRUB_NS
+        else
+            st.pop_anim_q16 = 4096
+            st.pop_start_q16 = 4096
+            st.pop_target_q16 = 65536
+            st.pop_start_ns = st.last_mono_ns
+            st.pop_dur_ns = DUR_POP_OPEN_NS
+        end
+
         act.kind = ACTION_RESIZE_PANEL
         match mode
         when POPOVER_LAUNCHER then
@@ -1115,7 +1552,7 @@ region text
             st.search_buf[0] = 0
             st.selected_idx = 0
             st.launcher_page = 0
-            st.cat_scroll = 0
+            reset_cat_scroll(st)
             act.panel_h = LAUNCHER_HEIGHT_PT
             act.key_grab = 1
         when POPOVER_CALENDAR then
@@ -1168,7 +1605,7 @@ region text
 
     function trigger_app_launch(st: *PanelState, idx: u32, out_act: *Action): u32
         if idx >= st.catalog_count then return ACTION_NONE end
-        st.popover = POPOVER_NONE
+        close_popover_immediate(st)
         st.dirty = 1
         if st.catalog[idx].is_overview ~= 0 then
             out_act.kind = ACTION_TOGGLE_OVERVIEW
@@ -1184,7 +1621,7 @@ region text
     end
 
     function trigger_path_launch(st: *PanelState, path: *const u8, plen: u32, out_act: *Action): u32
-        st.popover = POPOVER_NONE
+        close_popover_immediate(st)
         st.dirty = 1
         out_act.kind = ACTION_LAUNCH_APP
         out_act.panel_h = BAR_HEIGHT_PT
@@ -1215,16 +1652,25 @@ region text
                 local total: i32 = count_filtered_apps(st) as i32
                 local max_scr: i32 = total - CAT_VIS_ROWS
                 if max_scr < 0 then max_scr = 0 end
+                motion.scroller_set_bounds(&st.cat_scroller, 0, max_scr * 256)
                 local dy: i32 = button as i32
-                local ns: i32 = st.cat_scroll
-                if dy < 0 then
-                    if ns > 0 then ns -= 1 end
-                elseif dy > 0 then
-                    if ns < max_scr then ns += 1 end
-                end
-                if ns ~= st.cat_scroll then
-                    st.cat_scroll = ns
-                    st.dirty = 1
+                if dy ~= 0 and max_scr > 0 then
+                    local abs_dy: u64 = 0
+                    if dy < 0 then
+                        abs_dy = (0 - dy) as u64
+                    else
+                        abs_dy = dy as u64
+                    end
+                    local mag_q8: i32 = math.divide_unsigned_64(abs_dy * 256, 120) as i32
+                    if mag_q8 < 256 then mag_q8 = 256 end
+                    local delta_q8: i32 = mag_q8
+                    if dy < 0 then delta_q8 = 0 - mag_q8 end
+                    local prev_pos: i32 = st.cat_scroller.pos_q8
+                    local act_s: u32 = motion.scroller_impulse(&st.cat_scroller, delta_q8, st.last_mono_ns, st.reduce_motion)
+                    st.cat_scroll = st.cat_scroller.pos_q8 >> 8
+                    if act_s ~= 0 or st.cat_scroller.pos_q8 ~= prev_pos then
+                        st.dirty = 1
+                    end
                 end
             end
             return ACTION_NONE
@@ -1299,22 +1745,17 @@ region text
             // Discrete zone handlers
             match pz
             when ZONE_TOAST_CARD then
-                st.toast_active = 0
-                st.dirty = 1
-                out_act.kind = ACTION_RESIZE_PANEL
-                out_act.panel_h = BAR_HEIGHT_PT
-                out_act.key_grab = 0
-                return ACTION_RESIZE_PANEL
+                return dismiss_toast(st, st.last_mono_ns, out_act)
             when ZONE_VIEW_GRID then
                 st.launcher_view = 0
                 st.selected_idx = 0
-                st.cat_scroll = 0
+                reset_cat_scroll(st)
                 st.dirty = 1
                 return ACTION_NONE
             when ZONE_VIEW_LIST then
                 st.launcher_view = 1
                 st.selected_idx = 0
-                st.cat_scroll = 0
+                reset_cat_scroll(st)
                 st.dirty = 1
                 return ACTION_NONE
             when ZONE_SEARCH_CLEAR then
@@ -1322,7 +1763,7 @@ region text
                 st.search_buf[0] = 0
                 st.selected_idx = 0
                 st.launcher_page = 0
-                st.cat_scroll = 0
+                reset_cat_scroll(st)
                 st.dirty = 1
                 return ACTION_NONE
             when ZONE_CAL_PREV then
@@ -1353,10 +1794,12 @@ region text
                 return trigger_path_launch(st, "/Applications/Settings.app", 26, out_act)
             when ZONE_NET_TOGGLE then
                 if st.net_offline ~= 0 then st.net_offline = 0 else st.net_offline = 1 end
+                set_switch_target(st, SW_NET, st.net_offline == 0, true)
                 st.dirty = 1
                 return ACTION_NONE
             when ZONE_NOTIF_DND then
                 if st.dnd_enabled ~= 0 then st.dnd_enabled = 0 else st.dnd_enabled = 1 end
+                set_switch_target(st, SW_DND, st.dnd_enabled ~= 0, true)
                 st.dirty = 1
                 out_act.kind = ACTION_SET_PREFS
                 out_act.dnd_enabled = st.dnd_enabled
@@ -1366,32 +1809,35 @@ region text
                 st.dirty = 1
                 return ACTION_NONE
             when ZONE_QUICK_DARK then
-                if st.theme == (color.THEME_DARK as u32) then
-                    st.theme = color.THEME_LIGHT as u32
-                else
-                    st.theme = color.THEME_DARK as u32
+                local want_theme: u32 = color.THEME_DARK as u32
+                if st.sw_target_q16[SW_DARK] ~= 0 then
+                    want_theme = color.THEME_LIGHT as u32
                 end
+                // Slide switch knob immediately for responsive click feel; theme morphs
+                // ONCE in exact lockstep when 1-hop EVENT_CONFIGURED arrives from Porygon.
+                set_switch_target(st, SW_DARK, want_theme == (color.THEME_DARK as u32), true)
                 st.dirty = 1
                 out_act.kind = ACTION_SET_APPEARANCE
-                out_act.theme = st.theme
+                out_act.theme = want_theme
                 out_act.accent = st.accent
                 out_act.scale_q16 = st.scale_q16
                 return out_act.kind
             when ZONE_QUICK_NIGHT then
                 if st.night_light ~= 0 then st.night_light = 0 else st.night_light = 50 end
+                set_switch_target(st, SW_NIGHT, st.night_light ~= 0, true)
                 st.dirty = 1
                 out_act.kind = ACTION_SET_PREFS
                 out_act.night_light = st.night_light
                 return ACTION_SET_PREFS
             when ZONE_QUICK_SHUTDOWN then
-                st.popover = POPOVER_NONE
+                close_popover_immediate(st)
                 st.dirty = 1
                 out_act.kind = ACTION_POWER_OFF
                 out_act.panel_h = BAR_HEIGHT_PT
                 out_act.key_grab = 0
                 return out_act.kind
             when ZONE_QUICK_REBOOT then
-                st.popover = POPOVER_NONE
+                close_popover_immediate(st)
                 st.dirty = 1
                 out_act.kind = ACTION_REBOOT
                 out_act.panel_h = BAR_HEIGHT_PT
@@ -1407,7 +1853,7 @@ region text
             if pz >= ZONE_CAT_BASE and pz < (ZONE_CAT_BASE + (CAT_COUNT as i32)) then
                 st.launcher_cat = (pz - ZONE_CAT_BASE) as u32
                 st.selected_idx = 0
-                st.cat_scroll = 0
+                reset_cat_scroll(st)
                 st.dirty = 1
                 return ACTION_NONE
             end
@@ -1425,26 +1871,25 @@ region text
                 return ACTION_NONE
             end
             if pz >= ZONE_ACCENT_BASE and pz < (ZONE_ACCENT_BASE + 8) then
-                st.accent = (pz - ZONE_ACCENT_BASE) as u32
-                st.dirty = 1
+                local want_acc: u32 = (pz - ZONE_ACCENT_BASE) as u32
                 out_act.kind = ACTION_SET_APPEARANCE
                 out_act.theme = st.theme
-                out_act.accent = st.accent
+                out_act.accent = want_acc
                 out_act.scale_q16 = st.scale_q16
                 return out_act.kind
             end
             if pz >= ZONE_SCALE_BASE and pz < (ZONE_SCALE_BASE + 4) then
+                local want_scale: u32 = 65536
                 match pz - ZONE_SCALE_BASE
-                when 0 then st.scale_q16 = 65536     // 100%
-                when 1 then st.scale_q16 = 81920     // 125%
-                when 2 then st.scale_q16 = 98304     // 150%
-                else st.scale_q16 = 131072           // 200%
+                when 0 then want_scale = 65536       // 100%
+                when 1 then want_scale = 81920       // 125%
+                when 2 then want_scale = 98304       // 150%
+                else want_scale = 131072             // 200%
                 end
-                st.dirty = 1
                 out_act.kind = ACTION_SET_APPEARANCE
                 out_act.theme = st.theme
                 out_act.accent = st.accent
-                out_act.scale_q16 = st.scale_q16
+                out_act.scale_q16 = want_scale
                 return out_act.kind
             end
             if pz >= ZONE_TEXT_SCALE_BASE and pz < (ZONE_TEXT_SCALE_BASE + 3) then
@@ -1471,7 +1916,7 @@ region text
                 st.search_buf[0] = 0
                 st.selected_idx = 0
                 st.launcher_page = 0
-                st.cat_scroll = 0
+                reset_cat_scroll(st)
                 st.dirty = 1
                 return ACTION_NONE
             end
@@ -1491,7 +1936,7 @@ region text
                     st.search_buf[st.search_len] = 0
                     st.selected_idx = 0
                     st.launcher_page = 0
-                    st.cat_scroll = 0
+                    reset_cat_scroll(st)
                     st.dirty = 1
                 end
                 return ACTION_NONE
@@ -1513,10 +1958,20 @@ region text
                     if st.launcher_view == 0 then
                         st.launcher_page = math.divide_unsigned_64(sel as u64, GRID_PER_PAGE as u64) as u32
                     else
-                        if sel < st.cat_scroll then
-                            st.cat_scroll = sel
-                        elseif sel >= (st.cat_scroll + CAT_VIS_ROWS) then
-                            st.cat_scroll = sel - CAT_VIS_ROWS + 1
+                        local cur_row: i32 = st.cat_scroller.target_q8 >> 8
+                        local want_row: i32 = cur_row
+                        if sel < cur_row then
+                            want_row = sel
+                        elseif sel >= (cur_row + CAT_VIS_ROWS) then
+                            want_row = sel - CAT_VIS_ROWS + 1
+                        end
+                        if want_row ~= cur_row then
+                            local max_scr: i32 = total - CAT_VIS_ROWS
+                            if max_scr < 0 then max_scr = 0 end
+                            motion.scroller_set_bounds(&st.cat_scroller, 0, max_scr * 256)
+                            local delta_q8: i32 = (want_row * 256) - st.cat_scroller.target_q8
+                            motion.scroller_impulse(&st.cat_scroller, delta_q8, st.last_mono_ns, st.reduce_motion)
+                            st.cat_scroll = st.cat_scroller.pos_q8 >> 8
                         end
                     end
                     st.dirty = 1
@@ -1540,7 +1995,7 @@ region text
                     st.search_buf[st.search_len] = 0
                     st.selected_idx = 0
                     st.launcher_page = 0
-                    st.cat_scroll = 0
+                    reset_cat_scroll(st)
                     st.dirty = 1
                 end
             end
@@ -1557,6 +2012,83 @@ region text
         return (((w as u64) & 0xFFFFFFFF) << 32) | ((h as u64) & 0xFFFFFFFF)
     end
 
+    function theme_dark_q16(st: *const PanelState): u32
+        if st.prev_theme == st.theme or st.appear_anim_q16 >= 65536 then
+            if st.theme == (color.THEME_DARK as u32) then return 65536 end
+            return 0
+        end
+        if st.theme == (color.THEME_DARK as u32) then
+            return st.appear_anim_q16
+        end
+        return 65536 - st.appear_anim_q16
+    end
+
+    function lerp_theme_color(st: *const PanelState, light_c: u32, dark_c: u32): u32
+        local dt: u32 = theme_dark_q16(st)
+        if dt == 0 then return light_c end
+        if dt >= 65536 then return dark_c end
+        return color.lerp_linear_rgb(light_c, dark_c, dt)
+    end
+
+    function draw_button_pill_lerp(st: *const PanelState, s: *blit.BlitSurface, r: *const ui.Rect, rad: i32, hovered: bool, scale_q16: u32)
+        local dt: u32 = theme_dark_q16(st)
+        if dt == 0 or dt >= 65536 then
+            ui.draw_button_pill(s, r, rad, dt >= 65536, hovered, scale_q16)
+            return
+        end
+        if r.w <= 0 or r.h <= 0 then return end
+        local lt_top: u32 = 0xFFFAFAFA
+        local lt_bot: u32 = 0xFFEDEDED
+        local lt_bd: u32  = 0x64000000
+        local lt_hi: u32  = 0xCCFFFFFF
+        local dk_top: u32 = 0xFF454545
+        local dk_bot: u32 = 0xFF3B3B3B
+        local dk_bd: u32  = 0x8C000000
+        local dk_hi: u32  = 0x14B0B0B0
+        if hovered then
+            lt_top = 0xFFF2F2F2
+            lt_bot = 0xFFE3E3E3
+            lt_bd  = 0x80000000
+            dk_top = 0xFF4F4F4F
+            dk_bot = 0xFF444444
+            dk_bd  = 0xA4000000
+        end
+        local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
+        local spec: surf.CornerBoxSpec = {
+            x = r.x,
+            y = r.y,
+            width = r.w,
+            height = r.h,
+            radius_tl = rad,
+            radius_tr = rad,
+            radius_br = rad,
+            radius_bl = rad,
+            fill_top_argb = color.lerp_linear_rgb(lt_top, dk_top, dt),
+            fill_bottom_argb = color.lerp_linear_rgb(lt_bot, dk_bot, dt),
+            border_argb = color.lerp_linear_rgb(lt_bd, dk_bd, dt),
+            border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | bevel_bits,
+            inner_highlight_argb = color.lerp_linear_rgb(lt_hi, dk_hi, dt)
+        }
+        surf.draw_bordered_box_ex(s, &spec)
+    end
+
+    function resolve_live_palette(st: *const PanelState, out: *ui.PopoverPalette)
+        ui.resolve_popover_palette_lerp(st.prev_theme, st.theme, st.appear_anim_q16, out)
+    end
+
+    function live_accent_shade(st: *const PanelState, shade: u32): u32
+        return color.lerp_accent_shade(st.prev_accent, st.accent, shade, st.appear_anim_q16)
+    end
+
+    function live_accent_text(st: *const PanelState): u32
+        local a_from: u32 = ui.accent_text(st.prev_accent, st.prev_theme == (color.THEME_DARK as u32))
+        local a_to: u32 = ui.accent_text(st.accent, st.theme == (color.THEME_DARK as u32))
+        if a_from == a_to or st.appear_anim_q16 >= 65536 then return a_to end
+        if st.appear_anim_q16 == 0 then return a_from end
+        return color.lerp_linear_rgb(a_from, a_to, st.appear_anim_q16)
+    end
+
     // Shared Pantheon popover container: soft elevation shadow + rounded card + upward arrow caret
     function draw_popover_card(st: *const PanelState, env: *const ui.RenderEnv, x_pt: i32, y_pt: i32, size_packed: u64, caret_x_pt: i32)
         local w_pt: i32 = ((size_packed >> 32) & 0xFFFFFFFF) as i32
@@ -1564,7 +2096,7 @@ region text
         local q: u32 = st.scale_q16
         local s: *blit.BlitSurface = env.surface
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, 0, &pal)
+        resolve_live_palette(st, &pal)
 
         local x_px: i32 = ui.scale_px(x_pt, q)
         local y_px: i32 = ui.scale_px(y_pt, q)
@@ -1627,7 +2159,16 @@ region text
         s.clip_y1 = old_cy1
     end
 
-    function draw_switch(s: *blit.BlitSurface, x_pt: i32, y_pt: i32, q: u32, is_on: bool, sw_c: u32)
+    function draw_switch(s: *blit.BlitSurface, xy_packed: u64, q: u32, knob_q16: u32, track_off: u32, accent500: u32)
+        local x_pt: i32 = ((xy_packed >> 32) & 0xFFFFFFFF) as i32
+        local y_pt: i32 = (xy_packed & 0xFFFFFFFF) as i32
+        local sw_c: u32 = track_off
+        if knob_q16 >= 65536 then
+            sw_c = accent500
+        elseif knob_q16 > 0 then
+            sw_c = color.lerp_linear_rgb(track_off, accent500, knob_q16)
+        end
+
         local tx: i32 = ui.scale_px(x_pt, q)
         local ty: i32 = ui.scale_px(y_pt, q)
         local tw: i32 = ui.scale_px_min1(42, q)
@@ -1643,9 +2184,9 @@ region text
         }
         ui.draw_recessed_box(s, &r, &sw_st)
 
-        local kx_pt: i32 = x_pt + 2
-        if is_on then kx_pt = x_pt + 22 end
-        local kx: i32 = ui.scale_px(kx_pt, q)
+        local kx0: i32 = ui.scale_px(x_pt + 2, q)
+        local kx1: i32 = ui.scale_px(x_pt + 22, q)
+        local kx: i32 = motion.lerp_i32(kx0, kx1, knob_q16)
         local ky: i32 = ui.scale_px(y_pt + 2, q)
         local ksz: i32 = ui.scale_px_min1(18, q)
         local krad: i32 = ui.scale_px_min1(9, q)
@@ -1668,21 +2209,21 @@ region text
     // Popover 1: Dynamic Applications Menu (Grid / Category + Keyboard Nav)
     // ========================================================================
 
-    function render_launcher_card(st: *const PanelState, env: *const ui.RenderEnv)
+    function render_launcher_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
-        local is_dark: bool = (st.theme == (color.THEME_DARK as u32))
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local ly0: i32 = LAUNCHER_Y + y_off_pt
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, accent500, &pal)
+        resolve_live_palette(st, &pal)
 
         local r: ui.Rect
         local ts: ui.TextStyle = { scale_q16 = q, ..0 }
 
-        draw_popover_card(st, env, LAUNCHER_X, LAUNCHER_Y, pack_wh(LAUNCHER_W, LAUNCHER_H), 56)
+        draw_popover_card(st, env, LAUNCHER_X, ly0, pack_wh(LAUNCHER_W, LAUNCHER_H), 56)
 
         // Top row: Grid | Category segmented ModeButtons
         local vx: i32 = LAUNCHER_X + 14
-        local vy: i32 = LAUNCHER_Y + 12
+        local vy: i32 = ly0 + 12
         ui.set_rect(&r, ui.scale_px(vx, q), ui.scale_px(vy, q), ui.scale_px_min1(60, q), ui.scale_px_min1(28, q))
         ui.draw_card(env.surface, &r, ui.scale_px_min1(5, q), pal.pill_bg, pal.entry_border, 0)
         if st.launcher_view == 0 then
@@ -1708,8 +2249,7 @@ region text
         local sh: i32 = ui.scale_px_min1(28, q)
         local ring_px: i32 = ui.scale_px_min1(2, q)
         local focus_ring_c: u32 = 0x55000000 | (accent500 & 0x00FFFFFF)
-        local entry_inset: u32 = 0x38000000
-        if is_dark then entry_inset = 0x78000000 end
+        local entry_inset: u32 = lerp_theme_color(st, 0x38000000, 0x78000000)
         ui.set_rect(&r, sx - ring_px, sy - ring_px, sw + ring_px * 2, sh + ring_px * 2)
         ui.fill_box(env.surface, &r, ui.scale_px_min1(7, q), focus_ring_c)
         ui.set_rect(&r, sx, sy, sw, sh)
@@ -1771,7 +2311,7 @@ region text
 
         if st.launcher_view == 0 then
             local gx0: i32 = LAUNCHER_X + 14
-            local gy0: i32 = LAUNCHER_Y + 54
+            local gy0: i32 = ly0 + 54
             local page_start: u32 = st.launcher_page * GRID_PER_PAGE
             local vis: u32 = 0
             ts.face = font.FACE_SANS_MEDIUM as u32
@@ -1803,8 +2343,6 @@ region text
                 local pages: u32 = math.divide_unsigned_64((vis + GRID_PER_PAGE - 1) as u64, GRID_PER_PAGE as u64) as u32
                 if pages > 3 then pages = 3 end
                 local px0: i32 = LAUNCHER_X + ((LAUNCHER_W - (pages as i32) * 20) >> 1)
-                local dot_bd: u32 = 0x64000000
-                if is_dark then dot_bd = 0x8C000000 end
                 for pi in 0 ..< pages do
                     local dc: u32 = pal.pill_bg
                     if pi == st.launcher_page then
@@ -1812,16 +2350,16 @@ region text
                     elseif st.hover_zone == (ZONE_PAGE_BASE + (pi as i32)) then
                         dc = pal.fg_muted
                     end
-                    ui.set_rect(&r, ui.scale_px(px0 + (pi as i32) * 20 + 4, q), ui.scale_px(LAUNCHER_Y + 370, q), ui.scale_px_min1(8, q), ui.scale_px_min1(8, q))
-                    ui.draw_card(env.surface, &r, ui.scale_px_min1(4, q), dc, dot_bd, 0)
+                    ui.set_rect(&r, ui.scale_px(px0 + (pi as i32) * 20 + 4, q), ui.scale_px(ly0 + 370, q), ui.scale_px_min1(8, q), ui.scale_px_min1(8, q))
+                    ui.draw_card(env.surface, &r, ui.scale_px_min1(4, q), dc, pal.entry_border, 0)
                 end
             end
         else
-            ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 132, q), ui.scale_px(LAUNCHER_Y + 52, q), ui.scale_px_min1(1, q), ui.scale_px_min1(LAUNCHER_H - 64, q))
+            ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 132, q), ui.scale_px(ly0 + 52, q), ui.scale_px_min1(1, q), ui.scale_px_min1(LAUNCHER_H - 64, q))
             ui.fill_box(env.surface, &r, 0, pal.divider)
 
             for ci in 0 ..< CAT_COUNT do
-                local cy: i32 = LAUNCHER_Y + 54 + (ci as i32) * 34
+                local cy: i32 = ly0 + 54 + (ci as i32) * 34
                 local c_act: bool = (st.launcher_cat == ci)
                 local c_hov: bool = (st.hover_zone == (ZONE_CAT_BASE + (ci as i32)))
                 if c_act then
@@ -1841,35 +2379,51 @@ region text
 
             local total_f: u32 = count_filtered_apps(st)
             local row_w: i32 = LAUNCHER_W - 160
-            local scr_off: u32 = 0
-            if st.cat_scroll > 0 then scr_off = st.cat_scroll as u32 end
+            local pos_q8: i32 = st.cat_scroller.pos_q8
+            if pos_q8 < 0 then pos_q8 = 0 end
+            local scr_off: u32 = (pos_q8 >> 8) as u32
+            local frac_q8: i32 = pos_q8 & 255
+            local row_h_px: i32 = ui.scale_px_min1(40, q)
+            local frac_px: i32 = (frac_q8 * row_h_px) >> 8
+            local list_y0_px: i32 = ui.scale_px(ly0 + 54, q)
+            local list_y1_px: i32 = list_y0_px + CAT_VIS_ROWS * row_h_px
+
+            // Clip smoothly scrolling category rows cleanly to the list viewport
+            local s: *blit.BlitSurface = env.surface
+            local old_cy0: i32 = s.clip_y0
+            local old_cy1: i32 = s.clip_y1
+            if s.clip_y0 < list_y0_px then s.clip_y0 = list_y0_px end
+            if s.clip_y1 > list_y1_px then s.clip_y1 = list_y1_px end
+
+            local max_draw: i32 = CAT_VIS_ROWS
+            if frac_q8 > 0 then max_draw = CAT_VIS_ROWS + 1 end
             local vis: u32 = 0
             local drawn: i32 = 0
             for i in 0 ..< st.catalog_count do
-                if drawn >= CAT_VIS_ROWS then break end
+                if drawn >= max_draw then break end
                 if app_matches_filter(st, i) then
                     if vis >= scr_off then
-                        local ry: i32 = LAUNCHER_Y + 54 + drawn * 40
+                        local ry_px: i32 = list_y0_px + drawn * row_h_px - frac_px
                         local is_sel: bool = (st.hover_zone == (ZONE_APP_BASE + (i as i32))) or (st.selected_idx == (vis as i32))
                         if is_sel then
-                            ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 140, q), ui.scale_px(ry, q), ui.scale_px_min1(row_w, q), ui.scale_px_min1(36, q))
-                            ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
+                            ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 140, q), ry_px, ui.scale_px_min1(row_w, q), ui.scale_px_min1(36, q))
+                            ui.fill_box(s, &r, ui.scale_px_min1(6, q), pal.hover_bg)
                         end
-                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 148, q), ui.scale_px(ry + 4, q), ui.scale_px_min1(28, q), ui.scale_px_min1(28, q))
+                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 148, q), ry_px + ui.scale_px(4, q), ui.scale_px_min1(28, q), ui.scale_px_min1(28, q))
                         ui.draw_icon(env, &r, &st.catalog[i].icon[0], st.catalog[i].icon_len as u64, pal.fg)
 
                         ts.face = font.FACE_SANS_SEMIBOLD as u32
                         ts.size_pt = 13
                         ts.fg = pal.fg
                         ts.flags = 0
-                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ui.scale_px(ry + 2, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(17, q))
+                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(2, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(17, q))
                         ui.draw_text(env, &r, &ts, &st.catalog[i].name[0], st.catalog[i].name_len as u64)
 
                         ts.face = font.FACE_SANS_REGULAR as u32
                         ts.size_pt = 11
                         ts.fg = pal.fg_muted
                         ts.flags = 0
-                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ui.scale_px(ry + 19, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(15, q))
+                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(19, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(15, q))
                         ui.draw_text(env, &r, &ts, &st.catalog[i].category[0], st.catalog[i].cat_len as u64)
                         drawn += 1
                     end
@@ -1877,27 +2431,34 @@ region text
                 end
             end
 
+            s.clip_y0 = old_cy0
+            s.clip_y1 = old_cy1
+
             if total_f > (CAT_VIS_ROWS as u32) then
                 local track_x: i32 = LAUNCHER_X + LAUNCHER_W - 12
-                local track_y: i32 = LAUNCHER_Y + 56
+                local track_y: i32 = ly0 + 56
                 local track_h: i32 = CAT_VIS_ROWS * 40 - 8
-                ui.set_rect(&r, ui.scale_px(track_x, q), ui.scale_px(track_y, q), ui.scale_px_min1(4, q), ui.scale_px_min1(track_h, q))
-                ui.fill_box(env.surface, &r, ui.scale_px_min1(2, q), pal.divider)
+                local track_y_px: i32 = ui.scale_px(track_y, q)
+                local track_h_px: i32 = ui.scale_px_min1(track_h, q)
+                ui.set_rect(&r, ui.scale_px(track_x, q), track_y_px, ui.scale_px_min1(4, q), track_h_px)
+                ui.fill_box(s, &r, ui.scale_px_min1(2, q), pal.divider)
 
-                local thumb_h: i32 = math.divide_unsigned_64((track_h as u64) * (CAT_VIS_ROWS as u64), total_f as u64) as i32
-                if thumb_h < 24 then thumb_h = 24 end
-                local max_scr: u32 = total_f - (CAT_VIS_ROWS as u32)
-                local thumb_y: i32 = track_y
-                if max_scr > 0 then
-                    local avail: i32 = track_h - thumb_h
-                    local clamped_s: u32 = scr_off
-                    if clamped_s > max_scr then clamped_s = max_scr end
-                    thumb_y += math.divide_unsigned_64((avail as u64) * (clamped_s as u64), max_scr as u64) as i32
+                local thumb_h_pt: i32 = math.divide_unsigned_64((track_h as u64) * (CAT_VIS_ROWS as u64), total_f as u64) as i32
+                if thumb_h_pt < 24 then thumb_h_pt = 24 end
+                local thumb_h_px: i32 = ui.scale_px_min1(thumb_h_pt, q)
+                local max_scr_q8: u64 = ((total_f - (CAT_VIS_ROWS as u32)) as u64) * 256
+                local thumb_y_px: i32 = track_y_px
+                if max_scr_q8 > 0 then
+                    local avail_px: i32 = track_h_px - thumb_h_px
+                    if avail_px > 0 then
+                        local clamped_q8: u64 = pos_q8 as u64
+                        if clamped_q8 > max_scr_q8 then clamped_q8 = max_scr_q8 end
+                        thumb_y_px += math.divide_unsigned_64((avail_px as u64) * clamped_q8, max_scr_q8) as i32
+                    end
                 end
-                local thumb_c: u32 = 0x64000000
-                if is_dark then thumb_c = 0x2CB0B0B0 end
-                ui.set_rect(&r, ui.scale_px(track_x, q), ui.scale_px(thumb_y, q), ui.scale_px_min1(4, q), ui.scale_px_min1(thumb_h, q))
-                ui.fill_box(env.surface, &r, ui.scale_px_min1(2, q), thumb_c)
+                local thumb_c: u32 = lerp_theme_color(st, 0x64000000, 0x2CB0B0B0)
+                ui.set_rect(&r, ui.scale_px(track_x, q), thumb_y_px, ui.scale_px_min1(4, q), thumb_h_px)
+                ui.fill_box(s, &r, ui.scale_px_min1(2, q), thumb_c)
             end
         end
     end
@@ -1906,26 +2467,26 @@ region text
     // Popover 2: Center Gregorian Date & Time Calendar Dropdown
     // ========================================================================
 
-    function render_calendar_card(st: *const PanelState, env: *const ui.RenderEnv)
+    function render_calendar_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
         local cx: i32 = cal_card_x(st)
-        local is_dark: bool = (st.theme == (color.THEME_DARK as u32))
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
-        local accent_fg: u32 = ui.accent_text(st.accent, is_dark)
+        local cy0: i32 = CAL_Y + y_off_pt
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
+        local accent_fg: u32 = live_accent_text(st)
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, accent500, &pal)
+        resolve_live_palette(st, &pal)
 
         local r: ui.Rect
         local ts: ui.TextStyle = { scale_q16 = q, ..0 }
 
-        draw_popover_card(st, env, cx, CAL_Y, pack_wh(CAL_W, CAL_H), st.width_pt >> 1)
+        draw_popover_card(st, env, cx, cy0, pack_wh(CAL_W, CAL_H), st.width_pt >> 1)
 
         // Header: < | Month Year | > | Today
         if st.hover_zone == ZONE_CAL_PREV then
-            ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(CAL_Y + 14, q), ui.scale_px_min1(28, q), ui.scale_px_min1(26, q))
+            ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(cy0 + 14, q), ui.scale_px_min1(28, q), ui.scale_px_min1(26, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), pal.hover_bg)
         end
-        ui.set_rect(&r, ui.scale_px(cx + 20, q), ui.scale_px(CAL_Y + 19, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(cx + 20, q), ui.scale_px(cy0 + 19, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "go-previous-symbolic", 20, pal.fg)
 
         local hdr_buf: [24]u8
@@ -1943,18 +2504,18 @@ region text
         ts.size_pt = 13
         ts.fg = pal.fg
         ts.flags = ui.TEXT_CENTER
-        ui.set_rect(&r, ui.scale_px(cx + 42, q), ui.scale_px(CAL_Y + 14, q), ui.scale_px_min1(152, q), ui.scale_px_min1(26, q))
+        ui.set_rect(&r, ui.scale_px(cx + 42, q), ui.scale_px(cy0 + 14, q), ui.scale_px_min1(152, q), ui.scale_px_min1(26, q))
         ui.draw_text(env, &r, &ts, &hdr_buf[0], p as u64)
 
         if st.hover_zone == ZONE_CAL_NEXT then
-            ui.set_rect(&r, ui.scale_px(cx + 196, q), ui.scale_px(CAL_Y + 14, q), ui.scale_px_min1(28, q), ui.scale_px_min1(26, q))
+            ui.set_rect(&r, ui.scale_px(cx + 196, q), ui.scale_px(cy0 + 14, q), ui.scale_px_min1(28, q), ui.scale_px_min1(26, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), pal.hover_bg)
         end
-        ui.set_rect(&r, ui.scale_px(cx + 202, q), ui.scale_px(CAL_Y + 19, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(cx + 202, q), ui.scale_px(cy0 + 19, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "go-next-symbolic", 16, pal.fg)
 
-        ui.set_rect(&r, ui.scale_px(cx + 230, q), ui.scale_px(CAL_Y + 15, q), ui.scale_px_min1(56, q), ui.scale_px_min1(24, q))
-        ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(5, q), is_dark, st.hover_zone == ZONE_CAL_TODAY, q)
+        ui.set_rect(&r, ui.scale_px(cx + 230, q), ui.scale_px(cy0 + 15, q), ui.scale_px_min1(56, q), ui.scale_px_min1(24, q))
+        draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(5, q), st.hover_zone == ZONE_CAL_TODAY, q)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg
@@ -1968,7 +2529,7 @@ region text
         ts.flags = ui.TEXT_CENTER
         local wds: *const u8 = "SuMoTuWeThFrSa"
         for wd in 0 ..< (7 as i32) do
-            ui.set_rect(&r, ui.scale_px(cx + 18 + wd * 38, q), ui.scale_px(CAL_Y + 48, q), ui.scale_px_min1(36, q), ui.scale_px_min1(18, q))
+            ui.set_rect(&r, ui.scale_px(cx + 18 + wd * 38, q), ui.scale_px(cy0 + 48, q), ui.scale_px_min1(36, q), ui.scale_px_min1(18, q))
             ui.draw_text(env, &r, &ts, &wds[wd * 2], 2)
         end
 
@@ -1988,7 +2549,7 @@ region text
             local row: i32 = math.divide_unsigned_64(cell as u64, 7) as i32
             local col: i32 = (cell as i32) - row * 7
             local dx: i32 = cx + 18 + col * 38
-            local dy: i32 = CAL_Y + 70 + row * 30
+            local dy: i32 = cy0 + 70 + row * 30
             local disp_d: u32 = 1
 
             if cell < first_dow then
@@ -2035,28 +2596,28 @@ region text
         end
 
         // Calm "No Events on This Day" divider row
-        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(CAL_Y + 256, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(1, q))
+        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(cy0 + 256, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
         ts.face = font.FACE_SANS_REGULAR as u32
         ts.size_pt = 12
         ts.fg = pal.fg_muted
         ts.flags = ui.TEXT_CENTER
-        ui.set_rect(&r, ui.scale_px(cx + 16, q), ui.scale_px(CAL_Y + 262, q), ui.scale_px_min1(CAL_W - 32, q), ui.scale_px_min1(24, q))
+        ui.set_rect(&r, ui.scale_px(cx + 16, q), ui.scale_px(cy0 + 262, q), ui.scale_px_min1(CAL_W - 32, q), ui.scale_px_min1(24, q))
         ui.draw_text(env, &r, &ts, "No Events on This Day", 21)
 
         // Footer divider + full-width Date & Time Settings… button
-        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(CAL_Y + 292, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(1, q))
+        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(cy0 + 292, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
 
         if st.hover_zone == ZONE_CAL_SETTINGS then
-            ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(CAL_Y + 300, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(30, q))
+            ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(cy0 + 300, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(30, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), pal.hover_bg)
         end
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 12
         ts.fg = accent_fg
         ts.flags = ui.TEXT_CENTER
-        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(CAL_Y + 300, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(30, q))
+        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(cy0 + 300, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(30, q))
         ui.draw_text(env, &r, &ts, "Date & Time Settings…", 23)
     end
 
@@ -2064,50 +2625,43 @@ region text
     // Popover 3: Network Indicator Dropdown
     // ========================================================================
 
-    function render_network_card(st: *const PanelState, env: *const ui.RenderEnv)
+    function render_network_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
         local nx: i32 = net_card_x(st)
-        local is_dark: bool = (st.theme == (color.THEME_DARK as u32))
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local ny0: i32 = NET_Y + y_off_pt
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
         local green500: u32 = color.accent_shade(color.ACCENT_GREEN as u32, color.SHADE_500 as u32)
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, accent500, &pal)
+        resolve_live_palette(st, &pal)
 
         local r: ui.Rect
         local ts: ui.TextStyle = { scale_q16 = q, ..0 }
 
-        draw_popover_card(st, env, nx, NET_Y, pack_wh(NET_W, NET_H), (st.width_pt - 96) + 8)
+        draw_popover_card(st, env, nx, ny0, pack_wh(NET_W, NET_H), (st.width_pt - 96) + 8)
 
         // Status dot + "Wired Network" + Connected/Offline switch
         local dot_c: u32 = green500
         if st.net_offline ~= 0 then dot_c = pal.fg_muted end
-        ui.set_rect(&r, ui.scale_px(nx + 16, q), ui.scale_px(NET_Y + 26, q), ui.scale_px_min1(10, q), ui.scale_px_min1(10, q))
+        ui.set_rect(&r, ui.scale_px(nx + 16, q), ui.scale_px(ny0 + 26, q), ui.scale_px_min1(10, q), ui.scale_px_min1(10, q))
         ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), dot_c)
 
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 13
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(nx + 32, q), ui.scale_px(NET_Y + 14, q), ui.scale_px_min1(160, q), ui.scale_px_min1(34, q))
+        ui.set_rect(&r, ui.scale_px(nx + 32, q), ui.scale_px(ny0 + 14, q), ui.scale_px_min1(160, q), ui.scale_px_min1(34, q))
         ui.draw_text(env, &r, &ts, "Wired Network", 13)
 
-        local net_swc: u32 = pal.track_off
-        if st.net_offline == 0 then net_swc = accent500 end
-        draw_switch(env.surface, nx + NET_W - 58, NET_Y + 20, q, st.net_offline == 0, net_swc)
+        draw_switch(env.surface, pack_wh(nx + NET_W - 58, ny0 + 20), q, st.sw_q16[SW_NET], pal.track_off, accent500)
 
         // Connection info box (Pantheon recessed surface)
-        local info_bd: u32 = 0x64000000
-        local info_inset: u32 = 0x38000000
-        if is_dark then
-            info_bd = 0x8C000000
-            info_inset = 0x78000000
-        end
-        ui.set_rect(&r, ui.scale_px(nx + 14, q), ui.scale_px(NET_Y + 54, q), ui.scale_px_min1(NET_W - 28, q), ui.scale_px_min1(70, q))
+        local info_inset: u32 = lerp_theme_color(st, 0x38000000, 0x78000000)
+        ui.set_rect(&r, ui.scale_px(nx + 14, q), ui.scale_px(ny0 + 54, q), ui.scale_px_min1(NET_W - 28, q), ui.scale_px_min1(70, q))
         local info_st: ui.RecessedStyle = {
             radius_px = ui.scale_px_min1(6, q),
             scale_q16 = q,
             fill = pal.card_bg,
-            border = info_bd,
+            border = pal.entry_border,
             inset = info_inset
         }
         ui.draw_recessed_box(env.surface, &r, &info_st)
@@ -2116,14 +2670,14 @@ region text
         ts.size_pt = 12
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(nx + 24, q), ui.scale_px(NET_Y + 66, q), ui.scale_px_min1(224, q), ui.scale_px_min1(20, q))
+        ui.set_rect(&r, ui.scale_px(nx + 24, q), ui.scale_px(ny0 + 66, q), ui.scale_px_min1(224, q), ui.scale_px_min1(20, q))
         ui.draw_text(env, &r, &ts, "Wired Network", 13)
 
         ts.face = font.FACE_SANS_REGULAR as u32
         ts.size_pt = 12
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(nx + 24, q), ui.scale_px(NET_Y + 90, q), ui.scale_px_min1(224, q), ui.scale_px_min1(20, q))
+        ui.set_rect(&r, ui.scale_px(nx + 24, q), ui.scale_px(ny0 + 90, q), ui.scale_px_min1(224, q), ui.scale_px_min1(20, q))
         if st.net_offline == 0 then
             ui.draw_text(env, &r, &ts, "Connected", 9)
         else
@@ -2131,20 +2685,20 @@ region text
         end
 
         // Divider + Network Settings…
-        ui.set_rect(&r, ui.scale_px(nx + 14, q), ui.scale_px(NET_Y + 132, q), ui.scale_px_min1(NET_W - 28, q), ui.scale_px_min1(1, q))
+        ui.set_rect(&r, ui.scale_px(nx + 14, q), ui.scale_px(ny0 + 132, q), ui.scale_px_min1(NET_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
 
         if st.hover_zone == ZONE_NET_SETTINGS then
-            ui.set_rect(&r, ui.scale_px(nx + 14, q), ui.scale_px(NET_Y + 138, q), ui.scale_px_min1(NET_W - 28, q), ui.scale_px_min1(30, q))
+            ui.set_rect(&r, ui.scale_px(nx + 14, q), ui.scale_px(ny0 + 138, q), ui.scale_px_min1(NET_W - 28, q), ui.scale_px_min1(30, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), pal.hover_bg)
         end
-        ui.set_rect(&r, ui.scale_px(nx + 22, q), ui.scale_px(NET_Y + 145, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(nx + 22, q), ui.scale_px(ny0 + 145, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "preferences-system-symbolic", 27, pal.fg_muted)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 13
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(nx + 44, q), ui.scale_px(NET_Y + 138, q), ui.scale_px_min1(200, q), ui.scale_px_min1(30, q))
+        ui.set_rect(&r, ui.scale_px(nx + 44, q), ui.scale_px(ny0 + 138, q), ui.scale_px_min1(200, q), ui.scale_px_min1(30, q))
         ui.draw_text(env, &r, &ts, "Network Settings…", 19)
     end
 
@@ -2152,51 +2706,47 @@ region text
     // Popover 4: Notifications Indicator Dropdown & Floating Toast Card
     // ========================================================================
 
-    function render_notif_card(st: *const PanelState, env: *const ui.RenderEnv)
+    function render_notif_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
         local fx: i32 = notif_card_x(st)
-        local is_dark: bool = (st.theme == (color.THEME_DARK as u32))
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local fy0: i32 = NOTIF_Y + y_off_pt
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, accent500, &pal)
+        resolve_live_palette(st, &pal)
 
         local r: ui.Rect
         local ts: ui.TextStyle = { scale_q16 = q, ..0 }
 
-        draw_popover_card(st, env, fx, NOTIF_Y, pack_wh(NOTIF_W, NOTIF_H), (st.width_pt - 96) + 36)
+        draw_popover_card(st, env, fx, fy0, pack_wh(NOTIF_W, NOTIF_H), (st.width_pt - 96) + 36)
 
         // Top row: Do Not Disturb switch
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 13
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(fx + 16, q), ui.scale_px(NOTIF_Y + 14, q), ui.scale_px_min1(180, q), ui.scale_px_min1(34, q))
+        ui.set_rect(&r, ui.scale_px(fx + 16, q), ui.scale_px(fy0 + 14, q), ui.scale_px_min1(180, q), ui.scale_px_min1(34, q))
         ui.draw_text(env, &r, &ts, "Do Not Disturb", 14)
-        local dnd_swc: u32 = pal.track_off
-        if st.dnd_enabled ~= 0 then dnd_swc = accent500 end
-        draw_switch(env.surface, fx + NOTIF_W - 58, NOTIF_Y + 20, q, st.dnd_enabled ~= 0, dnd_swc)
+        draw_switch(env.surface, pack_wh(fx + NOTIF_W - 58, fy0 + 20), q, st.sw_q16[SW_DND], pal.track_off, accent500)
 
-        ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(NOTIF_Y + 52, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(1, q))
+        ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(fy0 + 52, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
 
         if st.notif_count == 0 then
-            ui.set_rect(&r, ui.scale_px(fx + (NOTIF_W >> 1) - 16, q), ui.scale_px(NOTIF_Y + 104, q), ui.scale_px_min1(32, q), ui.scale_px_min1(32, q))
+            ui.set_rect(&r, ui.scale_px(fx + (NOTIF_W >> 1) - 16, q), ui.scale_px(fy0 + 104, q), ui.scale_px_min1(32, q), ui.scale_px_min1(32, q))
             ui.draw_icon(env, &r, "notification-symbolic", 21, pal.fg_muted)
             ts.face = font.FACE_SANS_MEDIUM as u32
             ts.size_pt = 13
             ts.fg = pal.fg_muted
             ts.flags = ui.TEXT_CENTER
-            ui.set_rect(&r, ui.scale_px(fx + 16, q), ui.scale_px(NOTIF_Y + 144, q), ui.scale_px_min1(NOTIF_W - 32, q), ui.scale_px_min1(24, q))
+            ui.set_rect(&r, ui.scale_px(fx + 16, q), ui.scale_px(fy0 + 144, q), ui.scale_px_min1(NOTIF_W - 32, q), ui.scale_px_min1(24, q))
             ui.draw_text(env, &r, &ts, "No Notifications", 16)
         else
             local show: u32 = st.notif_count
             if show > 3 then show = 3 end
-            local card_bd: u32 = 0x64000000
-            if is_dark then card_bd = 0x8C000000 end
             for ni in 0 ..< show do
-                local ny: i32 = NOTIF_Y + 60 + (ni as i32) * 52
+                local ny: i32 = fy0 + 60 + (ni as i32) * 52
                 ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(ny, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(46, q))
-                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), pal.entry_bg, card_bd, pal.highlight)
+                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), pal.entry_bg, pal.entry_border, pal.highlight)
                 ui.set_rect(&r, ui.scale_px(fx + 22, q), ui.scale_px(ny + 11, q), ui.scale_px_min1(24, q), ui.scale_px_min1(24, q))
                 ui.draw_icon(env, &r, &st.notifs[ni].icon[0], st.notifs[ni].icon_len as u64, pal.fg)
 
@@ -2217,48 +2767,49 @@ region text
         end
 
         // Footer divider + Clear All button
-        ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(NOTIF_Y + 224, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(1, q))
+        ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(fy0 + 224, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
 
         if st.notif_count > 0 and st.hover_zone == ZONE_NOTIF_CLEAR then
-            ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(NOTIF_Y + 230, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(30, q))
+            ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(fy0 + 230, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(30, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), pal.hover_bg)
         end
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 12
         ts.flags = ui.TEXT_CENTER
         if st.notif_count > 0 then ts.fg = pal.fg else ts.fg = pal.fg_muted end
-        ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(NOTIF_Y + 230, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(30, q))
+        ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(fy0 + 230, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(30, q))
         ui.draw_text(env, &r, &ts, "Clear All", 9)
     end
 
-    function render_toast_card(st: *const PanelState, env: *const ui.RenderEnv)
+    function render_toast_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         if st.notif_count == 0 then return end
         local q: u32 = st.scale_q16
         local tx: i32 = toast_card_x(st)
+        local ty0: i32 = TOAST_Y + y_off_pt
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, 0, &pal)
+        resolve_live_palette(st, &pal)
 
         local r: ui.Rect
         local ts: ui.TextStyle = { scale_q16 = q, ..0 }
 
-        draw_popover_card(st, env, tx, TOAST_Y, pack_wh(TOAST_W, TOAST_H), 0)
+        draw_popover_card(st, env, tx, ty0, pack_wh(TOAST_W, TOAST_H), 0)
 
-        ui.set_rect(&r, ui.scale_px(tx + 14, q), ui.scale_px(TOAST_Y + 19, q), ui.scale_px_min1(32, q), ui.scale_px_min1(32, q))
+        ui.set_rect(&r, ui.scale_px(tx + 14, q), ui.scale_px(ty0 + 19, q), ui.scale_px_min1(32, q), ui.scale_px_min1(32, q))
         ui.draw_icon(env, &r, &st.notifs[0].icon[0], st.notifs[0].icon_len as u64, pal.fg)
 
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 13
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(tx + 56, q), ui.scale_px(TOAST_Y + 12, q), ui.scale_px_min1(TOAST_W - 68, q), ui.scale_px_min1(22, q))
+        ui.set_rect(&r, ui.scale_px(tx + 56, q), ui.scale_px(ty0 + 12, q), ui.scale_px_min1(TOAST_W - 68, q), ui.scale_px_min1(22, q))
         ui.draw_text(env, &r, &ts, &st.notifs[0].title[0], st.notifs[0].title_len as u64)
 
         ts.face = font.FACE_SANS_REGULAR as u32
         ts.size_pt = 12
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(tx + 56, q), ui.scale_px(TOAST_Y + 36, q), ui.scale_px_min1(TOAST_W - 68, q), ui.scale_px_min1(22, q))
+        ui.set_rect(&r, ui.scale_px(tx + 56, q), ui.scale_px(ty0 + 36, q), ui.scale_px_min1(TOAST_W - 68, q), ui.scale_px_min1(22, q))
         ui.draw_text(env, &r, &ts, &st.notifs[0].body[0], st.notifs[0].body_len as u64)
     end
 
@@ -2266,51 +2817,42 @@ region text
     // Popover 5: Quick Settings & Session Indicator (Preserves E2E Coords!)
     // ========================================================================
 
-    function render_quick_card(st: *const PanelState, env: *const ui.RenderEnv)
+    function render_quick_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
         local qx: i32 = quick_card_x(st)
-        local is_dark: bool = (st.theme == (color.THEME_DARK as u32))
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local qy0: i32 = QUICK_Y + y_off_pt
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, accent500, &pal)
+        resolve_live_palette(st, &pal)
 
         local r: ui.Rect
         local ts: ui.TextStyle = { scale_q16 = q, ..0 }
 
-        draw_popover_card(st, env, qx, QUICK_Y, pack_wh(QUICK_W, QUICK_H), (st.width_pt - 96) + 64)
+        draw_popover_card(st, env, qx, qy0, pack_wh(QUICK_W, QUICK_H), (st.width_pt - 96) + 64)
 
         // Row 1: Dark Style toggle (y=46..82 -> E2E click at (966, 62))
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 13
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(QUICK_Y + 14, q), ui.scale_px_min1(160, q), ui.scale_px_min1(34, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 14, q), ui.scale_px_min1(160, q), ui.scale_px_min1(34, q))
         ui.draw_text(env, &r, &ts, "Dark Style", 10)
-        local dk_swc: u32 = pal.track_off
-        if is_dark then dk_swc = accent500 end
-        draw_switch(env.surface, qx + QUICK_W - 58, QUICK_Y + 20, q, is_dark, dk_swc)
+        draw_switch(env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 20), q, st.sw_q16[SW_DARK], pal.track_off, accent500)
 
         // Row 2: Accent Color (8 Aqua swatches, y=112..134 -> E2E click at (806, 126))
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(QUICK_Y + 56, q), ui.scale_px_min1(160, q), ui.scale_px_min1(18, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 56, q), ui.scale_px_min1(160, q), ui.scale_px_min1(18, q))
         ui.draw_text(env, &r, &ts, "Accent Color", 12)
-        local sw_bd_idle: u32 = 0x64000000
-        local sw_bd_act: u32 = 0xFF262626
-        local pill_bd: u32 = 0x64000000
-        local act_hi: u32 = color.fill_highlight(st.theme)
-        if is_dark then
-            sw_bd_idle = 0x8C000000
-            sw_bd_act = 0xFFF2F2F2
-            pill_bd = 0x8C000000
-        end
+        local sw_bd_act: u32 = lerp_theme_color(st, 0xFF262626, 0xFFF2F2F2)
+        local act_hi: u32 = lerp_theme_color(st, color.fill_highlight(color.THEME_LIGHT as u32), color.fill_highlight(color.THEME_DARK as u32))
         for ai in 0 ..< (8 as u32) do
             local ax: i32 = qx + 16 + (ai as i32) * 30
-            local ay: i32 = QUICK_Y + 80
+            local ay: i32 = qy0 + 80
             local ac: u32 = color.accent_shade(ai, color.SHADE_500 as u32)
-            local bd: u32 = sw_bd_idle
+            local bd: u32 = pal.entry_border
             if ai == st.accent then bd = sw_bd_act end
             ui.set_rect(&r, ui.scale_px(ax, q), ui.scale_px(ay, q), ui.scale_px_min1(22, q), ui.scale_px_min1(22, q))
             ui.draw_card(env.surface, &r, ui.scale_px_min1(11, q), ac, bd, 0)
@@ -2325,7 +2867,7 @@ region text
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(QUICK_Y + 110, q), ui.scale_px_min1(160, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 110, q), ui.scale_px_min1(160, q), ui.scale_px_min1(16, q))
         ui.draw_text(env, &r, &ts, "Display Scale", 13)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 11
@@ -2333,7 +2875,7 @@ region text
         local on_acc: u32 = color.contrast_ink(accent500)
         for si in 0 ..< (4 as i32) do
             local sx: i32 = qx + 16 + si * 60
-            local sy: i32 = QUICK_Y + 130
+            local sy: i32 = qy0 + 130
             local active: bool = false
             local lbl: *const u8 = "100%"
             match si
@@ -2352,42 +2894,39 @@ region text
             end
             ui.set_rect(&r, ui.scale_px(sx, q), ui.scale_px(sy, q), ui.scale_px_min1(56, q), ui.scale_px_min1(26, q))
             if active then
-                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pill_bd, act_hi)
+                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pal.entry_border, act_hi)
                 ts.fg = on_acc
             else
                 local is_hov: bool = (st.hover_zone == (ZONE_SCALE_BASE + si))
-                ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(6, q), is_dark, is_hov, q)
+                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), is_hov, q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, 4)
         end
 
         // Row 4: Night Light toggle
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(QUICK_Y + 166, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 166, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "weather-clear-night-symbolic", 28, pal.fg_muted)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 12
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 38, q), ui.scale_px(QUICK_Y + 162, q), ui.scale_px_min1(140, q), ui.scale_px_min1(24, q))
+        ui.set_rect(&r, ui.scale_px(qx + 38, q), ui.scale_px(qy0 + 162, q), ui.scale_px_min1(140, q), ui.scale_px_min1(24, q))
         ui.draw_text(env, &r, &ts, "Night Light", 11)
-        local nl_swc: u32 = pal.track_off
-        if st.night_light ~= 0 then nl_swc = accent500 end
-        draw_switch(env.surface, qx + QUICK_W - 58, QUICK_Y + 163, q, st.night_light ~= 0, nl_swc)
+        draw_switch(env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 163), q, st.sw_q16[SW_NIGHT], pal.track_off, accent500)
 
         // Divider hairline
-        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(QUICK_Y + 191, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
+        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 191, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
 
         // Row 5: Power actions — Shut Down… (left, x=762..896 -> E2E click at (848, 244)) + Restart… (right)
         local sbx: i32 = qx + 14
-        local sby: i32 = QUICK_Y + 198
+        local sby: i32 = qy0 + 198
         local sbw: i32 = 134
         local sbh: i32 = 34
-        local red_fg: u32 = ui.accent_text(color.ACCENT_RED as u32, is_dark)
+        local red_fg: u32 = lerp_theme_color(st, ui.accent_text(color.ACCENT_RED as u32, false), ui.accent_text(color.ACCENT_RED as u32, true))
         if st.hover_zone == ZONE_QUICK_SHUTDOWN then
-            local rhov: u32 = 0x2E000000 | (red_fg & 0x00FFFFFF)
-            if is_dark then rhov = 0x22000000 | (red_fg & 0x00FFFFFF) end
+            local rhov: u32 = lerp_theme_color(st, 0x2E000000 | (red_fg & 0x00FFFFFF), 0x22000000 | (red_fg & 0x00FFFFFF))
             ui.set_rect(&r, ui.scale_px(sbx, q), ui.scale_px(sby, q), ui.scale_px_min1(sbw, q), ui.scale_px_min1(sbh, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), rhov)
         end
@@ -2416,14 +2955,14 @@ region text
         ui.draw_text(env, &r, &ts, "Restart…", 10)
 
         // Divider hairline + Row 6: Text Size (Default | Large | Larger)
-        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(QUICK_Y + 236, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
+        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 236, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
 
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(QUICK_Y + 240, q), ui.scale_px_min1(160, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 240, q), ui.scale_px_min1(160, q), ui.scale_px_min1(16, q))
         ui.draw_text(env, &r, &ts, "Text Size", 9)
 
         ts.face = font.FACE_SANS_SEMIBOLD as u32
@@ -2431,7 +2970,7 @@ region text
         ts.flags = ui.TEXT_CENTER
         for ti in 0 ..< (3 as i32) do
             local tx: i32 = qx + 16 + ti * 80
-            local ty: i32 = QUICK_Y + 258
+            local ty: i32 = qy0 + 258
             local active: bool = (st.text_scale == (ti as u32))
             local lbl: *const u8 = "Default"
             local llen: u64 = 7
@@ -2448,11 +2987,11 @@ region text
             end
             ui.set_rect(&r, ui.scale_px(tx, q), ui.scale_px(ty, q), ui.scale_px_min1(76, q), ui.scale_px_min1(24, q))
             if active then
-                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pill_bd, act_hi)
+                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pal.entry_border, act_hi)
                 ts.fg = on_acc
             else
                 local is_hov: bool = (st.hover_zone == (ZONE_TEXT_SCALE_BASE + ti))
-                ui.draw_button_pill(env.surface, &r, ui.scale_px_min1(6, q), is_dark, is_hov, q)
+                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), is_hov, q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, llen)
@@ -2463,14 +3002,14 @@ region text
     // Popover 6: Desktop Background Right-Click Context Menu
     // ========================================================================
 
-    function render_desktop_menu(st: *const PanelState, env: *const ui.RenderEnv)
+    function render_desktop_menu(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
         local mx: i32 = st.dmenu_x
-        local my: i32 = st.dmenu_y
-        local accent500: u32 = color.accent_shade(st.accent, color.SHADE_500 as u32)
+        local my: i32 = st.dmenu_y + y_off_pt
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
         local on_acc: u32 = color.contrast_ink(accent500)
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette(st.theme, accent500, &pal)
+        resolve_live_palette(st, &pal)
 
         local r: ui.Rect
         local ts: ui.TextStyle = {
@@ -2637,17 +3176,61 @@ region text
         ui.set_rect(&r, ui.scale_px(rx_pt + 56, q), ico_y, ico_sz, ico_sz)
         ui.draw_icon(env, &r, "system-shutdown-symbolic", 24, 0xFFFFFFFF)
 
-        // 6. Optional Expanded Popover Card or Transient Notification Toast
-        match st.popover
-        when POPOVER_LAUNCHER then render_launcher_card(st, env)
-        when POPOVER_CALENDAR then render_calendar_card(st, env)
-        when POPOVER_NETWORK then render_network_card(st, env)
-        when POPOVER_NOTIF then render_notif_card(st, env)
-        when POPOVER_QUICK then render_quick_card(st, env)
-        when POPOVER_DESKTOP_MENU then render_desktop_menu(st, env)
-        else
-            if st.toast_active ~= 0 then
-                render_toast_card(st, env)
+        // 6. Optional Expanded Popover Card (active or closing) or Transient Notification Toast
+        // Rendered clipped below bar_h_px, then group-faded via ui.fade_straight_rect BEFORE premul!
+        local active_pop: u32 = st.popover
+        local is_closing_pop: bool = false
+        if active_pop == POPOVER_NONE and st.closing_popover ~= POPOVER_NONE then
+            active_pop = st.closing_popover
+            is_closing_pop = true
+        end
+
+        if active_pop ~= POPOVER_NONE then
+            local alpha_u8: u32 = 255
+            if st.pop_anim_q16 < 65536 then
+                alpha_u8 = (st.pop_anim_q16 * 255) >> 16
+            end
+            if alpha_u8 > 0 then
+                local start_slide: i32 = -6
+                if is_closing_pop or active_pop == POPOVER_DESKTOP_MENU or st.pop_start_q16 == 16384 then
+                    start_slide = -4
+                end
+                local slide_pt: i32 = motion.lerp_i32(start_slide, 0, st.pop_anim_q16)
+
+                local old_cy0: i32 = s.clip_y0
+                if s.clip_y0 < bar_h_px then s.clip_y0 = bar_h_px end
+                match active_pop
+                when POPOVER_LAUNCHER then render_launcher_card(st, env, slide_pt)
+                when POPOVER_CALENDAR then render_calendar_card(st, env, slide_pt)
+                when POPOVER_NETWORK then render_network_card(st, env, slide_pt)
+                when POPOVER_NOTIF then render_notif_card(st, env, slide_pt)
+                when POPOVER_QUICK then render_quick_card(st, env, slide_pt)
+                when POPOVER_DESKTOP_MENU then render_desktop_menu(st, env, slide_pt)
+                end
+                s.clip_y0 = old_cy0
+
+                if alpha_u8 < 255 then
+                    ui.fade_straight_rect(s, 0, bar_h_px, w_px, h_px - bar_h_px, alpha_u8)
+                end
+            end
+        elseif st.toast_active ~= 0 then
+            local alpha_u8: u32 = 255
+            if st.toast_anim_q16 < 65536 then
+                alpha_u8 = (st.toast_anim_q16 * 255) >> 16
+            end
+            if alpha_u8 > 0 then
+                local start_slide: i32 = -8
+                if st.toast_closing ~= 0 then start_slide = -6 end
+                local slide_pt: i32 = motion.lerp_i32(start_slide, 0, st.toast_anim_q16)
+
+                local old_cy0: i32 = s.clip_y0
+                if s.clip_y0 < bar_h_px then s.clip_y0 = bar_h_px end
+                render_toast_card(st, env, slide_pt)
+                s.clip_y0 = old_cy0
+
+                if alpha_u8 < 255 then
+                    ui.fade_straight_rect(s, 0, bar_h_px, w_px, h_px - bar_h_px, alpha_u8)
+                end
             end
         end
 

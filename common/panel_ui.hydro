@@ -232,6 +232,87 @@ region text
         end
     end
 
+    export function resolve_popover_palette_lerp(from_theme: u32, to_theme: u32, t_q16: u32, out: *PopoverPalette)
+        if from_theme == to_theme or t_q16 >= 65536 then
+            resolve_popover_palette(to_theme, 0, out)
+            return
+        end
+        if t_q16 == 0 then
+            resolve_popover_palette(from_theme, 0, out)
+            return
+        end
+        local a: PopoverPalette
+        local b: PopoverPalette
+        resolve_popover_palette(from_theme, 0, &a)
+        resolve_popover_palette(to_theme, 0, &b)
+        local tu: u32 = t_q16
+        if tu > 65535 then tu = 65535 end
+        out.bg           = color.lerp_linear_rgb(a.bg, b.bg, tu)
+        out.border       = color.lerp_linear_rgb(a.border, b.border, tu)
+        out.highlight    = color.lerp_linear_rgb(a.highlight, b.highlight, tu)
+        out.fg           = color.lerp_linear_rgb(a.fg, b.fg, tu)
+        out.fg_muted     = color.lerp_linear_rgb(a.fg_muted, b.fg_muted, tu)
+        out.fg_dim       = color.lerp_linear_rgb(a.fg_dim, b.fg_dim, tu)
+        out.divider      = color.lerp_linear_rgb(a.divider, b.divider, tu)
+        out.pill_bg      = color.lerp_linear_rgb(a.pill_bg, b.pill_bg, tu)
+        out.card_bg      = color.lerp_linear_rgb(a.card_bg, b.card_bg, tu)
+        out.entry_bg     = color.lerp_linear_rgb(a.entry_bg, b.entry_bg, tu)
+        out.entry_border = color.lerp_linear_rgb(a.entry_border, b.entry_border, tu)
+        out.track_off    = color.lerp_linear_rgb(a.track_off, b.track_off, tu)
+        out.hover_bg     = color.lerp_linear_rgb(a.hover_bg, b.hover_bg, tu)
+        local sa: i32 = a.shadow_alpha as i32
+        local sb: i32 = b.shadow_alpha as i32
+        local sd: i32 = sa + ((((sb - sa) as i64) * (t_q16 as i64)) >> 16) as i32
+        if sd < 0 then sd = 0 end
+        out.shadow_alpha = sd as u32
+    end
+
+    export function fade_straight_rect(s: *blit.BlitSurface, rx: i32, ry: i32, rw: i32, rh: i32, alpha_u8: u32)
+        if alpha_u8 >= 255 or rw <= 0 or rh <= 0 then return end
+        local x0: i32 = rx
+        local y0: i32 = ry
+        local x1: i32 = rx + rw
+        local y1: i32 = ry + rh
+        local sw: i32 = s.width as i32
+        local sh: i32 = s.height as i32
+        if x0 < 0 then x0 = 0 end
+        if y0 < 0 then y0 = 0 end
+        if x1 > sw then x1 = sw end
+        if y1 > sh then y1 = sh end
+        if x0 >= x1 or y0 >= y1 then return end
+        local stride: i32 = s.stride_px as i32
+        local px: *u32 = s.pixels as *u32
+        local y: i32 = y0
+        if alpha_u8 == 0 then
+            while y < y1 do
+                local row: i32 = y * stride
+                local x: i32 = x0
+                while x < x1 do
+                    px[row + x] = 0
+                    x = x + 1
+                end
+                y = y + 1
+            end
+            return
+        end
+        while y < y1 do
+            local row: i32 = y * stride
+            local x: i32 = x0
+            while x < x1 do
+                local c: u32 = px[row + x]
+                local a: u32 = c >> 24
+                if a ~= 0 then
+                    local prod: u32 = a * alpha_u8 + 128
+                    local na: u32 = (prod + (prod >> 8)) >> 8
+                    if na > 255 then na = 255 end
+                    px[row + x] = (na << 24) | (c & 0x00FFFFFF)
+                end
+                x = x + 1
+            end
+            y = y + 1
+        end
+    end
+
     // ---- Rounded Surfaces, Pixels, Carets, Typography & VEX Icons ----
 
     export function fill_box(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32)

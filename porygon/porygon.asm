@@ -28,6 +28,7 @@ import "std/display/edid.asm" as edid
 import "user/lib/system_calls.asm" as usys
 import "user/lib/grd1.asm" as grd1
 import "user/lib/gfx/math.asm" as math
+import "user/lib/gfx/motion.asm" as motion
 import "user/lib/gfx/color.asm" as color
 import "user/lib/gfx/surface.asm" as surface
 import "user/lib/gfx/blur_shadow.asm" as effects
@@ -100,7 +101,7 @@ contract handle_display_resize
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 7680
+    stack_max 8192
     stack_net 0
 end
 
@@ -108,7 +109,15 @@ contract handle_shell_messages
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 7680
+    stack_max 8192
+    stack_net 0
+end
+
+contract close_surface_slot
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1024
     stack_net 0
 end
 
@@ -116,7 +125,7 @@ contract handle_client_messages
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1024
+    stack_max 1536
     stack_net 0
 end
 
@@ -762,7 +771,14 @@ region text, exec, align=16
                     slotp := r0
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
                     if t0:32 >=u 2 then
-                        t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                        if t0:32 == 0 then
+                            t1 = 0
+                            mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
+                            mem32[slotp + pstate.SurfaceSlot.pend_has_sflags] = t1:32
+                            mem32[slotp + pstate.SurfaceSlot.resize_settle] = t1:32
+                            mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                         if t0:32 == proto.ROLE_PANEL then
                             a4:32 = mem32[slotp + pstate.SurfaceSlot.anchor]
                             if a4:32 == proto.ANCHOR_TOP then
@@ -901,6 +917,7 @@ region text, exec, align=16
 
                         a0 := slotp
                         invoke pstate.send_configure
+                        end
                     end
                     i += 1
                 end
@@ -1010,6 +1027,22 @@ region text, exec, align=16
                 mem64[t0 + pstate.CompositorState.wallpaper_vmo] = t1
                 mem64[t0 + pstate.CompositorState.wallpaper_va] = t1
                 mem64[t0 + pstate.CompositorState.wallpaper_bytes] = t1
+                invoke rt.free_vmo
+
+                // Also release previous-wallpaper crossfade VMO & cancel any mid-flight wallpaper fade
+                a0 = anim.PROP_WALLPAPER_FADE
+                invoke anim.cancel_prop
+                addr @t0, pstate.comp
+                a0 = mem64[t0 + pstate.CompositorState.wallpaper_prev_vmo]
+                a1 = mem64[t0 + pstate.CompositorState.wallpaper_prev_va]
+                a2 = mem64[t0 + pstate.CompositorState.wallpaper_prev_bytes]
+                t1 = 0
+                mem64[t0 + pstate.CompositorState.wallpaper_prev_vmo] = t1
+                mem64[t0 + pstate.CompositorState.wallpaper_prev_va] = t1
+                mem64[t0 + pstate.CompositorState.wallpaper_prev_bytes] = t1
+                mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
+                t1 = 255
+                mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
                 invoke rt.free_vmo
 
                 // 3. Commit new mode & allocate new scanout + backing + wallpaper (with fallback to old_w x old_h)
@@ -1196,7 +1229,7 @@ region text, exec, align=16
                     if rxh == 0 then
                         goto .loop
                     end
-                    // Allocate free SurfaceSlot
+                    // Allocate free SurfaceSlot; if all occupied, reclaim a closing-ghost slot cleanly
                     i = 0
                     while i <u pstate.MAX_SURFACES do
                         a0 := i
@@ -1221,6 +1254,36 @@ region text, exec, align=16
                             break
                         end
                         i += 1
+                    end
+                    if rxh ~= 0 then
+                        i = 0
+                        while i <u pstate.MAX_SURFACES do
+                            a0 := i
+                            invoke pstate.slot_ptr
+                            slotp := r0
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                            if t0:32 ~= 0 then
+                                a0 := i
+                                invoke anim.cancel_slot
+                                a0 := i
+                                invoke pstate.finalize_closing_surface
+                                t1 = 1
+                                mem32[slotp + pstate.SurfaceSlot.in_use] = t1:32
+                                mem64[slotp + pstate.SurfaceSlot.channel] = rxh
+                                a0 = sc.SYS_PORT_BIND
+                                addr @t0, pstate.comp
+                                a1 = mem64[t0 + pstate.CompositorState.port_h]
+                                a2 := rxh
+                                a3 = ipc.SIG_READABLE | ipc.SIG_PEER_CLOSED
+                                a4 := i
+                                a4 += pstate.KEY_CLIENT_BASE
+                                a5 = 0
+                                invoke usys.u_syscall5
+                                rxh = 0
+                                break
+                            end
+                            i += 1
+                        end
                     end
                     if rxh ~= 0 then
                         a0 = sc.SYS_HANDLE_CLOSE
@@ -1324,7 +1387,12 @@ region text, exec, align=16
                         if a1:32 ~= t0:32 then
                             if a1 <u color.ACCENT_COUNT then
                                 addr @t1, pstate.comp
-                                mem32[t1 + pstate.CompositorState.accent] = a1:32
+                                a2:32 = mem32[t1 + pstate.CompositorState.accent]
+                                if a2:32 ~= a1:32 then
+                                    mem32[t1 + pstate.CompositorState.prev_accent] = a2:32
+                                    mem32[t1 + pstate.CompositorState.accent] = a1:32
+                                    i |= 4
+                                end
                             end
                         end
 
@@ -1355,11 +1423,21 @@ region text, exec, align=16
                             invoke comp.load_wallpaper_for_theme
                         end
                         t0 := i
+                        t0 &= 4
+                        if t0 ~= 0 then
+                            a0 = anim.PROP_ACCENT_FADE
+                            a1 = pstate.SLOT_NONE
+                            a2 = 0
+                            movi @a3, math.SCALE_ONE
+                            movi @a4, anim.ANIM_ACCENT_FADE_NS
+                            invoke anim.start
+                        end
+                        t0 := i
                         t0 &= 2
                         if t0 ~= 0 then
                             invoke relayout_all_surfaces
                         else
-                            // Broadcast EVENT_CONFIGURED to EVERY open surface (theme/accent update)
+                            // Broadcast EVENT_CONFIGURED to EVERY open non-closing surface (theme/accent update)
                             i = 0
                             while i <u pstate.MAX_SURFACES do
                                 a0 := i
@@ -1367,8 +1445,11 @@ region text, exec, align=16
                                 slotp := r0
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
                                 if t0:32 >=u 2 then
-                                    a0 := slotp
-                                    invoke pstate.send_configure
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                                    if t0:32 == 0 then
+                                        a0 := slotp
+                                        invoke pstate.send_configure
+                                    end
                                 end
                                 i += 1
                             end
@@ -1442,13 +1523,16 @@ region text, exec, align=16
                                 slotp := r0
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
                                 if t0:32 ~= 0 then
-                                    a0 = mem64[slotp + pstate.SurfaceSlot.channel]
-                                    if a0 ~= 0 then
-                                        addr_stack @a1, frame.font_hdr
-                                        a2 = proto.Header.SIZE
-                                        addr @t1, pstate.comp
-                                        a3 = mem64[t1 + pstate.CompositorState.custom_font_vmo]
-                                        invoke window.send_raw
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                                    if t0:32 == 0 then
+                                        a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                        if a0 ~= 0 then
+                                            addr_stack @a1, frame.font_hdr
+                                            a2 = proto.Header.SIZE
+                                            addr @t1, pstate.comp
+                                            a3 = mem64[t1 + pstate.CompositorState.custom_font_vmo]
+                                            invoke window.send_raw
+                                        end
                                     end
                                 end
                                 i += 1
@@ -1461,7 +1545,7 @@ region text, exec, align=16
 
                 when proto.SHELL_SET_PREFS then
                     if blen >=u proto.PrefsRequest.SIZE then
-                        i = 0               // 1 if night_light changed
+                        i = 0               // bit0 = night_light changed, bit1 = broadcast reduce_motion
                         addr @a0, rx_msg_buf
                         a1:32 = mem32[a0 + proto.PrefsRequest.night_light]
                         movi @t0, 0xFFFFFFFF
@@ -1473,7 +1557,7 @@ region text, exec, align=16
                             a2:32 = mem32[t1 + pstate.CompositorState.night_light]
                             if a2:32 ~= a1:32 then
                                 mem32[t1 + pstate.CompositorState.night_light] = a1:32
-                                i = 1
+                                i |= 1
                             end
                         end
 
@@ -1495,8 +1579,58 @@ region text, exec, align=16
                             invoke inp.update_dock_intellihide
                         end
 
-                        if i ~= 0 then
+                        addr @a0, rx_msg_buf
+                        a1:32 = mem32[a0 + proto.PrefsRequest.natural_scroll]
+                        movi @t0, 0xFFFFFFFF
+                        if a1:32 ~= t0:32 then
+                            if a1:32 ~= 0 then
+                                a1 = 1
+                            else
+                                a1 = 0
+                            end
+                            addr @t1, pstate.comp
+                            mem32[t1 + pstate.CompositorState.natural_scroll] = a1:32
+                        end
+
+                        addr @a0, rx_msg_buf
+                        a1:32 = mem32[a0 + proto.PrefsRequest.reduce_motion]
+                        movi @t0, 0xFFFFFFFF
+                        if a1:32 ~= t0:32 then
+                            if a1:32 ~= 0 then
+                                a1 = 1
+                            else
+                                a1 = 0
+                            end
+                            addr @t1, pstate.comp
+                            mem32[t1 + pstate.CompositorState.reduce_motion] = a1:32
+                            i |= 2
+                        end
+
+                        t0 := i
+                        t0 &= 1
+                        if t0 ~= 0 then
                             invoke pstate.mark_full_repaint
+                        end
+
+                        t0 := i
+                        t0 &= 2
+                        if t0 ~= 0 then
+                            // Broadcast EVENT_CONFIGURED to every open surface so clients update CFG_FLAG_REDUCE_MOTION
+                            i = 0
+                            while i <u pstate.MAX_SURFACES do
+                                a0 := i
+                                invoke pstate.slot_ptr
+                                slotp := r0
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
+                                if t0:32 >=u 2 then
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                                    if t0:32 == 0 then
+                                        a0 := slotp
+                                        invoke pstate.send_configure
+                                    end
+                                end
+                                i += 1
+                            end
                         end
 
                         addr @a0, str_prefs_pfx
@@ -1530,6 +1664,169 @@ region text, exec, align=16
             ret
         end
 
+    // close_surface_slot(slot_idx) — starts 105 ms PROP_WIN_CLOSE fade-out on visible mapped
+    // ROLE_WINDOW/ROLE_DIALOG/ROLE_POPOVER (when reduce_motion == 0), else immediate cleanup_surface.
+    // Always detaches client interaction, focuses next topmost window (animating focus shadow) &
+    // broadcasts updated window list immediately!
+    align 4
+    close_surface_slot:
+        do
+            let sidx @ abi.s0, slotp @ abi.s1, cur_open @ abi.s2, new_foc @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 >=u pstate.MAX_SURFACES then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, align 16
+                sidx := a0
+                invoke pstate.slot_ptr
+                slotp := r0
+
+                // Determine eligibility for 105 ms closing fade-out
+                a2 = 0
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.reduce_motion]
+                if t1:32 == 0 then
+                    t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
+                    if t1:32 == 0 then
+                        t1:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
+                        if t1:32 >=u 2 then
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                            if t1:32 == 0 then
+                                t1 = mem64[slotp + pstate.SurfaceSlot.act_va]
+                                if t1 ~= 0 then
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
+                                    if t1:32 ~= 0 then
+                                        t1:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                                        t1 &= proto.STATE_MINIMIZED
+                                        if t1 == 0 then
+                                            cur_open:32 = mem32[slotp + pstate.SurfaceSlot.open_anim_q16]
+                                            if cur_open:32 >u 0 then
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                                                if t1:32 == proto.ROLE_POPOVER then
+                                                    a2 = 1
+                                                elseif t1:32 == proto.ROLE_WINDOW then
+                                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
+                                                    a3:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                                                    if t1:32 == a3:32 then
+                                                        a2 = 1
+                                                    end
+                                                elseif t1:32 == proto.ROLE_DIALOG then
+                                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
+                                                    a3:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                                                    if t1:32 == a3:32 then
+                                                        a2 = 1
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+
+                if a2 ~= 0 then
+                    a0 := sidx
+                    invoke anim.cancel_slot
+
+                    // If closing mid-geometry-morph, dirty the bounding union of geom_start_* and live rect
+                    // and reset geom_anim_q16 = SCALE_ONE so no ghost fragments remain!
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.geom_anim_q16]
+                    movi @t1, math.SCALE_ONE
+                    if t0:32 <u t1:32 then
+                        mem32[slotp + pstate.SurfaceSlot.geom_anim_q16] = t1:32
+                        a0 = smem32[slotp + pstate.SurfaceSlot.geom_start_x]
+                        a1 = smem32[slotp + pstate.SurfaceSlot.geom_start_y]
+                        a2:32 = mem32[slotp + pstate.SurfaceSlot.geom_start_w]
+                        a3:32 = mem32[slotp + pstate.SurfaceSlot.geom_start_h]
+                        a2 += a0
+                        a3 += a1
+
+                        t0 = smem32[slotp + pstate.SurfaceSlot.x]
+                        if t0 <s a0 then
+                            a0 := t0
+                        end
+                        t1:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                        t0 += t1
+                        if t0 >s a2 then
+                            a2 := t0
+                        end
+
+                        t0 = smem32[slotp + pstate.SurfaceSlot.y]
+                        if t0 <s a1 then
+                            a1 := t0
+                        end
+                        t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                        t0 += t1
+                        if t0 >s a3 then
+                            a3 := t0
+                        end
+
+                        a2 -= a0
+                        a3 -= a1
+                        a4 = pstate.SHADOW_MARGIN_PT
+                        invoke pstate.add_dirty_logical
+                    end
+
+                    a0 := sidx
+                    invoke pstate.detach_closing_surface
+                    new_foc := r0
+
+                    // Animate focus shadow onto newly auto-focused window (if any)
+                    if new_foc >=s 0 then
+                        if new_foc <s pstate.MAX_SURFACES then
+                            a0 := new_foc
+                            invoke pstate.slot_ptr
+                            a2:32 = mem32[r0 + pstate.SurfaceSlot.shadow_focus_q16]
+                            movi @t0, math.SCALE_ONE
+                            if a2:32 ~= t0:32 then
+                                a0 = anim.PROP_SHADOW_FOCUS
+                                a1 := new_foc
+                                movi @a3, math.SCALE_ONE
+                                movi @a4, anim.ANIM_SHADOW_FOCUS_NS
+                                invoke anim.start
+                            end
+                        end
+                    end
+
+                    // Start 105 ms close fade-out (finalizes VMO + slot on completion)
+                    a0 = anim.PROP_WIN_CLOSE
+                    a1 := sidx
+                    a2 := cur_open
+                    a3 = 0
+                    movi @a4, anim.ANIM_WIN_CLOSE_NS
+                    invoke anim.start
+                else
+                    a0 := sidx
+                    invoke anim.cancel_slot
+                    a0 := sidx
+                    invoke pstate.cleanup_surface
+                    new_foc := r0
+
+                    if new_foc >=s 0 then
+                        if new_foc <s pstate.MAX_SURFACES then
+                            a0 := new_foc
+                            invoke pstate.slot_ptr
+                            a2:32 = mem32[r0 + pstate.SurfaceSlot.shadow_focus_q16]
+                            movi @t0, math.SCALE_ONE
+                            if a2:32 ~= t0:32 then
+                                a0 = anim.PROP_SHADOW_FOCUS
+                                a1 := new_foc
+                                movi @a3, math.SCALE_ONE
+                                movi @a4, anim.ANIM_SHADOW_FOCUS_NS
+                                invoke anim.start
+                            end
+                        end
+                    end
+                end
+            end
+            ret
+        end
+
     // handle_client_messages(slot_idx) — drains Emerald Protocol v1 messages from client channel
     align 4
     handle_client_messages:
@@ -1552,6 +1849,10 @@ region text, exec, align=16
                 if t0:32 == 0 then
                     goto .done
                 end
+                t0:32 = mem32[slotp + pstate.SurfaceSlot.closing]
+                if t0:32 ~= 0 then
+                    goto .done
+                end
                 a0 = mem64[slotp + pstate.SurfaceSlot.channel]
                 if a0 == 0 then
                     goto .done
@@ -1566,11 +1867,9 @@ region text, exec, align=16
                     goto .done
                 end
                 if r1 ~= err.OK then
-                    // Peer closed or channel error -> clean up surface, animations & VMOs with zero leaks!
+                    // Peer closed or channel error -> animate close or clean up immediately with zero leaks!
                     a0 := sidx
-                    invoke anim.cancel_slot
-                    a0 := sidx
-                    invoke pstate.cleanup_surface
+                    invoke close_surface_slot
                     goto .done
                 end
 
@@ -1591,6 +1890,148 @@ region text, exec, align=16
                     if blen <u proto.OpenRequest.SIZE then
                         goto .drop_rx_h
                     end
+
+                    // Atomic staged re-open for already-presented ROLE_PANEL:
+                    // never overwrite live x/y/width/height/exclusive_zone/open_anim/shadow_focus/cursor_kind before MSG_PRESENT!
+                    a0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
+                    if a0:32 >=u 2 then
+                        a0:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
+                        if a0:32 ~= 0 then
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                            if a0:32 == proto.ROLE_PANEL then
+                                a1:32 = mem32[a5 + proto.OpenRequest.role]
+                                if a1:32 == proto.ROLE_PANEL then
+                                    a2:32 = mem32[a5 + proto.OpenRequest.width]
+                                    if a2 <u 64 then
+                                        a2 = 400
+                                    end
+                                    a3:32 = mem32[a5 + proto.OpenRequest.height]
+                                    if a3 <u 24 then
+                                        a3 = 300
+                                    end
+                                    mem64[stack + frame.old_va] = a2            // req_w
+                                    mem64[stack + frame.old_mb] = a3            // req_h
+                                    a0:32 = mem32[a5 + proto.OpenRequest.exclusive_zone]
+                                    mem32[slotp + pstate.SurfaceSlot.pend_excl_zone] = a0:32
+                                    a0:32 = mem32[a5 + proto.OpenRequest.surface_flags]
+                                    mem32[slotp + pstate.SurfaceSlot.pend_sflags] = a0:32
+                                    t1 = 1
+                                    mem32[slotp + pstate.SurfaceSlot.pend_has_sflags] = t1:32
+                                    mem64[stack + frame.dmg_i] = a0             // req_sflags
+                                    a0:32 = mem32[a5 + proto.OpenRequest.anchor]
+                                    mem64[stack + frame.dmg_cnt] = a0           // req_anchor
+
+                                    addr @t0, pstate.comp
+                                    a0:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                                    invoke math.px_to_pt
+                                    mem64[stack + frame.old_vmo] = r0           // screen_log_w
+                                    addr @t0, pstate.comp
+                                    a0:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                                    invoke math.px_to_pt
+                                    a3 := r0                                    // screen_log_h
+                                    a2 = mem64[stack + frame.old_vmo]           // screen_log_w
+                                    a0 = mem64[stack + frame.old_va]            // req_w
+                                    a1 = mem64[stack + frame.old_mb]            // req_h
+                                    a4 = mem64[stack + frame.dmg_cnt]           // req_anchor
+
+                                    if a4:32 == proto.ANCHOR_TOP then
+                                        t1 = 0
+                                        mem32[slotp + pstate.SurfaceSlot.pend_x] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_y] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_w] = a2:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_h] = a1:32
+                                    elseif a4:32 == proto.ANCHOR_BOTTOM then
+                                        if a0 <u a2 then
+                                            t1 := a2
+                                            t1 -= a0
+                                            t1 >>= 1
+                                        else
+                                            t1 = 0
+                                            a0 := a2
+                                        end
+                                        mem32[slotp + pstate.SurfaceSlot.pend_x] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_w] = a0:32
+                                        t1 := a3
+                                        if t1 >u a1 then
+                                            t1 -= a1
+                                        else
+                                            t1 = 0
+                                        end
+                                        mem32[slotp + pstate.SurfaceSlot.pend_y] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_h] = a1:32
+                                    else
+                                        t1 := a2
+                                        if t1 >u a0 then
+                                            t1 -= a0
+                                            t1 >>= 1
+                                        else
+                                            t1 = 0
+                                        end
+                                        mem32[slotp + pstate.SurfaceSlot.pend_x] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_w] = a0:32
+                                        t1 := a3
+                                        if t1 >u a1 then
+                                            t1 -= a1
+                                            t1 >>= 1
+                                        else
+                                            t1 = 0
+                                        end
+                                        mem32[slotp + pstate.SurfaceSlot.pend_y] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_h] = a1:32
+                                    end
+
+                                    t1 = 1
+                                    mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
+
+                                    // Update FLAG_KEY_GRAB bit immediately on live surface_flags for input/dismiss handling
+                                    // while keeping all other flags staged until MSG_PRESENT.
+                                    a0 = mem64[stack + frame.dmg_i]             // req_sflags
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                                    t1 = proto.FLAG_KEY_GRAB
+                                    t1 = ~t1
+                                    t0 &= t1
+                                    a1 := a0
+                                    a1 &= proto.FLAG_KEY_GRAB
+                                    t0 |= a1
+                                    mem32[slotp + pstate.SurfaceSlot.surface_flags] = t0:32
+
+                                    // Update focus for FLAG_KEY_GRAB & emit exactly ONE EVENT_CONFIGURED (never duplicate!)
+                                    t1 = 0
+                                    mem64[stack + frame.pool_chg] = t1          // sent_cfg = 0
+                                    if a1 ~= 0 then
+                                        addr @t0, pstate.comp
+                                        t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                        if t1 ~= sidx then
+                                            t1 = 1
+                                            mem64[stack + frame.pool_chg] = t1
+                                        end
+                                        a0 := sidx
+                                        invoke inp.set_focus
+                                    else
+                                        addr @t0, pstate.comp
+                                        t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                        if t1 == sidx then
+                                            a0:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                                            invoke pstate.find_topmost_window
+                                            a0 := r0
+                                            invoke inp.set_focus
+                                            t1 = 1
+                                            mem64[stack + frame.pool_chg] = t1
+                                        end
+                                    end
+                                    t1 = mem64[stack + frame.pool_chg]
+                                    if t1 == 0 then
+                                        a0 := slotp
+                                        invoke pstate.send_configure
+                                    end
+                                    goto .drop_rx_h
+                                end
+                            end
+                        end
+                    end
+
                     a2:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
                     if a2:32 <u 2 then
                         addr @t0, pstate.comp
@@ -1694,6 +2135,14 @@ region text, exec, align=16
                     mem32[slotp + pstate.SurfaceSlot.cursor_kind] = a2:32
                     movi @a2, math.SCALE_ONE
                     mem32[slotp + pstate.SurfaceSlot.open_anim_q16] = a2:32
+                    mem32[slotp + pstate.SurfaceSlot.geom_anim_q16] = a2:32
+                    a2 = 0
+                    mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16] = a2:32
+                    mem32[slotp + pstate.SurfaceSlot.closing] = a2:32
+                    mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = a2:32
+                    mem32[slotp + pstate.SurfaceSlot.pend_has_sflags] = a2:32
+                    mem32[slotp + pstate.SurfaceSlot.resize_settle] = a2:32
+                    mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = a2:32
                     a2 = 2
                     mem32[slotp + pstate.SurfaceSlot.in_use] = a2:32
 
@@ -2071,7 +2520,18 @@ region text, exec, align=16
                             a2 = 1
                         end
                     end
+                    t1 = 0
+                    mem64[stack + frame.pool_chg] = t1          // sent_cfg = 0
                     if a2 ~= 0 then
+                        // Opened focused: initialize elevation shadow at focused full strength
+                        movi @t1, math.SCALE_ONE
+                        mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16] = t1:32
+                        addr @t0, pstate.comp
+                        t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                        if t1 ~= sidx then
+                            t1 = 1
+                            mem64[stack + frame.pool_chg] = t1
+                        end
                         a0 := sidx
                         invoke inp.set_focus
                     else
@@ -2083,10 +2543,15 @@ region text, exec, align=16
                             invoke pstate.find_topmost_window
                             a0 := r0
                             invoke inp.set_focus
+                            t1 = 1
+                            mem64[stack + frame.pool_chg] = t1
                         end
                     end
-                    a0 := slotp
-                    invoke pstate.send_configure
+                    t1 = mem64[stack + frame.pool_chg]
+                    if t1 == 0 then
+                        a0 := slotp
+                        invoke pstate.send_configure
+                    end
                     invoke pstate.broadcast_window_list
 
                 // ---- MSG_ATTACH_BUFFERS ----
@@ -2203,6 +2668,63 @@ region text, exec, align=16
                     // Atomically promote pending pool -> active pool, then free OLD active pool!
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.pend_ready]
                     if t0:32 ~= 0 then
+                        // If shrinking during STATE_RESIZING or resize_settle, dirty old anchored buffer extent first
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.resize_settle]
+                        t1:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                        t1 &= proto.STATE_RESIZING
+                        t0 |= t1
+                        if t0 ~= 0 then
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                            if a0:32 >u 0 then
+                                addr @t0, pstate.comp
+                                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                                invoke math.px_to_pt
+                                r0 += 1
+                                mem64[stack + frame.surf_px_x] = r0         // old_act_w_pt
+                                a0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                                addr @t0, pstate.comp
+                                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                                invoke math.px_to_pt
+                                r0 += 1
+                                mem64[stack + frame.surf_px_y] = r0         // old_act_h_pt
+
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.resize_settle]
+                                if t0:32 ~= 0 then
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.resize_settle_edges]
+                                else
+                                    addr @t0, pstate.comp
+                                    t1:32 = mem32[t0 + pstate.CompositorState.grab_edges]
+                                end
+
+                                a0 = smem32[slotp + pstate.SurfaceSlot.x]
+                                a1 = smem32[slotp + pstate.SurfaceSlot.y]
+                                a2:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                a3:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                t0 = mem64[stack + frame.surf_px_x]
+                                if t0 >s a2 then
+                                    a4 := t1
+                                    a4 &= proto.EDGE_LEFT
+                                    if a4 ~= 0 then
+                                        a0 += a2
+                                        a0 -= t0
+                                    end
+                                    a2 := t0
+                                end
+                                t0 = mem64[stack + frame.surf_px_y]
+                                if t0 >s a3 then
+                                    a4 := t1
+                                    a4 &= proto.EDGE_TOP
+                                    if a4 ~= 0 then
+                                        a1 += a3
+                                        a1 -= t0
+                                    end
+                                    a3 := t0
+                                end
+                                a4 = pstate.SHADOW_MARGIN_PT
+                                invoke pstate.add_dirty_logical
+                            end
+                        end
+
                         t1 = mem64[slotp + pstate.SurfaceSlot.act_vmo]
                         mem64[stack + frame.old_vmo] = t1
                         t1 = mem64[slotp + pstate.SurfaceSlot.act_va]
@@ -2256,20 +2778,158 @@ region text, exec, align=16
                     if a0:32 >=u a1:32 then
                         goto .drop_rx_h
                     end
+                    mem64[stack + frame.dmg_i] = a0             // save req_slot safely across helper calls
 
+                    // Save retired slot index BEFORE updating act_slot_idx so EVENT_BUFFER_RELEASED reports the retired slot!
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
+                    t1 = mem64[stack + frame.pool_chg]
+                    if t0:32 == 0 then
+                        if a1:32 >=u 2 then
+                            t0 := a0
+                            t0 ^= 1
+                        else
+                            t0 = 0
+                        end
+                    elseif t1 ~= 0 then
+                        if a1:32 >=u 2 then
+                            t0 := a0
+                            t0 ^= 1
+                        else
+                            t0 = 0
+                        end
+                    else
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                    end
+                    mem32[slotp + pstate.SurfaceSlot.prev_slot_idx] = t0:32
+
+                    // Atomic staged geometry promotion (panel resize / MSG_SET_SIZE) synchronized with matching MSG_PRESENT!
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.pend_geom_ready]
+                    if t0:32 ~= 0 then
+                        t1 = mem64[stack + frame.pool_chg]
+                        if t1 == 0 then
+                            // Check if active buffer dimensions already match staged pend_w x pend_h
+                            addr @t0, pstate.comp
+                            a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_w]
+                            invoke math.scale_q16_min1
+                            mem64[stack + frame.old_vmo] = r0
+                            addr @t0, pstate.comp
+                            a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_h]
+                            invoke math.scale_q16_min1
+                            a1 := r0
+                            a0 = mem64[stack + frame.old_vmo]
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                            if t0:32 == a0:32 then
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                                if t0:32 == a1:32 then
+                                    t1 = 1
+                                end
+                            end
+                        end
+                        if t1 ~= 0 then
+                            // 1. Mark OLD surface rect dirty first so shrinking panels/popovers restore background cleanly
+                            a0 = smem32[slotp + pstate.SurfaceSlot.x]
+                            a1 = smem32[slotp + pstate.SurfaceSlot.y]
+                            a2:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                            a3:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                            a4 = pstate.SHADOW_MARGIN_PT
+                            invoke pstate.add_dirty_logical
+
+                            // 2. Promote staged geometry & flags atomically
+                            t0 = 0
+                            mem64[stack + frame.old_va] = t0            // excl_chg = 0
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                            if a0:32 == proto.ROLE_PANEL then
+                                a1:32 = mem32[slotp + pstate.SurfaceSlot.exclusive_zone]
+                                a2:32 = mem32[slotp + pstate.SurfaceSlot.pend_excl_zone]
+                                if a1:32 ~= a2:32 then
+                                    t0 = 1
+                                    mem64[stack + frame.old_va] = t0
+                                end
+                                mem32[slotp + pstate.SurfaceSlot.exclusive_zone] = a2:32
+                            end
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_x]
+                            mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_y]
+                            mem32[slotp + pstate.SurfaceSlot.y] = a0:32
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_w]
+                            mem32[slotp + pstate.SurfaceSlot.width] = a0:32
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_h]
+                            mem32[slotp + pstate.SurfaceSlot.height] = a0:32
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.pend_has_sflags]
+                            if a0:32 ~= 0 then
+                                a1:32 = mem32[slotp + pstate.SurfaceSlot.pend_sflags]
+                                mem32[slotp + pstate.SurfaceSlot.surface_flags] = a1:32
+                                t0 = 0
+                                mem32[slotp + pstate.SurfaceSlot.pend_has_sflags] = t0:32
+                            end
+                            t0 = 0
+                            mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t0:32
+
+                            t0 = mem64[stack + frame.old_va]
+                            if t0 ~= 0 then
+                                invoke pstate.recompute_work_area
+                            end
+                            t1 = 1
+                            mem64[stack + frame.pool_chg] = t1          // force .dirty_full_surf for NEW rect!
+                        end
+                    end
+
+                    // Clear resize_settle once client presents a matching buffer (or new pool) after GRAB_RESIZE mouse-up
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.resize_settle]
+                    if t0:32 ~= 0 then
+                        t1 = mem64[stack + frame.pool_chg]
+                        if t1 == 0 then
+                            addr @t0, pstate.comp
+                            a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                            invoke math.scale_q16_min1
+                            mem64[stack + frame.old_vmo] = r0
+                            addr @t0, pstate.comp
+                            a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                            invoke math.scale_q16_min1
+                            a1 := r0
+                            a0 = mem64[stack + frame.old_vmo]
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                            if t0:32 == a0:32 then
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                                if t0:32 == a1:32 then
+                                    t1 = 1
+                                end
+                            end
+                        end
+                        if t1 ~= 0 then
+                            t0 = 0
+                            mem32[slotp + pstate.SurfaceSlot.resize_settle] = t0:32
+                            mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t0:32
+                            t1 = 1
+                            mem64[stack + frame.pool_chg] = t1
+                        end
+                    end
+
+                    a0 = mem64[stack + frame.dmg_i]
+                    addr @a5, rx_msg_buf
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
                     if t0:32 == 0 then
                         t1 = 1
                         mem64[stack + frame.pool_chg] = t1
-                        // Smooth 120 ms window-open ease-out scale animation on first frame!
+                        // Crisp open scale + fade animation on first frame (130 ms window, 110 ms dialog/popover)
                         t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                        a4 = 0
                         if t1:32 == proto.ROLE_WINDOW then
-                            mem64[stack + frame.dmg_i] = a0
+                            movi @a4, anim.ANIM_WIN_OPEN_NS
+                        elseif t1:32 == proto.ROLE_DIALOG then
+                            movi @a4, anim.ANIM_DIALOG_OPEN_NS
+                        elseif t1:32 == proto.ROLE_POPOVER then
+                            movi @a4, anim.ANIM_DIALOG_OPEN_NS
+                        end
+                        if a4 ~= 0 then
                             a0 = anim.PROP_WIN_OPEN
                             a1 := sidx
-                            a2 = 0
+                            movi @a2, 4096
                             movi @a3, math.SCALE_ONE
-                            movi @a4, anim.ANIM_WIN_OPEN_NS
                             invoke anim.start
                             a0 = mem64[stack + frame.dmg_i]
                             addr @a5, rx_msg_buf
@@ -2442,6 +3102,19 @@ region text, exec, align=16
                         mem32[slotp + pstate.SurfaceSlot.saved_y] = a1:32
                     end
 
+                    // Cancel any active geometry morph so drag tracks pointer 1:1
+                    a0 := sidx
+                    a1 = anim.PROP_WIN_GEOM
+                    invoke anim.cancel_slot_prop
+                    movi @t1, math.SCALE_ONE
+                    mem32[slotp + pstate.SurfaceSlot.geom_anim_q16] = t1:32
+                    t1 = 0
+                    mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
+                    mem32[slotp + pstate.SurfaceSlot.resize_settle] = t1:32
+                    mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
+                    a0 = anim.PROP_SNAP_PREVIEW
+                    invoke anim.cancel_prop
+
                     addr @t0, pstate.comp
                     t1 = pstate.GRAB_MOVE
                     mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
@@ -2465,6 +3138,9 @@ region text, exec, align=16
                     mem32[t0 + pstate.CompositorState.grab_orig_h] = t1:32
                     t1 = pstate.SNAP_NONE
                     mem32[t0 + pstate.CompositorState.snap_preview_mode] = t1:32
+                    mem32[t0 + pstate.CompositorState.snap_last_zone] = t1:32
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.snap_anim_q16] = t1:32
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
                     goto .drop_rx_h
@@ -2503,6 +3179,22 @@ region text, exec, align=16
                     if t1 == 0 then
                         goto .bad_resize
                     end
+
+                    // Cancel any active geometry morph before live edge resize
+                    mem64[stack + frame.old_vmo] = a0
+                    mem64[stack + frame.old_va] = a4
+                    a0 := sidx
+                    a1 = anim.PROP_WIN_GEOM
+                    invoke anim.cancel_slot_prop
+                    movi @t1, math.SCALE_ONE
+                    mem32[slotp + pstate.SurfaceSlot.geom_anim_q16] = t1:32
+                    t1 = 0
+                    mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
+                    mem32[slotp + pstate.SurfaceSlot.resize_settle] = t1:32
+                    mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
+                    a0 = mem64[stack + frame.old_vmo]
+                    a4 = mem64[stack + frame.old_va]
+                    addr @t0, pstate.comp
 
                     t1 = pstate.GRAB_RESIZE
                     mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
@@ -2744,8 +3436,6 @@ region text, exec, align=16
                                     t0 &= t1
                                     mem32[slotp + pstate.SurfaceSlot.states] = t0:32
 
-                                    mem32[slotp + pstate.SurfaceSlot.width] = a1:32
-                                    mem32[slotp + pstate.SurfaceSlot.height] = a2:32
                                     mem32[slotp + pstate.SurfaceSlot.saved_width] = a1:32
                                     mem32[slotp + pstate.SurfaceSlot.saved_height] = a2:32
 
@@ -2762,8 +3452,8 @@ region text, exec, align=16
                                     if a0 <s a3 then
                                         a0 := a3
                                     end
-                                    mem32[slotp + pstate.SurfaceSlot.x] = a0:32
                                     mem32[slotp + pstate.SurfaceSlot.saved_x] = a0:32
+                                    mem64[stack + frame.old_vmo] = a0           // target nx
 
                                     a0 = smem32[slotp + pstate.SurfaceSlot.y]
                                     a3:32 = mem32[a4 + pstate.CompositorState.work_y]
@@ -2778,12 +3468,38 @@ region text, exec, align=16
                                     if a0 <s a3 then
                                         a0 := a3
                                     end
-                                    mem32[slotp + pstate.SurfaceSlot.y] = a0:32
                                     mem32[slotp + pstate.SurfaceSlot.saved_y] = a0:32
+                                    mem64[stack + frame.old_va] = a0            // target ny
 
-                                    a0 := slotp
-                                    invoke pstate.send_configure
-                                    invoke pstate.mark_full_repaint
+                                    // Already-presented window: stage geometry atomically until matching MSG_PRESENT (zero 1-frame stretch!)
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
+                                    if t0:32 ~= 0 then
+                                        a0 = mem64[stack + frame.old_vmo]
+                                        mem32[slotp + pstate.SurfaceSlot.pend_x] = a0:32
+                                        a0 = mem64[stack + frame.old_va]
+                                        mem32[slotp + pstate.SurfaceSlot.pend_y] = a0:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_w] = a1:32
+                                        mem32[slotp + pstate.SurfaceSlot.pend_h] = a2:32
+                                        t1 = 0
+                                        mem32[slotp + pstate.SurfaceSlot.pend_has_sflags] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.resize_settle] = t1:32
+                                        mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
+                                        t1 = 1
+                                        mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
+                                        a0 := slotp
+                                        invoke pstate.send_configure
+                                    else
+                                        a0 = mem64[stack + frame.old_vmo]
+                                        mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                                        a0 = mem64[stack + frame.old_va]
+                                        mem32[slotp + pstate.SurfaceSlot.y] = a0:32
+                                        mem32[slotp + pstate.SurfaceSlot.width] = a1:32
+                                        mem32[slotp + pstate.SurfaceSlot.height] = a2:32
+                                        t1 = 0
+                                        mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
+                                        a0 := slotp
+                                        invoke pstate.send_configure
+                                    end
                                 end
                             end
                         end
@@ -2811,9 +3527,7 @@ region text, exec, align=16
                         rxh = 0
                     end
                     a0 := sidx
-                    invoke anim.cancel_slot
-                    a0 := sidx
-                    invoke pstate.cleanup_surface
+                    invoke close_surface_slot
                     goto .done
                 end
 
@@ -2866,6 +3580,16 @@ region text, exec, align=16
             mem32[t0 + pstate.CompositorState.rendered_cursor_kind] = t1:32
             movi @t1, math.SCALE_ONE
             mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
+            mem32[t0 + pstate.CompositorState.accent_fade_q16] = t1:32
+            t1 = color.ACCENT_BLUE
+            mem32[t0 + pstate.CompositorState.prev_accent] = t1:32
+            t1 = 1
+            mem32[t0 + pstate.CompositorState.natural_scroll] = t1:32
+            t1 = 0
+            mem32[t0 + pstate.CompositorState.reduce_motion] = t1:32
+            mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
+            t1 = 255
+            mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
             movi @t1, pstate.HOT_CORNER_DEFAULT
             mem32[t0 + pstate.CompositorState.hot_corners] = t1:32
 
@@ -2971,6 +3695,10 @@ region text, exec, align=16
                     addr @t0, pstate.comp
                     t1 = 0
                     mem32[t0 + pstate.CompositorState.retry_timer_armed] = t1:32
+                elseif a0 == pstate.KEY_PACE_TIMER then
+                    addr @t0, pstate.comp
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.pace_timer_armed] = t1:32
                 elseif a0 == pstate.KEY_ANIM_TIMER then
                     invoke anim.tick
                 elseif a0 == pstate.KEY_CURSOR_ANIM_TIMER then
@@ -3002,6 +3730,7 @@ region text, exec, align=16
     emit blit.text
     emit edid.text
     emit math.text
+    emit motion.text
     emit color.text
     emit surface.text
     emit effects.text

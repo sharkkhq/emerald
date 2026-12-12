@@ -20,6 +20,7 @@ import "std/gfx/blit.asm" as blit
 import "user/lib/system_calls.asm" as usys
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
+import "user/lib/gfx/motion.asm" as motion
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
@@ -110,8 +111,13 @@ struct HostState, layout=c
     cur_font_vmo:   u64         // +0x40  active live-swapped custom GLYF RO VmObj handle (0 if default)
     cur_font_va:    u64         // +0x48  mapped RO VA of cur_font_vmo
     cur_font_mlen:  u64         // +0x50  page-aligned mapped length of cur_font_vmo
+    timer_fast:     u32         // +0x58  1 when 16ms anim timer is armed, 0 when 1s idle clock timer
+    _pad_timer:     u32         // +0x5C  0
+    timer_req_id:   u64         // +0x60  active SYS_PORT_TIMER req_id (filters superseded 1s timers)
+    expected_w:     u32         // +0x68  expected logical width from latest MSG_OPEN (stale-configure guard)
+    expected_h:     u32         // +0x6C  expected logical height from latest MSG_OPEN (stale-configure guard)
 end
-assert HostState.SIZE == 0x58
+assert HostState.SIZE == 0x70
 assert HostState.ALIGN == 8
 
 // ============================================================================
@@ -191,6 +197,9 @@ region text, exec, align=16
                 end
                 mem32[t0 + proto.OpenRequest.width] = t1:32
                 mem32[t0 + proto.OpenRequest.height] = h_pt:32
+                addr @a2, hst
+                mem32[a2 + HostState.expected_w] = t1:32
+                mem32[a2 + HostState.expected_h] = h_pt:32
                 t1 = 320
                 mem32[t0 + proto.OpenRequest.min_width] = t1:32
                 t1 = core.BAR_HEIGHT_PT
@@ -226,6 +235,8 @@ region text, exec, align=16
                 invoke window.open
 
                 // Pre-size backing pool immediately when already configured (zero flicker / stall!)
+                // Porygon promotes staged ROLE_PANEL geometry atomically on MSG_PRESENT and dirties
+                // both old and new rects, so no full-screen MSG_SET_PANEL_ZONE repaint is needed.
                 addr @t0, pool
                 t1 = mem64[t0 + rt.SurfacePool.vmo_va]
                 if t1 ~= 0 then
@@ -248,9 +259,9 @@ region text, exec, align=16
                     addr @t0, hst
                     t1 = 0
                     mem32[t0 + HostState.wait_configure] = t1:32
-                    t1 = 1
-                    mem32[t0 + HostState.need_zone_sync] = t1:32
                     addr @t0, pstate
+                    mem32[t0 + core.PanelState.height_pt] = h_pt:32
+                    t1 = 1
                     mem32[t0 + core.PanelState.dirty] = t1:32
                 else
                     addr @t0, hst
@@ -329,6 +340,8 @@ region text, exec, align=16
                         mem32[t0 + proto.PrefsRequest.dock_intellihide] = t1:32
                         mem32[t0 + proto.PrefsRequest.onboarding_done] = t1:32
                         mem32[t0 + proto.PrefsRequest.dock_icon_size] = t1:32
+                        mem32[t0 + proto.PrefsRequest.natural_scroll] = t1:32
+                        mem32[t0 + proto.PrefsRequest.reduce_motion] = t1:32
                         t1:32 = mem32[ap + core.Action.text_scale]
                         mem32[t0 + proto.PrefsRequest.text_scale] = t1:32
                         t1:32 = mem32[ap + core.Action.clock_24h]
@@ -397,27 +410,37 @@ region text, exec, align=16
             ret
         end
 
-    // paint_and_present() — renders current Wingull frame into next slot and presents to Porygon
+    // paint_and_present() — renders current Wingull frame into back slot and presents to Porygon
     align 4
     paint_and_present:
         do
-            let slot @ abi.s0, pix @ abi.s1, nw @ abi.s2, nh @ abi.s3
+            let slot @ abi.s0, pix @ abi.s1, nw @ abi.s2, nh @ abi.s3, now_ns @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let t0 @ abi.t0, t1 @ abi.t1
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, align 16
-                addr @t0, pool
-                pix = mem64[t0 + rt.SurfacePool.vmo_va]
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
+                // 1-frame-in-flight pacing: wait for EVENT_FRAME_SHOWN (with 100 ms watchdog) before touching pixels
+                invoke usys.u_clock_monotonic
+                now_ns := r0
+                addr @a0, pool
+                a1 := now_ns
+                invoke rt.pool_can_present
+                if r0:32 == 0 then
+                    goto .done
+                end
+
+                // Acquire opposite back slot without mutating cur_slot (never overwrite Porygon's live front slot!)
+                addr @a0, pool
+                invoke rt.pool_acquire_back_slot
+                slot:32 := r0:32
+                pix := r1
                 if pix == 0 then
                     goto .done
                 end
+
+                addr @t0, pool
                 nw:32 = mem32[t0 + rt.SurfacePool.native_w]
                 nh:32 = mem32[t0 + rt.SurfacePool.native_h]
-                slot:32 = mem32[t0 + rt.SurfacePool.cur_slot]
-                if slot ~= 0 then
-                    t1 = mem64[t0 + rt.SurfacePool.slot_stride]
-                    pix += t1
-                end
 
                 addr @a0, blit_surf
                 a1 := pix
@@ -450,10 +473,6 @@ region text, exec, align=16
                 addr @a1, ren_env
                 invoke core.render
 
-                addr @t0, pstate
-                t1 = 0
-                mem32[t0 + core.PanelState.dirty] = t1:32
-
                 addr @t0, pool
                 a2:32 = mem32[t0 + rt.SurfacePool.frame_seq]
                 a2 += 1
@@ -467,12 +486,16 @@ region text, exec, align=16
                 a5 = 0
                 invoke window.present_damage
 
-                addr @t0, pool
-                slot ^= 1
-                mem32[t0 + rt.SurfacePool.cur_slot] = slot:32
+                addr @a0, pool
+                a1 := slot
+                a2 := now_ns
+                invoke rt.pool_mark_presented
 
-                // Send MSG_SET_PANEL_ZONE AFTER present_damage so Porygon repaints newly uncovered
-                // desktop area without ever compositing a blank VMO or half-resized panel buffer.
+                addr @t0, pstate
+                t1 = 0
+                mem32[t0 + core.PanelState.dirty] = t1:32
+
+                // Only send MSG_SET_PANEL_ZONE if exclusive zone or visibility explicitly changed
                 addr @t0, hst
                 t1:32 = mem32[t0 + HostState.need_zone_sync]
                 if t1:32 ~= 0 then
@@ -489,31 +512,40 @@ region text, exec, align=16
             ret
         end
 
-    // arm_clock_timer() — arms 16ms timer during bar fade or 1s idle clock timer (0% idle CPU)
+    // arm_clock_timer() — arms 16ms timer while any animation/scroll is active or 1s idle clock timer (0% idle CPU)
     align 4
     arm_clock_timer:
         do
+            let now_ns @ abi.s0
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, align 16
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, align 16
                 invoke usys.u_clock_monotonic
-                a2 := r0
-                addr @t0, pstate
-                a0:32 = mem32[t0 + core.PanelState.bar_solid_q8]
-                a1:32 = mem32[t0 + core.PanelState.bar_target_q8]
-                if a0:32 ~= a1:32 then
+                now_ns := r0
+                addr @a0, pstate
+                invoke core.is_animating
+                addr @t0, hst
+                if r0 ~= 0 then
+                    t1 = 1
+                    mem32[t0 + HostState.timer_fast] = t1:32
                     movi @t1, ANIM_TICK_NS
                 else
+                    t1 = 0
+                    mem32[t0 + HostState.timer_fast] = t1:32
                     movi @t1, CLOCK_TICK_NS
                 end
+                a2 := now_ns
                 a2 += t1
                 a0 = sc.SYS_PORT_TIMER
-                addr @t0, hst
                 a1 = mem64[t0 + HostState.port_h]
                 a3 = KEY_TIMER
                 a4 = 0
                 a5 = 0
                 invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, hst
+                    mem64[t0 + HostState.timer_req_id] = r0
+                end
             end
             ret
         end
@@ -527,6 +559,9 @@ region text, exec, align=16
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
             frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(new_va: u64, new_mlen: u64), align 16
+                invoke usys.u_clock_monotonic
+                addr @t0, pstate
+                mem64[t0 + core.PanelState.last_mono_ns] = r0
             .loop:
                 movi @a0, proto.HANDLE_WINDOW
                 addr @a1, rx_buf
@@ -564,13 +599,70 @@ region text, exec, align=16
                         movi @a0, proto.HANDLE_WINDOW
                         invoke window.ack_configure
 
-                        addr @t0, rx_buf
+                        // Ignore stale pre-resize popover height if pool already matches our latest MSG_OPEN
+                        addr @t0, hst
+                        a0:32 = mem32[t0 + HostState.expected_w]
+                        a1:32 = mem32[t0 + HostState.expected_h]
+                        if a1:32 ~= 0 then
+                            addr @t1, rx_buf
+                            a3:32 = mem32[t1 + proto.ConfigureEvent.height]
+                            if a3:32 == a1:32 then
+                                t1 = 0
+                                mem32[t0 + HostState.expected_w] = t1:32
+                                mem32[t0 + HostState.expected_h] = t1:32
+                                goto .cfg_apply
+                            end
+                            addr @t0, pool
+                            t1 = mem64[t0 + rt.SurfacePool.vmo_va]
+                            if t1 ~= 0 then
+                                if a0:32 ~= 0 then
+                                    mem64[stack + frame.new_va] = a0
+                                    mem64[stack + frame.new_mlen] = a1
+                                    addr @t0, pstate
+                                    a1:32 = mem32[t0 + core.PanelState.scale_q16]
+                                    invoke math.scale_q16_min1
+                                    addr @t0, pool
+                                    t1:32 = mem32[t0 + rt.SurfacePool.native_w]
+                                    if r0:32 == t1:32 then
+                                        a0 = mem64[stack + frame.new_mlen]
+                                        addr @t0, pstate
+                                        a1:32 = mem32[t0 + core.PanelState.scale_q16]
+                                        invoke math.scale_q16_min1
+                                        addr @t0, pool
+                                        t1:32 = mem32[t0 + rt.SurfacePool.native_h]
+                                        if r0:32 == t1:32 then
+                                            // Stale pre-resize height: keep expected_h while still applying
+                                            // ev.width (if screen/scale changed), theme, accent, scale_q16, flags
+                                            addr @t0, rx_buf
+                                            a0 = mem64[stack + frame.new_mlen]
+                                            mem32[t0 + proto.ConfigureEvent.height] = a0:32
+                                            a2:32 = mem32[t0 + proto.ConfigureEvent.width]
+                                            if a2:32 ~= 0 then
+                                                addr @t1, hst
+                                                mem32[t1 + HostState.expected_w] = a2:32
+                                            end
+                                            a1:32 = mem32[t0 + proto.ConfigureEvent.scale_q16]
+                                            if a1:32 == 0 then
+                                                addr @t1, pstate
+                                                a1:32 = mem32[t1 + core.PanelState.scale_q16]
+                                            end
+                                            invoke math.scale_q16_min1
+                                            addr @t0, rx_buf
+                                            mem32[t0 + proto.ConfigureEvent.native_height] = r0:32
+                                            goto .cfg_apply
+                                        end
+                                    end
+                                end
+                            end
+                            addr @t0, hst
+                            t1 = 0
+                            mem32[t0 + HostState.expected_w] = t1:32
+                            mem32[t0 + HostState.expected_h] = t1:32
+                        end
+
+                    .cfg_apply:
                         addr @a0, pstate
-                        a1:32 = mem32[t0 + proto.ConfigureEvent.width]
-                        a2:32 = mem32[t0 + proto.ConfigureEvent.height]
-                        a3:32 = mem32[t0 + proto.ConfigureEvent.scale_q16]
-                        a4:32 = mem32[t0 + proto.ConfigureEvent.theme]
-                        a5:32 = mem32[t0 + proto.ConfigureEvent.accent]
+                        addr @a1, rx_buf
                         invoke core.on_configure
 
                         addr @t0, rx_buf
@@ -631,6 +723,10 @@ region text, exec, align=16
                             invoke dispatch_action
                         end
                     end
+
+                when proto.EVENT_FRAME_SHOWN then
+                    addr @a0, pool
+                    invoke rt.pool_on_frame_shown
 
                 when proto.EVENT_BUFFER_RELEASED then
                     addr @a0, pool
@@ -728,6 +824,18 @@ region text, exec, align=16
                 end
                 goto .loop
             .done:
+                addr @t0, hst
+                t1:32 = mem32[t0 + HostState.should_exit]
+                if t1:32 == 0 then
+                    t1:32 = mem32[t0 + HostState.timer_fast]
+                    if t1:32 == 0 then
+                        addr @a0, pstate
+                        invoke core.is_animating
+                        if r0 ~= 0 then
+                            invoke arm_clock_timer
+                        end
+                    end
+                end
             end
             ret
         end
@@ -738,9 +846,12 @@ region text, exec, align=16
         do
             let blen @ abi.s0, kind @ abi.s1
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
             frame save abi.lr, abi.s0, abi.s1, align 16
+                invoke usys.u_clock_monotonic
+                addr @t0, pstate
+                mem64[t0 + core.PanelState.last_mono_ns] = r0
             .loop:
                 movi @a0, HANDLE_SHELL_CTL
                 addr @a1, rx_buf
@@ -774,12 +885,6 @@ region text, exec, align=16
                         addr @a0, pstate
                         addr @a1, rx_buf
                         invoke core.on_window_list
-                        addr @t0, pstate
-                        a0:32 = mem32[t0 + core.PanelState.bar_solid_q8]
-                        a1:32 = mem32[t0 + core.PanelState.bar_target_q8]
-                        if a0:32 ~= a1:32 then
-                            invoke arm_clock_timer
-                        end
                     end
                 when proto.SHELL_APP_CATALOG then
                     if blen >=u proto.AppCatalogHeader.SIZE then
@@ -833,6 +938,15 @@ region text, exec, align=16
                 end
                 goto .loop
             .done:
+                addr @t0, hst
+                t1:32 = mem32[t0 + HostState.timer_fast]
+                if t1:32 == 0 then
+                    addr @a0, pstate
+                    invoke core.is_animating
+                    if r0 ~= 0 then
+                        invoke arm_clock_timer
+                    end
+                end
             end
             ret
         end
@@ -909,6 +1023,10 @@ region text, exec, align=16
             if r1 ~= err.OK then
                 a0 = sc.SYS_PROC_EXIT
                 a1 = 1
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
                 invoke usys.u_syscall5
             end
             addr @t0, hst
@@ -984,28 +1102,33 @@ region text, exec, align=16
                 elseif a0 == KEY_SHELL then
                     invoke drain_shell_events
                 elseif a0 == KEY_TIMER then
-                    invoke usys.u_clock_monotonic
-                    mono_ns := r0
-                    a0 = sc.SYS_CLOCK_REALTIME
-                    a1 = 0
-                    a2 = 0
-                    a3 = 0
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                    if r1 ~= err.OK then
-                        r0 = 0
+                    a1 = mem64[ev_p + ipc.PortEvent.req_id]
+                    addr @t0, hst
+                    t1 = mem64[t0 + HostState.timer_req_id]
+                    if a1 == t1 then
+                        invoke usys.u_clock_monotonic
+                        mono_ns := r0
+                        a0 = sc.SYS_CLOCK_REALTIME
+                        a1 = 0
+                        a2 = 0
+                        a3 = 0
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        if r1 ~= err.OK then
+                            r0 = 0
+                        end
+                        a2 := r0
+                        addr @a0, pstate
+                        a1 := mono_ns
+                        addr @a3, act_buf
+                        invoke core.on_clock_tick
+                        if r0 ~= core.ACTION_NONE then
+                            addr @a0, act_buf
+                            invoke dispatch_action
+                        end
+                        invoke arm_clock_timer
                     end
-                    a2 := r0
-                    addr @a0, pstate
-                    a1 := mono_ns
-                    addr @a3, act_buf
-                    invoke core.on_clock_tick
-                    if r0 ~= core.ACTION_NONE then
-                        addr @a0, act_buf
-                        invoke dispatch_action
-                    end
-                    invoke arm_clock_timer
                 end
                 ev_i += 1
             end
@@ -1037,6 +1160,7 @@ region text, exec, align=16
     emit blit.text
     emit math.text
     emit color.text
+    emit motion.text
     emit surf.text
     emit effects.text
     emit font.text
