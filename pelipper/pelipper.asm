@@ -91,7 +91,7 @@ KEY_WINDOW       = 1
 KEY_SHELL        = 2
 KEY_ANIM_TIMER   = 3
 
-ANIM_FRAME_NS    = 16000000
+ANIM_FRAME_NS    = 16666667
 
 FONT_CACHE_CAP   = 262144
 VEC_SCRATCH_CAP  = 524288
@@ -105,7 +105,7 @@ struct HostState, layout=c
     config_serial:    u32         // +0x20
     should_exit:      u32         // +0x24
     wait_configure:   u32         // +0x28  1 while awaiting EVENT_CONFIGURED after MSG_OPEN resize
-    anim_timer_armed: u32         // +0x2C  1 while one-shot KEY_ANIM_TIMER is armed (0% idle CPU)
+    screen_w_pt:      u32         // +0x2C  observed clamped logical screen width (0 if unknown/unclamped)
     def_fonts_ptr:    u64         // +0x30  initial Slot 4 default fonts pointer (kept forever for fallback)
     def_fonts_len:    u64         // +0x38  initial Slot 4 default fonts byte length
     cur_font_vmo:     u64         // +0x40  active live-swapped custom GLYF RO VmObj handle (0 if default)
@@ -142,6 +142,7 @@ end
 region bss, write, nobits, align=16
     hst:          reserve u8[HostState.SIZE]
     pool:         reserve u8[rt.SurfacePool.SIZE]
+    anim_timer:   reserve u8[rt.AnimTimer.SIZE]
     dstate:       reserve u8[core.DockState.SIZE]
     act_buf:      reserve u8[core.Action.SIZE]
     ren_env:      reserve u8[ui.RenderEnv.SIZE]
@@ -232,8 +233,14 @@ region text, exec, align=16
                 addr @a1, open_req
                 invoke window.open
 
-                // Track expected logical geometry to ignore stale pre-resize EVENT_CONFIGURED bounces
+                // Track expected logical geometry (clamped against known screen_w_pt) to ignore stale bounces
                 addr @t0, hst
+                t1:32 = mem32[t0 + HostState.screen_w_pt]
+                if t1:32 ~= 0 then
+                    if w_pt:32 >u t1:32 then
+                        w_pt:32 := t1:32
+                    end
+                end
                 mem32[t0 + HostState.expected_w] = w_pt:32
                 mem32[t0 + HostState.expected_h] = h_pt:32
 
@@ -482,69 +489,47 @@ region text, exec, align=16
                 addr @a1, ren_env
                 invoke core.render
 
-                addr @t0, pool
-                a2:32 = mem32[t0 + rt.SurfacePool.frame_seq]
-                a2 += 1
-                mem32[t0 + rt.SurfacePool.frame_seq] = a2:32
+                addr @a0, pool
+                movi @a1, proto.HANDLE_WINDOW
+                a2 := slot
                 addr @t1, hst
                 a3:32 = mem32[t1 + HostState.config_serial]
-
-                movi @a0, proto.HANDLE_WINDOW
-                a1 := slot
                 a4 = 0
                 a5 = 0
-                invoke window.present_damage
-
-                addr @a0, pool
-                a1 := slot
-                a2 := now_ns
-                invoke rt.pool_mark_presented
-
-                addr @t0, dstate
-                t1 = 0
-                mem32[t0 + core.DockState.dirty] = t1:32
+                invoke rt.pool_present
+                if r0 == err.OK then
+                    addr @t0, dstate
+                    t1 = 0
+                    mem32[t0 + core.DockState.dirty] = t1:32
+                end
             .done:
             end
             ret
         end
 
-    // arm_anim_timer_if_needed() — arms 16 ms KEY_ANIM_TIMER ONLY while core.is_animating != 0 (0% idle CPU)
+    // arm_anim_timer_if_needed() — syncs AnimTimer via rt.anim_timer_sync (60 Hz animating, 0 syscalls idle)
     align 4
     arm_anim_timer_if_needed:
         do
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-
-            addr @t0, hst
-            t1:32 = mem32[t0 + HostState.anim_timer_armed]
-            if t1:32 ~= 0 then
-                ret
-            end
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0
 
             frame save abi.lr, align 16
                 addr @a0, dstate
                 invoke core.is_animating
-                if r0:32 == 0 then
-                    goto .done
+                if r0:32 ~= 0 then
+                    invoke usys.u_clock_monotonic
+                    a3 := r0
+                    movi @a4, ANIM_FRAME_NS
+                else
+                    a3 = 0
+                    a4 = 0
                 end
-
-                invoke usys.u_clock_monotonic
-                a2 := r0
-                movi @t1, ANIM_FRAME_NS
-                a2 += t1
-                a0 = sc.SYS_PORT_TIMER
+                addr @a0, anim_timer
                 addr @t0, hst
                 a1 = mem64[t0 + HostState.port_h]
-                a3 = KEY_ANIM_TIMER
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
-                if r1 == err.OK then
-                    addr @t0, hst
-                    t1 = 1
-                    mem32[t0 + HostState.anim_timer_armed] = t1:32
-                end
-            .done:
+                a2 = KEY_ANIM_TIMER
+                invoke rt.anim_timer_sync
             end
             ret
         end
@@ -600,7 +585,21 @@ region text, exec, align=16
                         movi @a0, proto.HANDLE_WINDOW
                         invoke window.ack_configure
 
-                        // Ignore stale pre-resize width/height if pool already matches our latest MSG_OPEN
+                        // Reset cached screen_w_pt ceiling whenever display scale changes
+                        addr @t0, rx_buf
+                        a0:32 = mem32[t0 + proto.ConfigureEvent.scale_q16]
+                        if a0:32 ~= 0 then
+                            addr @t1, dstate
+                            a1:32 = mem32[t1 + core.DockState.scale_q16]
+                            if a0:32 ~= a1:32 then
+                                addr @t1, hst
+                                a2 = 0
+                                mem32[t1 + HostState.screen_w_pt] = a2:32
+                            end
+                        end
+
+                        // Accept authoritative Porygon width clamping (ev.width <= expected_w && ev.height == expected_h)
+                        // while still filtering stale pre-resize configures (including double-MSG_OPEN before first configure).
                         addr @t0, hst
                         a0:32 = mem32[t0 + HostState.expected_w]
                         a1:32 = mem32[t0 + HostState.expected_h]
@@ -609,8 +608,11 @@ region text, exec, align=16
                                 addr @t1, rx_buf
                                 a2:32 = mem32[t1 + proto.ConfigureEvent.width]
                                 a3:32 = mem32[t1 + proto.ConfigureEvent.height]
-                                if a2:32 == a0:32 then
+                                if a2:32 <=u a0:32 then
                                     if a3:32 == a1:32 then
+                                        if a2:32 <u a0:32 then
+                                            mem32[t0 + HostState.screen_w_pt] = a2:32
+                                        end
                                         t1 = 0
                                         mem32[t0 + HostState.expected_w] = t1:32
                                         mem32[t0 + HostState.expected_h] = t1:32
@@ -619,47 +621,49 @@ region text, exec, align=16
                                 end
                                 addr @t0, pool
                                 t1 = mem64[t0 + rt.SurfacePool.vmo_va]
-                                if t1 ~= 0 then
-                                    mem64[stack + frame.new_va] = a0
-                                    mem64[stack + frame.new_mlen] = a1
+                                if t1 == 0 then
+                                    // Double-MSG_OPEN before first EVENT_CONFIGURED: skip outdated configure & wait for latest!
+                                    goto .drop_h
+                                end
+                                mem64[stack + frame.new_va] = a0
+                                mem64[stack + frame.new_mlen] = a1
+                                addr @t0, dstate
+                                a1:32 = mem32[t0 + core.DockState.scale_q16]
+                                invoke math.scale_q16_min1
+                                addr @t0, pool
+                                t1:32 = mem32[t0 + rt.SurfacePool.native_w]
+                                if r0:32 == t1:32 then
+                                    a0 = mem64[stack + frame.new_mlen]
                                     addr @t0, dstate
                                     a1:32 = mem32[t0 + core.DockState.scale_q16]
                                     invoke math.scale_q16_min1
                                     addr @t0, pool
-                                    t1:32 = mem32[t0 + rt.SurfacePool.native_w]
+                                    t1:32 = mem32[t0 + rt.SurfacePool.native_h]
                                     if r0:32 == t1:32 then
-                                        a0 = mem64[stack + frame.new_mlen]
-                                        addr @t0, dstate
-                                        a1:32 = mem32[t0 + core.DockState.scale_q16]
-                                        invoke math.scale_q16_min1
-                                        addr @t0, pool
-                                        t1:32 = mem32[t0 + rt.SurfacePool.native_h]
-                                        if r0:32 == t1:32 then
-                                            addr @t0, rx_buf
-                                            a0 = mem64[stack + frame.new_va]
-                                            mem32[t0 + proto.ConfigureEvent.width] = a0:32
-                                            a1 = mem64[stack + frame.new_mlen]
-                                            mem32[t0 + proto.ConfigureEvent.height] = a1:32
-                                            a1:32 = mem32[t0 + proto.ConfigureEvent.scale_q16]
-                                            if a1:32 == 0 then
-                                                addr @t1, dstate
-                                                a1:32 = mem32[t1 + core.DockState.scale_q16]
-                                            end
-                                            a0 = mem64[stack + frame.new_va]
-                                            invoke math.scale_q16_min1
-                                            addr @t0, rx_buf
-                                            mem32[t0 + proto.ConfigureEvent.native_width] = r0:32
-                                            a0 = mem64[stack + frame.new_mlen]
-                                            a1:32 = mem32[t0 + proto.ConfigureEvent.scale_q16]
-                                            if a1:32 == 0 then
-                                                addr @t1, dstate
-                                                a1:32 = mem32[t1 + core.DockState.scale_q16]
-                                            end
-                                            invoke math.scale_q16_min1
-                                            addr @t0, rx_buf
-                                            mem32[t0 + proto.ConfigureEvent.native_height] = r0:32
-                                            goto .cfg_apply
+                                        addr @t0, rx_buf
+                                        a0 = mem64[stack + frame.new_va]
+                                        mem32[t0 + proto.ConfigureEvent.width] = a0:32
+                                        a1 = mem64[stack + frame.new_mlen]
+                                        mem32[t0 + proto.ConfigureEvent.height] = a1:32
+                                        a1:32 = mem32[t0 + proto.ConfigureEvent.scale_q16]
+                                        if a1:32 == 0 then
+                                            addr @t1, dstate
+                                            a1:32 = mem32[t1 + core.DockState.scale_q16]
                                         end
+                                        a0 = mem64[stack + frame.new_va]
+                                        invoke math.scale_q16_min1
+                                        addr @t0, rx_buf
+                                        mem32[t0 + proto.ConfigureEvent.native_width] = r0:32
+                                        a0 = mem64[stack + frame.new_mlen]
+                                        a1:32 = mem32[t0 + proto.ConfigureEvent.scale_q16]
+                                        if a1:32 == 0 then
+                                            addr @t1, dstate
+                                            a1:32 = mem32[t1 + core.DockState.scale_q16]
+                                        end
+                                        invoke math.scale_q16_min1
+                                        addr @t0, rx_buf
+                                        mem32[t0 + proto.ConfigureEvent.native_height] = r0:32
+                                        goto .cfg_apply
                                     end
                                 end
                                 addr @t0, hst
@@ -983,7 +987,9 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            // 1. Initialize core Pelipper dock state
+            // 1. Initialize core Pelipper dock state & AnimTimer
+            addr @a0, anim_timer
+            invoke rt.anim_timer_init
             addr @a0, dstate
             invoke core.init
 
@@ -1115,17 +1121,19 @@ region text, exec, align=16
                 elseif a0 == KEY_SHELL then
                     invoke drain_shell_events
                 elseif a0 == KEY_ANIM_TIMER then
-                    addr @t0, hst
-                    t1 = 0
-                    mem32[t0 + HostState.anim_timer_armed] = t1:32
-                    invoke usys.u_clock_monotonic
-                    a1 := r0
-                    addr @a0, dstate
-                    addr @a2, act_buf
-                    invoke core.on_anim_tick
-                    if r0 ~= core.ACTION_NONE then
-                        addr @a0, act_buf
-                        invoke dispatch_action
+                    addr @a0, anim_timer
+                    a1 = mem64[ev_p + ipc.PortEvent.req_id]
+                    invoke rt.anim_timer_on_fired
+                    if r0:32 ~= 0 then
+                        invoke usys.u_clock_monotonic
+                        a1 := r0
+                        addr @a0, dstate
+                        addr @a2, act_buf
+                        invoke core.on_anim_tick
+                        if r0 ~= core.ACTION_NONE then
+                            addr @a0, act_buf
+                            invoke dispatch_action
+                        end
                     end
                 end
                 ev_i += 1

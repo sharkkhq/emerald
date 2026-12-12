@@ -10,6 +10,7 @@
 //   - Super+1..9 shortcut (SHELL_DOCK_SHORTCUT) activates or launches the corresponding dock slot.
 //   - Respects dock_intellihide from SHELL_SET_PREFS + drag-and-drop pinning via EVENT_DROP.
 
+import "std/mem.asm" as mem
 import "std/gfx/blit.asm" as blit
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/motion.asm" as motion
@@ -65,7 +66,6 @@ const HOVER_SNAP_HI: i32            = 65024     // >= 65024 snaps cleanly to 655
 const BOUNCE_DUR_NS: u64            = 180000000 // 180 ms single parabolic launch hop (-6 pt peak)
 const CTX_OPEN_NS: u64              = 110000000 // 110 ms context menu fade+rise in
 const CTX_CLOSE_NS: u64             = 85000000  // 85 ms context menu fade out
-const APPEAR_DUR_NS: u64            = 160000000 // 160 ms theme & accent linear-light morph
 
 const CTX_FLAG_HAS_CLOSE: u32       = 1
 const CTX_FLAG_TRANSIENT: u32       = 2
@@ -111,8 +111,6 @@ export struct DockState
     width_pt:            i32
     height_pt:           i32
     scale_q16:           u32
-    theme:               u32
-    accent:              u32
     icon_size_pt:        i32    // 36..64 pt (default 48 pt), live-scaled via SHELL_SET_PREFS
     has_maximized:       u32
     overview_active:     u32
@@ -164,12 +162,8 @@ export struct DockState
     ctx_start_ns:        u64
     ctx_dur_ns:          u64
 
-    // Desktop theme & accent linear-light morph (160 ms)
-    prev_theme:          u32
-    prev_accent:         u32
-    appear_anim_q16:     u32
-    _pad2:               u32
-    appear_start_ns:     u64
+    // Desktop theme & accent linear-light morph (160 ms, shared motion.AppearanceMorph)
+    appear:              motion.AppearanceMorph
 
     pins:                [12]PinItem
     catalog:             [24]CatalogMini
@@ -191,7 +185,43 @@ end
 // Implementation
 // ============================================================================
 
+extern "asm" function mem_zero(dst: *u8, len: u64)
+
+asm [=[
+contract mem_zero
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.ret0, flags
+    stack_max 0
+    stack_net 0
+end
+]=]
+
 region text
+
+    asm [=[
+    align 4
+    mem_zero:
+        do
+            tail_invoke mem.zero
+        end
+    ]=]
+
+    function streq_path_ci(a: *const u8, alen: u32, b: *const u8, blen: u32): bool
+        local ap: *const u8 = a
+        local al: u32 = alen
+        local bp: *const u8 = b
+        local bl: u32 = blen
+        if al > 0 and ap[0] == 47 then
+            ap = &ap[1]
+            al -= 1
+        end
+        if bl > 0 and bp[0] == 47 then
+            bp = &bp[1]
+            bl -= 1
+        end
+        return ui.streq_ci(ap, al, bp, bl)
+    end
 
     function clear_action(act: *Action)
         act.kind = ACTION_NONE
@@ -479,6 +509,30 @@ region text
         end
     end
 
+    function remap_idx_move(cur: i32, from: i32, to: i32): i32
+        if cur < 0 or cur == ITEM_MULTITASK then return cur end
+        if cur == from then return to end
+        if to < from then
+            if cur >= to and cur < from then return cur + 1 end
+        elseif to > from then
+            if cur > from and cur <= to then return cur - 1 end
+        end
+        return cur
+    end
+
+    function remap_idx_remove(cur: i32, idx: i32): i32
+        if cur < 0 or cur == ITEM_MULTITASK then return cur end
+        if cur == idx then return ITEM_NONE end
+        if cur > idx then return cur - 1 end
+        return cur
+    end
+
+    function remap_idx_insert(cur: i32, ins: i32): i32
+        if cur < 0 or cur == ITEM_MULTITASK then return cur end
+        if cur >= ins then return cur + 1 end
+        return cur
+    end
+
     function remove_pin_at(st: *DockState, idx: u32)
         if idx >= st.pin_count then return end
         for i in idx ..< (st.pin_count - 1) do
@@ -487,6 +541,23 @@ region text
         end
         st.pin_count -= 1
         st.hover_q16[st.pin_count] = 0
+        local ii: i32 = idx as i32
+        st.hover_item = remap_idx_remove(st.hover_item, ii)
+        st.pressed_item = remap_idx_remove(st.pressed_item, ii)
+        st.tip_item = remap_idx_remove(st.tip_item, ii)
+        st.bounce_item = remap_idx_remove(st.bounce_item, ii)
+        st.ctx_item = remap_idx_remove(st.ctx_item, ii)
+        st.drag_item = remap_idx_remove(st.drag_item, ii)
+        if st.tip_item == ITEM_NONE then
+            st.tip_anim_q16 = 0
+            st.tip_start_q16 = 0
+            st.tip_target_q16 = 0
+            st.tip_dur_ns = 0
+        end
+        if st.bounce_item == ITEM_NONE then
+            st.bounce_q16 = 0
+            st.bounce_start_ns = 0
+        end
         st.width_pt = desired_width_pt(st) as i32
         sanitize_item_indices(st)
     end
@@ -499,14 +570,26 @@ region text
         if idx > pc then
             local tmp: PinItem
             copy_pin(&tmp, &st.pins[idx])
+            local htmp: u32 = st.hover_q16[idx]
             local j: u32 = idx
             while j > pc do
                 copy_pin(&st.pins[j], &st.pins[j - 1])
+                st.hover_q16[j] = st.hover_q16[j - 1]
                 j -= 1
             end
             copy_pin(&st.pins[pc], &tmp)
+            st.hover_q16[pc] = htmp
+            local from_i: i32 = idx as i32
+            local to_i: i32 = pc as i32
+            st.hover_item = remap_idx_move(st.hover_item, from_i, to_i)
+            st.pressed_item = remap_idx_move(st.pressed_item, from_i, to_i)
+            st.tip_item = remap_idx_move(st.tip_item, from_i, to_i)
+            st.bounce_item = remap_idx_move(st.bounce_item, from_i, to_i)
+            st.ctx_item = remap_idx_move(st.ctx_item, from_i, to_i)
+            st.drag_item = remap_idx_move(st.drag_item, from_i, to_i)
         end
         st.width_pt = desired_width_pt(st) as i32
+        sanitize_item_indices(st)
     end
 
     function unpin_item(st: *DockState, idx: u32)
@@ -516,14 +599,27 @@ region text
             st.pins[idx].is_transient = 1
             st.pins[idx].is_custom = 0
             if idx + 1 < st.pin_count then
+                local last: u32 = st.pin_count - 1
                 local tmp: PinItem
                 copy_pin(&tmp, &st.pins[idx])
-                for j in idx ..< (st.pin_count - 1) do
+                local htmp: u32 = st.hover_q16[idx]
+                for j in idx ..< last do
                     copy_pin(&st.pins[j], &st.pins[j + 1])
+                    st.hover_q16[j] = st.hover_q16[j + 1]
                 end
-                copy_pin(&st.pins[st.pin_count - 1], &tmp)
+                copy_pin(&st.pins[last], &tmp)
+                st.hover_q16[last] = htmp
+                local from_i: i32 = idx as i32
+                local to_i: i32 = last as i32
+                st.hover_item = remap_idx_move(st.hover_item, from_i, to_i)
+                st.pressed_item = remap_idx_move(st.pressed_item, from_i, to_i)
+                st.tip_item = remap_idx_move(st.tip_item, from_i, to_i)
+                st.bounce_item = remap_idx_move(st.bounce_item, from_i, to_i)
+                st.ctx_item = remap_idx_move(st.ctx_item, from_i, to_i)
+                st.drag_item = remap_idx_move(st.drag_item, from_i, to_i)
             end
             st.width_pt = desired_width_pt(st) as i32
+            sanitize_item_indices(st)
         else
             remove_pin_at(st, idx)
         end
@@ -616,30 +712,10 @@ region text
     function apply_appearance(st: *DockState, new_theme: u32, new_accent: u32)
         if st.configured_once == 0 then
             st.configured_once = 1
-            st.theme = new_theme
-            st.accent = new_accent
-            st.prev_theme = new_theme
-            st.prev_accent = new_accent
-            st.appear_anim_q16 = Q16_ONE
-            st.appear_start_ns = 0
+            motion.appear_init(&st.appear, new_theme, new_accent)
             return
         end
-        if new_theme ~= st.theme or new_accent ~= st.accent then
-            if st.reduce_motion ~= 0 then
-                st.prev_theme = new_theme
-                st.prev_accent = new_accent
-                st.theme = new_theme
-                st.accent = new_accent
-                st.appear_anim_q16 = Q16_ONE
-                st.appear_start_ns = 0
-            else
-                st.prev_theme = st.theme
-                st.prev_accent = st.accent
-                st.theme = new_theme
-                st.accent = new_accent
-                st.appear_anim_q16 = 0
-                st.appear_start_ns = st.now_ns
-            end
+        if motion.appear_set(&st.appear, new_theme, new_accent, st.now_ns, st.reduce_motion) ~= 0 then
             st.dirty = 1
         end
     end
@@ -691,10 +767,7 @@ region text
         end
 
         // Theme & accent morph
-        st.prev_theme = st.theme
-        st.prev_accent = st.accent
-        st.appear_anim_q16 = Q16_ONE
-        st.appear_start_ns = 0
+        motion.appear_snap(&st.appear)
 
         st.last_tick_ns = 0
         st.dirty = 1
@@ -749,7 +822,7 @@ region text
         if st.tip_item ~= ITEM_NONE and st.tip_cx_q8 ~= st.tip_target_cx_q8 then return 1 end
         if st.bounce_item ~= ITEM_NONE then return 1 end
         if st.ctx_item ~= ITEM_NONE and (st.ctx_anim_q16 ~= st.ctx_target_q16 or st.ctx_closing ~= 0) then return 1 end
-        if st.appear_anim_q16 < Q16_ONE then return 1 end
+        if st.appear.active ~= 0 then return 1 end
         for i in 0 ..< HOVER_SLOTS do
             if st.hover_q16[i] ~= hover_target_for_slot(st, i) then
                 return 1
@@ -893,18 +966,7 @@ region text
         end
 
         // 5. Desktop theme & accent linear-light morph (160 ms)
-        if st.appear_anim_q16 < Q16_ONE then
-            if st.appear_start_ns == 0 then st.appear_start_ns = now_ns end
-            local elapsed: u64 = 0
-            if now_ns > st.appear_start_ns then elapsed = now_ns - st.appear_start_ns end
-            local raw_t: u32 = motion.progress_q16(elapsed, APPEAR_DUR_NS)
-            st.appear_anim_q16 = motion.ease_out_cubic(raw_t)
-            if raw_t >= Q16_ONE then
-                st.appear_anim_q16 = Q16_ONE
-                st.prev_theme = st.theme
-                st.prev_accent = st.accent
-                st.appear_start_ns = 0
-            end
+        if motion.appear_step(&st.appear, now_ns, st.reduce_motion) ~= 0 then
             st.dirty = 1
         end
 
@@ -920,8 +982,6 @@ region text
         st.icon_size_pt = DOCK_ICON_DEFAULT_PT
         st.height_pt = idle_h_pt(st) as i32
         st.scale_q16 = math.SCALE_ONE as u32
-        st.theme = color.THEME_LIGHT as u32
-        st.accent = color.ACCENT_BLUE as u32
         st.has_maximized = 0
         st.overview_active = 0
         st.intellihide_enabled = 1
@@ -970,11 +1030,7 @@ region text
         st.ctx_start_ns = 0
         st.ctx_dur_ns = 0
 
-        st.prev_theme = color.THEME_LIGHT as u32
-        st.prev_accent = color.ACCENT_BLUE as u32
-        st.appear_anim_q16 = Q16_ONE
-        st._pad2 = 0
-        st.appear_start_ns = 0
+        motion.appear_init(&st.appear, color.THEME_LIGHT as u32, color.ACCENT_BLUE as u32)
 
         for i in 0 ..< MAX_PINS do
             st.pins[i].run_state = 0
@@ -1245,6 +1301,7 @@ region text
             if st.pins[pi].is_transient == 0 or st.pins[pi].window_count > 0 then
                 if write_i ~= pi then
                     copy_pin(&st.pins[write_i], &st.pins[pi])
+                    st.hover_q16[write_i] = st.hover_q16[pi]
                 end
                 write_i += 1
             end
@@ -1426,7 +1483,7 @@ region text
             return ACTION_NONE
         end
         for i in 0 ..< st.pin_count do
-            if ui.streq_ci(&st.pins[i].path[0], st.pins[i].path_len, path_ptr, path_len) then
+            if streq_path_ci(&st.pins[i].path[0], st.pins[i].path_len, path_ptr, path_len) then
                 if st.pins[i].is_transient ~= 0 then
                     move_pin_to_pinned_end(st, i)
                     st.dirty = 1
@@ -1455,12 +1512,14 @@ region text
             end
         end
 
-        // Shift existing pins right to open insertion slot `ins`
+        // Shift existing pins & hover state right to open insertion slot `ins`
         local j: u32 = st.pin_count
         while j > ins do
             copy_pin(&st.pins[j], &st.pins[j - 1])
+            st.hover_q16[j] = st.hover_q16[j - 1]
             j -= 1
         end
+        st.hover_q16[ins] = 0
 
         st.pins[ins].run_state = 0
         st.pins[ins].surface_id = 0
@@ -1482,16 +1541,39 @@ region text
         if end_pos >= start + 4 then
             if path_ptr[end_pos - 4] == 46 then end_pos -= 4 end
         end
+        local stem_len: u32 = 0
         if end_pos > start then
-            set_pin_title(&st.pins[ins], &path_ptr[start], end_pos - start)
+            stem_len = end_pos - start
+            set_pin_title(&st.pins[ins], &path_ptr[start], stem_len)
         else
             set_pin_title(&st.pins[ins], "App", 3)
         end
-        st.pins[ins].app_id_len = 0
 
-        // Resolve real app name & icon from cached AppCatalog
+        // Populate canonical app_id so launched windows group with this pin instead of spawning a transient duplicate
+        st.pins[ins].app_id_len = 0
+        if stem_len > 0 then
+            if ui.streq_ci(&path_ptr[start], stem_len, "ImageViewer", 11) then
+                set_pin_app_id(&st.pins[ins], "ruby.viewer", 11)
+            else
+                local aid_buf: [32]u8
+                aid_buf[0] = 114    // 'r'
+                aid_buf[1] = 117    // 'u'
+                aid_buf[2] = 98     // 'b'
+                aid_buf[3] = 121    // 'y'
+                aid_buf[4] = 46     // '.'
+                local ap: u32 = 5
+                for si in 0 ..< stem_len do
+                    if ap >= 31 then break end
+                    aid_buf[ap] = ui.to_lower(path_ptr[start + si])
+                    ap += 1
+                end
+                set_pin_app_id(&st.pins[ins], &aid_buf[0], ap)
+            end
+        end
+
+        // Resolve real app name & icon from cached AppCatalog (leading-'/' normalized)
         for ci in 0 ..< st.catalog_count do
-            if ui.streq_ci(&st.catalog[ci].path[0], st.catalog[ci].path_len, path_ptr, path_len) then
+            if streq_path_ci(&st.catalog[ci].path[0], st.catalog[ci].path_len, path_ptr, path_len) then
                 if st.catalog[ci].name_len > 0 then
                     set_pin_title(&st.pins[ins], &st.catalog[ci].name[0], st.catalog[ci].name_len)
                 end
@@ -1503,7 +1585,15 @@ region text
         end
 
         st.pin_count += 1
+        local ins_i: i32 = ins as i32
+        st.hover_item = remap_idx_insert(st.hover_item, ins_i)
+        st.pressed_item = remap_idx_insert(st.pressed_item, ins_i)
+        st.tip_item = remap_idx_insert(st.tip_item, ins_i)
+        st.bounce_item = remap_idx_insert(st.bounce_item, ins_i)
+        st.ctx_item = remap_idx_insert(st.ctx_item, ins_i)
+        st.drag_item = remap_idx_insert(st.drag_item, ins_i)
         st.width_pt = desired_width_pt(st) as i32
+        sanitize_item_indices(st)
         st.dirty = 1
 
         out_act.kind = ACTION_RESIZE_DOCK
@@ -1865,6 +1955,16 @@ region text
         local ry: i32 = ui.scale_px(py, q) + rise_px
         local rw: i32 = ui.scale_px_min1(pill_w, q)
         local rh: i32 = ui.scale_px_min1(24, q)
+        local spread_px: i32 = ui.scale_px_min1(6, q)
+
+        // Clip tooltip strictly above bouncing icon headroom (cap_y - 3pt) so fade_straight_rect
+        // never touches the dock capsule or any bouncing/hovered icon.
+        local s: *blit.BlitSurface = env.surface
+        local tip_clip_y1: i32 = ui.scale_px(cap_y - 3, q)
+        if tip_clip_y1 < 0 then tip_clip_y1 = 0 end
+        if tip_clip_y1 > (s.height as i32) then tip_clip_y1 = s.height as i32 end
+        local old_cy1: i32 = s.clip_y1
+        if s.clip_y1 > tip_clip_y1 then s.clip_y1 = tip_clip_y1 end
 
         local sh: effects.ShadowSpec = {
             x = rx,
@@ -1873,13 +1973,13 @@ region text
             height = rh,
             corner_radius = ui.scale_px_min1(6, q),
             offset_y = ui.scale_px_min1(2, q),
-            spread = ui.scale_px_min1(6, q),
+            spread = spread_px,
             alpha = 52
         }
-        effects.draw_elevation_shadow(env.surface, &sh)
+        effects.draw_elevation_shadow(s, &sh)
 
         local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
-        ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), 0xEB1A1A1A, 0x20B0B0B0, 0x14B0B0B0)
+        ui.draw_card(s, &r, ui.scale_px_min1(6, q), 0xEB1A1A1A, 0x20B0B0B0, 0x14B0B0B0)
 
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_SEMIBOLD as u32,
@@ -1890,9 +1990,17 @@ region text
         }
         ui.draw_text(env, &r, &ts, lbl_ptr, lbl_len as u64)
 
+        s.clip_y1 = old_cy1
+
         local alpha_u8: u32 = q16_to_u8(st.tip_anim_q16)
-        if alpha_u8 < 255 then
-            ui.fade_straight_rect(env.surface, 0, 0, env.surface.width as i32, ui.scale_px(cap_y + 12, q), alpha_u8)
+        if alpha_u8 < 255 and tip_clip_y1 > 0 then
+            local fx0: i32 = rx - spread_px
+            if fx0 < 0 then fx0 = 0 end
+            local fx1: i32 = rx + rw + spread_px
+            if fx1 > (s.width as i32) then fx1 = s.width as i32 end
+            if fx1 > fx0 then
+                ui.fade_straight_rect(s, fx0, 0, fx1 - fx0, tip_clip_y1, alpha_u8)
+            end
         end
     end
 
@@ -1907,14 +2015,23 @@ region text
         local red_fg: u32 = color.lerp_linear_rgb(red_l, red_d, dark_t)
 
         local pal: ui.PopoverPalette
-        ui.resolve_popover_palette_lerp(st.prev_theme, st.theme, st.appear_anim_q16, &pal)
+        ui.resolve_popover_palette_lerp(st.appear.prev_theme, st.appear.theme, st.appear.progress_q16, &pal)
         local row_hov: u32 = pal.hover_bg
 
-        local rise_px: i32 = motion.lerp_i32(ui.scale_px(5, q), 0, st.ctx_anim_q16)
+        // Max 2pt rise keeps caret tip (my + mh + 2 + 6 == cap_y) strictly <= cap_y_px at all frames.
+        local rise_px: i32 = motion.lerp_i32(ui.scale_px(2, q), 0, st.ctx_anim_q16)
         local rx: i32 = ui.scale_px(mx, q)
         local ry: i32 = ui.scale_px(my, q) + rise_px
         local rw: i32 = ui.scale_px_min1(CTX_W_PT, q)
         local rh: i32 = ui.scale_px_min1(mh, q)
+        local spread_px: i32 = ui.scale_px_min1(10, q)
+
+        local s: *blit.BlitSurface = env.surface
+        local cap_y_px: i32 = ui.scale_px(cap_y, q)
+        if cap_y_px < 0 then cap_y_px = 0 end
+        if cap_y_px > (s.height as i32) then cap_y_px = s.height as i32 end
+        local old_cy1: i32 = s.clip_y1
+        if s.clip_y1 > cap_y_px then s.clip_y1 = cap_y_px end
 
         local sh: effects.ShadowSpec = {
             x = rx,
@@ -1923,10 +2040,10 @@ region text
             height = rh,
             corner_radius = ui.scale_px_min1(7, q),
             offset_y = ui.scale_px_min1(4, q),
-            spread = ui.scale_px_min1(10, q),
+            spread = spread_px,
             alpha = pal.shadow_alpha
         }
-        effects.draw_elevation_shadow(env.surface, &sh)
+        effects.draw_elevation_shadow(s, &sh)
 
         local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
         local ts: ui.TextStyle = {
@@ -1937,7 +2054,7 @@ region text
             flags = 0
         }
 
-        ui.draw_card(env.surface, &r, ui.scale_px_min1(7, q), pal.bg, pal.border, pal.highlight)
+        ui.draw_card(s, &r, ui.scale_px_min1(7, q), pal.bg, pal.border, pal.highlight)
 
         // Crisp downward triangular caret pointing directly at the right-clicked dock icon center
         local ix: i32 = item_x_pt(st, st.ctx_item)
@@ -1952,12 +2069,12 @@ region text
             fill = pal.bg,
             border = pal.border
         }
-        ui.draw_caret(env.surface, &caret)
+        ui.draw_caret(s, &caret)
 
         // Row 0: New Window (neutral Pantheon GTK4 hover pill)
         if st.ctx_hover == 0 then
             ui.set_rect(&r, ui.scale_px(mx + 6, q), ui.scale_px(my + 6, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 12, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
-            ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), row_hov)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), row_hov)
         end
         ts.fg = pal.fg
         ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 6, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
@@ -1966,7 +2083,7 @@ region text
         // Row 1: Keep in Dock (transient) / Remove from Dock (pinned)
         if st.ctx_hover == 1 then
             ui.set_rect(&r, ui.scale_px(mx + 6, q), ui.scale_px(my + 36, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 12, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
-            ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), row_hov)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), row_hov)
         end
         ts.fg = pal.fg
         ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 36, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
@@ -1979,10 +2096,10 @@ region text
         // Optional Separator + Row 2: Close Window / Close All Windows (when running)
         if ctx_menu_has_close(st) then
             ui.set_rect(&r, ui.scale_px(mx + 10, q), ui.scale_px(my + 70, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 20, q), ui.scale_px_min1(1, q))
-            ui.fill_box(env.surface, &r, 0, pal.divider)
+            ui.fill_box(s, &r, 0, pal.divider)
             if st.ctx_hover == 2 then
                 ui.set_rect(&r, ui.scale_px(mx + 6, q), ui.scale_px(my + 76, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 12, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
-                ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), row_hov)
+                ui.fill_box(s, &r, ui.scale_px_min1(5, q), row_hov)
             end
             ts.fg = red_fg
             ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 76, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
@@ -1993,9 +2110,17 @@ region text
             end
         end
 
+        s.clip_y1 = old_cy1
+
         local alpha_u8: u32 = q16_to_u8(st.ctx_anim_q16)
-        if alpha_u8 < 255 then
-            ui.fade_straight_rect(env.surface, 0, 0, env.surface.width as i32, ui.scale_px(cap_y + 12, q), alpha_u8)
+        if alpha_u8 < 255 and cap_y_px > 0 then
+            local fx0: i32 = rx - spread_px
+            if fx0 < 0 then fx0 = 0 end
+            local fx1: i32 = rx + rw + spread_px
+            if fx1 > (s.width as i32) then fx1 = s.width as i32 end
+            if fx1 > fx0 then
+                ui.fade_straight_rect(s, fx0, 0, fx1 - fx0, cap_y_px, alpha_u8)
+            end
         end
     end
 
@@ -2004,7 +2129,7 @@ region text
         local q: u32 = st.scale_q16
         local w_px: i32 = s.width as i32
         local h_px: i32 = s.height as i32
-        local accent500: u32 = color.lerp_accent_shade(st.prev_accent, st.accent, color.SHADE_500 as u32, st.appear_anim_q16)
+        local accent500: u32 = color.lerp_accent_shade(st.appear.prev_accent, st.appear.accent, color.SHADE_500 as u32, st.appear.progress_q16)
         local cap_y: i32 = capsule_y_pt(st)
         local cap_h: i32 = capsule_h_pt(st) as i32
         local iw: i32 = item_w_pt(st)
@@ -2013,34 +2138,13 @@ region text
         local dot_y_pt: i32 = cap_y + cap_h - 6
 
         // Compute linear-light dark factor (0 = Light, 65536 = Dark)
-        local dark_t: u32 = 0
-        if st.prev_theme == st.theme or st.appear_anim_q16 >= Q16_ONE then
-            if st.theme == (color.THEME_DARK as u32) then dark_t = Q16_ONE end
-        else
-            if st.theme == (color.THEME_DARK as u32) then
-                dark_t = st.appear_anim_q16
-            else
-                dark_t = Q16_ONE - st.appear_anim_q16
-            end
-        end
+        local dark_t: u32 = motion.appear_theme_dark_q16(&st.appear)
 
-        // 1. Clear full surface to transparent (reserves top headroom + 12pt side margins + 8pt bottom float gap!)
+        // 1. Clear full surface to transparent via mem.zero (reserves top headroom + 12pt side margins + 8pt bottom float gap!)
         local total_px: u64 = (w_px as u64) * (h_px as u64)
         local pixels: *u32 = s.pixels as *u32
-        for pi in 0 ..< total_px do
-            pixels[pi] = 0
-        end
-
-        // 1b. Always render context menu or tooltip in consistent order BEFORE capsule so
-        // fade_straight_rect operates on clean transparent headroom with zero final-frame Z-pop.
-        if st.ctx_item ~= ITEM_NONE then
-            if st.ctx_anim_q16 > 0 then
-                render_ctx_menu(st, env, cap_y, dark_t)
-            end
-        elseif st.tip_item ~= ITEM_NONE then
-            if st.tip_anim_q16 > 0 then
-                render_tooltip_pill(st, env, cap_y)
-            end
+        if total_px > 0 then
+            mem_zero(s.pixels as *u8, total_px << 2)
         end
 
         // 2. Floating frosted translucent glass capsule (12-bit linear-light Light <-> Dark morph)
@@ -2241,8 +2345,32 @@ region text
             ui.fill_box(s, &r, ui.scale_px_min1(2, q), accent500)
         end
 
-        // 6. Premultiply buffer for Porygon FLAG_PREMUL_ALPHA compositing
-        blit.premul_buffer(s.pixels as *u32, total_px)
+        // 5b. Render context menu or tooltip pill ON TOP of capsule shadow & icons (clipped strictly above capsule/bounce)
+        local drew_overlay: bool = false
+        if st.ctx_item ~= ITEM_NONE then
+            if st.ctx_anim_q16 > 0 then
+                render_ctx_menu(st, env, cap_y, dark_t)
+                drew_overlay = true
+            end
+        elseif st.tip_item ~= ITEM_NONE then
+            if st.tip_anim_q16 > 0 then
+                render_tooltip_pill(st, env, cap_y)
+                drew_overlay = true
+            end
+        end
+
+        // 6. Premultiply buffer in disjoint Y-bands for Porygon FLAG_PREMUL_ALPHA (zero double-premul!)
+        local cap_band_top_px: i32 = ui.scale_px(cap_y - 8, q)
+        if cap_band_top_px < 0 then cap_band_top_px = 0 end
+        if cap_band_top_px > h_px then cap_band_top_px = h_px end
+        if h_px > cap_band_top_px then
+            local off_px: u64 = (w_px as u64) * (cap_band_top_px as u64)
+            local cnt_px: u64 = (w_px as u64) * ((h_px - cap_band_top_px) as u64)
+            blit.premul_buffer(&pixels[off_px], cnt_px)
+        end
+        if drew_overlay and cap_band_top_px > 0 then
+            blit.premul_buffer(pixels, (w_px as u64) * (cap_band_top_px as u64))
+        end
     end
 
 end

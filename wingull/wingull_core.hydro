@@ -14,6 +14,7 @@
 //     with macOS/elementary horizontal hover-scrubbing across all 5 top-bar triggers.
 //   - Desktop Context Menu: triggered by Porygon SHELL_DESKTOP_MENU(x, y).
 
+import "std/mem.asm" as mem
 import "std/gfx/blit.asm" as blit
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
@@ -137,6 +138,7 @@ const HID_DOWN: u32           = 0x51
 const HID_UP: u32             = 0x52
 
 const KEY_DOWN_BIT: u32       = 1
+const KEY_REPEAT_BIT: u32     = 4
 
 // Deliberate motion cadences (nanoseconds) & switch animation track indices
 const DUR_POP_OPEN_NS: u64    = 120000000   // 120 ms popover open
@@ -146,7 +148,6 @@ const DUR_TOAST_IN_NS: u64    = 130000000   // 130 ms notification toast enter
 const DUR_TOAST_OUT_NS: u64   = 100000000   // 100 ms notification toast exit
 const DUR_BAR_FADE_NS: u64    = 160000000   // 160 ms bar transparency fade
 const DUR_SWITCH_NS: u64      = 110000000   // 110 ms switch knob slide + track fill
-const DUR_APPEAR_NS: u64      = 160000000   // 160 ms linear-light theme/accent morph
 
 const SW_DARK: u32            = 0
 const SW_NIGHT: u32           = 1
@@ -184,9 +185,8 @@ end
 export struct PanelState
     width_pt:         i32
     height_pt:        i32
+    screen_h_pt:      i32
     scale_q16:        u32
-    theme:            u32
-    accent:           u32
     has_maximized:    u32
     overview_active:  u32
     active_workspace: u32
@@ -235,9 +235,6 @@ export struct PanelState
     toast_anim_q16:     u32       // 0..65536 eased toast visibility
     toast_start_q16:    u32
     toast_target_q16:   u32
-    prev_theme:         u32
-    prev_accent:        u32
-    appear_anim_q16:    u32       // 0..65536 eased theme/accent morph (65536 = settled)
     sw_q16:             [4]u32    // 0..65536 switch knob progress (DARK, NIGHT, DND, NET)
     sw_start_q16:       [4]u32
     sw_target_q16:      [4]u32
@@ -248,9 +245,9 @@ export struct PanelState
     toast_expire_ns:    u64
     toast_anim_start_ns: u64
     toast_anim_dur_ns:  u64
-    appear_start_ns:    u64
     last_realtime_ns:   u64
     sw_start_ns:        [4]u64
+    appear:             motion.AppearanceMorph
     cat_scroller:       motion.SmoothScroller
     clock_buf:          [24]u8
     search_buf:         [32]u8
@@ -277,7 +274,27 @@ end
 // Implementation
 // ============================================================================
 
+extern "asm" function mem_zero(dst: *u8, len: u64)
+
+asm [=[
+contract mem_zero
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.ret0, flags
+    stack_max 0
+    stack_net 0
+end
+]=]
+
 region text
+
+    asm [=[
+    align 4
+    mem_zero:
+        do
+            tail_invoke mem.zero
+        end
+    ]=]
 
     function umod64(num: u64, den: u64): u64
         local q: u64 = math.divide_unsigned_64(num, den)
@@ -581,26 +598,12 @@ region text
     end
 
     function trigger_appearance_morph(st: *PanelState, new_theme: u32, new_accent: u32, animate: bool)
-        if new_theme == st.theme and new_accent == st.accent then
-            return
+        local red: u32 = st.reduce_motion
+        if not animate then red = 1 end
+        if motion.appear_set(&st.appear, new_theme, new_accent, st.last_mono_ns, red) ~= 0 then
+            set_switch_target(st, SW_DARK, new_theme == (color.THEME_DARK as u32), animate)
+            st.dirty = 1
         end
-        if not animate or st.reduce_motion ~= 0 then
-            st.prev_theme = new_theme
-            st.prev_accent = new_accent
-            st.theme = new_theme
-            st.accent = new_accent
-            st.appear_anim_q16 = 65536
-            st.appear_start_ns = 0
-        else
-            st.prev_theme = st.theme
-            st.prev_accent = st.accent
-            st.theme = new_theme
-            st.accent = new_accent
-            st.appear_anim_q16 = 0
-            st.appear_start_ns = st.last_mono_ns
-        end
-        set_switch_target(st, SW_DARK, new_theme == (color.THEME_DARK as u32), animate)
-        st.dirty = 1
     end
 
     function snap_active_animations(st: *PanelState)
@@ -612,9 +615,7 @@ region text
         st.toast_anim_q16 = st.toast_target_q16
         st.toast_start_q16 = st.toast_target_q16
         st.toast_anim_dur_ns = 0
-        st.prev_theme = st.theme
-        st.prev_accent = st.accent
-        st.appear_anim_q16 = 65536
+        motion.appear_snap(&st.appear)
         for i in 0 ..< SW_COUNT do
             st.sw_q16[i] = st.sw_target_q16[i]
             st.sw_start_q16[i] = st.sw_target_q16[i]
@@ -667,12 +668,32 @@ region text
                 return 1
             end
         end
-        if st.appear_anim_q16 < 65536 then return 1 end
+        if st.appear.active ~= 0 then return 1 end
         if st.cat_scroller.active ~= 0 then return 1 end
         for i in 0 ..< SW_COUNT do
             if st.sw_q16[i] ~= st.sw_target_q16[i] then return 1 end
         end
         return 0
+    end
+
+    export function next_timer_delay_ns(st: *const PanelState, now_ns: u64, cur_sec: u64): u64
+        if is_animating(st) ~= 0 then
+            return 16666667
+        end
+        local sec_in_min: u64 = umod64(cur_sec, 60)
+        local min_delay: u64 = (60 - sec_in_min) * 1000000000 + 5000000
+        if min_delay < 5000000 then min_delay = 5000000 end
+        if min_delay > 60005000000 then min_delay = 60005000000 end
+        if st.toast_active ~= 0 and st.toast_expire_ns > 0 then
+            local toast_rem: u64 = 5000000
+            if st.toast_expire_ns > now_ns then
+                toast_rem = (st.toast_expire_ns - now_ns) + 5000000
+            end
+            if toast_rem < min_delay then
+                min_delay = toast_rem
+            end
+        end
+        return min_delay
     end
 
     // ========================================================================
@@ -682,13 +703,9 @@ region text
     export function init(st: *PanelState)
         st.width_pt = 1024
         st.height_pt = BAR_HEIGHT_PT as i32
+        st.screen_h_pt = 0
         st.scale_q16 = math.SCALE_ONE as u32
-        st.theme = color.THEME_LIGHT as u32
-        st.accent = color.ACCENT_BLUE as u32
-        st.prev_theme = color.THEME_LIGHT as u32
-        st.prev_accent = color.ACCENT_BLUE as u32
-        st.appear_anim_q16 = 65536
-        st.appear_start_ns = 0
+        motion.appear_init(&st.appear, color.THEME_LIGHT as u32, color.ACCENT_BLUE as u32)
         st.has_maximized = 0
         st.overview_active = 0
         st.active_workspace = 0
@@ -989,8 +1006,12 @@ region text
         if max_x < 8 then max_x = 8 end
         if mx < 8 then mx = 8 end
         if mx > max_x then mx = max_x end
+        local scr_h: i32 = st.screen_h_pt
+        if scr_h <= 0 then scr_h = 768 end
+        local max_y: i32 = scr_h - DMENU_H - 12
+        if max_y < 32 then max_y = 32 end
         if my < 32 then my = 32 end
-        if my > 560 then my = 560 end
+        if my > max_y then my = max_y end
 
         st.dmenu_x = mx
         st.dmenu_y = my
@@ -1186,22 +1207,7 @@ region text
         end
 
         // 5. Desktop accent & theme linear-light morph (160 ms ease_out_cubic)
-        if st.appear_anim_q16 < 65536 then
-            if st.reduce_motion ~= 0 then
-                st.appear_anim_q16 = 65536
-                st.prev_theme = st.theme
-                st.prev_accent = st.accent
-            else
-                local el: u64 = elapsed_ns(mono_ns, st.appear_start_ns)
-                local t: u32 = motion.progress_q16(el, DUR_APPEAR_NS)
-                if t >= 65536 then
-                    st.appear_anim_q16 = 65536
-                    st.prev_theme = st.theme
-                    st.prev_accent = st.accent
-                else
-                    st.appear_anim_q16 = motion.ease_out_cubic(t)
-                end
-            end
+        if motion.appear_step(&st.appear, mono_ns, st.reduce_motion) ~= 0 then
             st.dirty = 1
         end
 
@@ -1640,8 +1646,9 @@ region text
         local y: i32 = y_q8 >> 8
 
         if kind == proto.POINTER_LEAVE then
-            if st.hover_zone ~= ZONE_NONE then
+            if st.hover_zone ~= ZONE_NONE or st.pressed_zone ~= ZONE_NONE then
                 st.hover_zone = ZONE_NONE
+                st.pressed_zone = ZONE_NONE
                 st.dirty = 1
             end
             return ACTION_NONE
@@ -1655,16 +1662,7 @@ region text
                 motion.scroller_set_bounds(&st.cat_scroller, 0, max_scr * 256)
                 local dy: i32 = button as i32
                 if dy ~= 0 and max_scr > 0 then
-                    local abs_dy: u64 = 0
-                    if dy < 0 then
-                        abs_dy = (0 - dy) as u64
-                    else
-                        abs_dy = dy as u64
-                    end
-                    local mag_q8: i32 = math.divide_unsigned_64(abs_dy * 256, 120) as i32
-                    if mag_q8 < 256 then mag_q8 = 256 end
-                    local delta_q8: i32 = mag_q8
-                    if dy < 0 then delta_q8 = 0 - mag_q8 end
+                    local delta_q8: i32 = motion.wheel_delta_q8(dy, 1, 256)
                     local prev_pos: i32 = st.cat_scroller.pos_q8
                     local act_s: u32 = motion.scroller_impulse(&st.cat_scroller, delta_q8, st.last_mono_ns, st.reduce_motion)
                     st.cat_scroll = st.cat_scroller.pos_q8 >> 8
@@ -1819,8 +1817,8 @@ region text
                 st.dirty = 1
                 out_act.kind = ACTION_SET_APPEARANCE
                 out_act.theme = want_theme
-                out_act.accent = st.accent
-                out_act.scale_q16 = st.scale_q16
+                out_act.accent = st.appear.accent
+                out_act.scale_q16 = 0
                 return out_act.kind
             when ZONE_QUICK_NIGHT then
                 if st.night_light ~= 0 then st.night_light = 0 else st.night_light = 50 end
@@ -1873,9 +1871,9 @@ region text
             if pz >= ZONE_ACCENT_BASE and pz < (ZONE_ACCENT_BASE + 8) then
                 local want_acc: u32 = (pz - ZONE_ACCENT_BASE) as u32
                 out_act.kind = ACTION_SET_APPEARANCE
-                out_act.theme = st.theme
+                out_act.theme = st.appear.theme
                 out_act.accent = want_acc
-                out_act.scale_q16 = st.scale_q16
+                out_act.scale_q16 = 0
                 return out_act.kind
             end
             if pz >= ZONE_SCALE_BASE and pz < (ZONE_SCALE_BASE + 4) then
@@ -1887,8 +1885,8 @@ region text
                 else want_scale = 131072             // 200%
                 end
                 out_act.kind = ACTION_SET_APPEARANCE
-                out_act.theme = st.theme
-                out_act.accent = st.accent
+                out_act.theme = st.appear.theme
+                out_act.accent = st.appear.accent
                 out_act.scale_q16 = want_scale
                 return out_act.kind
             end
@@ -1906,7 +1904,7 @@ region text
 
     export function on_key(st: *PanelState, hid_code: u32, utf32: u32, modifiers: u32, key_flags: u32, out_act: *Action): u32
         clear_action(out_act)
-        if (key_flags & KEY_DOWN_BIT) == 0 then
+        if (key_flags & (KEY_DOWN_BIT | KEY_REPEAT_BIT)) == 0 then
             return ACTION_NONE
         end
 
@@ -2013,14 +2011,7 @@ region text
     end
 
     function theme_dark_q16(st: *const PanelState): u32
-        if st.prev_theme == st.theme or st.appear_anim_q16 >= 65536 then
-            if st.theme == (color.THEME_DARK as u32) then return 65536 end
-            return 0
-        end
-        if st.theme == (color.THEME_DARK as u32) then
-            return st.appear_anim_q16
-        end
-        return 65536 - st.appear_anim_q16
+        return motion.appear_theme_dark_q16(&st.appear)
     end
 
     function lerp_theme_color(st: *const PanelState, light_c: u32, dark_c: u32): u32
@@ -2074,19 +2065,19 @@ region text
     end
 
     function resolve_live_palette(st: *const PanelState, out: *ui.PopoverPalette)
-        ui.resolve_popover_palette_lerp(st.prev_theme, st.theme, st.appear_anim_q16, out)
+        ui.resolve_popover_palette_lerp(st.appear.prev_theme, st.appear.theme, st.appear.progress_q16, out)
     end
 
     function live_accent_shade(st: *const PanelState, shade: u32): u32
-        return color.lerp_accent_shade(st.prev_accent, st.accent, shade, st.appear_anim_q16)
+        return color.lerp_accent_shade(st.appear.prev_accent, st.appear.accent, shade, st.appear.progress_q16)
     end
 
     function live_accent_text(st: *const PanelState): u32
-        local a_from: u32 = ui.accent_text(st.prev_accent, st.prev_theme == (color.THEME_DARK as u32))
-        local a_to: u32 = ui.accent_text(st.accent, st.theme == (color.THEME_DARK as u32))
-        if a_from == a_to or st.appear_anim_q16 >= 65536 then return a_to end
-        if st.appear_anim_q16 == 0 then return a_from end
-        return color.lerp_linear_rgb(a_from, a_to, st.appear_anim_q16)
+        local a_from: u32 = ui.accent_text(st.appear.prev_accent, st.appear.prev_theme == (color.THEME_DARK as u32))
+        local a_to: u32 = ui.accent_text(st.appear.accent, st.appear.theme == (color.THEME_DARK as u32))
+        if a_from == a_to or st.appear.progress_q16 >= 65536 then return a_to end
+        if st.appear.progress_q16 == 0 then return a_from end
+        return color.lerp_linear_rgb(a_from, a_to, st.appear.progress_q16)
     end
 
     // Shared Pantheon popover container: soft elevation shadow + rounded card + upward arrow caret
@@ -2443,22 +2434,22 @@ region text
                 ui.set_rect(&r, ui.scale_px(track_x, q), track_y_px, ui.scale_px_min1(4, q), track_h_px)
                 ui.fill_box(s, &r, ui.scale_px_min1(2, q), pal.divider)
 
-                local thumb_h_pt: i32 = math.divide_unsigned_64((track_h as u64) * (CAT_VIS_ROWS as u64), total_f as u64) as i32
-                if thumb_h_pt < 24 then thumb_h_pt = 24 end
-                local thumb_h_px: i32 = ui.scale_px_min1(thumb_h_pt, q)
-                local max_scr_q8: u64 = ((total_f - (CAT_VIS_ROWS as u32)) as u64) * 256
-                local thumb_y_px: i32 = track_y_px
-                if max_scr_q8 > 0 then
-                    local avail_px: i32 = track_h_px - thumb_h_px
-                    if avail_px > 0 then
-                        local clamped_q8: u64 = pos_q8 as u64
-                        if clamped_q8 > max_scr_q8 then clamped_q8 = max_scr_q8 end
-                        thumb_y_px += math.divide_unsigned_64((avail_px as u64) * clamped_q8, max_scr_q8) as i32
-                    end
+                local sb_spec: motion.ScrollbarSpec = {
+                    track_pos = track_y_px,
+                    track_len = track_h_px,
+                    min_thumb = ui.scale_px_min1(24, q),
+                    inverted = 0,
+                    viewport_len = CAT_VIS_ROWS as u32,
+                    content_len = total_f,
+                    pos_q8 = pos_q8,
+                    _pad = 0
+                }
+                local thumb_y_px: i32, thumb_h_px: i32 = motion.scrollbar_thumb(&sb_spec)
+                if thumb_h_px > 0 then
+                    local thumb_c: u32 = lerp_theme_color(st, 0x64000000, 0x2CB0B0B0)
+                    ui.set_rect(&r, ui.scale_px(track_x, q), thumb_y_px, ui.scale_px_min1(4, q), thumb_h_px)
+                    ui.fill_box(s, &r, ui.scale_px_min1(2, q), thumb_c)
                 end
-                local thumb_c: u32 = lerp_theme_color(st, 0x64000000, 0x2CB0B0B0)
-                ui.set_rect(&r, ui.scale_px(track_x, q), thumb_y_px, ui.scale_px_min1(4, q), thumb_h_px)
-                ui.fill_box(s, &r, ui.scale_px_min1(2, q), thumb_c)
             end
         end
     end
@@ -2853,10 +2844,10 @@ region text
             local ay: i32 = qy0 + 80
             local ac: u32 = color.accent_shade(ai, color.SHADE_500 as u32)
             local bd: u32 = pal.entry_border
-            if ai == st.accent then bd = sw_bd_act end
+            if ai == st.appear.accent then bd = sw_bd_act end
             ui.set_rect(&r, ui.scale_px(ax, q), ui.scale_px(ay, q), ui.scale_px_min1(22, q), ui.scale_px_min1(22, q))
             ui.draw_card(env.surface, &r, ui.scale_px_min1(11, q), ac, bd, 0)
-            if ai == st.accent then
+            if ai == st.appear.accent then
                 ui.set_rect(&r, ui.scale_px(ax + 7, q), ui.scale_px(ay + 7, q), ui.scale_px_min1(8, q), ui.scale_px_min1(8, q))
                 ui.fill_box(env.surface, &r, ui.scale_px_min1(4, q), color.contrast_ink(ac))
             end
@@ -3056,11 +3047,11 @@ region text
         local h_px: i32 = s.height as i32
         local bar_h_px: i32 = ui.scale_px_min1(BAR_HEIGHT_PT as i32, q)
 
-        // 1. Clear full surface to transparent (0x00000000)
+        // 1. Clear full surface to transparent (0x00000000) via mem.zero
         local total_px: u64 = (w_px as u64) * (h_px as u64)
         local pixels: *u32 = s.pixels as *u32
-        for pi in 0 ..< total_px do
-            pixels[pi] = 0
+        if total_px > 0 then
+            mem_zero(s.pixels as *u8, total_px << 2)
         end
 
         local r: ui.Rect = { x = 0, y = 0, w = w_px, h = bar_h_px }
@@ -3185,12 +3176,14 @@ region text
             is_closing_pop = true
         end
 
+        local drew_below: bool = false
         if active_pop ~= POPOVER_NONE then
             local alpha_u8: u32 = 255
             if st.pop_anim_q16 < 65536 then
                 alpha_u8 = (st.pop_anim_q16 * 255) >> 16
             end
             if alpha_u8 > 0 then
+                drew_below = true
                 local start_slide: i32 = -6
                 if is_closing_pop or active_pop == POPOVER_DESKTOP_MENU or st.pop_start_q16 == 16384 then
                     start_slide = -4
@@ -3219,6 +3212,7 @@ region text
                 alpha_u8 = (st.toast_anim_q16 * 255) >> 16
             end
             if alpha_u8 > 0 then
+                drew_below = true
                 local start_slide: i32 = -8
                 if st.toast_closing ~= 0 then start_slide = -6 end
                 local slide_pt: i32 = motion.lerp_i32(start_slide, 0, st.toast_anim_q16)
@@ -3234,8 +3228,17 @@ region text
             end
         end
 
-        // 7. Convert straight ARGB8888 surface to premultiplied ARGB8888 for Porygon FLAG_PREMUL_ALPHA
-        blit.premul_buffer(s.pixels as *u32, total_px)
+        // 7. Convert straight ARGB8888 surface to premultiplied ARGB8888 in disjoint Y-bands (zero double-premul!)
+        local top_h: i32 = bar_h_px
+        if top_h > h_px then top_h = h_px end
+        if top_h > 0 then
+            blit.premul_buffer(pixels, (w_px as u64) * (top_h as u64))
+        end
+        if drew_below and h_px > top_h then
+            local off_px: u64 = (w_px as u64) * (top_h as u64)
+            local rem_px: u64 = (w_px as u64) * ((h_px - top_h) as u64)
+            blit.premul_buffer(&pixels[off_px], rem_px)
+        end
     end
 
 end

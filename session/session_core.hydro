@@ -229,7 +229,7 @@ region text
         cfg.accent = color.ACCENT_BLUE as u32
         cfg.scale_q16 = math.SCALE_ONE as u32
         cfg.night_light = 0
-        cfg.hot_corners = 0
+        cfg.hot_corners = 0x00010000
         cfg.dock_intellihide = 1
         cfg.onboarding_complete = 0
         cfg.clock_24h = 1

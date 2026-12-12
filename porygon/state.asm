@@ -311,8 +311,16 @@ struct CompositorState, layout=c
     last_present_ns:     u64        // +0x580  monotonic ns of last submitted scanout present
     pace_timer_armed:    u32        // +0x588  1 while one-shot KEY_PACE_TIMER is armed
     cursor_dirty:        u32        // +0x58C  1 when cursor moved, changed shape, or advanced anim frame
+    // Milestone 3: Implicit pointer capture, wallpaper kind & cached overview blur
+    capture_slot:        i32        // +0x590  implicit pointer-capture slot during button press (SLOT_NONE = -1)
+    wallpaper_kind:      u32        // +0x594  0=theme default, 1=builtin, 2=custom
+    overview_blur_vmo:   u64        // +0x598  cached blurred wallpaper RW VmObj handle (lazy alloc)
+    overview_blur_va:    u64        // +0x5A0  mapped cached blurred wallpaper VA
+    overview_blur_bytes: u64        // +0x5A8  mapped cached blurred wallpaper byte size
+    overview_blur_valid: u32        // +0x5B0  1 when overview_blur_va matches current wallpaper_va
+    _pad_blur_tail:      u32        // +0x5B4  8-byte alignment tail
 end
-assert CompositorState.SIZE == 0x590
+assert CompositorState.SIZE == 0x5B8
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
@@ -330,6 +338,10 @@ assert CompositorState.snap_anim_q16 == 0x578
 assert CompositorState.last_present_ns == 0x580
 assert CompositorState.pace_timer_armed == 0x588
 assert CompositorState.cursor_dirty == 0x58C
+assert CompositorState.capture_slot == 0x590
+assert CompositorState.wallpaper_kind == 0x594
+assert CompositorState.overview_blur_vmo == 0x598
+assert CompositorState.overview_blur_valid == 0x5B0
 
 // ============================================================================
 // Machine-Checked Routine Contracts
@@ -1485,6 +1497,11 @@ region text, align=16
                     t1 = SLOT_NONE
                     mem32[t0 + CompositorState.hover_slot] = t1:32
                 end
+                t1:32 = mem32[t0 + CompositorState.capture_slot]
+                if t1:32 == slot_i:32 then
+                    t1 = SLOT_NONE
+                    mem32[t0 + CompositorState.capture_slot] = t1:32
+                end
                 t1:32 = mem32[t0 + CompositorState.grab_slot]
                 if t1:32 == slot_i:32 then
                     t1 = GRAB_NONE
@@ -1592,7 +1609,8 @@ region text, align=16
         end
 
     // find_topmost_window(workspace: u32) -> ret0 = slot_idx (or SLOT_NONE if none)
-    // Scans MAX_SURFACES for the highest-Z non-minimized ROLE_WINDOW on workspace.
+    // Scans MAX_SURFACES for the highest-Z focusable surface on workspace,
+    // preferring any open non-closing ROLE_DIALOG over non-minimized ROLE_WINDOW.
     align 4
     find_topmost_window:
         do
@@ -1607,10 +1625,21 @@ region text, align=16
                 if t0:32 >=u 2 then
                     t0:32 = mem32[slotp + SurfaceSlot.closing]
                     if t0:32 == 0 then
-                        t0:32 = mem32[slotp + SurfaceSlot.role]
-                        if t0:32 == proto.ROLE_WINDOW then
-                            t0:32 = mem32[slotp + SurfaceSlot.workspace]
-                            if t0:32 == ws:32 then
+                        t0:32 = mem32[slotp + SurfaceSlot.workspace]
+                        if t0:32 == ws:32 then
+                            t0:32 = mem32[slotp + SurfaceSlot.role]
+                            if t0:32 == proto.ROLE_DIALOG then
+                                t1:32 = mem32[slotp + SurfaceSlot.z_order]
+                                movi @t0, 0x100000000
+                                t1 |= t0
+                                if best_s <s 0 then
+                                    best_s := i
+                                    best_z := t1
+                                elseif t1 >=u best_z then
+                                    best_s := i
+                                    best_z := t1
+                                end
+                            elseif t0:32 == proto.ROLE_WINDOW then
                                 t0:32 = mem32[slotp + SurfaceSlot.states]
                                 t0 &= proto.STATE_MINIMIZED
                                 if t0 == 0 then

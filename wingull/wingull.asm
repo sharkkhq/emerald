@@ -65,7 +65,7 @@ contract arm_clock_timer
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 128
+    stack_max 192
     stack_net 0
 end
 
@@ -93,8 +93,8 @@ KEY_TIMER        = 3
 
 FONT_CACHE_CAP   = 262144
 VEC_SCRATCH_CAP  = 524288
-CLOCK_TICK_NS    = 1000000000
-ANIM_TICK_NS     = 16000000
+NS_PER_SEC       = 1000000000
+ANIM_TICK_NS     = 16666667
 
 struct HostState, layout=c
     port_h:         u64         // +0x00
@@ -111,13 +111,10 @@ struct HostState, layout=c
     cur_font_vmo:   u64         // +0x40  active live-swapped custom GLYF RO VmObj handle (0 if default)
     cur_font_va:    u64         // +0x48  mapped RO VA of cur_font_vmo
     cur_font_mlen:  u64         // +0x50  page-aligned mapped length of cur_font_vmo
-    timer_fast:     u32         // +0x58  1 when 16ms anim timer is armed, 0 when 1s idle clock timer
-    _pad_timer:     u32         // +0x5C  0
-    timer_req_id:   u64         // +0x60  active SYS_PORT_TIMER req_id (filters superseded 1s timers)
-    expected_w:     u32         // +0x68  expected logical width from latest MSG_OPEN (stale-configure guard)
-    expected_h:     u32         // +0x6C  expected logical height from latest MSG_OPEN (stale-configure guard)
+    expected_w:     u32         // +0x58  expected logical width from latest MSG_OPEN (stale-configure guard)
+    expected_h:     u32         // +0x5C  expected logical height from latest MSG_OPEN (stale-configure guard)
 end
-assert HostState.SIZE == 0x70
+assert HostState.SIZE == 0x60
 assert HostState.ALIGN == 8
 
 // ============================================================================
@@ -145,6 +142,7 @@ end
 region bss, write, nobits, align=16
     hst:          reserve u8[HostState.SIZE]
     pool:         reserve u8[rt.SurfacePool.SIZE]
+    anim_timer:   reserve u8[rt.AnimTimer.SIZE]
     pstate:       reserve u8[core.PanelState.SIZE]
     act_buf:      reserve u8[core.Action.SIZE]
     ren_env:      reserve u8[ui.RenderEnv.SIZE]
@@ -473,79 +471,91 @@ region text, exec, align=16
                 addr @a1, ren_env
                 invoke core.render
 
-                addr @t0, pool
-                a2:32 = mem32[t0 + rt.SurfacePool.frame_seq]
-                a2 += 1
-                mem32[t0 + rt.SurfacePool.frame_seq] = a2:32
+                addr @a0, pool
+                movi @a1, proto.HANDLE_WINDOW
+                a2 := slot
                 addr @t1, hst
                 a3:32 = mem32[t1 + HostState.config_serial]
-
-                movi @a0, proto.HANDLE_WINDOW
-                a1 := slot
                 a4 = 0
                 a5 = 0
-                invoke window.present_damage
-
-                addr @a0, pool
-                a1 := slot
-                a2 := now_ns
-                invoke rt.pool_mark_presented
-
-                addr @t0, pstate
-                t1 = 0
-                mem32[t0 + core.PanelState.dirty] = t1:32
-
-                // Only send MSG_SET_PANEL_ZONE if exclusive zone or visibility explicitly changed
-                addr @t0, hst
-                t1:32 = mem32[t0 + HostState.need_zone_sync]
-                if t1:32 ~= 0 then
+                invoke rt.pool_present
+                if r0 == err.OK then
+                    addr @t0, pstate
                     t1 = 0
-                    mem32[t0 + HostState.need_zone_sync] = t1:32
-                    movi @a0, proto.HANDLE_WINDOW
-                    a1 = proto.MSG_SET_PANEL_ZONE
-                    a2 = 0
-                    movi @a3, (1 << 16) | core.BAR_HEIGHT_PT
-                    invoke window.send_header
+                    mem32[t0 + core.PanelState.dirty] = t1:32
+
+                    // Only send MSG_SET_PANEL_ZONE if exclusive zone or visibility explicitly changed
+                    addr @t0, hst
+                    t1:32 = mem32[t0 + HostState.need_zone_sync]
+                    if t1:32 ~= 0 then
+                        t1 = 0
+                        mem32[t0 + HostState.need_zone_sync] = t1:32
+                        movi @a0, proto.HANDLE_WINDOW
+                        a1 = proto.MSG_SET_PANEL_ZONE
+                        a2 = 0
+                        movi @a3, (1 << 16) | core.BAR_HEIGHT_PT
+                        invoke window.send_header
+                    end
                 end
             .done:
             end
             ret
         end
 
-    // arm_clock_timer() — arms 16ms timer while any animation/scroll is active or 1s idle clock timer (0% idle CPU)
+    // arm_clock_timer() — syncs AnimTimer via rt.anim_timer_sync (60 Hz while animating, minute-aligned idle sleep)
     align 4
     arm_clock_timer:
         do
-            let now_ns @ abi.s0
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let now_ns @ abi.s0, delay_ns @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, align 16
-                invoke usys.u_clock_monotonic
-                now_ns := r0
+            frame save abi.lr, abi.s0, abi.s1, align 16
                 addr @a0, pstate
                 invoke core.is_animating
-                addr @t0, hst
                 if r0 ~= 0 then
-                    t1 = 1
-                    mem32[t0 + HostState.timer_fast] = t1:32
-                    movi @t1, ANIM_TICK_NS
+                    invoke usys.u_clock_monotonic
+                    now_ns := r0
+                    movi @delay_ns, ANIM_TICK_NS
                 else
-                    t1 = 0
-                    mem32[t0 + HostState.timer_fast] = t1:32
-                    movi @t1, CLOCK_TICK_NS
+                    // Fast path: already armed for idle clock sleep and no toast active -> 0 syscalls!
+                    addr @t0, anim_timer
+                    t1:32 = mem32[t0 + rt.AnimTimer.armed]
+                    if t1:32 ~= 0 then
+                        addr @t0, pstate
+                        t1:32 = mem32[t0 + core.PanelState.toast_active]
+                        if t1:32 == 0 then
+                            goto .done
+                        end
+                    end
+                    invoke usys.u_clock_monotonic
+                    now_ns := r0
+                    invoke usys.u_clock_realtime
+                    if r1 == err.OK then
+                        if r0 ~= 0 then
+                            a0 := r0
+                        else
+                            a0 := now_ns
+                        end
+                    else
+                        a0 := now_ns
+                    end
+                    movi @a1, NS_PER_SEC
+                    invoke math.divide_unsigned_64
+                    a2 := r0
+                    addr @a0, pstate
+                    a1 := now_ns
+                    invoke core.next_timer_delay_ns
+                    delay_ns := r0
                 end
-                a2 := now_ns
-                a2 += t1
-                a0 = sc.SYS_PORT_TIMER
+
+                addr @a0, anim_timer
+                addr @t0, hst
                 a1 = mem64[t0 + HostState.port_h]
-                a3 = KEY_TIMER
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
-                if r1 == err.OK then
-                    addr @t0, hst
-                    mem64[t0 + HostState.timer_req_id] = r0
-                end
+                a2 = KEY_TIMER
+                a3 := now_ns
+                a4 := delay_ns
+                invoke rt.anim_timer_sync
+            .done:
             end
             ret
         end
@@ -824,18 +834,6 @@ region text, exec, align=16
                 end
                 goto .loop
             .done:
-                addr @t0, hst
-                t1:32 = mem32[t0 + HostState.should_exit]
-                if t1:32 == 0 then
-                    t1:32 = mem32[t0 + HostState.timer_fast]
-                    if t1:32 == 0 then
-                        addr @a0, pstate
-                        invoke core.is_animating
-                        if r0 ~= 0 then
-                            invoke arm_clock_timer
-                        end
-                    end
-                end
             end
             ret
         end
@@ -938,15 +936,6 @@ region text, exec, align=16
                 end
                 goto .loop
             .done:
-                addr @t0, hst
-                t1:32 = mem32[t0 + HostState.timer_fast]
-                if t1:32 == 0 then
-                    addr @a0, pstate
-                    invoke core.is_animating
-                    if r0 ~= 0 then
-                        invoke arm_clock_timer
-                    end
-                end
             end
             ret
         end
@@ -961,7 +950,9 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            // 1. Initialize core Wingull state & initial live wall-clock RTC
+            // 1. Initialize core Wingull state, AnimTimer & initial live wall-clock RTC
+            addr @a0, anim_timer
+            invoke rt.anim_timer_init
             addr @a0, pstate
             invoke core.init
             invoke usys.u_clock_monotonic
@@ -1102,19 +1093,13 @@ region text, exec, align=16
                 elseif a0 == KEY_SHELL then
                     invoke drain_shell_events
                 elseif a0 == KEY_TIMER then
+                    addr @a0, anim_timer
                     a1 = mem64[ev_p + ipc.PortEvent.req_id]
-                    addr @t0, hst
-                    t1 = mem64[t0 + HostState.timer_req_id]
-                    if a1 == t1 then
+                    invoke rt.anim_timer_on_fired
+                    if r0:32 ~= 0 then
                         invoke usys.u_clock_monotonic
                         mono_ns := r0
-                        a0 = sc.SYS_CLOCK_REALTIME
-                        a1 = 0
-                        a2 = 0
-                        a3 = 0
-                        a4 = 0
-                        a5 = 0
-                        invoke usys.u_syscall5
+                        invoke usys.u_clock_realtime
                         if r1 ~= err.OK then
                             r0 = 0
                         end
@@ -1127,7 +1112,6 @@ region text, exec, align=16
                             addr @a0, act_buf
                             invoke dispatch_action
                         end
-                        invoke arm_clock_timer
                     end
                 end
                 ev_i += 1
@@ -1141,6 +1125,11 @@ region text, exec, align=16
                 if t1:32 ~= 0 then
                     invoke paint_and_present
                 end
+            end
+            addr @t0, hst
+            t1:32 = mem32[t0 + HostState.should_exit]
+            if t1:32 == 0 then
+                invoke arm_clock_timer
             end
             goto .event_loop
 

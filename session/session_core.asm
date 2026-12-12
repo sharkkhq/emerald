@@ -1363,7 +1363,7 @@ init_desktop_config:
             t0 := r_s0
             t0 += 16
             mem64[stack + frame.e0] = t0
-            t0 = 0
+            movi @t0, 65536
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             t0 := r_s0
@@ -7641,7 +7641,7 @@ _hstr_4878:
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=a3de0a9c22c7992999de0a3797c424cbe5cb7c106eebd23e2aba3a6cc1b79ca9 target=portable
-// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=38a4da13c9a694abb8c57dd940874bc8a3e351f92b7cf6c15f718cd7698327c0
+// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=956ea40f9f9a2e1ade736032c5ff2a9812a28ff421a551071a27c54809ef15a2
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=5bea7b9c9425917b4bbf631abe4fe40971a4c5278a64e6a7c8efb205f2c5d2a0
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=6817cb9dda90b2f4990c20ccd288f2ca6d9e3d1bb9cd20e6cd38daa4257c8348
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=26a4d5fbe830ea37d8401eec12df8314805453b288f78215228b2621e5cd5f89

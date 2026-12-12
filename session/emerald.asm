@@ -3900,14 +3900,18 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_POWER_OFF then
+                    a0 := rxh
+                    invoke close_if_nonzero
                     a0 = 0
                     invoke shutdown_session
-                    goto .drop_h
+                    goto .done
 
                 when proto.SHELL_REBOOT then
+                    a0 := rxh
+                    invoke close_if_nonzero
                     a0 = 1
                     invoke shutdown_session
-                    goto .drop_h
+                    goto .done
 
                 when proto.SHELL_PIN_APP then
                     if blen >=u proto.LaunchRequest.SIZE then
