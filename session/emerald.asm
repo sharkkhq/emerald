@@ -22,6 +22,7 @@
 //   Slot 8:    HANDLE_OVERSEER_CTL (ChannelEnd to overseer.exe — ONLY for "power off")
 //   Slot 9:    HANDLE_SERIAL       (optional serial log ByteStream)
 //   Slot 10:   HANDLE_TELEMETRY    (optional read-only DEV_KIND_TELEMETRY)
+//   Slot 11:   HANDLE_HTTP_CTL     (optional broker ChannelEnd to http.exe)
 
 import "l0/types.asm" as typ
 import "l0/mm_types.asm" as mm
@@ -44,6 +45,7 @@ import "user/lib/gfx/color.asm" as color
 import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/runtime.asm" as rt
+import "user/lib/http_messages.asm" as phttp
 import "user/glyf/core/ipc_proto.asm" as glyf_proto
 import "user/emerald/session/session_core.asm" as core
 
@@ -341,6 +343,14 @@ contract overseer_ctl_rpc
     stack_net 0
 end
 
+contract mint_http_client
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
 contract query_overseer_user_info
     inputs    none
     outputs   none
@@ -436,6 +446,7 @@ HANDLE_SHELL_IO     = (1 << 16) | 7
 HANDLE_OVERSEER_CTL = (1 << 16) | 8
 HANDLE_SERIAL       = (1 << 16) | 9
 HANDLE_TELEMETRY    = (1 << 16) | 10
+HANDLE_HTTP_CTL     = (1 << 16) | 11
 
 KEY_PORYGON_CTL     = 1
 KEY_WINGULL_CTL     = 2
@@ -502,8 +513,11 @@ struct SessionState, layout=c
     user_display_len:  u32      // +0x15C bytes in user_display (0..63)
     user_name:         u8[32]   // +0x160 active username
     user_display:      u8[64]   // +0x180 active display name
+    has_http_ctl:      u32      // +0x1C0 1 if HANDLE_HTTP_CTL (Slot 11) is valid
+    http_req_seq:      u32      // +0x1C4 monotonic req_id for HTTP_OP_OPEN_CLIENT
+    http_port_h:       u64      // +0x1C8 private Port bound to HANDLE_HTTP_CTL for RPCs
 end
-assert SessionState.SIZE == 0x1C0
+assert SessionState.SIZE == 0x1D0
 assert SessionState.ALIGN == 8
 assert SessionState.display_info == 0xE8
 
@@ -586,7 +600,7 @@ region bss, write, nobits, align=16
     spawn_desc:     reserve u8[st.ProcSpawnDesc.SIZE]
     spawn_name_ptr: reserve u64
     spawn_name_len: reserve u64
-    grants_buf:     reserve u8[12 * st.HandleGrant.SIZE]
+    grants_buf:     reserve u8[16 * st.HandleGrant.SIZE]
     chan_ends:      reserve u64[2]
     chan_desc:      reserve u8[ipc.ChanMsgDesc.SIZE]
     chan_grant:     reserve u8[st.HandleGrant.SIZE]
@@ -3191,7 +3205,7 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, storage_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, storage_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, net_ch: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
                 bundle_vmo = 0
                 bundle_va = 0
                 bundle_mlen = 0
@@ -3209,6 +3223,7 @@ region text, exec, align=16
                 mem64[stack + frame.bundle_dir_flags] = t0
                 mem64[stack + frame.tmp_vmo] = t0
                 mem64[stack + frame.launch_arg_vmo] = t0
+                mem64[stack + frame.net_ch] = t0
 
                 // 1. Validate & normalize path -> rel_path_buf ("Applications/Showcase.app") + base_name_buf ("Showcase.app")
                 addr @a2, rel_path_buf
@@ -3803,6 +3818,42 @@ region text, exec, align=16
                     end
                 end
 
+                // Optional Slot 12 (HANDLE_NETWORK): attenuated per-app http.exe ChannelEnd (GRANT_MOVE)
+                addr @t0, manifest_buf
+                a5:32 = mem32[t0 + core.AppManifest.permissions]
+                t1 := a5
+                movi @t0, core.PERM_NETWORK_CLIENT | core.PERM_NETWORK_LAN
+                t1 &= t0
+                if t1 ~= 0 then
+                    addr @t0, sst
+                    t0:32 = mem32[t0 + SessionState.has_http_ctl]
+                    if t0:32 ~= 0 then
+                        a0 = phttp.CLIENT_FLAG_PUBLIC_ONLY
+                        t1 := a5
+                        t1 &= core.PERM_NETWORK_LAN
+                        if t1 ~= 0 then
+                            a0 = phttp.CLIENT_FLAG_ALLOW_LAN
+                        end
+                        invoke mint_http_client
+                        if r0 ~= 0 then
+                            mem64[stack + frame.net_ch] = r0
+                            a0 = mem64[stack + frame.gcnt]
+                            movi @t0, st.HandleGrant.SIZE
+                            a0 *= t0
+                            addr @t0, grants_buf
+                            a0 += t0
+                            a1 = mem64[stack + frame.net_ch]
+                            a2 = 12
+                            movi @a3, typ.RIGHT_ALL
+                            a4 = st.GRANT_MOVE
+                            invoke fill_grant
+                            t0 = mem64[stack + frame.gcnt]
+                            t0 += 1
+                            mem64[stack + frame.gcnt] = t0
+                        end
+                    end
+                end
+
                 // Pass diagnostic bundle name into ProcObj.name for Monitor telemetry
                 addr @t0, manifest_buf
                 t1:32 = mem32[t0 + core.AppManifest.name_len]
@@ -3831,6 +3882,7 @@ region text, exec, align=16
                 mem64[stack + frame.opt_ch] = t0
                 mem64[stack + frame.storage_ch] = t0
                 mem64[stack + frame.launch_arg_vmo] = t0
+                mem64[stack + frame.net_ch] = t0
 
                 a1 := r0
                 a0 := jh
@@ -3847,6 +3899,8 @@ region text, exec, align=16
             .fail:
                 addr @a0, str_launch_fail
                 invoke log_cstr
+                a0 = mem64[stack + frame.net_ch]
+                invoke close_if_nonzero
                 a0 = mem64[stack + frame.launch_arg_vmo]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.bundle_ch]
@@ -3967,6 +4021,117 @@ region text, exec, align=16
                     invoke close_if_nonzero
                     r0 := tmo
                 end
+            .done:
+            end
+            ret
+        end
+
+    // mint_http_client(flags) -> ret0 = attenuated per-app ChannelEnd handle (0 on timeout/error)
+    // Sends synchronous HTTP_OP_OPEN_CLIENT RPC over HANDLE_HTTP_CTL (Slot 11) with a 2000 ms timeout.
+    align 4
+    mint_http_client:
+        do
+            let flg @ abi.s0, pt @ abi.s1, seq @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(req: u8[phttp.HttpReqHdr.SIZE], resp: u8[phttp.HttpRespHdr.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+                flg := a0
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
+
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_http_ctl]
+                if t1:32 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+                pt = mem64[t0 + SessionState.http_port_h]
+                if pt == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Monotonic req_id
+                seq:32 = mem32[t0 + SessionState.http_req_seq]
+                seq += 1
+                mem32[t0 + SessionState.http_req_seq] = seq:32
+
+                // Build HttpReqHdr(HTTP_OP_OPEN_CLIENT)
+                addr_stack @t0, frame.req
+                movi @t1, phttp.HTTP_MSG_MAGIC
+                mem32[t0 + phttp.HttpReqHdr.magic] = t1:32
+                t1 = phttp.HTTP_PROTO_VERSION
+                mem16[t0 + phttp.HttpReqHdr.version] = t1
+                t1 = phttp.HTTP_OP_OPEN_CLIENT
+                mem16[t0 + phttp.HttpReqHdr.op] = t1
+                mem32[t0 + phttp.HttpReqHdr.req_id] = seq:32
+                mem32[t0 + phttp.HttpReqHdr.flags] = flg:32
+                t1 = 0
+                mem32[t0 + phttp.HttpReqHdr.timeout_ms] = t1:32
+                mem16[t0 + phttp.HttpReqHdr.url_len] = t1
+                mem16[t0 + phttp.HttpReqHdr.headers_len] = t1
+                mem32[t0 + phttp.HttpReqHdr.body_len] = t1:32
+                mem32[t0 + phttp.HttpReqHdr.max_body_bytes] = t1:32
+
+                movi @a0, HANDLE_HTTP_CTL
+                addr_stack @a1, frame.req
+                a2 = phttp.HttpReqHdr.SIZE
+                a3 = 0
+                invoke window.send_raw
+                if r0 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Bounded 2000 ms timeout on http_port_h
+                invoke usys.u_clock_monotonic
+                movi @a4, 2000000000
+                a4 += r0
+
+                a0 = sc.SYS_PORT_WAIT
+                a1 := pt
+                addr_stack @a2, frame.ev
+                a3 = 1
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+                if r0 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+                movi @a0, HANDLE_HTTP_CTL
+                addr_stack @a1, frame.resp
+                a2 = phttp.HttpRespHdr.SIZE
+                addr_stack @a3, frame.rxh
+                invoke window.receive_event
+                if r1 ~= err.OK then
+                    goto .fail_close
+                end
+                if r0 <u phttp.HttpRespHdr.SIZE then
+                    goto .fail_close
+                end
+
+                addr_stack @t0, frame.resp
+                t1:32 = mem32[t0 + phttp.HttpRespHdr.magic]
+                movi @a0, phttp.HTTP_MSG_MAGIC
+                if t1:32 ~= a0:32 then
+                    goto .fail_close
+                end
+                t1:32 = mem32[t0 + phttp.HttpRespHdr.err_code]
+                if t1:32 ~= 0 then
+                    goto .fail_close
+                end
+                r0 = mem64[stack + frame.rxh]
+                goto .done
+
+            .fail_close:
+                a0 = mem64[stack + frame.rxh]
+                invoke close_if_nonzero
+                r0 = 0
             .done:
             end
             ret
@@ -5338,6 +5503,29 @@ region text, exec, align=16
                         end
                     end
                 end
+
+                // Probe optional Slot 11 (HANDLE_HTTP_CTL — broker ChannelEnd to http.exe)
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, HANDLE_HTTP_CTL
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    t0 := r0
+                    t0 &= 0xFFFF
+                    if t0 == typ.OBJ_CHANNEL_END then
+                        r0 >>= 16
+                        movi @t1, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_WAIT
+                        r0 &= t1
+                        if r0 == t1 then
+                            addr @t0, sst
+                            t1 = 1
+                            mem32[t0 + SessionState.has_http_ctl] = t1:32
+                        end
+                    end
+                end
             end
             ret
         end
@@ -5863,6 +6051,28 @@ region text, exec, align=16
                     a1 := r0
                     a0 = sc.SYS_PORT_BIND
                     movi @a2, HANDLE_OVERSEER_CTL
+                    a3 = ipc.SIG_READABLE
+                    a4 = 1
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+            end
+            addr @t0, sst
+            t1:32 = mem32[t0 + SessionState.has_http_ctl]
+            if t1:32 ~= 0 then
+                a0 = sc.SYS_PORT_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                a2 = 4
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, sst
+                    mem64[t0 + SessionState.http_port_h] = r0
+                    a1 := r0
+                    a0 = sc.SYS_PORT_BIND
+                    movi @a2, HANDLE_HTTP_CTL
                     a3 = ipc.SIG_READABLE
                     a4 = 1
                     a5 = 0
