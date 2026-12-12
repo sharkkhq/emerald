@@ -329,7 +329,39 @@ contract handle_porygon_messages
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 384
+    stack_max 1280
+    stack_net 0
+end
+
+contract overseer_ctl_rpc
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract query_overseer_user_info
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 768
+    stack_net 0
+end
+
+contract send_lock_session_to_porygon
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract handle_unlock_attempt
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1024
     stack_net 0
 end
 
@@ -453,8 +485,17 @@ struct SessionState, layout=c
     display_info:      u8[proto.DisplayInfoMsg.SIZE] // +0x0E8 cached live DisplayInfoMsg (80 B)
     has_telemetry:     u32      // +0x138 1 if HANDLE_TELEMETRY (Slot 10) is valid & dupable
     telem_pad:         u32      // +0x13C alignment padding
+    ctl_port_h:        u64      // +0x140 private Port bound to HANDLE_OVERSEER_CTL for RPCs
+    session_locked:    u32      // +0x148 1 while screen is locked (fail-closed across compositor restarts)
+    user_role:         u32      // +0x14C 0 = standard, 1 = admin
+    user_has_pw:       u32      // +0x150 0 = passwordless, 1 = password required
+    user_auto_login:   u32      // +0x154 1 = auto-login, 0 = start locked in greeter
+    user_name_len:     u32      // +0x158 bytes in user_name (0..31)
+    user_display_len:  u32      // +0x15C bytes in user_display (0..63)
+    user_name:         u8[32]   // +0x160 active username
+    user_display:      u8[64]   // +0x180 active display name
 end
-assert SessionState.SIZE == 0x140
+assert SessionState.SIZE == 0x1C0
 assert SessionState.ALIGN == 8
 assert SessionState.display_info == 0xE8
 
@@ -477,8 +518,14 @@ region rodata, alloc, align=8
     str_porygon_cap:      byte "[emerald] porygon restart cap reached\n", 0
     str_milotic_reloaded: byte "[emerald] reloaded milotic.exe runtime\n", 0
     str_poweroff:         byte "[emerald] shutting down desktop session\n", 0
+    str_lock_fail_logout: byte "[emerald] compositor cap reached while locked; forcing logout\n", 0
     str_verb_poff:        byte "power off", 0
     str_verb_reboot:      byte "reboot", 0
+    str_verb_logout:      byte "logout", 0
+    str_verb_user_info:   byte "user_info", 0
+    str_verb_auth_pfx:    byte "auth ", 0
+    str_default_user:     byte "default", 0
+    str_default_disp:     byte "Ruby User", 0
     str_nl:               byte "\n", 0
 
     str_porygon_exe:      byte "porygon.exe", 0
@@ -3616,7 +3663,7 @@ region text, exec, align=16
                         movi @a0, HANDLE_GFS_ROOT
                         addr @a1, sst
                         a1 += SessionState.fs_port_h
-                        a2 = 1
+                        a2 = 0
                         movi @a3, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
                         invoke storage.derive_root
                         if r1 == err.OK then
@@ -3832,6 +3879,483 @@ region text, exec, align=16
             ret
         end
 
+    // overseer_ctl_rpc(tx_ptr, tx_len, rx_ptr, rx_cap, timeout_ms) -> ret0 = bytes received (0 on timeout/error)
+    align 4
+    overseer_ctl_rpc:
+        do
+            let rxp @ abi.s0, rxc @ abi.s1, tmo @ abi.s2, pt @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+                rxp := a2
+                rxc := a3
+                tmo := a4
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_overseer_ctl]
+                if t1:32 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+                pt = mem64[t0 + SessionState.ctl_port_h]
+                if pt == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Send request on HANDLE_OVERSEER_CTL
+                a2 := a1
+                a1 := a0
+                movi @a0, HANDLE_OVERSEER_CTL
+                a3 = 0
+                invoke window.send_raw
+                if r0 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Compute absolute monotonic deadline = now + timeout_ms * 1_000_000
+                invoke usys.u_clock_monotonic
+                a4 := tmo
+                movi @t1, 1000000
+                a4 *= t1
+                a4 += r0
+
+                // Wait for SIG_READABLE on ctl_port_h up to deadline
+                a0 = sc.SYS_PORT_WAIT
+                a1 := pt
+                addr_stack @a2, frame.ev
+                a3 = 1
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+                if r0 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Receive reply bytes
+                movi @a0, HANDLE_OVERSEER_CTL
+                a1 := rxp
+                a2 := rxc
+                addr_stack @a3, frame.rxh
+                invoke window.receive_event
+                if r1 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+                t0 = mem64[stack + frame.rxh]
+                if t0 ~= 0 then
+                    tmo := r0
+                    a0 := t0
+                    invoke close_if_nonzero
+                    r0 := tmo
+                end
+            .done:
+            end
+            ret
+        end
+
+    // query_overseer_user_info() — initializes default user metadata, then queries "user_info" from overseer.exe.
+    // Reply format: "user <name>|<display_name>|<role>|<has_pw>|<auto_login>"
+    align 4
+    query_overseer_user_info:
+        do
+            let n @ abi.s0, i @ abi.s1, field @ abi.s2, fstart @ abi.s3, flen @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(rep: u8[160]), align 16
+                // Safe defaults (fresh disk / no overseer reply)
+                addr @t0, sst
+                t1 = 1
+                mem32[t0 + SessionState.user_role] = t1:32
+                mem32[t0 + SessionState.user_auto_login] = t1:32
+                t1 = 0
+                mem32[t0 + SessionState.user_has_pw] = t1:32
+                mem32[t0 + SessionState.session_locked] = t1:32
+                t1 = 7
+                mem32[t0 + SessionState.user_name_len] = t1:32
+                t1 = 9
+                mem32[t0 + SessionState.user_display_len] = t1:32
+                a0 := t0
+                a0 += SessionState.user_name
+                addr @a1, str_default_user
+                a2 = 7
+                invoke mem.copy
+                addr @a0, sst
+                a0 += SessionState.user_display
+                addr @a1, str_default_disp
+                a2 = 9
+                invoke mem.copy
+
+                addr @a0, str_verb_user_info
+                a1 = 9
+                addr_stack @a2, frame.rep
+                a3 = 159
+                movi @a4, 250
+                invoke overseer_ctl_rpc
+                n := r0
+                if n <u 6 then
+                    goto .done
+                end
+                // Verify "user " prefix
+                addr_stack @t0, frame.rep
+                a0 = mem8[t0 + 0]
+                if a0 ~= 'u' then
+                    goto .done
+                end
+                a0 = mem8[t0 + 1]
+                if a0 ~= 's' then
+                    goto .done
+                end
+                a0 = mem8[t0 + 2]
+                if a0 ~= 'e' then
+                    goto .done
+                end
+                a0 = mem8[t0 + 3]
+                if a0 ~= 'r' then
+                    goto .done
+                end
+                a0 = mem8[t0 + 4]
+                if a0 ~= ' ' then
+                    goto .done
+                end
+
+                // Parse 5 pipe-delimited fields: 0=name, 1=display_name, 2=role, 3=has_pw, 4=auto_login
+                i = 5
+                field = 0
+                fstart = 5
+                while i <=u n do
+                    t1 = 0
+                    if i == n then
+                        t1 = 1
+                    else
+                        addr_stack @t0, frame.rep
+                        a0 = mem8[t0 + i]
+                        if a0 == '|' then
+                            t1 = 1
+                        elseif a0 == 10 then
+                            t1 = 1
+                        elseif a0 == 13 then
+                            t1 = 1
+                        end
+                    end
+                    if t1 ~= 0 then
+                        flen := i
+                        flen -= fstart
+                        if field == 0 then
+                            if flen >u 31 then
+                                flen = 31
+                            end
+                            if flen >u 0 then
+                                addr @t0, sst
+                                mem32[t0 + SessionState.user_name_len] = flen:32
+                                a0 := t0
+                                a0 += SessionState.user_name
+                                addr_stack @a1, frame.rep
+                                a1 += fstart
+                                a2 := flen
+                                invoke mem.copy
+                            end
+                        elseif field == 1 then
+                            if flen >u 63 then
+                                flen = 63
+                            end
+                            if flen >u 0 then
+                                addr @t0, sst
+                                mem32[t0 + SessionState.user_display_len] = flen:32
+                                a0 := t0
+                                a0 += SessionState.user_display
+                                addr_stack @a1, frame.rep
+                                a1 += fstart
+                                a2 := flen
+                                invoke mem.copy
+                            end
+                        elseif field == 2 then
+                            t1 = 0
+                            if flen == 5 then
+                                addr_stack @t0, frame.rep
+                                a0 = mem8[t0 + fstart]
+                                if a0 == 'a' then
+                                    t1 = 1
+                                end
+                            end
+                            addr @t0, sst
+                            mem32[t0 + SessionState.user_role] = t1:32
+                        elseif field == 3 then
+                            t1 = 0
+                            if flen >=u 1 then
+                                addr_stack @t0, frame.rep
+                                a0 = mem8[t0 + fstart]
+                                if a0 == '1' then
+                                    t1 = 1
+                                end
+                            end
+                            addr @t0, sst
+                            mem32[t0 + SessionState.user_has_pw] = t1:32
+                        elseif field == 4 then
+                            t1 = 0
+                            if flen >=u 1 then
+                                addr_stack @t0, frame.rep
+                                a0 = mem8[t0 + fstart]
+                                if a0 == '1' then
+                                    t1 = 1
+                                end
+                            end
+                            addr @t0, sst
+                            mem32[t0 + SessionState.user_auto_login] = t1:32
+                        end
+                        field += 1
+                        fstart := i
+                        fstart += 1
+                        if field >=u 5 then
+                            break
+                        end
+                    end
+                    i += 1
+                end
+            .done:
+            end
+            ret
+        end
+
+    // send_lock_session_to_porygon(mode) — sends SHELL_LOCK_SESSION (LockSessionRequest) to Porygon.
+    // mode: 0 = lock screen, 1 = greeter lock, 2 = configure user/idle metadata without locking.
+    align 4
+    send_lock_session_to_porygon:
+        do
+            let mode @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, locals(req: u8[proto.LockSessionRequest.SIZE]), align 16
+                mode := a0
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.porygon_ctl]
+                if a0 == 0 then
+                    goto .done
+                end
+
+                addr_stack @a0, frame.req
+                a1 = proto.LockSessionRequest.SIZE
+                invoke mem.zero
+
+                addr_stack @t0, frame.req
+                t1 = proto.SHELL_LOCK_SESSION
+                mem16[t0 + proto.Header.kind] = t1
+                t1 = proto.LockSessionRequest.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                mem32[t0 + proto.Header.aux] = mode:32
+
+                // flags bit0 = passwordless_ok (when user_has_pw == 0)
+                addr @a1, sst
+                t1:32 = mem32[a1 + SessionState.user_has_pw]
+                if t1:32 == 0 then
+                    t1 = 1
+                else
+                    t1 = 0
+                end
+                mem32[t0 + proto.LockSessionRequest.flags] = t1:32
+
+                // Copy username
+                a2:32 = mem32[a1 + SessionState.user_name_len]
+                if a2:32 >u 31 then
+                    a2 = 31
+                end
+                mem16[t0 + proto.LockSessionRequest.user_len] = a2
+                if a2:32 >u 0 then
+                    a0 := t0
+                    a0 += proto.LockSessionRequest.username
+                    a1 += SessionState.user_name
+                    invoke mem.copy
+                end
+
+                // Copy display_name
+                addr_stack @t0, frame.req
+                addr @a1, sst
+                a2:32 = mem32[a1 + SessionState.user_display_len]
+                if a2:32 >u 63 then
+                    a2 = 63
+                end
+                mem16[t0 + proto.LockSessionRequest.display_len] = a2
+                if a2:32 >u 0 then
+                    a0 := t0
+                    a0 += proto.LockSessionRequest.display_name
+                    a1 += SessionState.user_display
+                    invoke mem.copy
+                end
+
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.porygon_ctl]
+                addr_stack @a1, frame.req
+                a2 = proto.LockSessionRequest.SIZE
+                a3 = 0
+                invoke window.send_raw
+            .done:
+            end
+            ret
+        end
+
+    // handle_unlock_attempt() — relays Porygon's UnlockAttemptMsg in rx_msg_buf to overseer "auth <user> <pass>",
+    // scrubs all password buffers via mem.secure_zero, and sends SHELL_UNLOCK_RESULT back to Porygon.
+    align 4
+    handle_unlock_attempt:
+        do
+            let ulen @ abi.s0, plen @ abi.s1, txlen @ abi.s2, rlen @ abi.s3, ms @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(tx: u8[128], rep: u8[128]), align 16
+                addr_stack @a0, frame.tx
+                a1 = 128
+                invoke mem.zero
+
+                // Prefix "auth "
+                addr_stack @a0, frame.tx
+                addr @a1, str_verb_auth_pfx
+                a2 = 5
+                invoke mem.copy
+                txlen = 5
+
+                // Username from UnlockAttemptMsg (fallback to sst.user_name if empty)
+                addr @t0, rx_msg_buf
+                ulen = mem16[t0 + proto.UnlockAttemptMsg.user_len]
+                if ulen >u 31 then
+                    ulen = 31
+                end
+                if ulen >u 0 then
+                    addr_stack @a0, frame.tx
+                    a0 += txlen
+                    a1 := t0
+                    a1 += proto.UnlockAttemptMsg.username
+                    a2 := ulen
+                    invoke mem.copy
+                    txlen += ulen
+                else
+                    addr @t1, sst
+                    ulen:32 = mem32[t1 + SessionState.user_name_len]
+                    if ulen >u 31 then
+                        ulen = 31
+                    end
+                    if ulen >u 0 then
+                        addr_stack @a0, frame.tx
+                        a0 += txlen
+                        a1 := t1
+                        a1 += SessionState.user_name
+                        a2 := ulen
+                        invoke mem.copy
+                        txlen += ulen
+                    end
+                end
+
+                // Space separator
+                addr_stack @t0, frame.tx
+                t1 = ' '
+                mem8[t0 + txlen] = t1
+                txlen += 1
+
+                // Password bytes (0..71)
+                addr @t0, rx_msg_buf
+                plen = mem16[t0 + proto.UnlockAttemptMsg.pass_len]
+                if plen >u 71 then
+                    plen = 71
+                end
+                if plen >u 0 then
+                    addr_stack @a0, frame.tx
+                    a0 += txlen
+                    a1 := t0
+                    a1 += proto.UnlockAttemptMsg.password
+                    a2 := plen
+                    invoke mem.copy
+                    txlen += plen
+                end
+
+                // IMMEDIATELY scrub rx_msg_buf password bytes via mem.secure_zero!
+                addr @a0, rx_msg_buf
+                a1 = proto.UnlockAttemptMsg.SIZE
+                invoke mem.secure_zero
+
+                // Relay to overseer (up to 5000 ms for Argon2id on TCG)
+                addr_stack @a0, frame.tx
+                a1 := txlen
+                addr_stack @a2, frame.rep
+                a3 = 127
+                movi @a4, 5000
+                invoke overseer_ctl_rpc
+                rlen := r0
+
+                // IMMEDIATELY scrub stack tx password buffer via mem.secure_zero!
+                addr_stack @a0, frame.tx
+                a1 = 128
+                invoke mem.secure_zero
+
+                // Parse overseer reply: "ok..." -> aux=0, "wait <ms>" -> aux=2 serial=ms, else aux=1
+                a2 = 1                  // default: error
+                ms = 0
+                if rlen >=u 2 then
+                    addr_stack @t0, frame.rep
+                    a0 = mem8[t0 + 0]
+                    a1 = mem8[t0 + 1]
+                    if a0 == 'o' then
+                        if a1 == 'k' then
+                            a2 = 0
+                            addr @t1, sst
+                            t0 = 0
+                            mem32[t1 + SessionState.session_locked] = t0:32
+                        end
+                    end
+                end
+                if a2 ~= 0 then
+                    if rlen >=u 5 then
+                        addr_stack @t0, frame.rep
+                        a0 = mem8[t0 + 0]
+                        if a0 == 'w' then
+                            a0 = mem8[t0 + 1]
+                            if a0 == 'a' then
+                                a0 = mem8[t0 + 2]
+                                if a0 == 'i' then
+                                    a0 = mem8[t0 + 3]
+                                    if a0 == 't' then
+                                        a0 = mem8[t0 + 4]
+                                        if a0 == ' ' then
+                                            a2 = 2
+                                            a3 = 5
+                                            while a3 <u rlen do
+                                                a0 = mem8[t0 + a3]
+                                                if a0 <u '0' then
+                                                    break
+                                                end
+                                                if a0 >u '9' then
+                                                    break
+                                                end
+                                                a0 -= '0'
+                                                t1 = 10
+                                                ms *= t1
+                                                ms += a0
+                                                a3 += 1
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+
+                // Send SHELL_UNLOCK_RESULT(aux=a2, serial=ms) to Porygon
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.porygon_ctl]
+                if a0 ~= 0 then
+                    a1 = proto.SHELL_UNLOCK_RESULT
+                    // window.send_header(chan_h, kind, serial, aux)
+                    a3 := a2
+                    a2 := ms
+                    invoke window.send_header
+                end
+            end
+            ret
+        end
+
     // handle_porygon_messages() — forwards SHELL_WINDOW_LIST to Wingull, Pelipper & Settings apps
     align 4
     handle_porygon_messages:
@@ -3951,6 +4475,24 @@ region text, exec, align=16
                         a3 = 0
                         invoke window.send_raw
                     end
+                when proto.SHELL_LOCK_SESSION then
+                    addr @t0, sst
+                    a0 = 1
+                    mem32[t0 + SessionState.session_locked] = a0:32
+                    a0 = 0
+                    invoke send_lock_session_to_porygon
+                when proto.SHELL_UNLOCK_ATTEMPT then
+                    if blen >=u proto.UnlockAttemptMsg.SIZE then
+                        invoke handle_unlock_attempt
+                    end
+                when proto.SHELL_LOG_OUT then
+                    a0 = 2
+                    invoke shutdown_session
+                    goto .done
+                when proto.SHELL_POWER_OFF then
+                    a0 = 0
+                    invoke shutdown_session
+                    goto .done
                 end
                 goto .loop
             .done:
@@ -4021,12 +4563,15 @@ region text, exec, align=16
                 a2 += SessionState.porygon_proc_h
                 invoke teardown_service
 
-                // Notify PID 1 overseer.exe with "power off" or "reboot" over HANDLE_OVERSEER_CTL (Slot 8)
+                // Notify PID 1 overseer.exe with "power off" (0), "reboot" (1), or "logout" (2) over HANDLE_OVERSEER_CTL
                 addr @t0, sst
                 t1:32 = mem32[t0 + SessionState.has_overseer_ctl]
                 if t1:32 ~= 0 then
                     movi @a0, HANDLE_OVERSEER_CTL
-                    if is_reb ~= 0 then
+                    if is_reb == 2 then
+                        addr @a1, str_verb_logout
+                        a2 = 6
+                    elseif is_reb ~= 0 then
                         addr @a1, str_verb_reboot
                         a2 = 6
                     else
@@ -4173,6 +4718,26 @@ region text, exec, align=16
                     a0 := rxh
                     invoke close_if_nonzero
                     a0 = 1
+                    invoke shutdown_session
+                    goto .done
+
+                when proto.SHELL_LOCK_SESSION then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
+                    addr @t0, sst
+                    a0 = 1
+                    mem32[t0 + SessionState.session_locked] = a0:32
+                    a0 = 0
+                    invoke send_lock_session_to_porygon
+
+                when proto.SHELL_LOG_OUT then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
+                    a0 := rxh
+                    invoke close_if_nonzero
+                    a0 = 2
                     invoke shutdown_session
                     goto .done
 
@@ -4833,6 +5398,14 @@ region text, exec, align=16
                 if t1:32 >=u MAX_SERVICE_RESTARTS then
                     addr @a0, str_porygon_cap
                     invoke log_cstr
+                    addr @t0, sst
+                    t1:32 = mem32[t0 + SessionState.session_locked]
+                    if t1:32 ~= 0 then
+                        addr @a0, str_lock_fail_logout
+                        invoke log_cstr
+                        a0 = 2
+                        invoke shutdown_session
+                    end
                     r0 = 1
                     goto .done
                 end
@@ -4846,8 +5419,22 @@ region text, exec, align=16
                 if r0 == 0 then
                     addr @a0, str_err_porygon
                     invoke log_cstr
+                    addr @t0, sst
+                    t1:32 = mem32[t0 + SessionState.session_locked]
+                    if t1:32 ~= 0 then
+                        a0 = 2
+                        invoke shutdown_session
+                    end
                     r0 = 1
                     goto .done
+                end
+
+                // Fail-closed lock restoration: immediately re-lock respawned Porygon BEFORE spawning panels!
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.session_locked]
+                if t1:32 ~= 0 then
+                    a0 = 0
+                    invoke send_lock_session_to_porygon
                 end
 
                 // Respawn Wingull & Pelipper with fresh HANDLE_WINDOW channels registered on the new Porygon
@@ -4891,6 +5478,12 @@ region text, exec, align=16
                 invoke send_appearance_to_porygon
                 invoke discover_and_push_app_catalog
                 invoke send_prefs_to_all
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.session_locked]
+                if t1:32 == 0 then
+                    a0 = 2
+                    invoke send_lock_session_to_porygon
+                end
                 r0 = 1
             .done:
             end
@@ -4962,6 +5555,31 @@ region text, exec, align=16
                 addr @t0, sst
                 mem64[t0 + SessionState.fs_port_h] = r0
             end
+
+            // Private 1-slot Port bound to HANDLE_OVERSEER_CTL for synchronous user_info / auth RPCs
+            addr @t0, sst
+            t1:32 = mem32[t0 + SessionState.has_overseer_ctl]
+            if t1:32 ~= 0 then
+                a0 = sc.SYS_PORT_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                a2 = 4
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    addr @t0, sst
+                    mem64[t0 + SessionState.ctl_port_h] = r0
+                    a1 := r0
+                    a0 = sc.SYS_PORT_BIND
+                    movi @a2, HANDLE_OVERSEER_CTL
+                    a3 = ipc.SIG_READABLE
+                    a4 = 1
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+            end
+            invoke query_overseer_user_info
 
             // 3. Map RO initrd GRD1 (Slot 5)
             movi @a0, HANDLE_INITRD
@@ -5113,6 +5731,20 @@ region text, exec, align=16
                 a1 = 1
                 invoke usys.u_syscall5
             end
+
+            // Immediately push user metadata (or enter greeter-lock if auto_login == 0 && has_password != 0)
+            addr @t0, sst
+            t1:32 = mem32[t0 + SessionState.user_auto_login]
+            a0 = 2
+            if t1:32 == 0 then
+                t1:32 = mem32[t0 + SessionState.user_has_pw]
+                if t1:32 ~= 0 then
+                    t1 = 1
+                    mem32[t0 + SessionState.session_locked] = t1:32
+                    a0 = 1
+                end
+            end
+            invoke send_lock_session_to_porygon
 
             // 9. Spawn standalone Pantheon shell services (Wingull Top Bar + Pelipper Floating Dock)
             addr @a0, str_wingull_exe

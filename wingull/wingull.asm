@@ -373,6 +373,28 @@ region text, exec, align=16
                         invoke window.send_header
                     end
 
+                when core.ACTION_LOCK_SESSION then
+                    addr @t0, hst
+                    t0:32 = mem32[t0 + HostState.has_shell]
+                    if t0:32 ~= 0 then
+                        movi @a0, HANDLE_SHELL_CTL
+                        a1 = proto.SHELL_LOCK_SESSION
+                        a2 = 0
+                        a3 = 0
+                        invoke window.send_header
+                    end
+
+                when core.ACTION_LOG_OUT then
+                    addr @t0, hst
+                    t0:32 = mem32[t0 + HostState.has_shell]
+                    if t0:32 ~= 0 then
+                        movi @a0, HANDLE_SHELL_CTL
+                        a1 = proto.SHELL_LOG_OUT
+                        a2 = 0
+                        a3 = 0
+                        invoke window.send_header
+                    end
+
                 when core.ACTION_PIN_APP then
                     addr @t0, hst
                     t0:32 = mem32[t0 + HostState.has_shell]

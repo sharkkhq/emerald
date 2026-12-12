@@ -34,7 +34,7 @@ export const LAUNCHER_HEIGHT_PT: u32 = 446
 export const CALENDAR_HEIGHT_PT: u32 = 402
 export const NETWORK_HEIGHT_PT: u32  = 238
 export const NOTIF_HEIGHT_PT: u32    = 328
-export const QUICK_HEIGHT_PT: u32    = 348
+export const QUICK_HEIGHT_PT: u32    = 396
 export const TOAST_HEIGHT_PT: u32    = 124
 
 export const POPOVER_NONE: u32         = 0
@@ -54,6 +54,8 @@ export const ACTION_RESIZE_PANEL: u32    = 5
 export const ACTION_SET_PREFS: u32       = 6
 export const ACTION_REBOOT: u32          = 7
 export const ACTION_PIN_APP: u32         = 8
+export const ACTION_LOCK_SESSION: u32    = 9
+export const ACTION_LOG_OUT: u32         = 10
 
 // Interactive hit zones
 const ZONE_NONE: i32             = 0
@@ -90,6 +92,8 @@ const ZONE_QUICK_NIGHT: i32      = 235
 const ZONE_QUICK_SHUTDOWN: i32   = 240
 const ZONE_QUICK_REBOOT: i32     = 241
 const ZONE_TEXT_SCALE_BASE: i32  = 242   // 242..244 (Default, Large, Larger)
+const ZONE_QUICK_LOCK: i32       = 245
+const ZONE_QUICK_LOGOUT: i32     = 246
 
 const ZONE_DMENU_BASE: i32       = 250   // 250..253 (4 desktop context items)
 
@@ -113,7 +117,7 @@ const NOTIF_H: i32            = 270
 const NOTIF_Y: i32            = 34
 
 const QUICK_W: i32            = 268
-const QUICK_H: i32            = 292
+const QUICK_H: i32            = 340
 const QUICK_Y: i32            = 32
 
 const TOAST_W: i32            = 300
@@ -1473,6 +1477,14 @@ region text
                     end
                 end
             end
+            if ly >= 296 and ly < 334 then
+                if lx >= 14 and lx < 130 then
+                    return ZONE_QUICK_LOCK
+                end
+                if lx >= 138 and lx < (QUICK_W - 14) then
+                    return ZONE_QUICK_LOGOUT
+                end
+            end
             return ZONE_NONE
 
         when POPOVER_DESKTOP_MENU then
@@ -1838,6 +1850,20 @@ region text
                 close_popover_immediate(st)
                 st.dirty = 1
                 out_act.kind = ACTION_REBOOT
+                out_act.panel_h = BAR_HEIGHT_PT
+                out_act.key_grab = 0
+                return out_act.kind
+            when ZONE_QUICK_LOCK then
+                close_popover_immediate(st)
+                st.dirty = 1
+                out_act.kind = ACTION_LOCK_SESSION
+                out_act.panel_h = BAR_HEIGHT_PT
+                out_act.key_grab = 0
+                return out_act.kind
+            when ZONE_QUICK_LOGOUT then
+                close_popover_immediate(st)
+                st.dirty = 1
+                out_act.kind = ACTION_LOG_OUT
                 out_act.panel_h = BAR_HEIGHT_PT
                 out_act.key_grab = 0
                 return out_act.kind
@@ -2987,6 +3013,42 @@ region text
             end
             ui.draw_text(env, &r, &ts, lbl, llen)
         end
+
+        // Divider hairline + Row 7: Session actions — Lock (left) + Log Out… (right)
+        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 291, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
+        ui.fill_box(env.surface, &r, 0, pal.divider)
+
+        local lkx: i32 = qx + 14
+        local lky: i32 = qy0 + 298
+        local lkw: i32 = 116
+        local lkh: i32 = 34
+        if st.hover_zone == ZONE_QUICK_LOCK then
+            ui.set_rect(&r, ui.scale_px(lkx, q), ui.scale_px(lky, q), ui.scale_px_min1(lkw, q), ui.scale_px_min1(lkh, q))
+            ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
+        end
+        ui.set_rect(&r, ui.scale_px(lkx + 8, q), ui.scale_px(lky + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.draw_icon(env, &r, "system-lock-screen-symbolic", 27, pal.fg_muted)
+        ts.face = font.FACE_SANS_SEMIBOLD as u32
+        ts.size_pt = 12
+        ts.fg = pal.fg
+        ts.flags = 0
+        ui.set_rect(&r, ui.scale_px(lkx + 30, q), ui.scale_px(lky, q), ui.scale_px_min1(lkw - 34, q), ui.scale_px_min1(lkh, q))
+        ui.draw_text(env, &r, &ts, "Lock", 4)
+
+        local lox: i32 = qx + 138
+        local low: i32 = (QUICK_W - 14) - 138
+        if st.hover_zone == ZONE_QUICK_LOGOUT then
+            ui.set_rect(&r, ui.scale_px(lox, q), ui.scale_px(lky, q), ui.scale_px_min1(low, q), ui.scale_px_min1(lkh, q))
+            ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
+        end
+        ui.set_rect(&r, ui.scale_px(lox + 8, q), ui.scale_px(lky + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.draw_icon(env, &r, "system-log-out-symbolic", 23, pal.fg_muted)
+        ts.face = font.FACE_SANS_SEMIBOLD as u32
+        ts.size_pt = 12
+        ts.fg = pal.fg
+        ts.flags = 0
+        ui.set_rect(&r, ui.scale_px(lox + 30, q), ui.scale_px(lky, q), ui.scale_px_min1(low - 34, q), ui.scale_px_min1(lkh, q))
+        ui.draw_text(env, &r, &ts, "Log Out…", 10)
     end
 
     // ========================================================================
