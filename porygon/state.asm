@@ -50,6 +50,11 @@ CURSOR_KIND_COUNT      = 24
 SHADOW_MARGIN_PT       = 36
 DOCK_CLEARANCE_PT      = 76
 CLIPBOARD_MAX_BYTES    = ipc.CHAN_MAX_MSG_BYTES - proto.Header.SIZE
+MAX_DELIVERED_OFFERS   = 8
+DROP_OFFER_TTL_NS      = 10000000000    // 10 s TTL for delivered drop offers
+DROP_OFFER_MAX_REQS    = 4              // max MSG_DATA_REQUEST attempts per drop offer
+CLIP_REQS_PER_SEC_MAX  = 16             // DoS cap on clipboard MSG_DATA_REQUEST / sec
+NS_PER_SEC             = 1000000000
 
 GRAB_NONE              = 0
 GRAB_MOVE              = 1
@@ -343,6 +348,22 @@ assert CompositorState.wallpaper_kind == 0x594
 assert CompositorState.overview_blur_vmo == 0x598
 assert CompositorState.overview_blur_valid == 0x5B0
 
+struct DataOfferSlot, layout=c
+    offer_id:            u64        // +0x000  0 = empty, >= 1 monotonic offer id
+    deadline_ns:         u64        // +0x008  0 for clipboard, now + 10s for delivered drop
+    source_slot:         i32        // +0x010  originating surface slot index
+    source_surface_id:   u32        // +0x014  originating surface_id
+    target_slot:         i32        // +0x018  drop target slot index (-1 for clipboard / in-flight drag)
+    target_surface_id:   u32        // +0x01C  drop target surface_id (0 for clipboard / in-flight drag)
+    offer_kind:          u16        // +0x020  proto.OFFER_CLIPBOARD / OFFER_DRAG
+    type_count:          u16        // +0x022  1..proto.MAX_OFFER_TYPES (8)
+    remaining_reqs:      u16        // +0x024  remaining request budget for drop offers
+    _pad:                u16        // +0x026  0
+    types:               u8[256]    // +0x028  8 x 32-byte NUL-padded ASCII MIME strings
+end
+assert DataOfferSlot.SIZE == 296
+assert DataOfferSlot.ALIGN == 8
+
 // ============================================================================
 // Machine-Checked Routine Contracts
 // ============================================================================
@@ -443,6 +464,30 @@ contract send_channel_bytes
     stack_net 0
 end
 
+contract send_channel_bytes_move_rights
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 192
+    stack_net 0
+end
+
+contract send_data_offer_event
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 576
+    stack_net 0
+end
+
+contract invalidate_offers_for_surface
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
 contract close_drag_handle
     inputs    none
     outputs   none
@@ -511,7 +556,7 @@ contract cleanup_surface
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 576
+    stack_max 960
     stack_net 0
 end
 
@@ -519,7 +564,7 @@ contract detach_closing_surface
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 512
+    stack_max 896
     stack_net 0
 end
 
@@ -561,8 +606,15 @@ region bss, nobits, align=16
     winlist_buf:   reserve u8[proto.WindowListHeader.SIZE + proto.MAX_WINDOW_LIST * proto.WindowSummary.SIZE]
     alttab_slots:  reserve u32[MAX_SURFACES]
     drag_payload:  reserve u8[256]
-    clipboard_buf: reserve u8[ipc.CHAN_MAX_MSG_BYTES]
-    clip_tx_buf:   reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    clipboard_buf:        reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    clip_tx_buf:          reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    clip_offer:           reserve u8[DataOfferSlot.SIZE]
+    active_drag_offer:    reserve u8[DataOfferSlot.SIZE]
+    delivered_offers:     reserve u8[MAX_DELIVERED_OFFERS * DataOfferSlot.SIZE]
+    next_offer_id:        reserve u64
+    clip_req_window_ns:   reserve u64
+    delivered_offer_head: reserve u32
+    clip_req_count:       reserve u32
 end
 
 // ============================================================================
@@ -997,12 +1049,190 @@ region text, align=16
             tail_invoke window.send_raw
         end
 
-    // close_drag_handle() — closes any active unconsumed drag capability handle cleanly
+    // send_channel_bytes_move_rights(chan_h, bytes_ptr, bytes_len, move_handle, rights_mask) -> err
+    // Moves move_handle atomically via GRANT_MOVE attenuated to rights_mask.
+    align 4
+    send_channel_bytes_move_rights:
+        do
+            let chan @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            if a0 == 0 then
+                r0 = err.ERR_BAD_HANDLE
+                ret
+            end
+            if a3 == 0 then
+                r0 = err.ERR_BAD_HANDLE
+                ret
+            end
+            frame save abi.lr, abi.s0, locals(desc: u8[ipc.ChanMsgDesc.SIZE], grant: u8[st.HandleGrant.SIZE]), align 16
+                chan := a0
+                addr_stack @t0, frame.desc
+                mem64[t0 + ipc.ChanMsgDesc.bytes_ptr] = a1
+                mem32[t0 + ipc.ChanMsgDesc.bytes_len] = a2:32
+                addr_stack @a0, frame.grant
+                mem64[a0 + st.HandleGrant.src_handle] = a3
+                t1 = 0
+                mem32[a0 + st.HandleGrant.dst_slot] = t1:32
+                mem32[a0 + st.HandleGrant.rights_mask] = a4:32
+                t1 = st.GRANT_MOVE
+                mem32[a0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[a0 + st.HandleGrant.pad] = t1:32
+                mem64[t0 + ipc.ChanMsgDesc.handles_ptr] = a0
+                t1 = 1
+                mem32[t0 + ipc.ChanMsgDesc.handles_len] = t1:32
+                t1 = 0
+                mem32[t0 + ipc.ChanMsgDesc.flags] = t1:32
+                mem32[t0 + ipc.ChanMsgDesc.pad] = t1:32
+
+                a0 = sc.SYS_CHAN_SEND
+                a1 := chan
+                addr_stack @a2, frame.desc
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                r0 := r1
+            end
+            ret
+        end
+
+    // send_data_offer_event(chan_h, offer_ptr, x_q8, y_q8) -> err
+    // Builds EVENT_DATA_OFFER from DataOfferSlot and sends it over chan_h.
+    align 4
+    send_data_offer_event:
+        do
+            let chan @ abi.s0, offp @ abi.s1, xq8 @ abi.s2, yq8 @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            if a0 == 0 then
+                r0 = err.ERR_BAD_HANDLE
+                ret
+            end
+            if a1 == 0 then
+                r0 = err.ERR_INVAL
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(ev: u8[proto.DataOfferEvent.SIZE]), align 16
+                chan := a0
+                offp := a1
+                xq8:32 := a2:32
+                yq8:32 := a3:32
+
+                addr_stack @t0, frame.ev
+                t1 = proto.EVENT_DATA_OFFER
+                mem16[t0 + proto.Header.kind] = t1
+                t1 = 0
+                mem16[t0 + proto.Header.flags] = t1
+                t1 = proto.DataOfferEvent.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                t1 = 0
+                mem32[t0 + proto.Header.serial] = t1:32
+                t1 = mem16[offp + DataOfferSlot.offer_kind]
+                mem32[t0 + proto.Header.aux] = t1:32
+
+                t1 = mem64[offp + DataOfferSlot.offer_id]
+                mem64[t0 + proto.DataOfferEvent.offer_id] = t1
+                mem32[t0 + proto.DataOfferEvent.x_q8] = xq8:32
+                mem32[t0 + proto.DataOfferEvent.y_q8] = yq8:32
+                t1 = mem16[offp + DataOfferSlot.type_count]
+                mem32[t0 + proto.DataOfferEvent.type_count] = t1:32
+                t1:32 = mem32[offp + DataOfferSlot.source_surface_id]
+                mem32[t0 + proto.DataOfferEvent.source_surface_id] = t1:32
+
+                a0 := t0
+                a0 += proto.DataOfferEvent.types
+                a1 := offp
+                a1 += DataOfferSlot.types
+                a2 = 256
+                invoke mem.copy
+
+                a0 := chan
+                addr_stack @a1, frame.ev
+                a2 = proto.DataOfferEvent.SIZE
+                invoke send_channel_bytes
+            end
+            ret
+        end
+
+    // invalidate_offers_for_surface(sidx: i32, surf_id: u32)
+    // Clears clip_offer, active_drag_offer, and delivered_offers[0..7] owned by (sidx, surf_id).
+    align 4
+    invalidate_offers_for_surface:
+        do
+            let sidx @ abi.arg0, sid @ abi.arg1, i @ abi.arg2
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            // 1. clip_offer
+            addr @t0, clip_offer
+            t1 = mem64[t0 + DataOfferSlot.offer_id]
+            if t1 ~= 0 then
+                t1:32 = mem32[t0 + DataOfferSlot.source_slot]
+                if t1:32 == sidx:32 then
+                    t1:32 = mem32[t0 + DataOfferSlot.source_surface_id]
+                    if t1:32 == sid:32 then
+                        t1 = 0
+                        mem64[t0 + DataOfferSlot.offer_id] = t1
+                    end
+                end
+            end
+
+            // 2. active_drag_offer
+            addr @t0, active_drag_offer
+            t1 = mem64[t0 + DataOfferSlot.offer_id]
+            if t1 ~= 0 then
+                t1:32 = mem32[t0 + DataOfferSlot.source_slot]
+                if t1:32 == sidx:32 then
+                    t1:32 = mem32[t0 + DataOfferSlot.source_surface_id]
+                    if t1:32 == sid:32 then
+                        t1 = 0
+                        mem64[t0 + DataOfferSlot.offer_id] = t1
+                    end
+                end
+            end
+
+            // 3. delivered_offers[0..MAX_DELIVERED_OFFERS-1]
+            addr @t0, delivered_offers
+            i = 0
+            while i <u MAX_DELIVERED_OFFERS do
+                t1 = mem64[t0 + DataOfferSlot.offer_id]
+                if t1 ~= 0 then
+                    t1:32 = mem32[t0 + DataOfferSlot.source_slot]
+                    if t1:32 == sidx:32 then
+                        t1:32 = mem32[t0 + DataOfferSlot.source_surface_id]
+                        if t1:32 == sid:32 then
+                            t1 = 0
+                            mem64[t0 + DataOfferSlot.offer_id] = t1
+                        end
+                    end
+                end
+                t1 = mem64[t0 + DataOfferSlot.offer_id]
+                if t1 ~= 0 then
+                    t1:32 = mem32[t0 + DataOfferSlot.target_slot]
+                    if t1:32 == sidx:32 then
+                        t1:32 = mem32[t0 + DataOfferSlot.target_surface_id]
+                        if t1:32 == sid:32 then
+                            t1 = 0
+                            mem64[t0 + DataOfferSlot.offer_id] = t1
+                        end
+                    end
+                end
+                t0 += DataOfferSlot.SIZE
+                i += 1
+            end
+            ret
+        end
+
+    // close_drag_handle() — clears any active lazy drag offer & closes unconsumed drag capability handle
     align 4
     close_drag_handle:
         do
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, active_drag_offer
+            t1 = 0
+            mem64[t0 + DataOfferSlot.offer_id] = t1
             addr @t0, comp
             a1 = mem64[t0 + CompositorState.drag_handle]
             if a1 == 0 then
@@ -1511,6 +1741,9 @@ region text, align=16
                 // Mark closing immediately so hit-test, window list, focus & events skip this slot
                 t1 = 1
                 mem32[slotp + SurfaceSlot.closing] = t1:32
+                a0 := slot_i
+                a1:32 = mem32[slotp + SurfaceSlot.surface_id]
+                invoke invalidate_offers_for_surface
                 t1 = 0
                 mem32[slotp + SurfaceSlot.pending_notify] = t1:32
                 mem32[slotp + SurfaceSlot.press_serial] = t1:32
@@ -1614,6 +1847,14 @@ region text, align=16
                         invoke send_header
                         a0 := slotp
                         invoke send_configure
+                        addr @a1, clip_offer
+                        t0 = mem64[a1 + DataOfferSlot.offer_id]
+                        if t0 ~= 0 then
+                            a0 = mem64[slotp + SurfaceSlot.channel]
+                            a2 = 0
+                            a3 = 0
+                            invoke send_data_offer_event
+                        end
                     end
                 end
 

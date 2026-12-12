@@ -691,6 +691,15 @@ region text, align=16
                                 a0 := slotp
                                 invoke pstate.send_configure
 
+                                addr @a1, pstate.clip_offer
+                                t0 = mem64[a1 + pstate.DataOfferSlot.offer_id]
+                                if t0 ~= 0 then
+                                    a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                    a2 = 0
+                                    a3 = 0
+                                    invoke pstate.send_data_offer_event
+                                end
+
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                                 if t0:32 ~= proto.ROLE_PANEL then
                                     a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
@@ -1454,6 +1463,53 @@ region text, align=16
                 invoke math.px_to_pt_q8
                 mem64[stack + frame.yq8] = r0
 
+                // Lazy typed DataOffer drag path (zero payload bytes through Porygon!)
+                addr @t0, pstate.active_drag_offer
+                t1 = mem64[t0 + pstate.DataOfferSlot.offer_id]
+                if t1 ~= 0 then
+                    addr @t0, pstate.delivered_offer_head
+                    a0:32 = mem32[t0]
+                    a0 &= (pstate.MAX_DELIVERED_OFFERS - 1)
+                    t1 := a0
+                    t1 += 1
+                    t1 &= (pstate.MAX_DELIVERED_OFFERS - 1)
+                    mem32[t0] = t1:32
+
+                    movi @t1, pstate.DataOfferSlot.SIZE
+                    a0 *= t1
+                    addr @t0, pstate.delivered_offers
+                    a0 += t0
+                    plen := a0
+
+                    addr @a1, pstate.active_drag_offer
+                    movi @a2, pstate.DataOfferSlot.SIZE
+                    invoke mem.copy
+
+                    addr @t0, pstate.active_drag_offer
+                    t1 = 0
+                    mem64[t0 + pstate.DataOfferSlot.offer_id] = t1
+
+                    a0 = mem64[stack + frame.hit_s]
+                    mem32[plen + pstate.DataOfferSlot.target_slot] = a0:32
+                    a0:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                    mem32[plen + pstate.DataOfferSlot.target_surface_id] = a0:32
+                    t1 = pstate.DROP_OFFER_MAX_REQS
+                    mem16[plen + pstate.DataOfferSlot.remaining_reqs] = t1
+
+                    invoke usys.u_clock_monotonic
+                    movi @t1, pstate.DROP_OFFER_TTL_NS
+                    r0 += t1
+                    mem64[plen + pstate.DataOfferSlot.deadline_ns] = r0
+
+                    a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                    a1 := plen
+                    a2 = mem64[stack + frame.xq8]
+                    a3 = mem64[stack + frame.yq8]
+                    invoke pstate.send_data_offer_event
+                    plen = 0
+                    goto .focus_target
+                end
+
                 addr_stack @t0, frame.buf
                 t1 = proto.EVENT_DROP
                 mem16[t0 + proto.Header.kind] = t1
@@ -1500,6 +1556,7 @@ region text, align=16
                 end
 
                 // Focus/raise ROLE_WINDOW drop target if not already focused (respecting modal dialog guard)
+            .focus_target:
                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                 if t0:32 == proto.ROLE_WINDOW then
                     addr @t0, pstate.comp

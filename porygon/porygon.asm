@@ -117,7 +117,23 @@ contract close_surface_slot
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1024
+    stack_max 1280
+    stack_net 0
+end
+
+contract handle_data_offer
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 576
+    stack_net 0
+end
+
+contract handle_data_request
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 448
     stack_net 0
 end
 
@@ -125,7 +141,7 @@ contract handle_client_messages
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1536
+    stack_max 1792
     stack_net 0
 end
 
@@ -1901,6 +1917,425 @@ region text, exec, align=16
             ret
         end
 
+    // handle_data_offer(sidx: i32, slotp: *SurfaceSlot, req_ptr: *const DataOfferRequest, blen: u64)
+    // Validates MIME types & security gates (focus for clipboard, press_serial + btn_mask for drag)
+    // and registers a lazy typed DataOffer with zero payload bytes copied through Porygon.
+    align 4
+    handle_data_offer:
+        do
+            let sidx @ abi.s0, slotp @ abi.s1, reqp @ abi.s2, tcnt @ abi.s3, dst_off @ abi.s4, okind @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            if a3 <u proto.DataOfferRequest.SIZE then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
+                sidx := a0
+                slotp := a1
+                reqp := a2
+
+                tcnt:32 = mem32[reqp + proto.DataOfferRequest.type_count]
+                if tcnt == 0 then
+                    goto .done
+                end
+                if tcnt >u proto.MAX_OFFER_TYPES then
+                    goto .done
+                end
+
+                // Validate all type_count MIME strings: non-empty, printable ASCII (0x21..0x7E), NUL-terminated within 32 B
+                a0 = 0
+                while a0 <u tcnt do
+                    a1 := a0
+                    a1 <<= 5
+                    a1 += proto.DataOfferRequest.types
+                    a1 += reqp
+                    a2 = 0
+                    while a2 <u proto.MIME_TYPE_MAX do
+                        t0 = mem8[a1 + a2]
+                        if t0 == 0 then
+                            if a2 == 0 then
+                                goto .done
+                            end
+                            break
+                        end
+                        if t0 <u 0x21 then
+                            goto .done
+                        end
+                        if t0 >u 0x7E then
+                            goto .done
+                        end
+                        if a2 == (proto.MIME_TYPE_MAX - 1) then
+                            goto .done
+                        end
+                        a2 += 1
+                    end
+                    a0 += 1
+                end
+
+                okind:32 = mem32[reqp + proto.Header.aux]
+                if okind == proto.OFFER_CLIPBOARD then
+                    addr @t0, pstate.comp
+                    t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                    if t1 ~= sidx then
+                        goto .done
+                    end
+                    // Clear legacy clipboard so lazy and legacy clipboards stay mutually exclusive
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.clipboard_len] = t1:32
+                    addr @dst_off, pstate.clip_offer
+                elseif okind == proto.OFFER_DRAG then
+                    a0:32 = mem32[reqp + proto.Header.serial]
+                    a1:32 = mem32[slotp + pstate.SurfaceSlot.press_serial]
+                    addr @t0, pstate.comp
+                    a2:32 = mem32[t0 + pstate.CompositorState.btn_mask]
+                    a2 &= 1
+                    a3:32 = mem32[t0 + pstate.CompositorState.grab_mode]
+                    if a0 == 0 then
+                        goto .bad_drag
+                    end
+                    if a0:32 ~= a1:32 then
+                        goto .bad_drag
+                    end
+                    if a2 == 0 then
+                        goto .bad_drag
+                    end
+                    if a3 ~= pstate.GRAB_NONE then
+                        goto .bad_drag
+                    end
+                    invoke pstate.close_drag_handle
+                    addr @dst_off, pstate.active_drag_offer
+                else
+                    goto .done
+                end
+
+                // Populate DataOfferSlot cleanly
+                a0 := dst_off
+                movi @a1, pstate.DataOfferSlot.SIZE
+                invoke mem.zero
+
+                addr @t0, pstate.next_offer_id
+                t1 = mem64[t0]
+                t1 += 1
+                mem64[t0] = t1
+                mem64[dst_off + pstate.DataOfferSlot.offer_id] = t1
+
+                mem32[dst_off + pstate.DataOfferSlot.source_slot] = sidx:32
+                t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                mem32[dst_off + pstate.DataOfferSlot.source_surface_id] = t1:32
+                t1 = pstate.SLOT_NONE
+                mem32[dst_off + pstate.DataOfferSlot.target_slot] = t1:32
+                mem16[dst_off + pstate.DataOfferSlot.offer_kind] = okind
+                mem16[dst_off + pstate.DataOfferSlot.type_count] = tcnt
+
+                // Copy sanitized NUL-padded MIME strings into DataOfferSlot.types
+                a0 = 0
+                while a0 <u tcnt do
+                    a1 := a0
+                    a1 <<= 5
+                    a2 := reqp
+                    a2 += proto.DataOfferRequest.types
+                    a2 += a1
+                    a3 := dst_off
+                    a3 += pstate.DataOfferSlot.types
+                    a3 += a1
+                    a4 = 0
+                    while a4 <u (proto.MIME_TYPE_MAX - 1) do
+                        t0 = mem8[a2 + a4]
+                        if t0 == 0 then
+                            break
+                        end
+                        mem8[a3 + a4] = t0
+                        a4 += 1
+                    end
+                    a0 += 1
+                end
+
+                if okind == proto.OFFER_DRAG then
+                    addr @t0, pstate.comp
+                    t1 = pstate.SLOT_NONE
+                    mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
+                    t1 = pstate.GRAB_DRAG
+                    mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
+                    mem32[t0 + pstate.CompositorState.grab_slot] = sidx:32
+                    t1:32 = mem32[reqp + proto.Header.serial]
+                    mem32[t0 + pstate.CompositorState.grab_serial] = t1:32
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.drag_kind] = t1:32
+                    mem32[t0 + pstate.CompositorState.drag_payload_len] = t1:32
+                    t1 = 1
+                    mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+
+                    a0 := slotp
+                    a1 = proto.POINTER_CANCEL
+                    a2 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                    a3 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                    a4 = 0
+                    a5 = 0
+                    invoke inp.send_pointer_event
+                end
+                goto .done
+
+            .bad_drag:
+                addr @a0, str_rej_drag
+                invoke pstate.log_cstr
+            .done:
+            end
+            ret
+        end
+
+    // handle_data_request(sidx: i32, slotp: *SurfaceSlot, req_ptr: *const DataRequest, blen: u64, rxh: u64) -> ret0 (1 if rxh moved, 0 if caller must close rxh)
+    // Validates handle kind/rights, offer authority, TTL, request budget, MIME match, and live source,
+    // then forwards EVENT_DATA_SEND + moved attenuated tx_end directly to source_slot.
+    align 4
+    handle_data_request:
+        do
+            let sidx @ abi.s0, slotp @ abi.s1, reqp @ abi.s2, rxh_v @ abi.s3, offp @ abi.s4, is_drop @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            if a3 <u proto.DataRequest.SIZE then
+                r0 = 0
+                ret
+            end
+            if a4 == 0 then
+                r0 = 0
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(ev: u8[proto.DataSendEvent.SIZE], req_oid: u64, match_off: u64), align 16
+                sidx := a0
+                slotp := a1
+                reqp := a2
+                rxh_v := a4
+
+                // Inspect attached handle: MUST be OBJ_CHANNEL_END with RIGHT_WRITE
+                a0 = sc.SYS_HANDLE_INSPECT
+                a1 := rxh_v
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+                t0 := r0
+                t0 &= 0xFFFF
+                if t0 ~= typ.OBJ_CHANNEL_END then
+                    goto .fail
+                end
+                r0 >>= 16
+                r0 &= typ.RIGHT_WRITE
+                if r0 == 0 then
+                    goto .fail
+                end
+
+                a0 = mem64[reqp + proto.DataRequest.offer_id]
+                if a0 == 0 then
+                    goto .fail
+                end
+                mem64[stack + frame.req_oid] = a0
+
+                // Validate requested MIME string is non-empty and NUL-terminated within 32 B
+                t0 = mem8[reqp + proto.DataRequest.mime_type]
+                if t0 == 0 then
+                    goto .fail
+                end
+                t0 = mem8[reqp + proto.DataRequest.mime_type + proto.MIME_TYPE_MAX - 1]
+                if t0 ~= 0 then
+                    goto .fail
+                end
+
+                // Look up offer_id in clip_offer (focus-gated) or delivered_offers[0..7] (target + TTL + budget)
+                offp = 0
+                is_drop = 0
+                addr @t0, pstate.clip_offer
+                t1 = mem64[t0 + pstate.DataOfferSlot.offer_id]
+                if t1 == a0 then
+                    addr @t0, pstate.comp
+                    t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                    if t1 ~= sidx then
+                        goto .fail
+                    end
+                    // 1-second clipboard request rate cap
+                    invoke usys.u_clock_monotonic
+                    addr @t0, pstate.clip_req_window_ns
+                    a1 = mem64[t0]
+                    a2 := r0
+                    a2 -= a1
+                    movi @a3, pstate.NS_PER_SEC
+                    if a1 == 0 then
+                        mem64[t0] = r0
+                        addr @t1, pstate.clip_req_count
+                        a4 = 0
+                        mem32[t1] = a4:32
+                    elseif a2 >=u a3 then
+                        mem64[t0] = r0
+                        addr @t1, pstate.clip_req_count
+                        a4 = 0
+                        mem32[t1] = a4:32
+                    end
+                    addr @t1, pstate.clip_req_count
+                    a4:32 = mem32[t1]
+                    if a4 >=u pstate.CLIP_REQS_PER_SEC_MAX then
+                        goto .fail
+                    end
+                    addr @offp, pstate.clip_offer
+                else
+                    a1 = 0
+                    addr @a2, pstate.delivered_offers
+                    while a1 <u pstate.MAX_DELIVERED_OFFERS do
+                        t0 = mem64[a2 + pstate.DataOfferSlot.offer_id]
+                        if t0 == a0 then
+                            t0 = smem32[a2 + pstate.DataOfferSlot.target_slot]
+                            if t0 ~= sidx then
+                                goto .fail
+                            end
+                            t0:32 = mem32[a2 + pstate.DataOfferSlot.target_surface_id]
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                            if t0:32 ~= t1:32 then
+                                goto .fail
+                            end
+                            t0 = mem16[a2 + pstate.DataOfferSlot.remaining_reqs]
+                            if t0 == 0 then
+                                goto .fail
+                            end
+                            offp := a2
+                            invoke usys.u_clock_monotonic
+                            t0 = mem64[offp + pstate.DataOfferSlot.deadline_ns]
+                            if r0 >u t0 then
+                                goto .fail
+                            end
+                            is_drop = 1
+                            break
+                        end
+                        a2 += pstate.DataOfferSlot.SIZE
+                        a1 += 1
+                    end
+                end
+                if offp == 0 then
+                    goto .fail
+                end
+
+                // Verify requested mime_type matches one of offp.types[0..type_count-1]
+                a0 = mem16[offp + pstate.DataOfferSlot.type_count]
+                if a0 == 0 then
+                    goto .fail
+                end
+                if a0 >u proto.MAX_OFFER_TYPES then
+                    goto .fail
+                end
+                a1 = 0
+                while a1 <u a0 do
+                    a2 := a1
+                    a2 <<= 5
+                    a2 += pstate.DataOfferSlot.types
+                    a2 += offp
+                    a3 := reqp
+                    a3 += proto.DataRequest.mime_type
+                    a4 = 0
+                    a5 = 1
+                    while a4 <u proto.MIME_TYPE_MAX do
+                        t0 = mem8[a2 + a4]
+                        t1 = mem8[a3 + a4]
+                        if t0 ~= t1 then
+                            a5 = 0
+                            break
+                        end
+                        if t0 == 0 then
+                            break
+                        end
+                        a4 += 1
+                    end
+                    if a5 ~= 0 then
+                        mem64[stack + frame.match_off] = a2
+                        goto .mime_ok
+                    end
+                    a1 += 1
+                end
+                goto .fail
+
+            .mime_ok:
+                // Verify source_slot is still alive and matches source_surface_id
+                a0 = smem32[offp + pstate.DataOfferSlot.source_slot]
+                if a0 <s 0 then
+                    goto .fail
+                end
+                if a0 >=s pstate.MAX_SURFACES then
+                    goto .fail
+                end
+                invoke pstate.slot_ptr
+                t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                if t0:32 <u 2 then
+                    goto .fail
+                end
+                t0:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                if t0:32 ~= 0 then
+                    goto .fail
+                end
+                t0:32 = mem32[r0 + pstate.SurfaceSlot.surface_id]
+                t1:32 = mem32[offp + pstate.DataOfferSlot.source_surface_id]
+                if t0:32 ~= t1:32 then
+                    goto .fail
+                end
+                slotp = mem64[r0 + pstate.SurfaceSlot.channel]
+                if slotp == 0 then
+                    goto .fail
+                end
+
+                // Build EVENT_DATA_SEND and move attenuated tx_end (RIGHT_WRITE | RIGHT_TRANSFER) to source_slot
+                addr_stack @a0, frame.ev
+                a1 = proto.DataSendEvent.SIZE
+                invoke mem.zero
+
+                addr_stack @t0, frame.ev
+                t1 = proto.EVENT_DATA_SEND
+                mem16[t0 + proto.Header.kind] = t1
+                t1 = proto.DataSendEvent.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                t1 = mem16[offp + pstate.DataOfferSlot.offer_kind]
+                mem32[t0 + proto.Header.aux] = t1:32
+                t1 = mem64[stack + frame.req_oid]
+                mem64[t0 + proto.DataSendEvent.offer_id] = t1
+
+                a0 := t0
+                a0 += proto.DataSendEvent.mime_type
+                a1 = mem64[stack + frame.match_off]
+                a2 = proto.MIME_TYPE_MAX
+                invoke mem.copy
+
+                a0 := slotp
+                addr_stack @a1, frame.ev
+                a2 = proto.DataSendEvent.SIZE
+                a3 := rxh_v
+                movi @a4, typ.RIGHT_WRITE | typ.RIGHT_TRANSFER
+                invoke pstate.send_channel_bytes_move_rights
+                if r0 ~= err.OK then
+                    goto .fail
+                end
+
+                // Update per-offer / rate budget on successful forward
+                if is_drop ~= 0 then
+                    t0 = mem16[offp + pstate.DataOfferSlot.remaining_reqs]
+                    if t0 >u 0 then
+                        t0 -= 1
+                        mem16[offp + pstate.DataOfferSlot.remaining_reqs] = t0
+                    end
+                else
+                    addr @t0, pstate.clip_req_count
+                    t1:32 = mem32[t0]
+                    t1 += 1
+                    mem32[t0] = t1:32
+                end
+                r0 = 1
+                goto .done
+
+            .fail:
+                r0 = 0
+            .done:
+            end
+            ret
+        end
+
     // handle_client_messages(slot_idx) — drains Emerald Protocol v1 messages from client channel
     align 4
     handle_client_messages:
@@ -3428,6 +3863,11 @@ region text, exec, align=16
                     addr @t0, pstate.comp
                     t1 = smem32[t0 + pstate.CompositorState.focused_slot]
                     if t1 == sidx then
+                        // Clear active lazy clipboard offer so legacy and lazy stay mutually exclusive
+                        addr @a0, pstate.clip_offer
+                        a1 = 0
+                        mem64[a0 + pstate.DataOfferSlot.offer_id] = a1
+
                         a2 := blen
                         a2 -= proto.Header.SIZE
                         a1:32 = mem32[a5 + proto.Header.aux]
@@ -3445,34 +3885,63 @@ region text, exec, align=16
                         invoke mem.copy
                     end
 
-                // ---- MSG_CLIPBOARD_GET (strictly focus-gated -> EVENT_CLIPBOARD_DATA!) ----
+                // ---- MSG_CLIPBOARD_GET (strictly focus-gated -> EVENT_DATA_OFFER or EVENT_CLIPBOARD_DATA!) ----
                 when proto.MSG_CLIPBOARD_GET then
                     addr @t0, pstate.comp
                     t1 = smem32[t0 + pstate.CompositorState.focused_slot]
                     if t1 == sidx then
-                        a2:32 = mem32[t0 + pstate.CompositorState.clipboard_len]
-                        movi @t1, pstate.CLIPBOARD_MAX_BYTES
-                        if a2 >u t1 then
-                            a2 := t1
-                        end
-                        addr @a0, pstate.clip_tx_buf
-                        t1 = proto.EVENT_CLIPBOARD_DATA
-                        mem16[a0 + proto.Header.kind] = t1
-                        t1 = 0
-                        mem16[a0 + proto.Header.flags] = t1
-                        t0 := a2
-                        t0 += proto.Header.SIZE
-                        mem32[a0 + proto.Header.size] = t0:32
-                        mem32[a0 + proto.Header.serial] = t1:32
-                        mem32[a0 + proto.Header.aux] = a2:32
+                        addr @a1, pstate.clip_offer
+                        t1 = mem64[a1 + pstate.DataOfferSlot.offer_id]
+                        if t1 ~= 0 then
+                            a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                            a2 = 0
+                            a3 = 0
+                            invoke pstate.send_data_offer_event
+                        else
+                            a2:32 = mem32[t0 + pstate.CompositorState.clipboard_len]
+                            movi @t1, pstate.CLIPBOARD_MAX_BYTES
+                            if a2 >u t1 then
+                                a2 := t1
+                            end
+                            addr @a0, pstate.clip_tx_buf
+                            t1 = proto.EVENT_CLIPBOARD_DATA
+                            mem16[a0 + proto.Header.kind] = t1
+                            t1 = 0
+                            mem16[a0 + proto.Header.flags] = t1
+                            t0 := a2
+                            t0 += proto.Header.SIZE
+                            mem32[a0 + proto.Header.size] = t0:32
+                            mem32[a0 + proto.Header.serial] = t1:32
+                            mem32[a0 + proto.Header.aux] = a2:32
 
-                        a0 += proto.Header.SIZE
-                        addr @a1, pstate.clipboard_buf
-                        invoke mem.copy
-                        addr @a1, pstate.clip_tx_buf
-                        a2:32 = mem32[a1 + proto.Header.size]
-                        a0 = mem64[slotp + pstate.SurfaceSlot.channel]
-                        invoke pstate.send_channel_bytes
+                            a0 += proto.Header.SIZE
+                            addr @a1, pstate.clipboard_buf
+                            invoke mem.copy
+                            addr @a1, pstate.clip_tx_buf
+                            a2:32 = mem32[a1 + proto.Header.size]
+                            a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                            invoke pstate.send_channel_bytes
+                        end
+                    end
+
+                // ---- MSG_DATA_OFFER (Unified lazy typed Clipboard / Drag-and-Drop offer) ----
+                when proto.MSG_DATA_OFFER then
+                    a0 := sidx
+                    a1 := slotp
+                    a2 := a5
+                    a3 := blen
+                    invoke handle_data_offer
+
+                // ---- MSG_DATA_REQUEST (Peer-to-peer transfer broker; moves attenuated tx_end to source) ----
+                when proto.MSG_DATA_REQUEST then
+                    a0 := sidx
+                    a1 := slotp
+                    a2 := a5
+                    a3 := blen
+                    a4 := rxh
+                    invoke handle_data_request
+                    if r0 ~= 0 then
+                        rxh = 0
                     end
 
                 // ---- MSG_REQUEST_STATE ----
