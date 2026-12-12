@@ -1234,7 +1234,7 @@ region text, exec, align=16
             t1 = 0
             mem32[t0 + pstate.CompositorState.resize_pending] = t1:32
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(fb_bytes: u64, stride: u64, new_bid: u64, tried_fb: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(fb_bytes: u64, stride: u64, new_bid: u64, new_wp_va: u64, new_wp_vmo: u64, old_bid: u64, old_svmo: u64, old_sva: u64, old_sbytes: u64, old_wvmo: u64, old_wva: u64, old_wbytes: u64), align 16
                 // 1. Query updated native display geometry
                 a0 = sc.SYS_DEV_QUERY
                 movi @a1, pstate.HANDLE_DISPLAY
@@ -1276,61 +1276,23 @@ region text, exec, align=16
                     end
                 end
 
-                // 2. Cleanly tear down old scanout backing & VMOs BEFORE allocating new ones
-                a3 = mem64[t0 + pstate.CompositorState.scanout_backing_id]
-                if a3 ~= 0 then
-                    t1 = 0
-                    mem64[t0 + pstate.CompositorState.scanout_backing_id] = t1
-                    a0 = sc.SYS_DEV_CONTROL
-                    movi @a1, pstate.HANDLE_DISPLAY
-                    a2 = devt.DEV_OP_PRESENT_RELEASE_BACKING
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
-
-                addr @t0, pstate.comp
-                a0 = mem64[t0 + pstate.CompositorState.scanout_vmo]
-                a1 = mem64[t0 + pstate.CompositorState.scanout_va]
-                a2 = mem64[t0 + pstate.CompositorState.scanout_bytes]
-                t1 = 0
-                mem64[t0 + pstate.CompositorState.scanout_vmo] = t1
-                mem64[t0 + pstate.CompositorState.scanout_va] = t1
-                mem64[t0 + pstate.CompositorState.scanout_bytes] = t1
-                invoke rt.free_vmo
-
-                addr @t0, pstate.comp
-                a0 = mem64[t0 + pstate.CompositorState.wallpaper_vmo]
-                a1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
-                a2 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
-                t1 = 0
-                mem64[t0 + pstate.CompositorState.wallpaper_vmo] = t1
-                mem64[t0 + pstate.CompositorState.wallpaper_va] = t1
-                mem64[t0 + pstate.CompositorState.wallpaper_bytes] = t1
-                invoke rt.free_vmo
-
-                // Also release previous-wallpaper crossfade VMO & cancel any mid-flight wallpaper fade
+                // 2. Release only optional/recreatable caches first; keep live scanout + wallpaper intact
+                //    until all replacement VMOs & Display backing are allocated (OOM-safe atomic swap!).
                 a0 = anim.PROP_WALLPAPER_FADE
                 invoke anim.cancel_prop
                 addr @t0, pstate.comp
-                t1 = 0
-                mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
                 t1 = 255
                 mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
                 invoke pstate.release_wallpaper_prev
-
-                // Release cached overview blurred wallpaper VMO BEFORE reallocating scanout/wallpaper
                 invoke pstate.release_overview_blur
 
-                // 3. Commit new mode & allocate new scanout + backing + wallpaper (with fallback to old_w x old_h)
-                t0 = 0
-                mem64[stack + frame.tried_fb] = t0
-
-            .try_mode:
+                // 3. Allocate new scanout VMO, import backing, allocate new wallpaper VMO, and modeset BEFORE freeing old!
                 new_scan_va = 0
                 new_scan_vmo = 0
                 t0 = 0
                 mem64[stack + frame.new_bid] = t0
+                mem64[stack + frame.new_wp_va] = t0
+                mem64[stack + frame.new_wp_vmo] = t0
 
                 t0 := new_w
                 t0 <<= 2
@@ -1340,13 +1302,6 @@ region text, exec, align=16
                 movi @t1, typ.PAGE_MASK
                 t0 &= t1
                 mem64[stack + frame.fb_bytes] = t0
-
-                a0 := new_w
-                a1 := new_h
-                invoke try_modeset
-                if r0 == 0 then
-                    goto .mode_failed
-                end
 
                 a0 = mem64[stack + frame.fb_bytes]
                 invoke rt.alloc_rw_vmo
@@ -1373,11 +1328,39 @@ region text, exec, align=16
                 if r0 == 0 then
                     goto .mode_failed
                 end
+                mem64[stack + frame.new_wp_va] = r0
+                mem64[stack + frame.new_wp_vmo] = r1
 
-                // 4. Commit updated display geometry, buffers & clamped pointer into CompositorState
+                a0 := new_w
+                a1 := new_h
+                invoke try_modeset
+                if r0 == 0 then
+                    goto .mode_failed
+                end
+
+                // 4. Atomic swap: stash old handles, commit new display geometry & buffers, then free old!
                 addr @t0, pstate.comp
-                mem64[t0 + pstate.CompositorState.wallpaper_va] = r0
-                mem64[t0 + pstate.CompositorState.wallpaper_vmo] = r1
+                t1 = mem64[t0 + pstate.CompositorState.scanout_backing_id]
+                mem64[stack + frame.old_bid] = t1
+                t1 = mem64[t0 + pstate.CompositorState.scanout_vmo]
+                mem64[stack + frame.old_svmo] = t1
+                t1 = mem64[t0 + pstate.CompositorState.scanout_va]
+                mem64[stack + frame.old_sva] = t1
+                t1 = mem64[t0 + pstate.CompositorState.scanout_bytes]
+                mem64[stack + frame.old_sbytes] = t1
+                t1 = mem64[t0 + pstate.CompositorState.wallpaper_vmo]
+                mem64[stack + frame.old_wvmo] = t1
+                t1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                mem64[stack + frame.old_wva] = t1
+                t1 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
+                mem64[stack + frame.old_wbytes] = t1
+
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
+                t1 = mem64[stack + frame.new_wp_va]
+                mem64[t0 + pstate.CompositorState.wallpaper_va] = t1
+                t1 = mem64[stack + frame.new_wp_vmo]
+                mem64[t0 + pstate.CompositorState.wallpaper_vmo] = t1
                 mem64[t0 + pstate.CompositorState.scanout_va] = new_scan_va
                 mem64[t0 + pstate.CompositorState.scanout_vmo] = new_scan_vmo
                 t1 = mem64[stack + frame.new_bid]
@@ -1389,6 +1372,27 @@ region text, exec, align=16
                 mem32[t0 + pstate.CompositorState.screen_stride_bytes] = t1:32
                 mem32[t0 + pstate.CompositorState.screen_w] = new_w:32
                 mem32[t0 + pstate.CompositorState.screen_h] = new_h:32
+
+                // Release replaced old backing & VMOs now that new scanout is live
+                a3 = mem64[stack + frame.old_bid]
+                if a3 ~= 0 then
+                    a0 = sc.SYS_DEV_CONTROL
+                    movi @a1, pstate.HANDLE_DISPLAY
+                    a2 = devt.DEV_OP_PRESENT_RELEASE_BACKING
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                a0 = mem64[stack + frame.old_svmo]
+                a1 = mem64[stack + frame.old_sva]
+                a2 = mem64[stack + frame.old_sbytes]
+                invoke rt.free_vmo
+                a0 = mem64[stack + frame.old_wvmo]
+                a1 = mem64[stack + frame.old_wva]
+                a2 = mem64[stack + frame.old_wbytes]
+                invoke rt.free_vmo
+
+                addr @t0, pstate.comp
                 // Keep OutputSlot[0] mirrored with primary scanout geometry & backing
                 a0 := t0
                 a0 += pstate.CompositorState.outputs
@@ -1480,6 +1484,13 @@ region text, exec, align=16
                 goto .done
 
             .mode_failed:
+                // Clean up only the partially-allocated NEW buffers; live old scanout + wallpaper remain 100% intact!
+                a0 = mem64[stack + frame.new_wp_vmo]
+                if a0 ~= 0 then
+                    a1 = mem64[stack + frame.new_wp_va]
+                    a2 = mem64[stack + frame.fb_bytes]
+                    invoke rt.free_vmo
+                end
                 a3 = mem64[stack + frame.new_bid]
                 if a3 ~= 0 then
                     a0 = sc.SYS_DEV_CONTROL
@@ -1494,14 +1505,6 @@ region text, exec, align=16
                     a1 := new_scan_va
                     a2 = mem64[stack + frame.fb_bytes]
                     invoke rt.free_vmo
-                end
-                t0 = mem64[stack + frame.tried_fb]
-                if t0 == 0 then
-                    t0 = 1
-                    mem64[stack + frame.tried_fb] = t0
-                    new_w := old_w
-                    new_h := old_h
-                    goto .try_mode
                 end
             .done:
             end
