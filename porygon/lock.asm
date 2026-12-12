@@ -18,6 +18,7 @@ import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/runtime.asm" as rt
 import "user/emerald/porygon/state.asm" as pstate
 import "user/emerald/porygon/anim.asm" as anim
+import "user/emerald/porygon/keymap.asm" as keymap
 
 // ============================================================================
 // Constants
@@ -35,6 +36,7 @@ HID_KEY_U              = 0x18
 HID_KEY_ENTER          = 0x28
 HID_KEY_ESC            = 0x29
 HID_KEY_BACKSPACE      = 0x2A
+HID_KEY_SPACE          = 0x2C
 HID_KEY_KP_ENTER       = 0x58
 
 IDLE_REARM_THROTTLE_NS = 1000000000
@@ -361,6 +363,8 @@ region text, align=16
                 mem32[t0 + pstate.CompositorState.locked] = t1:32
                 t1 = 0
                 mem32[t0 + pstate.CompositorState.lock_pass_len] = t1:32
+                mem32[t0 + pstate.CompositorState.lock_pass_chars] = t1:32
+                mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
                 mem32[t0 + pstate.CompositorState.lock_hover_btn] = t1:32
                 mem32[t0 + pstate.CompositorState.super_solo] = t1:32
                 mem32[t0 + pstate.CompositorState.halo_cursor] = t1:32
@@ -571,6 +575,8 @@ region text, align=16
 
                 addr @t0, pstate.comp
                 mem32[t0 + pstate.CompositorState.lock_pass_len] = t1:32
+                mem32[t0 + pstate.CompositorState.lock_pass_chars] = t1:32
+                mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
                 mem32[t0 + pstate.CompositorState.lock_hover_btn] = t1:32
                 mem32[t0 + pstate.CompositorState.locked] = t1:32
                 t1:32 = mem32[t0 + pstate.CompositorState.lock_flags]
@@ -1123,7 +1129,7 @@ region text, align=16
                 mem64[stack + frame.tmp2] = r0                  // pill_cy_px
 
                 addr @t0, pstate.comp
-                a0:32 = mem32[t0 + pstate.CompositorState.lock_pass_len]
+                a0:32 = mem32[t0 + pstate.CompositorState.lock_pass_chars]
                 if a0:32 >u 0 then
                     if a0 >u LOCK_MAX_BULLETS then
                         a0 = LOCK_MAX_BULLETS
@@ -1190,6 +1196,26 @@ region text, align=16
                     movi @a5, 0xFF9AA4B2
                     invoke draw_lock_text
                 end
+
+                // 10b. Crisp 2-letter keymap layout badge inside right edge of password pill (e.g. US, DE, FR)
+                a0 := card_lx
+                a0 += 268
+                a1 := sc_q
+                invoke math.scale_q16
+                mem64[stack + frame.tmp1] = r0                  // badge_cx_px
+
+                addr @t0, pstate.comp
+                a0:32 = mem32[t0 + pstate.CompositorState.active_keymap]
+                invoke keymap.keymap_badge                      // ret0 = ptr, ret1 = 2
+                a3 := r0
+                a4 := r1
+                movi @t0, 10 << 16
+                a4 |= t0
+                addr_stack @a0, frame.surf
+                a1 = mem64[stack + frame.tmp1]
+                a2 = mem64[stack + frame.tmp2]
+                movi @a5, 0xFFB8C4D4
+                invoke draw_lock_text
 
                 // 11. Inline red error caption if lock_error_len > 0
                 addr @t0, pstate.lock_error_len
@@ -1464,6 +1490,7 @@ region text, align=16
                     addr @t0, pstate.comp
                     t1 = 0
                     mem32[t0 + pstate.CompositorState.lock_pass_len] = t1:32
+                    mem32[t0 + pstate.CompositorState.lock_pass_chars] = t1:32
                     addr @a0, str_err_no_auth
                     a1 = 26
                     invoke set_lock_error
@@ -1524,6 +1551,7 @@ region text, align=16
                 addr @t0, pstate.comp
                 t1 = 0
                 mem32[t0 + pstate.CompositorState.lock_pass_len] = t1:32
+                mem32[t0 + pstate.CompositorState.lock_pass_chars] = t1:32
                 t1:32 = mem32[t0 + pstate.CompositorState.lock_flags]
                 t1 |= LOCK_FLAG_SUBMITTING
                 mem32[t0 + pstate.CompositorState.lock_flags] = t1:32
@@ -1557,16 +1585,57 @@ region text, align=16
                 utf:32 := a1:32
                 mods:32 := a2:32
 
+                // Super+Shift+Space -> cycle active_keymap while locked (never spawns any process!)
+                if hid == HID_KEY_SPACE then
+                    movi @t0, devt.MOD_SUPER | devt.MOD_SHIFT
+                    t1 := mods
+                    t1 &= t0
+                    if t1 == t0 then
+                        addr @t0, pstate.comp
+                        a3:32 = mem32[t0 + pstate.CompositorState.active_keymap]
+                        a3 += 1
+                        if a3 >=u proto.KEYMAP_COUNT then
+                            a3 = 0
+                        end
+                        mem32[t0 + pstate.CompositorState.active_keymap] = a3:32
+                        t1 = 0
+                        mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
+                        t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
+                        if t1:32 ~= 0 then
+                            movi @a0, pstate.HANDLE_SHELL
+                            a1 = proto.SHELL_SET_KEYMAP
+                            a2 = 0
+                            invoke pstate.send_header
+                        end
+                        invoke pstate.mark_full_repaint
+                        goto .done
+                    end
+                end
+
                 if hid == HID_KEY_BACKSPACE then
                     addr @t0, pstate.comp
                     a0:32 = mem32[t0 + pstate.CompositorState.lock_pass_len]
                     if a0:32 >u 0 then
-                        a0 -= 1
-                        mem32[t0 + pstate.CompositorState.lock_pass_len] = a0:32
                         addr @t1, pstate.lock_password
-                        a1 = 0
-                        mem8[t1 + a0] = a1
+                        // Pop one full UTF-8 codepoint (skip trailing 0x80..0xBF continuation bytes)
+                        while a0:32 >u 0 do
+                            a0 -= 1
+                            a2 = mem8[t1 + a0]
+                            a1 = 0
+                            mem8[t1 + a0] = a1
+                            a2 &= 0xC0
+                            if a2 ~= 0x80 then
+                                break
+                            end
+                        end
+                        mem32[t0 + pstate.CompositorState.lock_pass_len] = a0:32
+                        a1:32 = mem32[t0 + pstate.CompositorState.lock_pass_chars]
+                        if a1:32 >u 0 then
+                            a1 -= 1
+                            mem32[t0 + pstate.CompositorState.lock_pass_chars] = a1:32
+                        end
                         addr @t0, pstate.lock_error_len
+                        a1 = 0
                         mem32[t0] = a1:32
                         invoke pstate.mark_full_repaint
                     end
@@ -1579,6 +1648,8 @@ region text, align=16
                     addr @t0, pstate.comp
                     t1 = 0
                     mem32[t0 + pstate.CompositorState.lock_pass_len] = t1:32
+                    mem32[t0 + pstate.CompositorState.lock_pass_chars] = t1:32
+                    mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
                     addr @t0, pstate.lock_error_len
                     mem32[t0] = t1:32
                     invoke pstate.mark_full_repaint
@@ -1597,20 +1668,96 @@ region text, align=16
                     goto .done
                 end
 
-                // Printable ASCII (32..126) without Ctrl/Alt/Super modifiers appends to lock_password
+                // Printable Unicode scalar (utf >= 0x20, != 0x7F, valid scalar) without Ctrl/Alt/Super (MOD_ALTGR allowed!)
                 movi @t0, devt.MOD_CTRL | devt.MOD_ALT | devt.MOD_SUPER
                 t1 := mods
                 t1 &= t0
                 if t1 == 0 then
-                    if utf >=u 32 then
-                        if utf <=u 126 then
-                            addr @t0, pstate.comp
-                            a0:32 = mem32[t0 + pstate.CompositorState.lock_pass_len]
-                            if a0 <u 71 then
+                    if utf >=u 0x20 then
+                        if utf ~= 0x7F then
+                            movi @t0, 0x10FFFF
+                            if utf <=u t0 then
+                                movi @t0, 0xD800
+                                if utf >=u t0 then
+                                    movi @t0, 0xDFFF
+                                    if utf <=u t0 then
+                                        goto .done
+                                    end
+                                end
+                                addr @t0, pstate.comp
+                                a0:32 = mem32[t0 + pstate.CompositorState.lock_pass_len]
                                 addr @t1, pstate.lock_password
-                                mem8[t1 + a0] = utf
-                                a0 += 1
+                                t1 += a0
+                                if utf <=u 0x7F then
+                                    if a0 <=u 70 then
+                                        mem8[t1] = utf
+                                        a0 += 1
+                                        goto .utf8_ok
+                                    end
+                                elseif utf <=u 0x7FF then
+                                    if a0 <=u 69 then
+                                        a1 := utf
+                                        a1 >>= 6
+                                        a1 |= 0xC0
+                                        mem8[t1] = a1
+                                        a1 := utf
+                                        a1 &= 0x3F
+                                        a1 |= 0x80
+                                        mem8[t1 + 1] = a1
+                                        a0 += 2
+                                        goto .utf8_ok
+                                    end
+                                else
+                                    movi @a2, 0xFFFF
+                                    if utf <=u a2 then
+                                        if a0 <=u 68 then
+                                            a1 := utf
+                                            a1 >>= 12
+                                            a1 |= 0xE0
+                                            mem8[t1] = a1
+                                            a1 := utf
+                                            a1 >>= 6
+                                            a1 &= 0x3F
+                                            a1 |= 0x80
+                                            mem8[t1 + 1] = a1
+                                            a1 := utf
+                                            a1 &= 0x3F
+                                            a1 |= 0x80
+                                            mem8[t1 + 2] = a1
+                                            a0 += 3
+                                            goto .utf8_ok
+                                        end
+                                    else
+                                        if a0 <=u 67 then
+                                            a1 := utf
+                                            a1 >>= 18
+                                            a1 |= 0xF0
+                                            mem8[t1] = a1
+                                            a1 := utf
+                                            a1 >>= 12
+                                            a1 &= 0x3F
+                                            a1 |= 0x80
+                                            mem8[t1 + 1] = a1
+                                            a1 := utf
+                                            a1 >>= 6
+                                            a1 &= 0x3F
+                                            a1 |= 0x80
+                                            mem8[t1 + 2] = a1
+                                            a1 := utf
+                                            a1 &= 0x3F
+                                            a1 |= 0x80
+                                            mem8[t1 + 3] = a1
+                                            a0 += 4
+                                            goto .utf8_ok
+                                        end
+                                    end
+                                end
+                                goto .done
+                            .utf8_ok:
                                 mem32[t0 + pstate.CompositorState.lock_pass_len] = a0:32
+                                a1:32 = mem32[t0 + pstate.CompositorState.lock_pass_chars]
+                                a1 += 1
+                                mem32[t0 + pstate.CompositorState.lock_pass_chars] = a1:32
                                 addr @t0, pstate.lock_error_len
                                 t1 = 0
                                 mem32[t0] = t1:32

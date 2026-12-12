@@ -40,6 +40,7 @@ import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/runtime.asm" as rt
 import "user/emerald/porygon/state.asm" as pstate
 import "user/emerald/porygon/anim.asm" as anim
+import "user/emerald/porygon/keymap.asm" as keymap
 import "user/emerald/porygon/lock.asm" as lock
 import "user/emerald/porygon/compose.asm" as comp
 import "user/emerald/porygon/input.asm" as inp
@@ -180,6 +181,7 @@ region rodata, alloc, align=8
     emit color.rodata
     emit vector.rodata
     emit pstate.rodata
+    emit keymap.rodata
     emit lock.rodata
     emit comp.rodata
     emit inp.rodata
@@ -1856,6 +1858,28 @@ region text, exec, align=16
                         a1 = 18
                         invoke lock.set_lock_error
                     end
+
+                when proto.SHELL_SET_KEYMAP then
+                    addr @a0, rx_msg_buf
+                    a1:32 = mem32[a0 + proto.Header.aux]
+                    addr @t0, pstate.comp
+                    movi @t1, proto.KEYMAP_CYCLE
+                    if a1:32 == t1:32 then
+                        a1:32 = mem32[t0 + pstate.CompositorState.active_keymap]
+                        a1 += 1
+                        if a1 >=u proto.KEYMAP_COUNT then
+                            a1 = 0
+                        end
+                        mem32[t0 + pstate.CompositorState.active_keymap] = a1:32
+                    elseif a1:32 <u proto.KEYMAP_COUNT then
+                        mem32[t0 + pstate.CompositorState.active_keymap] = a1:32
+                    end
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 ~= 0 then
+                        invoke pstate.mark_full_repaint
+                    end
                 end
 
             .shell_after_switch:
@@ -1898,6 +1922,11 @@ region text, exec, align=16
                 // Determine eligibility for 105 ms closing fade-out
                 a2 = 0
                 addr @t0, pstate.comp
+                t1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                if t1 == sidx then
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
+                end
                 t1:32 = mem32[t0 + pstate.CompositorState.reduce_motion]
                 if t1:32 == 0 then
                     t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
@@ -4546,6 +4575,7 @@ region text, exec, align=16
     emit rt.text
     emit pstate.text
     emit anim.text
+    emit keymap.text
     emit lock.text
     emit comp.text
     emit inp.text

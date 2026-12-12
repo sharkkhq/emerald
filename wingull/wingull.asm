@@ -395,6 +395,17 @@ region text, exec, align=16
                         invoke window.send_header
                     end
 
+                when core.ACTION_CYCLE_KEYMAP then
+                    addr @t0, hst
+                    t0:32 = mem32[t0 + HostState.has_shell]
+                    if t0:32 ~= 0 then
+                        movi @a0, HANDLE_SHELL_CTL
+                        a1 = proto.SHELL_SET_KEYMAP
+                        a2 = 0
+                        movi @a3, proto.KEYMAP_CYCLE
+                        invoke window.send_header
+                    end
+
                 when core.ACTION_PIN_APP then
                     addr @t0, hst
                     t0:32 = mem32[t0 + HostState.has_shell]
@@ -920,6 +931,10 @@ region text, exec, align=16
                         a2 := blen
                         invoke core.on_prefs
                     end
+                when proto.SHELL_SET_KEYMAP then
+                    addr @a0, pstate
+                    a1:32 = mem32[t0 + proto.Header.aux]
+                    invoke core.on_keymap
                 when proto.SHELL_NOTIFY then
                     if blen >=u proto.NotifyMessage.SIZE then
                         invoke usys.u_clock_monotonic

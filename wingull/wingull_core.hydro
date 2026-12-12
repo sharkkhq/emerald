@@ -56,6 +56,7 @@ export const ACTION_REBOOT: u32          = 7
 export const ACTION_PIN_APP: u32         = 8
 export const ACTION_LOCK_SESSION: u32    = 9
 export const ACTION_LOG_OUT: u32         = 10
+export const ACTION_CYCLE_KEYMAP: u32    = 11
 
 // Interactive hit zones
 const ZONE_NONE: i32             = 0
@@ -64,6 +65,7 @@ const ZONE_BAR_CLOCK: i32        = 2
 const ZONE_BAR_NET: i32          = 3
 const ZONE_BAR_NOTIF: i32        = 4
 const ZONE_BAR_QUICK: i32        = 5
+const ZONE_BAR_KEYMAP: i32       = 6
 
 const ZONE_VIEW_GRID: i32        = 10
 const ZONE_VIEW_LIST: i32        = 11
@@ -203,6 +205,7 @@ export struct PanelState
     clock_24h:        u32
     night_light:      u32
     dnd_enabled:      u32
+    keymap_id:        u32
     net_offline:      u32
     text_scale:       u32       // 0=Default, 1=Large, 2=Larger
     bar_solid_q8:       u32       // 0=transparent scrim .. 255=solid black
@@ -727,6 +730,7 @@ region text
         st.clock_24h = 1
         st.night_light = 0
         st.dnd_enabled = 0
+        st.keymap_id = 0
         st.net_offline = 0
         st.text_scale = 0
         st.bar_solid_q8 = 0
@@ -932,6 +936,13 @@ region text
             end
         end
         if changed ~= 0 then
+            st.dirty = 1
+        end
+    end
+
+    export function on_keymap(st: *PanelState, km_id: u32)
+        if km_id < (proto.KEYMAP_COUNT as u32) and st.keymap_id ~= km_id then
+            st.keymap_id = km_id
             st.dirty = 1
         end
     end
@@ -1279,6 +1290,9 @@ region text
         end
         if x >= (rx_pt - 8) and x < (rx_pt + 22) then
             return ZONE_BAR_NET
+        end
+        if x >= (rx_pt - 40) and x < (rx_pt - 10) then
+            return ZONE_BAR_KEYMAP
         end
         local cx: i32 = st.width_pt >> 1
         if x >= (cx - 72) and x <= (cx + 72) then
@@ -1754,6 +1768,9 @@ region text
 
             // Discrete zone handlers
             match pz
+            when ZONE_BAR_KEYMAP then
+                out_act.kind = ACTION_CYCLE_KEYMAP
+                return ACTION_CYCLE_KEYMAP
             when ZONE_TOAST_CARD then
                 return dismiss_toast(st, st.last_mono_ns, out_act)
             when ZONE_VIEW_GRID then
@@ -3164,11 +3181,27 @@ region text
         ui.set_rect(&r, 0, 0, w_px, bar_h_px)
         ui.draw_text(env, &r, &ts, &st.clock_buf[0], st.clock_len as u64)
 
-        // 5. Right: Separate symbolic VEX indicators (Network, Notifications, Quick Settings)
+        // 5. Right: Keymap Indicator Pill + Separate symbolic VEX indicators (Network, Notifications, Quick Settings)
         local rx_pt: i32 = st.width_pt - 96
         local ico_sz: i32 = ui.scale_px_min1(16, q)
         local ico_y: i32 = (bar_h_px - ico_sz) >> 1
         local sh_dy: i32 = ui.scale_px_min1(1, q)
+
+        // 5a. Subtle 2-letter Keymap Layout Pill (clickable -> cycles live!)
+        local km_pill_c: u32 = 0x10B0B0B0
+        if st.hover_zone == ZONE_BAR_KEYMAP then km_pill_c = 0x22B0B0B0 end
+        ui.set_rect(&r, ui.scale_px(rx_pt - 39, q), ui.scale_px(4, q), ui.scale_px_min1(28, q), ui.scale_px_min1(20, q))
+        ui.fill_box(s, &r, ui.scale_px_min1(5, q), km_pill_c)
+        local km_lbl: *const u8 = "US"
+        if st.keymap_id == (proto.KEYMAP_UK as u32) then km_lbl = "UK"
+        elseif st.keymap_id == (proto.KEYMAP_DE as u32) then km_lbl = "DE"
+        elseif st.keymap_id == (proto.KEYMAP_FR as u32) then km_lbl = "FR"
+        elseif st.keymap_id == (proto.KEYMAP_ES as u32) then km_lbl = "ES"
+        elseif st.keymap_id == (proto.KEYMAP_DVORAK as u32) then km_lbl = "DV"
+        elseif st.keymap_id == (proto.KEYMAP_COLEMAK as u32) then km_lbl = "CM"
+        end
+        ts.flags = shadow_bit | ui.TEXT_CENTER
+        ui.draw_text(env, &r, &ts, km_lbl, 2)
 
         if st.popover == POPOVER_NETWORK or st.hover_zone == ZONE_BAR_NET then
             local pill_c: u32 = 0x14B0B0B0

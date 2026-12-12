@@ -215,6 +215,22 @@ contract send_prefs_to_all
     stack_net 0
 end
 
+contract send_keymap_to_all
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
+contract handle_set_keymap
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 8192
+    stack_net 0
+end
+
 contract send_font_to_porygon
     inputs    none
     outputs   none
@@ -331,7 +347,7 @@ contract handle_porygon_messages
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1280
+    stack_max 8704
     stack_net 0
 end
 
@@ -1563,6 +1579,75 @@ region text, exec, align=16
                     end
                     i += 1
                 end
+            end
+            ret
+        end
+
+    // send_keymap_to_all() — sends desktop_cfg.keymap_id as SHELL_SET_KEYMAP to Porygon, Wingull & all active settings_chans
+    align 4
+    send_keymap_to_all:
+        do
+            let i @ abi.s0, km @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0
+            frame save abi.lr, abi.s0, abi.s1, align 16
+                addr @t0, desktop_cfg
+                km:32 = mem32[t0 + core.DesktopConfig.keymap_id]
+
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.porygon_ctl]
+                if a0 ~= 0 then
+                    a1 = proto.SHELL_SET_KEYMAP
+                    a2 = 0
+                    a3 := km
+                    invoke window.send_header
+                end
+
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.wingull_ctl]
+                if a0 ~= 0 then
+                    a1 = proto.SHELL_SET_KEYMAP
+                    a2 = 0
+                    a3 := km
+                    invoke window.send_header
+                end
+
+                i = 0
+                while i <u MAX_SETTINGS_CHANS do
+                    addr @t0, settings_chans
+                    a0 = mem64[t0 + i * 8]
+                    if a0 ~= 0 then
+                        a1 = proto.SHELL_SET_KEYMAP
+                        a2 = 0
+                        a3 := km
+                        invoke window.send_header
+                    end
+                    i += 1
+                end
+            end
+            ret
+        end
+
+    // handle_set_keymap(req_aux: u32) — updates desktop_cfg.keymap_id, broadcasts SHELL_SET_KEYMAP & persists desktop.toml
+    align 4
+    handle_set_keymap:
+        do
+            let a0 @ abi.arg0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                addr @t0, desktop_cfg
+                movi @t1, proto.KEYMAP_CYCLE
+                if a0:32 == t1:32 then
+                    a0:32 = mem32[t0 + core.DesktopConfig.keymap_id]
+                    a0 += 1
+                    if a0 >=u proto.KEYMAP_COUNT then
+                        a0 = 0
+                    end
+                    mem32[t0 + core.DesktopConfig.keymap_id] = a0:32
+                elseif a0:32 <u proto.KEYMAP_COUNT then
+                    mem32[t0 + core.DesktopConfig.keymap_id] = a0:32
+                end
+                invoke send_keymap_to_all
+                invoke persist_desktop_toml
             end
             ret
         end
@@ -3663,6 +3748,16 @@ region text, exec, align=16
                             a3 = 0
                             invoke window.send_raw
 
+                            // Push live keymap_id so newly spawned Settings.app shows the active layout immediately
+                            t0 = mem64[stack + frame.opt_slot]
+                            addr @t1, settings_chans
+                            a0 = mem64[t1 + t0 * 8]
+                            a1 = proto.SHELL_SET_KEYMAP
+                            a2 = 0
+                            addr @t0, desktop_cfg
+                            a3:32 = mem32[t0 + core.DesktopConfig.keymap_id]
+                            invoke window.send_header
+
                             // Also push cached SHELL_DISPLAY_INFO so Settings.app gets live monitor specs immediately
                             addr @t0, sst
                             t1:32 = mem32[t0 + SessionState.has_display_info]
@@ -4912,6 +5007,10 @@ region text, exec, align=16
                     mem32[t0 + SessionState.session_locked] = a0:32
                     a0 = 0
                     invoke send_lock_session_to_porygon
+                when proto.SHELL_SET_KEYMAP then
+                    addr @t0, rx_msg_buf
+                    a0:32 = mem32[t0 + proto.Header.aux]
+                    invoke handle_set_keymap
                 when proto.SHELL_UNLOCK_ATTEMPT then
                     if blen >=u proto.UnlockAttemptMsg.SIZE then
                         invoke handle_unlock_attempt
@@ -5249,6 +5348,18 @@ region text, exec, align=16
                         invoke send_prefs_to_all
                         invoke persist_desktop_toml
                     end
+
+                when proto.SHELL_SET_KEYMAP then
+                    if sidx >=s 0 then
+                        a3 := a4
+                        a3 &= core.PERM_SYSTEM_SETTINGS
+                        if a3 == 0 then
+                            goto .drop_h
+                        end
+                    end
+                    addr @t0, rx_msg_buf
+                    a0:32 = mem32[t0 + proto.Header.aux]
+                    invoke handle_set_keymap
 
                 when proto.SHELL_NOTIFY then
                     if sidx >=s 0 then
@@ -6308,6 +6419,7 @@ region text, exec, align=16
                 mem32[t0 + core.DesktopConfig.onboarding_complete] = t1:32
             end
             invoke send_prefs_to_all
+            invoke send_keymap_to_all
 
             // 11. Launch Terminal.app (from /Applications/Terminal.app bundle or initrd terminal.exe fallback)
             addr @a0, str_terminal_app

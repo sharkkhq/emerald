@@ -55,6 +55,7 @@ export struct DesktopConfig
     text_scale:          u32
     natural_scroll:      u32
     reduce_motion:       u32
+    keymap_id:           u32
     system_font_len:     u32
     system_font_role:    u32
     scale_explicit:      u32
@@ -242,6 +243,7 @@ region text
         cfg.text_scale = 0
         cfg.natural_scroll = 1
         cfg.reduce_motion = 0
+        cfg.keymap_id = 0
         cfg.system_font_len = 0
         cfg.system_font_role = 0xFF
         cfg.scale_explicit = 0
@@ -408,6 +410,22 @@ region text
                         cfg.system_font_role = 2
                     elseif streq_ci(vp, vl, "auto", 4) then
                         cfg.system_font_role = 0xFF
+                    end
+                elseif streq(kp, kl, "keymap", 6) then
+                    if streq_ci(vp, vl, "us", 2) then
+                        cfg.keymap_id = proto.KEYMAP_US as u32
+                    elseif streq_ci(vp, vl, "uk", 2) then
+                        cfg.keymap_id = proto.KEYMAP_UK as u32
+                    elseif streq_ci(vp, vl, "de", 2) then
+                        cfg.keymap_id = proto.KEYMAP_DE as u32
+                    elseif streq_ci(vp, vl, "fr", 2) then
+                        cfg.keymap_id = proto.KEYMAP_FR as u32
+                    elseif streq_ci(vp, vl, "es", 2) then
+                        cfg.keymap_id = proto.KEYMAP_ES as u32
+                    elseif streq_ci(vp, vl, "dvorak", 6) or streq_ci(vp, vl, "dv", 2) then
+                        cfg.keymap_id = proto.KEYMAP_DVORAK as u32
+                    elseif streq_ci(vp, vl, "colemak", 7) or streq_ci(vp, vl, "cm", 2) then
+                        cfg.keymap_id = proto.KEYMAP_COLEMAK as u32
                     end
                 end
             when toml.TOML_KV_BOOL then
@@ -670,7 +688,23 @@ region text
         pos = append_bool(dst, cap, pos, cfg.natural_scroll)
         pos = append_str(dst, cap, pos, "\nreduce_motion = ", 17)
         pos = append_bool(dst, cap, pos, cfg.reduce_motion)
-        pos = append_str(dst, cap, pos, "\n", 1)
+        pos = append_str(dst, cap, pos, "\nkeymap = \"", 11)
+        if cfg.keymap_id == (proto.KEYMAP_UK as u32) then
+            pos = append_str(dst, cap, pos, "uk", 2)
+        elseif cfg.keymap_id == (proto.KEYMAP_DE as u32) then
+            pos = append_str(dst, cap, pos, "de", 2)
+        elseif cfg.keymap_id == (proto.KEYMAP_FR as u32) then
+            pos = append_str(dst, cap, pos, "fr", 2)
+        elseif cfg.keymap_id == (proto.KEYMAP_ES as u32) then
+            pos = append_str(dst, cap, pos, "es", 2)
+        elseif cfg.keymap_id == (proto.KEYMAP_DVORAK as u32) then
+            pos = append_str(dst, cap, pos, "dvorak", 6)
+        elseif cfg.keymap_id == (proto.KEYMAP_COLEMAK as u32) then
+            pos = append_str(dst, cap, pos, "colemak", 7)
+        else
+            pos = append_str(dst, cap, pos, "us", 2)
+        end
+        pos = append_str(dst, cap, pos, "\"\n", 2)
         if cfg.system_font_len > 0 and cfg.system_font_len < 128 then
             pos = append_str(dst, cap, pos, "system_font = \"", 15)
             pos = append_str(dst, cap, pos, &cfg.system_font[0], cfg.system_font_len as u64)

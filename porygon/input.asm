@@ -14,6 +14,7 @@ import "user/lib/emerald/protocol.asm" as proto
 import "user/emerald/porygon/state.asm" as pstate
 import "user/emerald/porygon/anim.asm" as anim
 import "user/emerald/porygon/lock.asm" as lock
+import "user/emerald/porygon/keymap.asm" as keymap
 
 // ============================================================================
 // Constants
@@ -44,14 +45,6 @@ RESIZE_HALO_PT         = 8                  // Invisible 8pt outer CSD resize ha
 // ============================================================================
 // Machine-Checked Routine Contracts
 // ============================================================================
-
-contract hid_to_utf32
-    inputs    abi.arg0, abi.arg1
-    outputs   abi.ret0
-    clobbers  abi.arg0, abi.arg1, abi.t0, abi.t1, flags
-    stack_max 0
-    stack_net 0
-end
 
 contract hit_test_logical
     inputs    abi.arg0, abi.arg1
@@ -250,16 +243,6 @@ end
 // ============================================================================
 
 region rodata, align=8
-    // USB HID 0x1E..0x38 unshifted & shifted ASCII tables (27 entries)
-    hid_sym_norm:
-        byte '1', '2', '3', '4', '5', '6', '7', '8', '9', '0'
-        byte 10,  27,  8,   9,   ' ', '-', '=', '[', ']', '\\'
-        byte '#', ';', 39,  '`', ',', '.', '/'
-    hid_sym_shift:
-        byte '!', '@', '#', '$', '%', '^', '&', '*', '(', ')'
-        byte 10,  27,  8,   9,   ' ', '_', '+', '{', '}', '|'
-        byte '~', ':', '"', '~', '<', '>', '?'
-
     str_moved_pfx:    byte "[porygon] moved ", 0
     str_moved_to:     byte " to ", 0
     str_resized_pfx:  byte "[porygon] resized ", 0
@@ -286,56 +269,6 @@ end
 // ============================================================================
 
 region text, align=16
-
-    // hid_to_utf32(hid_usage: u32, mods: u32) -> utf32: u32 (0 if non-printable)
-    align 4
-    hid_to_utf32:
-        do
-            let hid @ abi.arg0, mods @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-            hid &= 0xFFFF
-            if hid >=u 0x04 then
-                if hid <=u 0x1D then
-                    // Letter a..z
-                    t0 := mods
-                    t0 &= devt.MOD_SHIFT
-                    t1 := mods
-                    t1 &= devt.MOD_CAPS
-                    // Shift XOR CapsLock
-                    if t0 ~= 0 then
-                        t0 = 1
-                    end
-                    if t1 ~= 0 then
-                        t1 = 1
-                    end
-                    t0 ^= t1
-                    r0 := hid
-                    r0 -= 0x04
-                    if t0 ~= 0 then
-                        r0 += 'A'
-                    else
-                        r0 += 'a'
-                    end
-                    ret
-                end
-            end
-            if hid >=u 0x1E then
-                if hid <=u 0x38 then
-                    t1 := hid
-                    t1 -= 0x1E
-                    t0 := mods
-                    t0 &= devt.MOD_SHIFT
-                    if t0 ~= 0 then
-                        addr @t0, hid_sym_shift
-                    else
-                        addr @t0, hid_sym_norm
-                    end
-                    r0 = mem8[t0 + t1]
-                    ret
-                end
-            end
-            r0 = 0
-            ret
-        end
 
     // hit_test_logical(lx: i32, ly: i32) -> ret0 = slot_idx or SLOT_NONE (-1)
     // Strictly top-down: overlay panels -> popovers -> top/bottom panels -> dialogs -> windows on active workspace
@@ -617,6 +550,10 @@ region text, align=16
                     end
                     goto .done
                 end
+
+                // Clear pending dead-key compose state whenever focus changes (5-point security mandate)
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
 
                 // Unfocus old surface & animate outgoing elevation shadow (140 ms -> 0)
                 if old_s >=s 0 then
@@ -3138,6 +3075,7 @@ region text, align=16
                             mem32[t1 + pstate.CompositorState.snap_preview_mode] = a0:32
                             mem32[t1 + pstate.CompositorState.snap_last_zone] = a0:32
                             a0 = 0
+                            mem32[t1 + pstate.CompositorState.pending_dead_utf32] = a0:32
                             mem32[t1 + pstate.CompositorState.snap_anim_q16] = a0:32
                             mem32[t1 + pstate.CompositorState.alttab_active] = a0:32
                             mem32[t1 + pstate.CompositorState.alttab_exiting] = a0:32
@@ -4187,9 +4125,17 @@ region text, align=16
                         addr @t0, pstate.comp
                         t1:32 = mem32[t0 + pstate.CompositorState.locked]
                         if t1:32 ~= 0 then
-                            a0 := a1
-                            a1 := a2
-                            invoke hid_to_utf32
+                            a0:32 = mem32[t0 + pstate.CompositorState.active_keymap]
+                            a3 = mem64[stack + frame.kflg]
+                            movi @t1, devt.KEY_DOWN | devt.KEY_REPEAT
+                            a3 &= t1
+                            if a3 ~= 0 then
+                                a3 := t0
+                                a3 += pstate.CompositorState.pending_dead_utf32
+                            else
+                                a3 = 0
+                            end
+                            invoke keymap.keymap_translate
                             a1 := r0
                             a0 = mem64[stack + frame.hid]
                             a2 = mem64[stack + frame.mods]
@@ -4412,10 +4358,31 @@ region text, align=16
                                     end
                                     goto .next_ev
                                 elseif a1 == HID_KEY_SPACE then
-                                    // Super+Space -> SHELL_TOGGLE_LAUNCHER to HANDLE_SHELL (ignored in Multitasking View)
                                     addr @t0, pstate.comp
                                     t1 = 0
                                     mem32[t0 + pstate.CompositorState.super_solo] = t1:32
+                                    // Super+Shift+Space -> cycle active_keymap (checked BEFORE Super+Space!)
+                                    t1 := a2
+                                    t1 &= devt.MOD_SHIFT
+                                    if t1 ~= 0 then
+                                        a3:32 = mem32[t0 + pstate.CompositorState.active_keymap]
+                                        a3 += 1
+                                        if a3 >=u proto.KEYMAP_COUNT then
+                                            a3 = 0
+                                        end
+                                        mem32[t0 + pstate.CompositorState.active_keymap] = a3:32
+                                        t1 = 0
+                                        mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
+                                        t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
+                                        if t1:32 ~= 0 then
+                                            movi @a0, pstate.HANDLE_SHELL
+                                            a1 = proto.SHELL_SET_KEYMAP
+                                            a2 = 0
+                                            invoke pstate.send_header
+                                        end
+                                        goto .next_ev
+                                    end
+                                    // Super+Space -> SHELL_TOGGLE_LAUNCHER to HANDLE_SHELL (ignored in Multitasking View)
                                     t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
                                     if t1:32 == 0 then
                                         t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
@@ -4638,9 +4605,20 @@ region text, align=16
                                 if a0 <s pstate.MAX_SURFACES then
                                     invoke pstate.slot_ptr
                                     slotp := r0
-                                    a0 = mem64[stack + frame.hid]
-                                    a1 = mem64[stack + frame.mods]
-                                    invoke hid_to_utf32
+                                    addr @t0, pstate.comp
+                                    a0:32 = mem32[t0 + pstate.CompositorState.active_keymap]
+                                    a1 = mem64[stack + frame.hid]
+                                    a2 = mem64[stack + frame.mods]
+                                    a3 = mem64[stack + frame.kflg]
+                                    movi @t1, devt.KEY_DOWN | devt.KEY_REPEAT
+                                    a3 &= t1
+                                    if a3 ~= 0 then
+                                        a3 := t0
+                                        a3 += pstate.CompositorState.pending_dead_utf32
+                                    else
+                                        a3 = 0
+                                    end
+                                    invoke keymap.keymap_translate
                                     mem64[stack + frame.utf_s] = r0
 
                                     invoke usys.u_clock_monotonic

@@ -339,8 +339,13 @@ struct CompositorState, layout=c
     lock_cooldown_until_ns: u64     // +0x5E8  monotonic ns until rate-limit cooldown expires
     lock_font_svc_ptr:   u64        // +0x5F0  pointer to porygon_font_svc
     lock_blur_scratch_ptr: u64      // +0x5F8  pointer to blur_scratch
+    // Phase 3 Pillar 2: Switchable Keymaps & Dead-Key Compose
+    active_keymap:       u32        // +0x600  proto.KEYMAP_* (0..6)
+    pending_dead_utf32:  u32        // +0x604  pending dead-key accent (0 = none; 5-point zeroed!)
+    lock_pass_chars:     u32        // +0x608  UTF-8 codepoint count in lock_password
+    _km_pad:             u32        // +0x60C
 end
-assert CompositorState.SIZE == 0x600
+assert CompositorState.SIZE == 0x610
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
