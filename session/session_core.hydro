@@ -494,7 +494,17 @@ region text
                         cfg.night_light = ev.int_val as u32
                     end
                 elseif streq(kp, kl, "hot_corners", 11) then
-                    cfg.hot_corners = ev.int_val as u32
+                    local raw_hc: u32 = (ev.int_val as u64) as u32
+                    local clean_hc: u32 = 0
+                    local b0: u32 = raw_hc & 0xFF
+                    local b1: u32 = (raw_hc >> 8) & 0xFF
+                    local b2: u32 = (raw_hc >> 16) & 0xFF
+                    local b3: u32 = (raw_hc >> 24) & 0xFF
+                    if b0 <= 3 then clean_hc = clean_hc | b0 end
+                    if b1 <= 3 then clean_hc = clean_hc | (b1 << 8) end
+                    if b2 <= 3 then clean_hc = clean_hc | (b2 << 16) end
+                    if b3 <= 3 then clean_hc = clean_hc | (b3 << 24) end
+                    cfg.hot_corners = clean_hc
                 elseif streq(kp, kl, "dock_intellihide", 16) then
                     if ev.int_val ~= 0 then cfg.dock_intellihide = 1 else cfg.dock_intellihide = 0 end
                 elseif streq(kp, kl, "onboarding_complete", 19) then

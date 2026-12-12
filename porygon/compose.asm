@@ -9309,7 +9309,8 @@ region text, align=16
                 mem64[stack + frame.full_bytes] = a1
 
                 a0 = sc.SYS_VMOBJ_CREATE
-                a2 = 0
+                movi @a1, pstate.HANDLE_SELF_JOB
+                a2 = mem64[stack + frame.full_bytes]
                 a3 = 0
                 a4 = 0
                 a5 = 0
@@ -9319,13 +9320,13 @@ region text, align=16
                 end
                 cap_vmo := r0
 
-                a0 = sc.SYS_VM_MAP
-                movi @a1, pstate.HANDLE_SELF_SPACE
+                movi @a0, pstate.HANDLE_SELF_SPACE
+                a1 = 0
                 a2 := cap_vmo
                 a3 = 0
                 a4 = mem64[stack + frame.full_bytes]
                 movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
-                invoke usys.u_syscall5
+                invoke usys.u_sys_vm_map
                 if r1 ~= err.OK then
                     goto .cleanup
                 end

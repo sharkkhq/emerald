@@ -903,6 +903,19 @@ region text, exec, align=16
                 addr @a3, rx_handle
                 invoke window.receive_event
                 if r1 ~= err.OK then
+                    t0 = err.ERR_PEER_CLOSED
+                    if r1 == t0 then
+                        addr @t0, hst
+                        a1 = 0
+                        mem32[t0 + HostState.has_shell] = a1:32
+                        a1 = mem64[t0 + HostState.port_h]
+                        a0 = sc.SYS_PORT_BIND
+                        movi @a2, HANDLE_SHELL_CTL
+                        a3 = 0
+                        a4 = KEY_SHELL
+                        a5 = ipc.PORT_BIND_UNBIND
+                        invoke usys.u_syscall5
+                    end
                     goto .done
                 end
                 blen := r0

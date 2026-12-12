@@ -742,7 +742,7 @@ region text
     export function init(st: *PanelState)
         st.width_pt = 1024
         st.height_pt = BAR_HEIGHT_PT as i32
-        st.screen_h_pt = 0
+        st.screen_h_pt = 768
         st.scale_q16 = math.SCALE_ONE as u32
         motion.appear_init(&st.appear, color.THEME_LIGHT as u32, color.ACCENT_BLUE as u32)
         st.has_maximized = 0
