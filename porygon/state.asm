@@ -70,6 +70,7 @@ SNAP_MAXIMIZE          = 3
 HOT_CORNER_DEFAULT     = 0x00010000     // Bottom-left = Multitasking View (action 1)
 
 SLOT_NONE              = -1
+CLIP_SOURCE_SYSTEM     = 0xFFFFFFFF     // Sentinel DataOfferSlot.source_slot for compositor-owned clipboard VmObj
 
 // ============================================================================
 // Frozen Internal State Layouts (Compile-Time Verified)
@@ -343,9 +344,13 @@ struct CompositorState, layout=c
     active_keymap:       u32        // +0x600  proto.KEYMAP_* (0..6)
     pending_dead_utf32:  u32        // +0x604  pending dead-key accent (0 = none; 5-point zeroed!)
     lock_pass_chars:     u32        // +0x608  UTF-8 codepoint count in lock_password
-    _km_pad:             u32        // +0x60C
+    // Phase 3 Pillar 1: Clean Screenshot Capture & System Clipboard VmObj
+    capture_clean:       u32        // +0x60C  1 during clean screenshot composite (skip cursor, drag ghost & Night Light)
+    clip_sys_vmo:        u64        // +0x610  compositor-owned RO VmObj for system image/png clipboard DataOffer
+    clip_sys_len:        u32        // +0x618  byte length of clip_sys_vmo payload
+    screenshot_req:      u32        // +0x61C  0=none, 1=full-screen, 2=focused-window
 end
-assert CompositorState.SIZE == 0x610
+assert CompositorState.SIZE == 0x620
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
@@ -370,6 +375,10 @@ assert CompositorState.overview_blur_valid == 0x5B0
 assert CompositorState.locked == 0x5B4
 assert CompositorState.lock_idle_timer_id == 0x5D8
 assert CompositorState.lock_cooldown_until_ns == 0x5E8
+assert CompositorState.capture_clean == 0x60C
+assert CompositorState.clip_sys_vmo == 0x610
+assert CompositorState.clip_sys_len == 0x618
+assert CompositorState.screenshot_req == 0x61C
 
 struct DataOfferSlot, layout=c
     offer_id:            u64        // +0x000  0 = empty, >= 1 monotonic offer id
@@ -512,6 +521,14 @@ contract invalidate_offers_for_surface
 end
 
 contract close_drag_handle
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract close_clip_sys_vmo
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
@@ -1268,6 +1285,31 @@ region text, align=16
             end
             t1 = 0
             mem64[t0 + CompositorState.drag_handle] = t1
+            frame save abi.lr, align 16
+                a0 = sc.SYS_HANDLE_CLOSE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+            end
+            ret
+        end
+
+    // close_clip_sys_vmo() — closes & zeroes compositor-owned system clipboard VmObj (if any)
+    align 4
+    close_clip_sys_vmo:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, comp
+            a1 = mem64[t0 + CompositorState.clip_sys_vmo]
+            t1 = 0
+            mem64[t0 + CompositorState.clip_sys_vmo] = t1
+            mem32[t0 + CompositorState.clip_sys_len] = t1:32
+            if a1 == 0 then
+                ret
+            end
             frame save abi.lr, align 16
                 a0 = sc.SYS_HANDLE_CLOSE
                 a2 = 0

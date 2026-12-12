@@ -373,6 +373,14 @@ contract compose_and_present
     stack_net 0
 end
 
+contract capture_screenshot
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 6144
+    stack_net 0
+end
+
 // ============================================================================
 // Read-Only Strings & BSS Scratch Buffers
 // ============================================================================
@@ -7364,8 +7372,12 @@ region text, align=16
                     invoke draw_alttab_overlay
                 end
 
-                // 3c. Inter-process Drag-and-Drop ghost pill under CURSOR_COPY
+                // 3c. Inter-process Drag-and-Drop ghost pill under CURSOR_COPY (skipped during clean screenshot capture)
                 addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.capture_clean]
+                if t1:32 ~= 0 then
+                    goto .done
+                end
                 t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
                 if t1:32 == pstate.GRAB_DRAG then
                     a0:32 = mem32[t0 + pstate.CompositorState.prev_accent]
@@ -7407,8 +7419,13 @@ region text, align=16
                 end
 
             .draw_cursor:
-                // 4. Composite active cached VEX vector cursor (hotspot-adjusted)
+                // Skip software cursor sprite & Night Light filter during clean screenshot capture
                 addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.capture_clean]
+                if t1:32 ~= 0 then
+                    goto .done
+                end
+                // 4. Composite active cached VEX vector cursor (hotspot-adjusted)
                 t1 = mem64[t0 + pstate.CompositorState.active_cursor_ptr]
                 if t1 ~= 0 then
                     addr_stack @a1, frame.bl_spec
@@ -8410,6 +8427,315 @@ region text, align=16
                     end
                 end
             .done:
+            end
+            ret
+        end
+
+    // capture_screenshot(window_mode: u32) — clean lock-gated non-cursor, non-drag-ghost, non-Night-Light capture.
+    // Composites wallpaper + windows + panels into a fresh VmObj, compacts focused-window bounds in-place if requested,
+    // unmaps, seals permanently RO+NX, and sends SHELL_SCREENSHOT_READY + moved RO VmObj to Emerald over HANDLE_SHELL.
+    align 4
+    capture_screenshot:
+        do
+            let cap_x @ abi.s0, cap_y @ abi.s1, cap_w @ abi.s2, cap_h @ abi.s3, cap_vmo @ abi.s4, cap_va @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rect: u8[devt.RectU32.SIZE], msg: u8[proto.ScreenshotReadyMsg.SIZE], wmode: u64, sw: u64, sh: u64, cap_flags: u64, full_bytes: u64, saved_scan: u64, sc_q: u64, slotp: u64), align 16
+                mem64[stack + frame.wmode] = a0
+                cap_vmo = 0
+                cap_va = 0
+                t0 = 0
+                mem64[stack + frame.full_bytes] = t0
+                mem64[stack + frame.cap_flags] = t0
+
+                // Fail-closed security & precondition gates
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if t1:32 ~= 0 then
+                    goto .cleanup
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.lock_mode]
+                if t1:32 ~= 0 then
+                    goto .cleanup
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
+                if t1:32 == 0 then
+                    goto .cleanup
+                end
+                a1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                a2:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                if a1 == 0 then
+                    goto .cleanup
+                end
+                if a2 == 0 then
+                    goto .cleanup
+                end
+                movi @t1, 7680
+                if a1 >u t1 then
+                    goto .cleanup
+                end
+                movi @t1, 4320
+                if a2 >u t1 then
+                    goto .cleanup
+                end
+                mem64[stack + frame.sw] = a1
+                mem64[stack + frame.sh] = a2
+                a3:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                mem64[stack + frame.sc_q] = a3
+
+                // Default to full-screen bounds [0, 0, screen_w, screen_h)
+                cap_x = 0
+                cap_y = 0
+                cap_w := a1
+                cap_h := a2
+
+                // Optional focused-window bounds clipped to display
+                a0 = mem64[stack + frame.wmode]
+                if a0 ~= 0 then
+                    addr @t0, pstate.comp
+                    a0 = smem32[t0 + pstate.CompositorState.focused_slot]
+                    if a0 >=s 0 then
+                        if a0 <s pstate.MAX_SURFACES then
+                            invoke pstate.slot_ptr
+                            mem64[stack + frame.slotp] = r0
+                            t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            if t0:32 >=u 2 then
+                                t0:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                if t0:32 == 0 then
+                                    t0:32 = mem32[r0 + pstate.SurfaceSlot.has_presented]
+                                    if t0:32 ~= 0 then
+                                        t0:32 = mem32[r0 + pstate.SurfaceSlot.states]
+                                        t0 &= proto.STATE_MINIMIZED
+                                        if t0 == 0 then
+                                            a0 = smem32[r0 + pstate.SurfaceSlot.x]
+                                            a1 = mem64[stack + frame.sc_q]
+                                            invoke math.scale_q16
+                                            cap_x := r0
+
+                                            a2 = mem64[stack + frame.slotp]
+                                            a0 = smem32[a2 + pstate.SurfaceSlot.y]
+                                            a1 = mem64[stack + frame.sc_q]
+                                            invoke math.scale_q16
+                                            cap_y := r0
+
+                                            a2 = mem64[stack + frame.slotp]
+                                            a0:32 = mem32[a2 + pstate.SurfaceSlot.width]
+                                            a1 = mem64[stack + frame.sc_q]
+                                            invoke math.scale_q16_min1
+                                            cap_w := r0
+
+                                            a2 = mem64[stack + frame.slotp]
+                                            a0:32 = mem32[a2 + pstate.SurfaceSlot.height]
+                                            a1 = mem64[stack + frame.sc_q]
+                                            invoke math.scale_q16_min1
+                                            cap_h := r0
+
+                                            // Clip [cap_x, cap_y, cap_x+cap_w, cap_y+cap_h) to [0, 0, sw, sh)
+                                            a0 := cap_x
+                                            a0 += cap_w             // x1
+                                            a1 := cap_y
+                                            a1 += cap_h             // y1
+                                            if cap_x <s 0 then
+                                                cap_x = 0
+                                            end
+                                            if cap_y <s 0 then
+                                                cap_y = 0
+                                            end
+                                            t0 = mem64[stack + frame.sw]
+                                            if a0 >s t0 then
+                                                a0 := t0
+                                            end
+                                            t1 = mem64[stack + frame.sh]
+                                            if a1 >s t1 then
+                                                a1 := t1
+                                            end
+                                            if a0 >s cap_x then
+                                                if a1 >s cap_y then
+                                                    cap_w := a0
+                                                    cap_w -= cap_x
+                                                    cap_h := a1
+                                                    cap_h -= cap_y
+                                                    t0 = proto.SCREENSHOT_FLAG_WINDOW
+                                                    mem64[stack + frame.cap_flags] = t0
+                                                    goto .rect_ready
+                                                end
+                                            end
+                                            // Clipped empty -> fall back to full screen
+                                            cap_x = 0
+                                            cap_y = 0
+                                            cap_w = mem64[stack + frame.sw]
+                                            cap_h = mem64[stack + frame.sh]
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+
+            .rect_ready:
+                // Allocate fresh RW VmObj with full-screen stride backing (aligned to 4 KiB)
+                a1 = mem64[stack + frame.sw]
+                a2 = mem64[stack + frame.sh]
+                a1 *= a2
+                a1 <<= 2
+                a1 += 4095
+                movi @t0, 4095
+                t0 = ~t0
+                a1 &= t0
+                mem64[stack + frame.full_bytes] = a1
+
+                a0 = sc.SYS_VMOBJ_CREATE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                cap_vmo := r0
+
+                a0 = sc.SYS_VM_MAP
+                movi @a1, pstate.HANDLE_SELF_SPACE
+                a2 := cap_vmo
+                a3 = 0
+                a4 = mem64[stack + frame.full_bytes]
+                movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                cap_va := r0
+
+                // Clean composite [cap_x, cap_y, cap_w, cap_h) into cap_va (skipping cursor, drag ghost & Night Light)
+                addr @t0, pstate.comp
+                t1 = mem64[t0 + pstate.CompositorState.scanout_va]
+                mem64[stack + frame.saved_scan] = t1
+                mem64[t0 + pstate.CompositorState.scanout_va] = cap_va
+                t1 = 1
+                mem32[t0 + pstate.CompositorState.capture_clean] = t1:32
+
+                addr_stack @a0, frame.rect
+                mem32[a0 + devt.RectU32.x] = cap_x:32
+                mem32[a0 + devt.RectU32.y] = cap_y:32
+                mem32[a0 + devt.RectU32.w] = cap_w:32
+                mem32[a0 + devt.RectU32.h] = cap_h:32
+                invoke composite_dirty_rect
+
+                // Always restore scanout_va & capture_clean immediately
+                addr @t0, pstate.comp
+                t1 = mem64[stack + frame.saved_scan]
+                mem64[t0 + pstate.CompositorState.scanout_va] = t1
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.capture_clean] = t1:32
+
+                // If capturing a sub-rectangle, compact rows in-place (dst <= src for every pixel!)
+                a0 = mem64[stack + frame.sw]
+                a1 = 0
+                if cap_x ~= 0 then
+                    a1 = 1
+                elseif cap_y ~= 0 then
+                    a1 = 1
+                elseif cap_w ~= a0 then
+                    a1 = 1
+                end
+                if a1 ~= 0 then
+                    a2 = 0                              // row = 0..cap_h-1
+                    while a2 <u cap_h do
+                        a3 := cap_y
+                        a3 += a2
+                        a3 *= a0                        // (cap_y + row) * sw
+                        a3 += cap_x
+                        a3 <<= 2
+                        a3 += cap_va                    // src_row
+
+                        a4 := a2
+                        a4 *= cap_w
+                        a4 <<= 2
+                        a4 += cap_va                    // dst_row
+
+                        a5 = 0                          // col = 0..cap_w-1
+                        while a5 <u cap_w do
+                            t0:32 = mem32[a3 + a5 * 4]
+                            mem32[a4 + a5 * 4] = t0:32
+                            a5 += 1
+                        end
+                        a2 += 1
+                    end
+                end
+
+                // Unmap cap_va from Porygon before sealing RO+NX
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, pstate.HANDLE_SELF_SPACE
+                a2 := cap_va
+                a3 = mem64[stack + frame.full_bytes]
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                cap_va = 0
+
+                // Seal cap_vmo permanently RO+NX
+                a0 = sc.SYS_VMOBJ_SEAL_EXEC
+                a1 := cap_vmo
+                a2 = mm.VMO_SEAL_FLAG_READ_ONLY
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+
+                // Build ScreenshotReadyMsg & send with moved RO VmObj over HANDLE_SHELL to emerald.exe
+                addr_stack @t0, frame.msg
+                t1 = proto.SHELL_SCREENSHOT_READY
+                mem16[t0 + proto.Header.kind] = t1
+                t1 = 0
+                mem16[t0 + proto.Header.flags] = t1
+                t1 = proto.ScreenshotReadyMsg.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                t1 = 0
+                mem32[t0 + proto.Header.serial] = t1:32
+                mem32[t0 + proto.Header.aux] = t1:32
+                mem32[t0 + proto.ScreenshotReadyMsg.width_px] = cap_w:32
+                mem32[t0 + proto.ScreenshotReadyMsg.height_px] = cap_h:32
+                t1 := cap_w
+                t1 <<= 2
+                mem32[t0 + proto.ScreenshotReadyMsg.stride_bytes] = t1:32
+                t1 = mem64[stack + frame.cap_flags]
+                mem32[t0 + proto.ScreenshotReadyMsg.flags] = t1:32
+
+                movi @a0, pstate.HANDLE_SHELL
+                addr_stack @a1, frame.msg
+                a2 = proto.ScreenshotReadyMsg.SIZE
+                a3 := cap_vmo
+                movi @a4, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
+                invoke pstate.send_channel_bytes_move_rights
+                if r0 == err.OK then
+                    cap_vmo = 0                         // moved to emerald.exe!
+                end
+
+            .cleanup:
+                if cap_va ~= 0 then
+                    a0 = sc.SYS_VM_UNMAP
+                    movi @a1, pstate.HANDLE_SELF_SPACE
+                    a2 := cap_va
+                    a3 = mem64[stack + frame.full_bytes]
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                if cap_vmo ~= 0 then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := cap_vmo
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
             end
             ret
         end

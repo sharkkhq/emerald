@@ -177,6 +177,8 @@ region rodata, alloc, align=8
     emit deflate.rodata
     emit png.rodata
     emit edid.rodata
+    str_mime_image_png: byte "image/png", 0
+
     emit math.rodata
     emit color.rodata
     emit vector.rodata
@@ -1880,6 +1882,98 @@ region text, exec, align=16
                     if t1:32 ~= 0 then
                         invoke pstate.mark_full_repaint
                     end
+
+                when proto.SHELL_SCREENSHOT_CLIP then
+                    // Publish system "image/png" clipboard DataOffer ONLY when unlocked!
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 == 0 then
+                        if rxh ~= 0 then
+                            addr @a0, rx_msg_buf
+                            a1:32 = mem32[a0 + proto.Header.aux]
+                            if a1:32 >u 0 then
+                                // Verify handle is RO OBJ_VMOBJ with READ|MAP|INSPECT|DUP|TRANSFER and zero WRITE
+                                a0 = sc.SYS_HANDLE_INSPECT
+                                a1 := rxh
+                                a2 = 0
+                                a3 = 0
+                                a4 = 0
+                                a5 = 0
+                                invoke usys.u_syscall5
+                                if r1 == err.OK then
+                                    t0 := r0
+                                    t0 &= 0xFFFF
+                                    if t0 == typ.OBJ_VMOBJ then
+                                        r0 >>= 16
+                                        movi @t1, typ.RIGHT_WRITE | typ.RIGHT_EXEC
+                                        t0 := r0
+                                        t0 &= t1
+                                        if t0 == 0 then
+                                            movi @t1, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT | typ.RIGHT_DUP | typ.RIGHT_TRANSFER
+                                            t0 := r0
+                                            t0 &= t1
+                                            if t0 == t1 then
+                                                invoke pstate.close_clip_sys_vmo
+                                                addr @t0, pstate.comp
+                                                mem64[t0 + pstate.CompositorState.clip_sys_vmo] = rxh
+                                                addr @a0, rx_msg_buf
+                                                a1:32 = mem32[a0 + proto.Header.aux]
+                                                mem32[t0 + pstate.CompositorState.clip_sys_len] = a1:32
+                                                t1 = 0
+                                                mem32[t0 + pstate.CompositorState.clipboard_len] = t1:32
+                                                rxh = 0                     // consumed!
+
+                                                addr @a0, pstate.clip_offer
+                                                movi @a1, pstate.DataOfferSlot.SIZE
+                                                invoke mem.zero
+
+                                                addr @t0, pstate.next_offer_id
+                                                t1 = mem64[t0]
+                                                t1 += 1
+                                                mem64[t0] = t1
+                                                addr @a0, pstate.clip_offer
+                                                mem64[a0 + pstate.DataOfferSlot.offer_id] = t1
+                                                movi @t1, pstate.CLIP_SOURCE_SYSTEM
+                                                mem32[a0 + pstate.DataOfferSlot.source_slot] = t1:32
+                                                t1 = 0
+                                                mem32[a0 + pstate.DataOfferSlot.source_surface_id] = t1:32
+                                                t1 = pstate.SLOT_NONE
+                                                mem32[a0 + pstate.DataOfferSlot.target_slot] = t1:32
+                                                t1 = proto.OFFER_CLIPBOARD
+                                                mem16[a0 + pstate.DataOfferSlot.offer_kind] = t1
+                                                t1 = 1
+                                                mem16[a0 + pstate.DataOfferSlot.type_count] = t1
+                                                a0 += pstate.DataOfferSlot.types
+                                                addr @a1, str_mime_image_png
+                                                a2 = 10
+                                                invoke mem.copy
+
+                                                // Broadcast EVENT_DATA_OFFER to currently focused surface
+                                                addr @t0, pstate.comp
+                                                a0 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                                if a0 >=s 0 then
+                                                    if a0 <s pstate.MAX_SURFACES then
+                                                        invoke pstate.slot_ptr
+                                                        t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                                                        t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                                        if t0:32 >=u 2 then
+                                                            if t1:32 == 0 then
+                                                                a0 = mem64[r0 + pstate.SurfaceSlot.channel]
+                                                                addr @a1, pstate.clip_offer
+                                                                a2 = 0
+                                                                a3 = 0
+                                                                invoke pstate.send_data_offer_event
+                                                            end
+                                                        end
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
                 end
 
             .shell_after_switch:
@@ -2130,9 +2224,10 @@ region text, exec, align=16
                     if t1 ~= sidx then
                         goto .done
                     end
-                    // Clear legacy clipboard so lazy and legacy clipboards stay mutually exclusive
+                    // Clear legacy clipboard & any previous system screenshot VmObj
                     t1 = 0
                     mem32[t0 + pstate.CompositorState.clipboard_len] = t1:32
+                    invoke pstate.close_clip_sys_vmo
                     addr @dst_off, pstate.clip_offer
                 elseif okind == proto.OFFER_DRAG then
                     a0:32 = mem32[reqp + proto.Header.serial]
@@ -2257,6 +2352,13 @@ region text, exec, align=16
                 slotp := a1
                 reqp := a2
                 rxh_v := a4
+
+                // Re-verify fail-closed unlocked state
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if t1:32 ~= 0 then
+                    goto .fail
+                end
 
                 // Inspect attached handle: MUST be OBJ_CHANNEL_END with RIGHT_WRITE
                 a0 = sc.SYS_HANDLE_INSPECT
@@ -2406,8 +2508,81 @@ region text, exec, align=16
                 goto .fail
 
             .mime_ok:
-                // Verify source_slot is still alive and matches source_surface_id
+                // Compositor-owned system clipboard VmObj (e.g. screenshot "image/png")
                 a0 = smem32[offp + pstate.DataOfferSlot.source_slot]
+                movi @t0, pstate.CLIP_SOURCE_SYSTEM
+                if a0:32 == t0:32 then
+                    addr @t0, pstate.comp
+                    a1 = mem64[t0 + pstate.CompositorState.clip_sys_vmo]
+                    a2:32 = mem32[t0 + pstate.CompositorState.clip_sys_len]
+                    if a1 == 0 then
+                        goto .fail
+                    end
+                    if a2 == 0 then
+                        goto .fail
+                    end
+                    // Dup clip_sys_vmo with READ|MAP|INSPECT|TRANSFER so send_channel_bytes_move_rights can move & attenuate it
+                    a0 = sc.SYS_HANDLE_DUP
+                    movi @a2, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT | typ.RIGHT_TRANSFER
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    if r1 ~= err.OK then
+                        goto .fail
+                    end
+                    slotp := r0                         // hold dup'd RO VmObj handle
+
+                    addr_stack @t0, frame.ev
+                    t1 = proto.MSG_DATA_PAYLOAD
+                    mem16[t0 + proto.Header.kind] = t1
+                    t1 = 0
+                    mem16[t0 + proto.Header.flags] = t1
+                    t1 = proto.DataPayloadHeader.SIZE
+                    mem32[t0 + proto.Header.size] = t1:32
+                    t1 = 0
+                    mem32[t0 + proto.Header.serial] = t1:32
+                    t1 = proto.DATA_MODE_VMO_RO
+                    mem32[t0 + proto.Header.aux] = t1:32
+                    addr @a0, pstate.comp
+                    t1:32 = mem32[a0 + pstate.CompositorState.clip_sys_len]
+                    mem64[t0 + proto.DataPayloadHeader.total_bytes] = t1
+
+                    a0 := rxh_v
+                    addr_stack @a1, frame.ev
+                    a2 = proto.DataPayloadHeader.SIZE
+                    a3 := slotp
+                    movi @a4, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
+                    invoke pstate.send_channel_bytes_move_rights
+                    if r0 ~= err.OK then
+                        a0 = sc.SYS_HANDLE_CLOSE
+                        a1 := slotp
+                        a2 = 0
+                        a3 = 0
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        goto .fail
+                    end
+
+                    // Update clipboard rate counter & close requester tx_end
+                    addr @t0, pstate.clip_req_count
+                    t1:32 = mem32[t0]
+                    t1 += 1
+                    mem32[t0] = t1:32
+
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := rxh_v
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    r0 = 1
+                    goto .done
+                end
+
+                // Verify source_slot is still alive and matches source_surface_id
                 if a0 <s 0 then
                     goto .fail
                 end
@@ -4046,10 +4221,13 @@ region text, exec, align=16
                     end
                     t1 = smem32[t0 + pstate.CompositorState.focused_slot]
                     if t1 == sidx then
-                        // Clear active lazy clipboard offer so legacy and lazy stay mutually exclusive
+                        // Clear active lazy clipboard offer & any system screenshot VmObj
                         addr @a0, pstate.clip_offer
                         a1 = 0
                         mem64[a0 + pstate.DataOfferSlot.offer_id] = a1
+                        invoke pstate.close_clip_sys_vmo
+                        addr @t0, pstate.comp
+                        addr @a5, rx_msg_buf
 
                         a2 := blen
                         a2 -= proto.Header.SIZE
@@ -4546,6 +4724,20 @@ region text, exec, align=16
                     end
                 end
                 ev_i += 1
+            end
+
+            // Service any lock-gated clean screenshot hotkey request before scanout present
+            addr @t0, pstate.comp
+            a0:32 = mem32[t0 + pstate.CompositorState.screenshot_req]
+            if a0:32 ~= 0 then
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.screenshot_req] = t1:32
+                if a0:32 == 2 then
+                    a0 = 1
+                else
+                    a0 = 0
+                end
+                invoke comp.capture_screenshot
             end
 
             // Compose & submit 2-credit scanout if any damage accumulated and scanout slot is free

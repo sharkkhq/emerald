@@ -4396,6 +4396,31 @@ region text, align=16
                                     end
                                     goto .next_ev
                                 elseif a1 == HID_KEY_S then
+                                    // Super+Shift+S -> Full-Screen screenshot; Super+Ctrl+Shift+S -> Focused-Window screenshot
+                                    // (checked BEFORE Super+S Multitasking View!)
+                                    t1 := a2
+                                    t1 &= devt.MOD_SHIFT
+                                    if t1 ~= 0 then
+                                        addr @t0, pstate.comp
+                                        t1 = 0
+                                        mem32[t0 + pstate.CompositorState.super_solo] = t1:32
+                                        // CRITICAL SECURITY GATE: re-check locked == 0 AND lock_mode == 0
+                                        t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                                        if t1:32 == 0 then
+                                            t1:32 = mem32[t0 + pstate.CompositorState.lock_mode]
+                                            if t1:32 == 0 then
+                                                t1 := a2
+                                                t1 &= devt.MOD_CTRL
+                                                if t1 ~= 0 then
+                                                    t1 = 2          // focused-window capture
+                                                else
+                                                    t1 = 1          // full-screen capture
+                                                end
+                                                mem32[t0 + pstate.CompositorState.screenshot_req] = t1:32
+                                            end
+                                        end
+                                        goto .next_ev
+                                    end
                                     invoke toggle_overview
                                     goto .next_ev
                                 elseif a1 == HID_KEY_LEFT then

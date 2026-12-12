@@ -35,6 +35,8 @@ import "l0/errors.asm" as err
 import "std/mem.asm" as mem
 import "std/str.asm" as str
 import "exe/abi/exe.asm" as exe_abi
+import "std/compress/deflate.asm" as deflate
+import "std/gfx/png.asm" as png
 import "std/toml.asm" as toml
 import "user/lib/system_calls.asm" as usys
 import "user/lib/grd1.asm" as grd1
@@ -343,6 +345,22 @@ contract launch_app_bundle
     stack_net 0
 end
 
+contract format_screenshot_path
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
+contract handle_screenshot_ready
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 8192
+    stack_net 0
+end
+
 contract handle_porygon_messages
     inputs    none
     outputs   none
@@ -591,7 +609,17 @@ region rodata, alloc, align=8
     str_apps_dir:       byte "Applications", 0
     str_apps_pfx:       byte "Applications/", 0
     str_onboarding_app: byte "/Applications/Onboarding.app", 0
+    str_home_dir:       byte "Home", 0
+    str_pictures_dir:   byte "Pictures", 0
+    str_home_pictures:  byte "Home/Pictures", 0
+    str_shot_pfx:       byte "Home/Pictures/Screenshot-", 0
+    str_shot_ext:       byte ".png", 0
+    str_shot_title:     byte "Screenshot Saved", 0
+    str_shot_body:      byte "Saved to Pictures & copied to clipboard", 0
+    str_shot_icon:      byte "applets-screenshooter", 0
 
+    emit deflate.rodata
+    emit png.rodata
     emit math.rodata
     emit color.rodata
     emit core.rodata
@@ -621,6 +649,7 @@ region bss, write, nobits, align=16
     chan_desc:      reserve u8[ipc.ChanMsgDesc.SIZE]
     chan_grant:     reserve u8[st.HandleGrant.SIZE]
     toml_out_buf:   reserve u8[768]
+    screenshot_seq: reserve u64
 
     dir_entries_buf: reserve u8[3840]
     catalog_buf:    reserve u8[ipc.CHAN_MAX_MSG_BYTES]
@@ -4882,14 +4911,852 @@ region text, exec, align=16
             ret
         end
 
+    // format_screenshot_path(dst_buf: *u8) -> ret0 = path_len
+    // Formats "Home/Pictures/Screenshot-YYYYMMDD-HHMMSS.png" via SYS_CLOCK_REALTIME (if RTC >= 2025-01-01 UTC),
+    // falling back to monotonic "Home/Pictures/Screenshot-NNN.png".
+    align 4
+    format_screenshot_path:
+        do
+            let dst @ abi.s0, yr @ abi.s1, mo @ abi.s2, dy @ abi.s3, hr @ abi.s4, mn @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sec: u64, doe: u64, yoe: u64, era: u64, doy: u64, mp: u64), align 16
+                dst := a0
+                addr @a1, str_shot_pfx
+                a2 = 25
+                invoke mem.copy
+
+                invoke usys.u_clock_realtime
+                if r1 ~= err.OK then
+                    goto .fallback
+                end
+                a0 := r0
+                movi @a1, 1000000000
+                invoke math.divide_unsigned_64
+                movi @t0, 1735689600                // 2025-01-01 00:00:00 UTC
+                if r0 <u t0 then
+                    goto .fallback
+                end
+
+                // days = unix_sec / 86400; rem = unix_sec - days * 86400
+                yr := r0                            // save unix_sec
+                a0 := r0
+                movi @a1, 86400
+                invoke math.divide_unsigned_64
+                mo := r0                            // days since 1970-01-01
+                t0 := r0
+                movi @t1, 86400
+                t0 *= t1
+                dy := yr
+                dy -= t0                            // seconds within day (0..86399)
+
+                // hr = rem / 3600; mn = (rem % 3600) / 60; sec = rem % 60
+                a0 := dy
+                movi @a1, 3600
+                invoke math.divide_unsigned_64
+                hr := r0
+                t0 := r0
+                movi @t1, 3600
+                t0 *= t1
+                dy -= t0
+                a0 := dy
+                a1 = 60
+                invoke math.divide_unsigned_64
+                mn := r0
+                t0 := r0
+                t1 = 60
+                t0 *= t1
+                dy -= t0
+                mem64[stack + frame.sec] = dy
+
+                // Howard Hinnant civil_from_days(days = mo)
+                a0 := mo
+                movi @t0, 719468
+                a0 += t0                            // z = days + 719468
+                dy := a0                            // save z
+                movi @a1, 146097
+                invoke math.divide_unsigned_64
+                mem64[stack + frame.era] = r0
+                t0 := r0
+                movi @t1, 146097
+                t0 *= t1
+                a2 := dy
+                a2 -= t0                            // doe = z - era * 146097
+                mem64[stack + frame.doe] = a2
+
+                // yoe = (doe - doe/1460 + doe/36524 - doe/146096) / 365
+                a0 := a2
+                movi @a1, 1460
+                invoke math.divide_unsigned_64
+                yr := r0                            // doe / 1460
+                a0 = mem64[stack + frame.doe]
+                movi @a1, 36524
+                invoke math.divide_unsigned_64
+                mo := r0                            // doe / 36524
+                a0 = mem64[stack + frame.doe]
+                movi @a1, 146096
+                invoke math.divide_unsigned_64
+                t0 := r0
+                a0 = mem64[stack + frame.doe]
+                a0 -= yr
+                a0 += mo
+                a0 -= t0
+                movi @a1, 365
+                invoke math.divide_unsigned_64
+                mem64[stack + frame.yoe] = r0       // yoe
+
+                // y = yoe + era * 400
+                t0 = mem64[stack + frame.era]
+                movi @t1, 400
+                t0 *= t1
+                yr := r0
+                yr += t0
+
+                // doy = doe - (365 * yoe + (yoe >> 2) - yoe / 100)
+                a0 = mem64[stack + frame.yoe]
+                a1 = 100
+                invoke math.divide_unsigned_64
+                t0 = mem64[stack + frame.yoe]
+                movi @t1, 365
+                t0 *= t1
+                t1 = mem64[stack + frame.yoe]
+                t1 >>= 2
+                t0 += t1
+                t0 -= r0
+                a0 = mem64[stack + frame.doe]
+                a0 -= t0
+                mem64[stack + frame.doy] = a0
+
+                // mp = (5 * doy + 2) / 153
+                t0 := a0
+                t0 <<= 2
+                t0 += a0
+                t0 += 2
+                a0 := t0
+                a1 = 153
+                invoke math.divide_unsigned_64
+                mem64[stack + frame.mp] = r0
+
+                // d = doy - (153 * mp + 2) / 5 + 1
+                a0 := r0
+                a1 = 153
+                a0 *= a1
+                a0 += 2
+                a1 = 5
+                invoke math.divide_unsigned_64
+                dy = mem64[stack + frame.doy]
+                dy -= r0
+                dy += 1
+
+                // m = mp < 10 ? mp + 3 : mp - 9; if m <= 2 then y += 1
+                mo = mem64[stack + frame.mp]
+                if mo <u 10 then
+                    mo += 3
+                else
+                    mo -= 9
+                end
+                if mo <=u 2 then
+                    yr += 1
+                end
+
+                // Write YYYY at dst + 25..28
+                a0 := yr
+                movi @a1, 1000
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                movi @a2, 1000
+                t1 *= a2
+                yr -= t1
+                t0 += 48
+                mem8[dst + 25] = t0
+
+                a0 := yr
+                a1 = 100
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 100
+                t1 *= a2
+                yr -= t1
+                t0 += 48
+                mem8[dst + 26] = t0
+
+                a0 := yr
+                a1 = 10
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 10
+                t1 *= a2
+                yr -= t1
+                t0 += 48
+                mem8[dst + 27] = t0
+                yr += 48
+                mem8[dst + 28] = yr
+
+                // Write MM at dst + 29..30
+                a0 := mo
+                a1 = 10
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 10
+                t1 *= a2
+                mo -= t1
+                t0 += 48
+                mem8[dst + 29] = t0
+                mo += 48
+                mem8[dst + 30] = mo
+
+                // Write DD at dst + 31..32, '-' at +33
+                a0 := dy
+                a1 = 10
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 10
+                t1 *= a2
+                dy -= t1
+                t0 += 48
+                mem8[dst + 31] = t0
+                dy += 48
+                mem8[dst + 32] = dy
+                t0 = 45                             // '-'
+                mem8[dst + 33] = t0
+
+                // Write HH at dst + 34..35
+                a0 := hr
+                a1 = 10
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 10
+                t1 *= a2
+                hr -= t1
+                t0 += 48
+                mem8[dst + 34] = t0
+                hr += 48
+                mem8[dst + 35] = hr
+
+                // Write MM at dst + 36..37
+                a0 := mn
+                a1 = 10
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 10
+                t1 *= a2
+                mn -= t1
+                t0 += 48
+                mem8[dst + 36] = t0
+                mn += 48
+                mem8[dst + 37] = mn
+
+                // Write SS at dst + 38..39
+                dy = mem64[stack + frame.sec]
+                a0 := dy
+                a1 = 10
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 10
+                t1 *= a2
+                dy -= t1
+                t0 += 48
+                mem8[dst + 38] = t0
+                dy += 48
+                mem8[dst + 39] = dy
+
+                // Append ".png\0" at dst + 40..44
+                a0 := dst
+                a0 += 40
+                addr @a1, str_shot_ext
+                a2 = 5
+                invoke mem.copy
+                r0 = 44
+                goto .done
+
+            .fallback:
+                addr @t0, screenshot_seq
+                yr = mem64[t0]
+                yr += 1
+                if yr >u 999 then
+                    yr = 1
+                end
+                mem64[t0] = yr
+
+                a0 := yr
+                a1 = 100
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 100
+                t1 *= a2
+                yr -= t1
+                t0 += 48
+                mem8[dst + 25] = t0
+
+                a0 := yr
+                a1 = 10
+                invoke math.divide_unsigned_64
+                t0 := r0
+                t1 := r0
+                a2 = 10
+                t1 *= a2
+                yr -= t1
+                t0 += 48
+                mem8[dst + 26] = t0
+                yr += 48
+                mem8[dst + 27] = yr
+
+                a0 := dst
+                a0 += 28
+                addr @a1, str_shot_ext
+                a2 = 5
+                invoke mem.copy
+                r0 = 32
+
+            .done:
+            end
+            ret
+        end
+
+    // handle_screenshot_ready(msg_ptr: *const ScreenshotReadyMsg, cap_vmo: u64)
+    // Validates capture VmObj, swizzles XRGB8888 -> RGBA8, encodes PNG via std/gfx/png.asm,
+    // writes atomically to /Home/Pictures/Screenshot-*.png, sends SHELL_SCREENSHOT_CLIP back to Porygon,
+    // and broadcasts SHELL_NOTIFY to Wingull. Always owns & closes cap_vmo and all transient VMOs!
+    align 4
+    handle_screenshot_ready:
+        do
+            let w @ abi.s0, h @ abi.s1, stride @ abi.s2, cap_va @ abi.s3, rgba_va @ abi.s4, png_va @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(cap_vmo: u64, cap_bytes: u64, rgba_vmo: u64, rgba_bytes: u64, scr_vmo: u64, scr_va: u64, scr_bytes: u64, png_vmo: u64, png_cap: u64, png_len: u64, home_oid: u64, fname_len: u64, pscr: u8[png.PngScratch.SIZE], dir_info: u8[sproto.ObjectInfo.SIZE], fname: u8[64], hdr: u8[proto.Header.SIZE], nmsg: u8[proto.NotifyMessage.SIZE]), align 16
+                mem64[stack + frame.cap_vmo] = a1
+                cap_va = 0
+                rgba_va = 0
+                png_va = 0
+                t0 = 0
+                mem64[stack + frame.cap_bytes] = t0
+                mem64[stack + frame.rgba_vmo] = t0
+                mem64[stack + frame.rgba_bytes] = t0
+                mem64[stack + frame.scr_vmo] = t0
+                mem64[stack + frame.scr_va] = t0
+                mem64[stack + frame.scr_bytes] = t0
+                mem64[stack + frame.png_vmo] = t0
+                mem64[stack + frame.png_cap] = t0
+                mem64[stack + frame.png_len] = t0
+
+                // 1. Validate dimensions & stride
+                w:32 = mem32[a0 + proto.ScreenshotReadyMsg.width_px]
+                h:32 = mem32[a0 + proto.ScreenshotReadyMsg.height_px]
+                stride:32 = mem32[a0 + proto.ScreenshotReadyMsg.stride_bytes]
+                if w == 0 then
+                    goto .cleanup
+                end
+                if h == 0 then
+                    goto .cleanup
+                end
+                movi @t0, 7680
+                if w >u t0 then
+                    goto .cleanup
+                end
+                movi @t0, 4320
+                if h >u t0 then
+                    goto .cleanup
+                end
+                t0 := w
+                t0 <<= 2
+                if stride <u t0 then
+                    goto .cleanup
+                end
+                movi @t1, 7680 * 4
+                if stride >u t1 then
+                    goto .cleanup
+                end
+
+                // Inspect moved RO capture VmObj (OBJ_VMOBJ + READ | MAP)
+                a0 = sc.SYS_HANDLE_INSPECT
+                a1 = mem64[stack + frame.cap_vmo]
+                if a1 == 0 then
+                    goto .cleanup
+                end
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                t0 := r0
+                t0 &= 0xFFFF
+                if t0 ~= typ.OBJ_VMOBJ then
+                    goto .cleanup
+                end
+                r0 >>= 16
+                movi @t1, typ.RIGHT_READ | typ.RIGHT_MAP
+                r0 &= t1
+                if r0 ~= t1 then
+                    goto .cleanup
+                end
+
+                // 2. Map RO capture VmObj (kernel verifies vmo_size >= cap_bytes >= h * stride)
+                a4 := h
+                a4 *= stride
+                a4 += 4095
+                movi @t0, 4095
+                t0 = ~t0
+                a4 &= t0
+                mem64[stack + frame.cap_bytes] = a4
+
+                a0 = sc.SYS_VM_MAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 = mem64[stack + frame.cap_vmo]
+                a3 = 0
+                a5 = mm.VM_PROT_READ
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                cap_va := r0
+
+                // Allocate & map transient rgba_buf VmObj (W * H * 4, page-aligned)
+                a1 := w
+                a1 *= h
+                a1 <<= 2
+                a1 += 4095
+                movi @t0, 4095
+                t0 = ~t0
+                a1 &= t0
+                mem64[stack + frame.rgba_bytes] = a1
+
+                a0 = sc.SYS_VMOBJ_CREATE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                mem64[stack + frame.rgba_vmo] = r0
+
+                a0 = sc.SYS_VM_MAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 = mem64[stack + frame.rgba_vmo]
+                a3 = 0
+                a4 = mem64[stack + frame.rgba_bytes]
+                movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                rgba_va := r0
+
+                // Allocate & map transient png_scratch VmObj (8192 + H * (1 + W * 4), page-aligned)
+                a1 := w
+                a1 <<= 2
+                a1 += 1
+                a1 *= h
+                movi @t0, 8192
+                a1 += t0
+                a1 += 4095
+                movi @t0, 4095
+                t0 = ~t0
+                a1 &= t0
+                mem64[stack + frame.scr_bytes] = a1
+
+                a0 = sc.SYS_VMOBJ_CREATE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                mem64[stack + frame.scr_vmo] = r0
+
+                a0 = sc.SYS_VM_MAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 = mem64[stack + frame.scr_vmo]
+                a3 = 0
+                a4 = mem64[stack + frame.scr_bytes]
+                movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                mem64[stack + frame.scr_va] = r0
+
+                // Allocate & map png_out VmObj (max(65536, W*H*4 + W*H/2 + 4096), page-aligned)
+                a1 := w
+                a1 *= h
+                t0 := a1
+                t0 >>= 1
+                a1 <<= 2
+                a1 += t0
+                movi @t0, 4096
+                a1 += t0
+                movi @t0, 65536
+                if a1 <u t0 then
+                    a1 := t0
+                end
+                a1 += 4095
+                movi @t0, 4095
+                t0 = ~t0
+                a1 &= t0
+                mem64[stack + frame.png_cap] = a1
+
+                a0 = sc.SYS_VMOBJ_CREATE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                mem64[stack + frame.png_vmo] = r0
+
+                a0 = sc.SYS_VM_MAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 = mem64[stack + frame.png_vmo]
+                a3 = 0
+                a4 = mem64[stack + frame.png_cap]
+                movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+                png_va := r0
+
+                // 3. Swizzle XRGB8888 ([B, G, R, X]) -> RGBA8 ([R, G, B, 0xFF]) row-by-row using stride
+                a0 = 0                              // y = 0..h-1
+                while a0 <u h do
+                    a1 := a0
+                    a1 *= stride
+                    a1 += cap_va                    // src_row
+
+                    a2 := a0
+                    a2 *= w
+                    a2 <<= 2
+                    a2 += rgba_va                   // dst_row
+
+                    a3 = 0                          // x = 0..w-1
+                    while a3 <u w do
+                        a4:32 = mem32[a1 + a3 * 4]  // 0xXXRRGGBB
+                        t0 := a4
+                        t0 &= 0xFF
+                        t0 <<= 16                   // B << 16
+                        t1 := a4
+                        movi @a5, 0x0000FF00
+                        t1 &= a5                    // G << 8
+                        t0 |= t1
+                        a4 >>= 16
+                        a4 &= 0xFF                  // R
+                        t0 |= a4
+                        movi @a5, 0xFF000000
+                        t0 |= a5                    // 0xFFBBGGRR -> LE bytes [R, G, B, 0xFF]
+                        mem32[a2 + a3 * 4] = t0:32
+                        a3 += 1
+                    end
+                    a0 += 1
+                end
+
+                // 4. Encode PNG via std/gfx/png.asm
+                addr_stack @a5, frame.pscr
+                t0 = mem64[stack + frame.scr_va]
+                mem64[a5 + png.PngScratch.buf] = t0
+                t0 = mem64[stack + frame.scr_bytes]
+                mem64[a5 + png.PngScratch.cap] = t0
+
+                a0 := rgba_va
+                a1 := w
+                a2 := h
+                a3 := png_va
+                a4 = mem64[stack + frame.png_cap]
+                invoke png.encode
+                if r1 == 0 then
+                    goto .cleanup
+                end
+                if r0 == 0 then
+                    goto .cleanup
+                end
+                mem64[stack + frame.png_len] = r0
+
+                // 5. Immediately unmap & close raw capture VMO, rgba_buf, and png_scratch
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 := cap_va
+                a3 = mem64[stack + frame.cap_bytes]
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                cap_va = 0
+
+                a0 = mem64[stack + frame.cap_vmo]
+                invoke close_if_nonzero
+                t0 = 0
+                mem64[stack + frame.cap_vmo] = t0
+
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 := rgba_va
+                a3 = mem64[stack + frame.rgba_bytes]
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                rgba_va = 0
+
+                a0 = mem64[stack + frame.rgba_vmo]
+                invoke close_if_nonzero
+                t0 = 0
+                mem64[stack + frame.rgba_vmo] = t0
+
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 = mem64[stack + frame.scr_va]
+                a3 = mem64[stack + frame.scr_bytes]
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                t0 = 0
+                mem64[stack + frame.scr_va] = t0
+
+                a0 = mem64[stack + frame.scr_vmo]
+                invoke close_if_nonzero
+                t0 = 0
+                mem64[stack + frame.scr_vmo] = t0
+
+                // 6. Compute wall-clock filename & write atomically to GFS (/Home/Pictures/Screenshot-*.png)
+                addr_stack @a0, frame.fname
+                invoke format_screenshot_path
+                mem64[stack + frame.fname_len] = r0
+
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_gfs]
+                if t1:32 ~= 0 then
+                    // Ensure "Home" exists
+                    movi @a0, HANDLE_GFS_ROOT
+                    addr @a1, sst
+                    a1 += SessionState.fs_port_h
+                    a2 = 0
+                    addr @a3, str_home_dir
+                    a4 = 4
+                    addr_stack @a5, frame.dir_info
+                    invoke storage.open_path
+                    if r0 == err.OK then
+                        addr_stack @t0, frame.dir_info
+                        t1 = mem64[t0 + sproto.ObjectInfo.object_id]
+                        mem64[stack + frame.home_oid] = t1
+                    else
+                        movi @a0, HANDLE_GFS_ROOT
+                        addr @a1, sst
+                        a1 += SessionState.fs_port_h
+                        a2 = 0
+                        a3 = sproto.OBJECT_KIND_DIRECTORY
+                        addr @a4, str_home_dir
+                        a5 = 4
+                        invoke storage.create_object
+                        if r1 ~= err.OK then
+                            goto .after_save
+                        end
+                        mem64[stack + frame.home_oid] = r0
+                    end
+
+                    // Ensure "Home/Pictures" exists
+                    movi @a0, HANDLE_GFS_ROOT
+                    addr @a1, sst
+                    a1 += SessionState.fs_port_h
+                    a2 = 0
+                    addr @a3, str_home_pictures
+                    a4 = 13
+                    addr_stack @a5, frame.dir_info
+                    invoke storage.open_path
+                    if r0 ~= err.OK then
+                        movi @a0, HANDLE_GFS_ROOT
+                        addr @a1, sst
+                        a1 += SessionState.fs_port_h
+                        a2 = mem64[stack + frame.home_oid]
+                        a3 = sproto.OBJECT_KIND_DIRECTORY
+                        addr @a4, str_pictures_dir
+                        a5 = 8
+                        invoke storage.create_object
+                        if r1 ~= err.OK then
+                            movi @t0, err.ERR_EXISTS
+                            if r1 ~= t0 then
+                                goto .after_save
+                            end
+                        end
+                    end
+
+                    // Atomic MVCC write of encoded PNG to Home/Pictures/Screenshot-*.png
+                    movi @a0, HANDLE_GFS_ROOT
+                    addr @a1, sst
+                    a1 += SessionState.fs_port_h
+                    addr_stack @a2, frame.fname
+                    a3 = mem64[stack + frame.fname_len]
+                    a4 := png_va
+                    a5 = mem64[stack + frame.png_len]
+                    invoke storage.write_path_atomic
+                end
+
+            .after_save:
+                // 7. Unmap png_va, seal png_vmo RO, and send SHELL_SCREENSHOT_CLIP + moved RO png_vmo to Porygon
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, HANDLE_SELF_SPACE
+                a2 := png_va
+                a3 = mem64[stack + frame.png_cap]
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                png_va = 0
+
+                a0 = sc.SYS_VMOBJ_SEAL_EXEC
+                a1 = mem64[stack + frame.png_vmo]
+                a2 = mm.VMO_SEAL_FLAG_READ_ONLY
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .cleanup
+                end
+
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.porygon_ctl]
+                if a0 ~= 0 then
+                    addr_stack @t0, frame.hdr
+                    t1 = proto.SHELL_SCREENSHOT_CLIP
+                    mem16[t0 + proto.Header.kind] = t1
+                    t1 = 0
+                    mem16[t0 + proto.Header.flags] = t1
+                    t1 = proto.Header.SIZE
+                    mem32[t0 + proto.Header.size] = t1:32
+                    t1 = 0
+                    mem32[t0 + proto.Header.serial] = t1:32
+                    t1 = mem64[stack + frame.png_len]
+                    mem32[t0 + proto.Header.aux] = t1:32
+
+                    addr_stack @a1, frame.hdr
+                    a2 = proto.Header.SIZE
+                    a3 = mem64[stack + frame.png_vmo]
+                    movi @a4, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT | typ.RIGHT_DUP | typ.RIGHT_TRANSFER
+                    invoke send_chan_move
+                    if r0 == err.OK then
+                        t0 = 0
+                        mem64[stack + frame.png_vmo] = t0   // moved to Porygon!
+                    end
+                end
+
+                // 8. Broadcast SHELL_NOTIFY ("Screenshot Saved") to Wingull
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.wingull_ctl]
+                if a0 ~= 0 then
+                    addr_stack @a0, frame.nmsg
+                    a1 = proto.NotifyMessage.SIZE
+                    invoke mem.zero
+
+                    addr_stack @t0, frame.nmsg
+                    t1 = proto.SHELL_NOTIFY
+                    mem16[t0 + proto.Header.kind] = t1
+                    t1 = proto.NotifyMessage.SIZE
+                    mem32[t0 + proto.Header.size] = t1:32
+                    t1 = 1
+                    mem32[t0 + proto.NotifyMessage.urgency] = t1:32
+                    t1 = 16
+                    mem16[t0 + proto.NotifyMessage.title_len] = t1
+                    t1 = 39
+                    mem16[t0 + proto.NotifyMessage.body_len] = t1
+                    t1 = 21
+                    mem16[t0 + proto.NotifyMessage.icon_len] = t1
+
+                    a0 := t0
+                    a0 += proto.NotifyMessage.title
+                    addr @a1, str_shot_title
+                    a2 = 16
+                    invoke mem.copy
+
+                    addr_stack @a0, frame.nmsg
+                    a0 += proto.NotifyMessage.body
+                    addr @a1, str_shot_body
+                    a2 = 39
+                    invoke mem.copy
+
+                    addr_stack @a0, frame.nmsg
+                    a0 += proto.NotifyMessage.icon
+                    addr @a1, str_shot_icon
+                    a2 = 21
+                    invoke mem.copy
+
+                    addr @t0, sst
+                    a0 = mem64[t0 + SessionState.wingull_ctl]
+                    addr_stack @a1, frame.nmsg
+                    a2 = proto.NotifyMessage.SIZE
+                    a3 = 0
+                    invoke window.send_raw
+                end
+
+            .cleanup:
+                if cap_va ~= 0 then
+                    a0 = sc.SYS_VM_UNMAP
+                    movi @a1, HANDLE_SELF_SPACE
+                    a2 := cap_va
+                    a3 = mem64[stack + frame.cap_bytes]
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                if rgba_va ~= 0 then
+                    a0 = sc.SYS_VM_UNMAP
+                    movi @a1, HANDLE_SELF_SPACE
+                    a2 := rgba_va
+                    a3 = mem64[stack + frame.rgba_bytes]
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                a2 = mem64[stack + frame.scr_va]
+                if a2 ~= 0 then
+                    a0 = sc.SYS_VM_UNMAP
+                    movi @a1, HANDLE_SELF_SPACE
+                    a3 = mem64[stack + frame.scr_bytes]
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                if png_va ~= 0 then
+                    a0 = sc.SYS_VM_UNMAP
+                    movi @a1, HANDLE_SELF_SPACE
+                    a2 := png_va
+                    a3 = mem64[stack + frame.png_cap]
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+                a0 = mem64[stack + frame.cap_vmo]
+                invoke close_if_nonzero
+                a0 = mem64[stack + frame.rgba_vmo]
+                invoke close_if_nonzero
+                a0 = mem64[stack + frame.scr_vmo]
+                invoke close_if_nonzero
+                a0 = mem64[stack + frame.png_vmo]
+                invoke close_if_nonzero
+            end
+            ret
+        end
+
     // handle_porygon_messages() — forwards SHELL_WINDOW_LIST to Wingull, Pelipper & Settings apps
     align 4
     handle_porygon_messages:
         do
-            let blen @ abi.s0, i @ abi.s1
+            let blen @ abi.s0, i @ abi.s1, rxh @ abi.s2
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
-            frame save abi.lr, abi.s0, abi.s1, align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
             .loop:
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.porygon_ctl]
@@ -4906,10 +5773,11 @@ region text, exec, align=16
                 blen := r0
 
                 addr @t0, rx_handle_buf
-                a0 = mem64[t0]
-                invoke close_if_nonzero
+                rxh = mem64[t0]
 
                 if blen <u proto.Header.SIZE then
+                    a0 := rxh
+                    invoke close_if_nonzero
                     goto .loop
                 end
                 addr @t0, rx_msg_buf
@@ -5015,15 +5883,30 @@ region text, exec, align=16
                     if blen >=u proto.UnlockAttemptMsg.SIZE then
                         invoke handle_unlock_attempt
                     end
+                when proto.SHELL_SCREENSHOT_READY then
+                    if blen >=u proto.ScreenshotReadyMsg.SIZE then
+                        if rxh ~= 0 then
+                            addr @a0, rx_msg_buf
+                            a1 := rxh
+                            rxh = 0                 // ownership transferred to handle_screenshot_ready!
+                            invoke handle_screenshot_ready
+                        end
+                    end
                 when proto.SHELL_LOG_OUT then
+                    a0 := rxh
+                    invoke close_if_nonzero
                     a0 = 2
                     invoke shutdown_session
                     goto .done
                 when proto.SHELL_POWER_OFF then
+                    a0 := rxh
+                    invoke close_if_nonzero
                     a0 = 0
                     invoke shutdown_session
                     goto .done
                 end
+                a0 := rxh
+                invoke close_if_nonzero
                 goto .loop
             .done:
             end
@@ -6525,6 +7408,8 @@ region text, exec, align=16
     emit mem.text
     emit str.text
     emit usys.text
+    emit deflate.text
+    emit png.text
     emit toml.text
     emit grd1.text
     emit storage.text

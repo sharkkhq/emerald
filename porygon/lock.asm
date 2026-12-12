@@ -500,7 +500,21 @@ region text, align=16
                     mem32[t0 + pstate.CompositorState.alttab_anim_q16] = t1:32
                 end
 
-                // 7. Clear active_drag_offer & all delivered_offers
+                // 7. Clear active_drag_offer, delivered_offers, pending screenshot_req & system clipboard VmObj
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.screenshot_req] = t1:32
+                invoke pstate.close_clip_sys_vmo
+                addr @t0, pstate.clip_offer
+                t1 = mem64[t0 + pstate.DataOfferSlot.offer_id]
+                if t1 ~= 0 then
+                    t1:32 = mem32[t0 + pstate.DataOfferSlot.source_slot]
+                    movi @a0, pstate.CLIP_SOURCE_SYSTEM
+                    if t1:32 == a0:32 then
+                        t1 = 0
+                        mem64[t0 + pstate.DataOfferSlot.offer_id] = t1
+                    end
+                end
                 addr @t0, pstate.active_drag_offer
                 t1 = 0
                 mem64[t0 + pstate.DataOfferSlot.offer_id] = t1
