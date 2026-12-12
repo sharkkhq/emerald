@@ -2115,10 +2115,10 @@ eval_visibility:
         let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
-        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
-        frame save abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
+        let r_s0 @ abi.s0, r_s1 @ abi.s1
+        frame save abi.s0, abi.s1, locals(l1: u64, e0: u64), align 16
             r_s0 := a0
-            r_s2 := a1
+            mem64[stack + frame.l1] = a1
             t0 = 1
             r_s1 := t0
             t0 := r_s0
@@ -2174,26 +2174,6 @@ eval_visibility:
             t0 := r_s1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            t0 := r_s0
-            t0 += 88
-            mem64[stack + frame.e0] = t0
-            t0 = 1
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            t0 = 4
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            t0 := r_s2
-            t0 += 8
-            mem64[stack + frame.e0] = t0
-            t0 := r_s1
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            t0 = 4
-            r0 := t0
-            goto .ret
             end
             t0 = 0
             r0 := t0
@@ -6658,7 +6638,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4234
+            addr.near @t0, _hstr_4220
             a1 := t0
             t0 = 13
             a2 := t0
@@ -6672,7 +6652,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4244
+            addr.near @t0, _hstr_4230
             a1 := t0
             t0 = 8
             a2 := t0
@@ -6686,7 +6666,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4254
+            addr.near @t0, _hstr_4240
             a1 := t0
             t0 = 18
             a2 := t0
@@ -6700,7 +6680,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4264
+            addr.near @t0, _hstr_4250
             a1 := t0
             t0 = 26
             a2 := t0
@@ -6714,7 +6694,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4274
+            addr.near @t0, _hstr_4260
             a1 := t0
             t0 = 10
             a2 := t0
@@ -6728,7 +6708,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4284
+            addr.near @t0, _hstr_4270
             a1 := t0
             t0 = 5
             a2 := t0
@@ -6742,7 +6722,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4294
+            addr.near @t0, _hstr_4280
             a1 := t0
             t0 = 19
             a2 := t0
@@ -6756,7 +6736,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4304
+            addr.near @t0, _hstr_4290
             a1 := t0
             t0 = 23
             a2 := t0
@@ -6770,7 +6750,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4314
+            addr.near @t0, _hstr_4300
             a1 := t0
             t0 = 13
             a2 := t0
@@ -6784,7 +6764,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4324
+            addr.near @t0, _hstr_4310
             a1 := t0
             t0 = 8
             a2 := t0
@@ -6798,7 +6778,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4334
+            addr.near @t0, _hstr_4320
             a1 := t0
             t0 = 18
             a2 := t0
@@ -6812,7 +6792,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4344
+            addr.near @t0, _hstr_4330
             a1 := t0
             t0 = 26
             a2 := t0
@@ -6826,7 +6806,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4354
+            addr.near @t0, _hstr_4340
             a1 := t0
             t0 = 9
             a2 := t0
@@ -6840,7 +6820,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4364
+            addr.near @t0, _hstr_4350
             a1 := t0
             t0 = 4
             a2 := t0
@@ -6854,7 +6834,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4374
+            addr.near @t0, _hstr_4360
             a1 := t0
             t0 = 23
             a2 := t0
@@ -6868,7 +6848,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4384
+            addr.near @t0, _hstr_4370
             a1 := t0
             t0 = 22
             a2 := t0
@@ -6882,7 +6862,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4394
+            addr.near @t0, _hstr_4380
             a1 := t0
             t0 = 13
             a2 := t0
@@ -6896,7 +6876,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4404
+            addr.near @t0, _hstr_4390
             a1 := t0
             t0 = 8
             a2 := t0
@@ -6910,7 +6890,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4414
+            addr.near @t0, _hstr_4400
             a1 := t0
             t0 = 24
             a2 := t0
@@ -6924,7 +6904,7 @@ init:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_4424
+            addr.near @t0, _hstr_4410
             a1 := t0
             t0 = 26
             a2 := t0
@@ -7260,7 +7240,7 @@ resolve_transient_meta:
             r_s2 := a2
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_4662
+            addr.near @t0, _hstr_4648
             a1 := t0
             t0 = 24
             a2 := t0
@@ -7558,7 +7538,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_4861
+            addr.near @t0, _hstr_4847
             a2 := t0
             t0 = 10
             a3 := t0
@@ -7579,7 +7559,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_4875
+            addr.near @t0, _hstr_4861
             a2 := t0
             t0 = 10
             a3 := t0
@@ -7589,14 +7569,14 @@ resolve_transient_meta:
             if t0 ~= 0 then
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_4882
+            addr.near @t0, _hstr_4868
             a1 := t0
             t0 = 22
             a2 := t0
             invoke set_pin_icon
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_4888
+            addr.near @t0, _hstr_4874
             a1 := t0
             t0 = 28
             a2 := t0
@@ -7614,7 +7594,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_4903
+            addr.near @t0, _hstr_4889
             a2 := t0
             t0 = 7
             a3 := t0
@@ -7635,7 +7615,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_4917
+            addr.near @t0, _hstr_4903
             a2 := t0
             t0 = 14
             a3 := t0
@@ -7645,14 +7625,14 @@ resolve_transient_meta:
             if t0 ~= 0 then
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_4924
+            addr.near @t0, _hstr_4910
             a1 := t0
             t0 = 24
             a2 := t0
             invoke set_pin_icon
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_4930
+            addr.near @t0, _hstr_4916
             a1 := t0
             t0 = 25
             a2 := t0
@@ -7670,7 +7650,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_4945
+            addr.near @t0, _hstr_4931
             a2 := t0
             t0 = 6
             a3 := t0
@@ -7691,7 +7671,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_4959
+            addr.near @t0, _hstr_4945
             a2 := t0
             t0 = 5
             a3 := t0
@@ -7701,14 +7681,14 @@ resolve_transient_meta:
             if t0 ~= 0 then
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_4966
+            addr.near @t0, _hstr_4952
             a1 := t0
             t0 = 12
             a2 := t0
             invoke set_pin_icon
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_4972
+            addr.near @t0, _hstr_4958
             a1 := t0
             t0 = 29
             a2 := t0
@@ -7726,7 +7706,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_4987
+            addr.near @t0, _hstr_4973
             a2 := t0
             t0 = 10
             a3 := t0
@@ -7747,7 +7727,7 @@ resolve_transient_meta:
             t0 = mem16[t0]
             t0:32 := t0:32
             a1 := t0
-            addr.near @t0, _hstr_5001
+            addr.near @t0, _hstr_4987
             a2 := t0
             t0 = 7
             a3 := t0
@@ -7757,14 +7737,14 @@ resolve_transient_meta:
             if t0 ~= 0 then
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_5008
+            addr.near @t0, _hstr_4994
             a1 := t0
             t0 = 29
             a2 := t0
             invoke set_pin_icon
             t0 := r_s3
             a0 := t0
-            addr.near @t0, _hstr_5014
+            addr.near @t0, _hstr_5000
             a1 := t0
             t0 = 28
             a2 := t0
@@ -8849,7 +8829,7 @@ on_window_list:
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_5706
+            addr.near @t0, _hstr_5692
             a1 := t0
             t0 = 3
             a2 := t0
@@ -10550,7 +10530,7 @@ on_drop:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_6917
+            addr.near @t0, _hstr_6903
             a1 := t0
             t0 = 24
             a2 := t0
@@ -10651,7 +10631,7 @@ on_drop:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_6994
+            addr.near @t0, _hstr_6980
             a1 := t0
             t0 = 3
             a2 := t0
@@ -10680,7 +10660,7 @@ on_drop:
             a0 := t0
             t0 = mem64[stack + frame.l16]
             a1 := t0
-            addr.near @t0, _hstr_7017
+            addr.near @t0, _hstr_7003
             a2 := t0
             t0 = 11
             a3 := t0
@@ -10696,7 +10676,7 @@ on_drop:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            addr.near @t0, _hstr_7027
+            addr.near @t0, _hstr_7013
             a1 := t0
             t0 = 11
             a2 := t0
@@ -13278,7 +13258,7 @@ render_tooltip_pill:
             if t0 ~= 0 then
             goto .ret
             end
-            addr.near @t0, _hstr_8720
+            addr.near @t0, _hstr_8706
             mem64[stack + frame.l3] = t0
             t0 = 17
             mem64[stack + frame.l4] = t0
@@ -14435,7 +14415,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l25
             a2 := t0
-            addr.near @t0, _hstr_9693
+            addr.near @t0, _hstr_9679
             a3 := t0
             t0 = 10
             a4 := t0
@@ -14572,7 +14552,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l25
             a2 := t0
-            addr.near @t0, _hstr_9803
+            addr.near @t0, _hstr_9789
             a3 := t0
             t0 = 12
             a4 := t0
@@ -14584,7 +14564,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l25
             a2 := t0
-            addr.near @t0, _hstr_9815
+            addr.near @t0, _hstr_9801
             a3 := t0
             t0 = 16
             a4 := t0
@@ -14780,7 +14760,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l25
             a2 := t0
-            addr.near @t0, _hstr_9973
+            addr.near @t0, _hstr_9959
             a3 := t0
             t0 = 17
             a4 := t0
@@ -14792,7 +14772,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l25
             a2 := t0
-            addr.near @t0, _hstr_9985
+            addr.near @t0, _hstr_9971
             a3 := t0
             t0 = 12
             a4 := t0
@@ -16196,7 +16176,7 @@ render:
             a0 := t0
             addr_stack @t0, frame.l34
             a1 := t0
-            addr.near @t0, _hstr_11192
+            addr.near @t0, _hstr_11178
             a2 := t0
             t0 = 17
             a3 := t0
@@ -16403,108 +16383,108 @@ render:
 end
 
 region rodata
-_hstr_4234:
+_hstr_4220:
     byte "ruby.terminal", 0
-_hstr_4244:
+_hstr_4230:
     byte "Terminal", 0
-_hstr_4254:
+_hstr_4240:
     byte "utilities-terminal", 0
-_hstr_4264:
+_hstr_4250:
     byte "/Applications/Terminal.app", 0
-_hstr_4274:
+_hstr_4260:
     byte "ruby.files", 0
-_hstr_4284:
+_hstr_4270:
     byte "Files", 0
-_hstr_4294:
+_hstr_4280:
     byte "system-file-manager", 0
-_hstr_4304:
+_hstr_4290:
     byte "/Applications/Files.app", 0
-_hstr_4314:
+_hstr_4300:
     byte "ruby.settings", 0
-_hstr_4324:
+_hstr_4310:
     byte "Settings", 0
-_hstr_4334:
+_hstr_4320:
     byte "preferences-system", 0
-_hstr_4344:
+_hstr_4330:
     byte "/Applications/Settings.app", 0
-_hstr_4354:
+_hstr_4340:
     byte "ruby.code", 0
-_hstr_4364:
+_hstr_4350:
     byte "Code", 0
-_hstr_4374:
+_hstr_4360:
     byte "accessories-text-editor", 0
-_hstr_4384:
+_hstr_4370:
     byte "/Applications/Code.app", 0
-_hstr_4394:
+_hstr_4380:
     byte "ruby.showcase", 0
-_hstr_4404:
+_hstr_4390:
     byte "Showcase", 0
-_hstr_4414:
+_hstr_4400:
     byte "applications-development", 0
-_hstr_4424:
+_hstr_4410:
     byte "/Applications/Showcase.app", 0
-_hstr_4662:
+_hstr_4648:
     byte "application-default-icon", 0
-_hstr_4861:
+_hstr_4847:
     byte "calculator", 0
-_hstr_4875:
+_hstr_4861:
     byte "Calculator", 0
-_hstr_4882:
+_hstr_4868:
     byte "accessories-calculator", 0
-_hstr_4888:
+_hstr_4874:
     byte "/Applications/Calculator.app", 0
-_hstr_4903:
+_hstr_4889:
     byte "monitor", 0
-_hstr_4917:
+_hstr_4903:
     byte "System Monitor", 0
-_hstr_4924:
+_hstr_4910:
     byte "utilities-system-monitor", 0
-_hstr_4930:
+_hstr_4916:
     byte "/Applications/Monitor.app", 0
-_hstr_4945:
+_hstr_4931:
     byte "viewer", 0
-_hstr_4959:
+_hstr_4945:
     byte "Image", 0
-_hstr_4966:
+_hstr_4952:
     byte "image-viewer", 0
-_hstr_4972:
+_hstr_4958:
     byte "/Applications/ImageViewer.app", 0
-_hstr_4987:
+_hstr_4973:
     byte "onboarding", 0
-_hstr_5001:
+_hstr_4987:
     byte "Welcome", 0
-_hstr_5008:
+_hstr_4994:
     byte "preferences-desktop-wallpaper", 0
-_hstr_5014:
+_hstr_5000:
     byte "/Applications/Onboarding.app", 0
-_hstr_5706:
+_hstr_5692:
     byte "App", 0
-_hstr_6917:
+_hstr_6903:
     byte "application-default-icon", 0
-_hstr_6994:
+_hstr_6980:
     byte "App", 0
-_hstr_7017:
+_hstr_7003:
     byte "ImageViewer", 0
-_hstr_7027:
+_hstr_7013:
     byte "ruby.viewer", 0
-_hstr_8720:
+_hstr_8706:
     byte "Multitasking View", 0
-_hstr_9693:
+_hstr_9679:
     byte "New Window", 0
-_hstr_9803:
+_hstr_9789:
     byte "Keep in Dock", 0
-_hstr_9815:
+_hstr_9801:
     byte "Remove from Dock", 0
-_hstr_9973:
+_hstr_9959:
     byte "Close All Windows", 0
-_hstr_9985:
+_hstr_9971:
     byte "Close Window", 0
-_hstr_11192:
+_hstr_11178:
     byte "multitasking-view", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=4b0dcd5669184cb71cb929a6853677b4bc732b86173c90adb39644e48da51ffb target=portable
-// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=32cb7fb97a01946fabdc1f7c6a968c3dbfe8f5d03545e5e0da903052a17014e6
+// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=9917fbe1462cd44aca312d6a335dd0530f5dd6bb1f794019b2d7d0609067e6ac
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=b5e4d3d9482c1e65533d92d39dd221fcc5535773cceae9ff752aedd1213eed1a
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=5fe41e28bec8bfd3c2da709146a35ea07a1da623435e7bb99b9cee40b0cb80dd

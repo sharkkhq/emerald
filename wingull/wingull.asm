@@ -570,6 +570,10 @@ region text, exec, align=16
                         movi @a3, (1 << 16) | core.BAR_HEIGHT_PT
                         invoke window.send_header
                     end
+                else
+                    addr @t0, pstate
+                    t1 = 1
+                    mem32[t0 + core.PanelState.dirty] = t1:32
                 end
             .done:
             end
@@ -809,8 +813,10 @@ region text, exec, align=16
                     end
 
                 when proto.EVENT_FRAME_SHOWN then
+                    addr @t0, rx_buf
+                    a1:32 = mem32[t0 + proto.Header.serial]
                     addr @a0, pool
-                    invoke rt.pool_on_frame_shown
+                    invoke rt.pool_on_frame_shown_serial
 
                 when proto.EVENT_BUFFER_RELEASED then
                     addr @a0, pool

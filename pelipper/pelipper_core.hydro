@@ -424,11 +424,10 @@ region text
         end
         if want_vis ~= st.visible then
             st.visible = want_vis
-            st.pending_vis_sync = 1
-            out_act.kind = ACTION_SET_VISIBILITY
-            out_act.visible = want_vis
-            return ACTION_SET_VISIBILITY
         end
+        // Porygon owns ANCHOR_BOTTOM dock intellihide via update_dock_intellihide;
+        // do not emit ACTION_SET_VISIBILITY / MSG_SET_PANEL_ZONE when exclusive_zone
+        // has not changed, avoiding unnecessary full-screen Porygon repaints.
         return ACTION_NONE
     end
 
@@ -1340,9 +1339,8 @@ region text
             end
         end
 
-        // ALWAYS evaluate intellihide visibility even when pin_count changes!
-        // eval_visibility sets st.pending_vis_sync = 1 whenever visibility flips, so
-        // pelipper.asm flushes MSG_SET_PANEL_ZONE even when ACTION_RESIZE_DOCK is returned.
+        // Keep local st.visible in sync (Porygon owns ANCHOR_BOTTOM dock intellihide via
+        // update_dock_intellihide; no redundant MSG_SET_PANEL_ZONE when exclusive_zone is unchanged).
         local vis_act: u32 = eval_visibility(st, out_act)
         if vis_act ~= ACTION_NONE then
             changed = true

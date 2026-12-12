@@ -155,7 +155,7 @@ struct SurfaceSlot, layout=c
     prev_slot_idx:       u32        // +0x1A0  previously active buffer slot (retired on present)
     resize_settle:       u32        // +0x1A4  1 after GRAB_RESIZE mouse-up until next matching MSG_PRESENT
     resize_settle_edges: u32        // +0x1A8  grab_edges retained during resize_settle for edge pinning
-    _pad_slot_tail:      u32        // +0x1AC  8-byte alignment tail
+    release_mask:        u32        // +0x1AC  bitmask of buffer slots (s < 32) pending EVENT_BUFFER_RELEASED
 end
 assert SurfaceSlot.SIZE == 432
 assert SurfaceSlot.ALIGN == 8
@@ -169,6 +169,7 @@ assert SurfaceSlot.geom_anim_q16 == 0x16C
 assert SurfaceSlot.pend_geom_ready == 0x180
 assert SurfaceSlot.prev_slot_idx == 0x1A0
 assert SurfaceSlot.resize_settle == 0x1A4
+assert SurfaceSlot.release_mask == 0x1AC
 
 struct OutputSlot, layout=c
     origin_x_px:        i32         // +0x00  virtual desktop X origin (px)
@@ -1855,6 +1856,7 @@ region text, align=16
                 invoke invalidate_offers_for_surface
                 t1 = 0
                 mem32[slotp + SurfaceSlot.pending_notify] = t1:32
+                mem32[slotp + SurfaceSlot.release_mask] = t1:32
                 mem32[slotp + SurfaceSlot.press_serial] = t1:32
                 t0:32 = mem32[slotp + SurfaceSlot.states]
                 t1 = proto.STATE_FOCUSED

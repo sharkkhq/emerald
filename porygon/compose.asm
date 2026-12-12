@@ -7501,9 +7501,9 @@ region text, align=16
     align 4
     flush_client_frame_events:
         do
-            let i @ abi.s0, slotp @ abi.s1, now_ns @ abi.s2
+            let i @ abi.s0, slotp @ abi.s1, now_ns @ abi.s2, rel_mask @ abi.s3, bit_idx @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(fev: u8[proto.FrameEvent.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(fev: u8[proto.FrameEvent.SIZE]), align 16
                 invoke usys.u_clock_monotonic
                 now_ns := r0
 
@@ -7518,37 +7518,56 @@ region text, align=16
                         if t0:32 == 0 then
                             t0:32 = mem32[slotp + pstate.SurfaceSlot.pending_notify]
                             if t0:32 ~= 0 then
-                            t1 = 0
-                            mem32[slotp + pstate.SurfaceSlot.pending_notify] = t1:32
+                                t1 = 0
+                                mem32[slotp + pstate.SurfaceSlot.pending_notify] = t1:32
 
-                            addr_stack @t0, frame.fev
-                            t1 = proto.EVENT_FRAME_SHOWN
-                            mem16[t0 + proto.Header.kind] = t1
-                            t1 = 0
-                            mem16[t0 + proto.Header.flags] = t1
-                            t1 = proto.FrameEvent.SIZE
-                            mem32[t0 + proto.Header.size] = t1:32
-                            t1:32 = mem32[slotp + pstate.SurfaceSlot.last_frame_serial]
-                            mem32[t0 + proto.Header.serial] = t1:32
-                            t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
-                            mem32[t0 + proto.Header.aux] = t1:32
-                            mem64[t0 + proto.FrameEvent.timestamp_ns] = now_ns
+                                addr_stack @t0, frame.fev
+                                t1 = proto.EVENT_FRAME_SHOWN
+                                mem16[t0 + proto.Header.kind] = t1
+                                t1 = 0
+                                mem16[t0 + proto.Header.flags] = t1
+                                t1 = proto.FrameEvent.SIZE
+                                mem32[t0 + proto.Header.size] = t1:32
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.last_frame_serial]
+                                mem32[t0 + proto.Header.serial] = t1:32
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                                mem32[t0 + proto.Header.aux] = t1:32
+                                mem64[t0 + proto.FrameEvent.timestamp_ns] = now_ns
 
-                            a0 = mem64[slotp + pstate.SurfaceSlot.channel]
-                            addr_stack @a1, frame.fev
-                            a2 = proto.FrameEvent.SIZE
-                            invoke pstate.send_channel_bytes
+                                a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                addr_stack @a1, frame.fev
+                                a2 = proto.FrameEvent.SIZE
+                                invoke pstate.send_channel_bytes
 
-                            addr_stack @t0, frame.fev
-                            t1 = proto.EVENT_BUFFER_RELEASED
-                            mem16[t0 + proto.Header.kind] = t1
-                            t1:32 = mem32[slotp + pstate.SurfaceSlot.prev_slot_idx]
-                            mem32[t0 + proto.Header.aux] = t1:32
-                            a0 = mem64[slotp + pstate.SurfaceSlot.channel]
-                            addr_stack @a1, frame.fev
-                            a2 = proto.FrameEvent.SIZE
-                            invoke pstate.send_channel_bytes
-                        end
+                                rel_mask:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                                t1 = 0
+                                mem32[slotp + pstate.SurfaceSlot.release_mask] = t1:32
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                                if t0:32 <u 32 then
+                                    a0 = 1
+                                    a1 := t0
+                                    invoke math.shift_left_var_64
+                                    r0 = ~r0
+                                    rel_mask &= r0
+                                end
+                                bit_idx = 0
+                                while rel_mask:32 ~= 0 do
+                                    t0 := rel_mask
+                                    t0 &= 1
+                                    if t0 ~= 0 then
+                                        addr_stack @t0, frame.fev
+                                        t1 = proto.EVENT_BUFFER_RELEASED
+                                        mem16[t0 + proto.Header.kind] = t1
+                                        mem32[t0 + proto.Header.aux] = bit_idx:32
+                                        a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                        addr_stack @a1, frame.fev
+                                        a2 = proto.FrameEvent.SIZE
+                                        invoke pstate.send_channel_bytes
+                                    end
+                                    rel_mask >>= 1
+                                    bit_idx += 1
+                                end
+                            end
                         end
                     end
                     i += 1
@@ -8553,6 +8572,11 @@ region text, align=16
                         t1 = 0
                         mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
                         mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                        t1:32 = mem32[t0 + pstate.CompositorState.output_count]
+                        if t1:32 >u 1 then
+                            invoke present_secondary_outputs
+                        end
+                        invoke flush_client_frame_events
                         goto .done
                     end
                     if rcnt >u pstate.MAX_DIRTY_RECTS then

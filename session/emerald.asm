@@ -82,6 +82,14 @@ contract close_if_nonzero
     stack_net 0
 end
 
+contract drain_stale_channel
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
 contract unbind_and_close
     inputs    abi.arg0
     outputs   none
@@ -696,10 +704,13 @@ region bss, write, nobits, align=16
     font_path_buf:  reserve u8[128]
     font_req_path:  reserve u8[128]
     port_evs:       reserve u8[16 * ipc.PortEvent.SIZE]
-    disp_info_buf:  reserve u8[devt.DevInfo.SIZE]
-    rx_msg_buf:     reserve u8[ipc.CHAN_MAX_MSG_BYTES]
-    rx_handle_buf:  reserve u64
-    tx_msg_buf:     reserve u8[64]
+    disp_info_buf:        reserve u8[devt.DevInfo.SIZE]
+    rx_msg_buf:           reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    rx_handle_buf:        reserve u64
+    drain_msg_buf:        reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    last_window_list_buf: reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    last_window_list_len: reserve u64
+    tx_msg_buf:           reserve u8[64]
 end
 
 // ============================================================================
@@ -755,6 +766,37 @@ region text, exec, align=16
                 a4 = 0
                 a5 = 0
                 invoke usys.u_syscall5
+            end
+            ret
+        end
+
+    // drain_stale_channel(chan_h) — non-blockingly drains queued stale replies & closes any moved handles
+    align 4
+    drain_stale_channel:
+        do
+            let chan @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, r1 @ abi.ret1
+            if a0 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, locals(rxh: u64), align 16
+                chan := a0
+            .loop:
+                a0 = 0
+                mem64[stack + frame.rxh] = a0
+                a0 := chan
+                addr @a1, drain_msg_buf
+                movi @a2, ipc.CHAN_MAX_MSG_BYTES
+                addr_stack @a3, frame.rxh
+                invoke window.receive_event
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                a0 = mem64[stack + frame.rxh]
+                invoke close_if_nonzero
+                goto .loop
+            .done:
             end
             ret
         end
@@ -1740,10 +1782,10 @@ region text, exec, align=16
     align 4
     query_audio_state:
         do
-            let pt @ abi.s0, seq @ abi.s1
+            let pt @ abi.s0, seq @ abi.s1, ddl @ abi.s2
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, locals(req: u8[paud.AudReq.SIZE], resp: u8[paud.AudResp.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(req: u8[paud.AudReq.SIZE], resp: u8[paud.AudResp.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
                 t0 = 0
                 mem64[stack + frame.rxh] = t0
                 addr @t0, sst
@@ -1756,6 +1798,11 @@ region text, exec, align=16
                     goto .done
                 end
 
+                // Drain any stale leftover replies before sending a new synchronous request
+                movi @a0, HANDLE_AUDIO_CTL
+                invoke drain_stale_channel
+
+                addr @t0, sst
                 seq = mem64[t0 + SessionState.audio_req_seq]
                 seq += 1
                 mem64[t0 + SessionState.audio_req_seq] = seq
@@ -1784,13 +1831,15 @@ region text, exec, align=16
                 end
 
                 invoke usys.u_clock_monotonic
-                movi @a4, 1000000000
-                a4 += r0
+                movi @ddl, 1000000000
+                ddl += r0
 
+            .wait_loop:
                 a0 = sc.SYS_PORT_WAIT
                 a1 := pt
                 addr_stack @a2, frame.ev
                 a3 = 1
+                a4 := ddl
                 a5 = 0
                 invoke usys.u_syscall5
                 if r1 ~= err.OK then
@@ -1800,23 +1849,40 @@ region text, exec, align=16
                     goto .done
                 end
 
+            .recv_loop:
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
                 movi @a0, HANDLE_AUDIO_CTL
                 addr_stack @a1, frame.resp
                 a2 = paud.AudResp.SIZE
                 addr_stack @a3, frame.rxh
                 invoke window.receive_event
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .wait_loop
+                end
                 if r1 ~= err.OK then
                     goto .drop_h
                 end
                 if r0 <u paud.AudResp.SIZE then
-                    goto .drop_h
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
                 end
 
                 addr_stack @t0, frame.resp
                 t1:32 = mem32[t0 + paud.AudResp.magic]
                 movi @a0, paud.AUD_MAGIC
                 if t1:32 ~= a0:32 then
-                    goto .drop_h
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
+                end
+                t1 = mem64[t0 + paud.AudResp.seq]
+                if t1 ~= seq then
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
                 end
                 t1 = smem32[t0 + paud.AudResp.status]
                 if t1 ~= err.OK then
@@ -1849,10 +1915,10 @@ region text, exec, align=16
     align 4
     handle_audio_set:
         do
-            let vol @ abi.s0, muted @ abi.s1, pt @ abi.s2, seq @ abi.s3
+            let vol @ abi.s0, muted @ abi.s1, pt @ abi.s2, seq @ abi.s3, ddl @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(req: u8[paud.AudReq.SIZE], resp: u8[paud.AudResp.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(req: u8[paud.AudReq.SIZE], resp: u8[paud.AudResp.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
                 t0 = 0
                 mem64[stack + frame.rxh] = t0
                 vol := a0
@@ -1874,6 +1940,11 @@ region text, exec, align=16
                     goto .done
                 end
 
+                // Drain any stale leftover replies before sending a new synchronous request
+                movi @a0, HANDLE_AUDIO_CTL
+                invoke drain_stale_channel
+
+                addr @t0, sst
                 seq = mem64[t0 + SessionState.audio_req_seq]
                 seq += 1
                 mem64[t0 + SessionState.audio_req_seq] = seq
@@ -1902,13 +1973,15 @@ region text, exec, align=16
                 end
 
                 invoke usys.u_clock_monotonic
-                movi @a4, 1000000000
-                a4 += r0
+                movi @ddl, 1000000000
+                ddl += r0
 
+            .wait_loop:
                 a0 = sc.SYS_PORT_WAIT
                 a1 := pt
                 addr_stack @a2, frame.ev
                 a3 = 1
+                a4 := ddl
                 a5 = 0
                 invoke usys.u_syscall5
                 if r1 ~= err.OK then
@@ -1918,23 +1991,40 @@ region text, exec, align=16
                     goto .done
                 end
 
+            .recv_loop:
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
                 movi @a0, HANDLE_AUDIO_CTL
                 addr_stack @a1, frame.resp
                 a2 = paud.AudResp.SIZE
                 addr_stack @a3, frame.rxh
                 invoke window.receive_event
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .wait_loop
+                end
                 if r1 ~= err.OK then
                     goto .drop_h
                 end
                 if r0 <u paud.AudResp.SIZE then
-                    goto .drop_h
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
                 end
 
                 addr_stack @t0, frame.resp
                 t1:32 = mem32[t0 + paud.AudResp.magic]
                 movi @a0, paud.AUD_MAGIC
                 if t1:32 ~= a0:32 then
-                    goto .drop_h
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
+                end
+                t1 = mem64[t0 + paud.AudResp.seq]
+                if t1 ~= seq then
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
                 end
                 t1 = smem32[t0 + paud.AudResp.status]
                 if t1 ~= err.OK then
@@ -4420,7 +4510,7 @@ region text, exec, align=16
                     addr @t1, settings_chans
                     a0 = mem64[t1 + t0 * 8]
                     mem64[t1 + t0 * 8] = a1
-                    invoke close_if_nonzero
+                    invoke unbind_and_close
                 end
                 a0 := app_w
                 invoke close_if_nonzero
@@ -4454,10 +4544,12 @@ region text, exec, align=16
     align 4
     overseer_ctl_rpc:
         do
-            let rxp @ abi.s0, rxc @ abi.s1, tmo @ abi.s2, pt @ abi.s3
+            let rxp @ abi.s0, rxc @ abi.s1, tmo @ abi.s2, pt @ abi.s3, txp @ abi.s4, txl @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(ev: u8[ipc.PortEvent.SIZE], rxh: u64, deadline: u64), align 16
+                txp := a0
+                txl := a1
                 rxp := a2
                 rxc := a3
                 tmo := a4
@@ -4473,10 +4565,14 @@ region text, exec, align=16
                     goto .done
                 end
 
-                // Send request on HANDLE_OVERSEER_CTL
-                a2 := a1
-                a1 := a0
+                // Non-blockingly drain any stale leftover replies before sending a new synchronous request
                 movi @a0, HANDLE_OVERSEER_CTL
+                invoke drain_stale_channel
+
+                // Send request on HANDLE_OVERSEER_CTL
+                movi @a0, HANDLE_OVERSEER_CTL
+                a1 := txp
+                a2 := txl
                 a3 = 0
                 invoke window.send_raw
                 if r0 ~= err.OK then
@@ -4490,12 +4586,15 @@ region text, exec, align=16
                 movi @t1, 1000000
                 a4 *= t1
                 a4 += r0
+                mem64[stack + frame.deadline] = a4
 
+            .wait_loop:
                 // Wait for SIG_READABLE on ctl_port_h up to deadline
                 a0 = sc.SYS_PORT_WAIT
                 a1 := pt
                 addr_stack @a2, frame.ev
                 a3 = 1
+                a4 = mem64[stack + frame.deadline]
                 a5 = 0
                 invoke usys.u_syscall5
                 if r1 ~= err.OK then
@@ -4507,13 +4606,21 @@ region text, exec, align=16
                     goto .done
                 end
 
-                // Receive reply bytes
+                // Receive reply bytes (loop on ERR_AGAIN if a stale SIG_READABLE PortEvent fired)
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
                 movi @a0, HANDLE_OVERSEER_CTL
                 a1 := rxp
                 a2 := rxc
                 addr_stack @a3, frame.rxh
                 invoke window.receive_event
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .wait_loop
+                end
                 if r1 ~= err.OK then
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
                     r0 = 0
                     goto .done
                 end
@@ -4534,10 +4641,10 @@ region text, exec, align=16
     align 4
     mint_http_client:
         do
-            let flg @ abi.s0, pt @ abi.s1, seq @ abi.s2
+            let flg @ abi.s0, pt @ abi.s1, seq @ abi.s2, ddl @ abi.s3
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(req: u8[phttp.HttpReqHdr.SIZE], resp: u8[phttp.HttpRespHdr.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(req: u8[phttp.HttpReqHdr.SIZE], resp: u8[phttp.HttpRespHdr.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
                 flg := a0
                 t0 = 0
                 mem64[stack + frame.rxh] = t0
@@ -4554,7 +4661,12 @@ region text, exec, align=16
                     goto .done
                 end
 
+                // Drain any stale leftover replies (closing any moved handles!) before sending new request
+                movi @a0, HANDLE_HTTP_CTL
+                invoke drain_stale_channel
+
                 // Monotonic req_id
+                addr @t0, sst
                 seq:32 = mem32[t0 + SessionState.http_req_seq]
                 seq += 1
                 mem32[t0 + SessionState.http_req_seq] = seq:32
@@ -4588,13 +4700,15 @@ region text, exec, align=16
 
                 // Bounded 2000 ms timeout on http_port_h
                 invoke usys.u_clock_monotonic
-                movi @a4, 2000000000
-                a4 += r0
+                movi @ddl, 2000000000
+                ddl += r0
 
+            .wait_loop:
                 a0 = sc.SYS_PORT_WAIT
                 a1 := pt
                 addr_stack @a2, frame.ev
                 a3 = 1
+                a4 := ddl
                 a5 = 0
                 invoke usys.u_syscall5
                 if r1 ~= err.OK then
@@ -4606,23 +4720,40 @@ region text, exec, align=16
                     goto .done
                 end
 
+            .recv_loop:
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
                 movi @a0, HANDLE_HTTP_CTL
                 addr_stack @a1, frame.resp
                 a2 = phttp.HttpRespHdr.SIZE
                 addr_stack @a3, frame.rxh
                 invoke window.receive_event
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .wait_loop
+                end
                 if r1 ~= err.OK then
                     goto .fail_close
                 end
                 if r0 <u phttp.HttpRespHdr.SIZE then
-                    goto .fail_close
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
                 end
 
                 addr_stack @t0, frame.resp
                 t1:32 = mem32[t0 + phttp.HttpRespHdr.magic]
                 movi @a0, phttp.HTTP_MSG_MAGIC
                 if t1:32 ~= a0:32 then
-                    goto .fail_close
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
+                end
+                t1:32 = mem32[t0 + phttp.HttpRespHdr.req_id]
+                if t1:32 ~= seq:32 then
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
                 end
                 t1:32 = mem32[t0 + phttp.HttpRespHdr.err_code]
                 if t1:32 ~= 0 then
@@ -5685,132 +5816,77 @@ region text, exec, align=16
                 a4 := h
                 a4 *= stride
                 a4 += 4095
-                movi @t0, 4095
-                t0 = ~t0
+                movi @t0, typ.PAGE_MASK
                 a4 &= t0
                 mem64[stack + frame.cap_bytes] = a4
 
-                a0 = sc.SYS_VM_MAP
-                movi @a1, HANDLE_SELF_SPACE
+                movi @a0, HANDLE_SELF_SPACE
+                a1 = 0
                 a2 = mem64[stack + frame.cap_vmo]
                 a3 = 0
                 a5 = mm.VM_PROT_READ
-                invoke usys.u_syscall5
+                invoke usys.u_sys_vm_map
                 if r1 ~= err.OK then
                     goto .cleanup
                 end
                 cap_va := r0
 
                 // Allocate & map transient rgba_buf VmObj (W * H * 4, page-aligned)
-                a1 := w
-                a1 *= h
-                a1 <<= 2
-                a1 += 4095
-                movi @t0, 4095
-                t0 = ~t0
-                a1 &= t0
-                mem64[stack + frame.rgba_bytes] = a1
-
-                a0 = sc.SYS_VMOBJ_CREATE
-                a2 = 0
-                a3 = 0
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
-                if r1 ~= err.OK then
-                    goto .cleanup
-                end
-                mem64[stack + frame.rgba_vmo] = r0
-
-                a0 = sc.SYS_VM_MAP
-                movi @a1, HANDLE_SELF_SPACE
-                a2 = mem64[stack + frame.rgba_vmo]
-                a3 = 0
-                a4 = mem64[stack + frame.rgba_bytes]
-                movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
-                invoke usys.u_syscall5
-                if r1 ~= err.OK then
+                a0 := w
+                a0 *= h
+                a0 <<= 2
+                a0 += 4095
+                movi @t0, typ.PAGE_MASK
+                a0 &= t0
+                mem64[stack + frame.rgba_bytes] = a0
+                invoke rt.alloc_rw_vmo
+                if r0 == 0 then
                     goto .cleanup
                 end
                 rgba_va := r0
+                mem64[stack + frame.rgba_vmo] = r1
 
                 // Allocate & map transient png_scratch VmObj (8192 + H * (1 + W * 4), page-aligned)
-                a1 := w
-                a1 <<= 2
-                a1 += 1
-                a1 *= h
+                a0 := w
+                a0 <<= 2
+                a0 += 1
+                a0 *= h
                 movi @t0, 8192
-                a1 += t0
-                a1 += 4095
-                movi @t0, 4095
-                t0 = ~t0
-                a1 &= t0
-                mem64[stack + frame.scr_bytes] = a1
-
-                a0 = sc.SYS_VMOBJ_CREATE
-                a2 = 0
-                a3 = 0
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
-                if r1 ~= err.OK then
-                    goto .cleanup
-                end
-                mem64[stack + frame.scr_vmo] = r0
-
-                a0 = sc.SYS_VM_MAP
-                movi @a1, HANDLE_SELF_SPACE
-                a2 = mem64[stack + frame.scr_vmo]
-                a3 = 0
-                a4 = mem64[stack + frame.scr_bytes]
-                movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
-                invoke usys.u_syscall5
-                if r1 ~= err.OK then
+                a0 += t0
+                a0 += 4095
+                movi @t0, typ.PAGE_MASK
+                a0 &= t0
+                mem64[stack + frame.scr_bytes] = a0
+                invoke rt.alloc_rw_vmo
+                if r0 == 0 then
                     goto .cleanup
                 end
                 mem64[stack + frame.scr_va] = r0
+                mem64[stack + frame.scr_vmo] = r1
 
                 // Allocate & map png_out VmObj (max(65536, W*H*4 + W*H/2 + 4096), page-aligned)
-                a1 := w
-                a1 *= h
-                t0 := a1
+                a0 := w
+                a0 *= h
+                t0 := a0
                 t0 >>= 1
-                a1 <<= 2
-                a1 += t0
+                a0 <<= 2
+                a0 += t0
                 movi @t0, 4096
-                a1 += t0
+                a0 += t0
                 movi @t0, 65536
-                if a1 <u t0 then
-                    a1 := t0
+                if a0 <u t0 then
+                    a0 := t0
                 end
-                a1 += 4095
-                movi @t0, 4095
-                t0 = ~t0
-                a1 &= t0
-                mem64[stack + frame.png_cap] = a1
-
-                a0 = sc.SYS_VMOBJ_CREATE
-                a2 = 0
-                a3 = 0
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
-                if r1 ~= err.OK then
-                    goto .cleanup
-                end
-                mem64[stack + frame.png_vmo] = r0
-
-                a0 = sc.SYS_VM_MAP
-                movi @a1, HANDLE_SELF_SPACE
-                a2 = mem64[stack + frame.png_vmo]
-                a3 = 0
-                a4 = mem64[stack + frame.png_cap]
-                movi @a5, mm.VM_PROT_READ | mm.VM_PROT_WRITE
-                invoke usys.u_syscall5
-                if r1 ~= err.OK then
+                a0 += 4095
+                movi @t0, typ.PAGE_MASK
+                a0 &= t0
+                mem64[stack + frame.png_cap] = a0
+                invoke rt.alloc_rw_vmo
+                if r0 == 0 then
                     goto .cleanup
                 end
                 png_va := r0
+                mem64[stack + frame.png_vmo] = r1
 
                 // 3. Swizzle XRGB8888 ([B, G, R, X]) -> RGBA8 ([R, G, B, 0xFF]) row-by-row using stride
                 a0 = 0                              // y = 0..h-1
@@ -5867,47 +5943,28 @@ region text, exec, align=16
                 mem64[stack + frame.png_len] = r0
 
                 // 5. Immediately unmap & close raw capture VMO, rgba_buf, and png_scratch
-                a0 = sc.SYS_VM_UNMAP
-                movi @a1, HANDLE_SELF_SPACE
-                a2 := cap_va
-                a3 = mem64[stack + frame.cap_bytes]
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
-                cap_va = 0
-
                 a0 = mem64[stack + frame.cap_vmo]
-                invoke close_if_nonzero
+                a1 := cap_va
+                a2 = mem64[stack + frame.cap_bytes]
+                invoke rt.free_vmo
+                cap_va = 0
                 t0 = 0
                 mem64[stack + frame.cap_vmo] = t0
 
-                a0 = sc.SYS_VM_UNMAP
-                movi @a1, HANDLE_SELF_SPACE
-                a2 := rgba_va
-                a3 = mem64[stack + frame.rgba_bytes]
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
-                rgba_va = 0
-
                 a0 = mem64[stack + frame.rgba_vmo]
-                invoke close_if_nonzero
+                a1 := rgba_va
+                a2 = mem64[stack + frame.rgba_bytes]
+                invoke rt.free_vmo
+                rgba_va = 0
                 t0 = 0
                 mem64[stack + frame.rgba_vmo] = t0
 
-                a0 = sc.SYS_VM_UNMAP
-                movi @a1, HANDLE_SELF_SPACE
-                a2 = mem64[stack + frame.scr_va]
-                a3 = mem64[stack + frame.scr_bytes]
-                a4 = 0
-                a5 = 0
-                invoke usys.u_syscall5
+                a0 = mem64[stack + frame.scr_vmo]
+                a1 = mem64[stack + frame.scr_va]
+                a2 = mem64[stack + frame.scr_bytes]
+                invoke rt.free_vmo
                 t0 = 0
                 mem64[stack + frame.scr_va] = t0
-
-                a0 = mem64[stack + frame.scr_vmo]
-                invoke close_if_nonzero
-                t0 = 0
                 mem64[stack + frame.scr_vmo] = t0
 
                 // 6. Compute wall-clock filename & write atomically to GFS (/Home/Pictures/Screenshot-*.png)
@@ -6080,50 +6137,25 @@ region text, exec, align=16
                 end
 
             .cleanup:
-                if cap_va ~= 0 then
-                    a0 = sc.SYS_VM_UNMAP
-                    movi @a1, HANDLE_SELF_SPACE
-                    a2 := cap_va
-                    a3 = mem64[stack + frame.cap_bytes]
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
-                if rgba_va ~= 0 then
-                    a0 = sc.SYS_VM_UNMAP
-                    movi @a1, HANDLE_SELF_SPACE
-                    a2 := rgba_va
-                    a3 = mem64[stack + frame.rgba_bytes]
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
-                a2 = mem64[stack + frame.scr_va]
-                if a2 ~= 0 then
-                    a0 = sc.SYS_VM_UNMAP
-                    movi @a1, HANDLE_SELF_SPACE
-                    a3 = mem64[stack + frame.scr_bytes]
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
-                if png_va ~= 0 then
-                    a0 = sc.SYS_VM_UNMAP
-                    movi @a1, HANDLE_SELF_SPACE
-                    a2 := png_va
-                    a3 = mem64[stack + frame.png_cap]
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
                 a0 = mem64[stack + frame.cap_vmo]
-                invoke close_if_nonzero
+                a1 := cap_va
+                a2 = mem64[stack + frame.cap_bytes]
+                invoke rt.free_vmo
+
                 a0 = mem64[stack + frame.rgba_vmo]
-                invoke close_if_nonzero
+                a1 := rgba_va
+                a2 = mem64[stack + frame.rgba_bytes]
+                invoke rt.free_vmo
+
                 a0 = mem64[stack + frame.scr_vmo]
-                invoke close_if_nonzero
+                a1 = mem64[stack + frame.scr_va]
+                a2 = mem64[stack + frame.scr_bytes]
+                invoke rt.free_vmo
+
                 a0 = mem64[stack + frame.png_vmo]
-                invoke close_if_nonzero
+                a1 := png_va
+                a2 = mem64[stack + frame.png_cap]
+                invoke rt.free_vmo
             end
             ret
         end
@@ -6163,6 +6195,16 @@ region text, exec, align=16
                 a0 = mem16[t0 + proto.Header.kind]
                 match a0
                 when proto.SHELL_WINDOW_LIST then
+                    // Cache latest SHELL_WINDOW_LIST for immediate replay on panel crash-recovery respawn
+                    movi @t0, ipc.CHAN_MAX_MSG_BYTES
+                    if blen <=u t0 then
+                        addr @a0, last_window_list_buf
+                        addr @a1, rx_msg_buf
+                        a2 := blen
+                        invoke mem.copy
+                        addr @t0, last_window_list_len
+                        mem64[t0] = blen
+                    end
                     // Keep non-overridden desktop_cfg.scale_q16 synced with Porygon's EDID auto-Retina scale
                     if blen >=u proto.WindowListHeader.SIZE then
                         addr @a1, desktop_cfg
@@ -6415,7 +6457,7 @@ region text, exec, align=16
                             addr @t0, settings_perms
                             mem32[t0 + sidx * 4] = a0:32
                             a0 := chan
-                            invoke close_if_nonzero
+                            invoke unbind_and_close
                         end
                     end
                     goto .done
@@ -7247,7 +7289,20 @@ region text, exec, align=16
                     mem64[t0 + proc_off] = r0
                     invoke discover_and_push_app_catalog
                     invoke send_prefs_to_all
+                    invoke send_keymap_to_all
                     invoke send_audio_state_to_all
+                    // Replay cached SHELL_WINDOW_LIST so respawned panel restores dots, workspaces & transparency immediately
+                    addr @t0, last_window_list_len
+                    a2 = mem64[t0]
+                    if a2 >=u proto.Header.SIZE then
+                        addr @t0, sst
+                        a0 = mem64[t0 + ctl_off]
+                        if a0 ~= 0 then
+                            addr @a1, last_window_list_buf
+                            a3 = 0
+                            invoke window.send_raw
+                        end
+                    end
                 end
             .done:
             end
@@ -7299,6 +7354,9 @@ region text, exec, align=16
                 addr @t0, sst
                 t1 = 0
                 mem32[t0 + SessionState.has_display_info] = t1:32
+                addr @t0, last_window_list_len
+                mem64[t0] = t1
+                addr @t0, sst
                 t1:32 = mem32[t0 + SessionState.should_exit]
                 if t1:32 ~= 0 then
                     r0 = 1

@@ -173,6 +173,16 @@ region text, exec, align=16
                 w_pt:32 := a0:32
                 h_pt:32 := a1:32
 
+                // Clamp logical width against known screen_w_pt BEFORE MSG_OPEN & pool allocation
+                // so act_width matches Porygon's pend_w on frame 1 (zero double-resize flash!).
+                addr @t0, hst
+                t1:32 = mem32[t0 + HostState.screen_w_pt]
+                if t1:32 ~= 0 then
+                    if w_pt:32 >u t1:32 then
+                        w_pt:32 := t1:32
+                    end
+                end
+
                 addr @a0, dstate
                 invoke core.idle_h_pt
                 idle_h:32 := r0:32
@@ -233,14 +243,8 @@ region text, exec, align=16
                 addr @a1, open_req
                 invoke window.open
 
-                // Track expected logical geometry (clamped against known screen_w_pt) to ignore stale bounces
+                // Track expected logical geometry (already clamped against screen_w_pt) to ignore stale bounces
                 addr @t0, hst
-                t1:32 = mem32[t0 + HostState.screen_w_pt]
-                if t1:32 ~= 0 then
-                    if w_pt:32 >u t1:32 then
-                        w_pt:32 := t1:32
-                    end
-                end
                 mem32[t0 + HostState.expected_w] = w_pt:32
                 mem32[t0 + HostState.expected_h] = h_pt:32
 
@@ -251,6 +255,8 @@ region text, exec, align=16
                 t1 = mem64[t0 + rt.SurfacePool.vmo_va]
                 if t1 ~= 0 then
                     addr @t0, dstate
+                    mem32[t0 + core.DockState.width_pt] = w_pt:32
+                    mem32[t0 + core.DockState.height_pt] = h_pt:32
                     a0 := w_pt
                     a1:32 = mem32[t0 + core.DockState.scale_q16]
                     invoke math.scale_q16_min1
@@ -500,6 +506,10 @@ region text, exec, align=16
                 if r0 == err.OK then
                     addr @t0, dstate
                     t1 = 0
+                    mem32[t0 + core.DockState.dirty] = t1:32
+                else
+                    addr @t0, dstate
+                    t1 = 1
                     mem32[t0 + core.DockState.dirty] = t1:32
                 end
             .done:
@@ -767,8 +777,10 @@ region text, exec, align=16
                     end
 
                 when proto.EVENT_FRAME_SHOWN then
+                    addr @t0, rx_buf
+                    a1:32 = mem32[t0 + proto.Header.serial]
                     addr @a0, pool
-                    invoke rt.pool_on_frame_shown
+                    invoke rt.pool_on_frame_shown_serial
 
                 when proto.EVENT_BUFFER_RELEASED then
                     addr @a0, pool

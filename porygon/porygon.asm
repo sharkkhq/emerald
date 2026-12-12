@@ -3848,25 +3848,43 @@ region text, exec, align=16
                     end
                     mem64[stack + frame.dmg_i] = a0             // save req_slot safely across helper calls
 
-                    // Save retired slot index BEFORE updating act_slot_idx so EVENT_BUFFER_RELEASED reports the retired slot!
+                    // Track retired buffer slots in release_mask so rapid double-presents neither
+                    // release the active scanout slot nor lose pending EVENT_BUFFER_RELEASED events.
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
                     t1 = mem64[stack + frame.pool_chg]
                     if t0:32 == 0 then
+                        t0 = 0
+                        mem32[slotp + pstate.SurfaceSlot.release_mask] = t0:32
                         if a1:32 >=u 2 then
                             t0 := a0
                             t0 ^= 1
-                        else
-                            t0 = 0
                         end
                     elseif t1 ~= 0 then
+                        t0 = 0
+                        mem32[slotp + pstate.SurfaceSlot.release_mask] = t0:32
                         if a1:32 >=u 2 then
                             t0 := a0
                             t0 ^= 1
-                        else
-                            t0 = 0
                         end
                     else
                         t0:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                        a2:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                        if t0:32 ~= a0:32 then
+                            if t0:32 <u 32 then
+                                a0 = 1
+                                a1 := t0
+                                invoke math.shift_left_var_64
+                                a2 |= r0
+                            end
+                        end
+                        a1 = mem64[stack + frame.dmg_i]
+                        if a1:32 <u 32 then
+                            a0 = 1
+                            invoke math.shift_left_var_64
+                            r0 = ~r0
+                            a2 &= r0
+                        end
+                        mem32[slotp + pstate.SurfaceSlot.release_mask] = a2:32
                     end
                     mem32[slotp + pstate.SurfaceSlot.prev_slot_idx] = t0:32
 
