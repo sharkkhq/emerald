@@ -216,7 +216,12 @@ region text, exec, align=16
 
                 movi @t1, proto.FLAG_PREMUL_ALPHA | proto.FLAG_NO_SHADOW | proto.FLAG_BACKDROP_BLUR
                 if h_pt:32 >u idle_h:32 then
-                    t1 |= proto.FLAG_KEY_GRAB
+                    addr @t0, dstate
+                    t0:32 = mem32[t0 + core.DockState.ctx_closing]
+                    if t0:32 == 0 then
+                        t1 |= proto.FLAG_KEY_GRAB
+                    end
+                    addr @t0, open_req
                 end
                 mem32[t0 + proto.OpenRequest.surface_flags] = t1:32
 

@@ -40,12 +40,13 @@ export struct TextStyle
 end
 
 export struct CaretSpec
-    cx:     i32
-    base_y: i32
-    height: i32
-    dir:    u32      // CARET_UP or CARET_DOWN
-    fill:   u32
-    border: u32
+    cx:        i32
+    base_y:    i32
+    height:    i32
+    dir:       u32      // CARET_UP or CARET_DOWN
+    fill:      u32
+    border:    u32
+    scale_q16: u32      // Q16.16 display scale (0 defaults to 1.0x)
 end
 
 export struct RecessedStyle
@@ -83,6 +84,29 @@ region text
 
     export function scale_px_min1(val: i32, scale_q16: u32): i32
         return math.scale_q16_min1(val, scale_q16)
+    end
+
+    export function scale_span_px(x_pt: i32, w_pt: i32, q: u32): i32
+        local span: i32 = scale_px(x_pt + w_pt, q) - scale_px(x_pt, q)
+        if span < 1 then span = 1 end
+        return span
+    end
+
+    export function q16_to_u8(v: u32): u32
+        if v >= 65536 then return 255 end
+        return ((v * 255) + 32768) >> 16
+    end
+
+    export function scale_alpha_color(argb: u32, alpha_u8: u32): u32
+        if alpha_u8 >= 255 then return argb end
+        local a: u32 = (argb >> 24) & 0xFF
+        if a == 0 or alpha_u8 == 0 then
+            return argb & 0x00FFFFFF
+        end
+        local prod: u32 = a * alpha_u8 + 128
+        local na: u32 = (prod + (prod >> 8)) >> 8
+        if na > 255 then na = 255 end
+        return (na << 24) | (argb & 0x00FFFFFF)
     end
 
     export function text_scale_q16(base_q16: u32, text_scale: u32): u32
@@ -439,7 +463,7 @@ region text
         local idx: u64 = ((y as u64) * (s.stride_px as u64)) + (x as u64)
         local pixels: *u32 = s.pixels as *u32
         local a: u32 = (argb >> 24) & 0xFF
-        if a >= 250 then
+        if a == 255 then
             pixels[idx] = argb
             return
         end
@@ -448,7 +472,7 @@ region text
     end
 
     // Draws an upward (`CARET_UP`) or downward (`CARET_DOWN`) triangular popover caret
-    // with 1px matching border and seamless base seam erasure.
+    // with Retina-scaled border stroke and symmetric base seam erasure.
     export function draw_caret(s: *blit.BlitSurface, spec: *const CaretSpec)
         local h_px: i32 = spec.height
         if h_px <= 0 then return end
@@ -456,15 +480,24 @@ region text
         local base_y_px: i32 = spec.base_y
         local fill_c: u32 = spec.fill
         local border_c: u32 = spec.border
+        local bw: i32 = 1
+        if spec.scale_q16 > 0 then
+            bw = scale_px_min1(1, spec.scale_q16)
+        end
+        local seam_rows: i32 = bw + 1
         local seam_hw: i32 = h_px - 1
         if spec.dir == CARET_UP then
             local tip_y: i32 = base_y_px - h_px
-            blend_pixel(s, cx_px, tip_y - 1, border_c)
+            for b in 0 ..< bw do
+                blend_pixel(s, cx_px, tip_y - 1 - b, border_c)
+            end
             for row in 0 ..< h_px do
                 local y: i32 = tip_y + row
                 local hw: i32 = row
-                blend_pixel(s, cx_px - hw - 1, y, border_c)
-                blend_pixel(s, cx_px + hw + 1, y, border_c)
+                for b in 0 ..< bw do
+                    blend_pixel(s, cx_px - hw - 1 - b, y, border_c)
+                    blend_pixel(s, cx_px + hw + 1 + b, y, border_c)
+                end
                 local x: i32 = cx_px - hw
                 while x <= (cx_px + hw) do
                     blend_pixel(s, x, y, fill_c)
@@ -472,33 +505,42 @@ region text
                 end
             end
             if seam_hw > 0 then
-                local x: i32 = cx_px - seam_hw
-                while x <= (cx_px + seam_hw) do
-                    blend_pixel(s, x, base_y_px, fill_c)
-                    blend_pixel(s, x, base_y_px + 1, fill_c)
-                    x += 1
+                for sr in 0 ..< seam_rows do
+                    local sy: i32 = base_y_px + sr
+                    local x: i32 = cx_px - seam_hw
+                    while x <= (cx_px + seam_hw) do
+                        blend_pixel(s, x, sy, fill_c)
+                        x += 1
+                    end
                 end
             end
         else
             if seam_hw > 0 then
-                local x: i32 = cx_px - seam_hw
-                while x <= (cx_px + seam_hw) do
-                    blend_pixel(s, x, base_y_px - 1, fill_c)
-                    x += 1
+                for sr in 0 ..< seam_rows do
+                    local sy: i32 = base_y_px - 1 - sr
+                    local x: i32 = cx_px - seam_hw
+                    while x <= (cx_px + seam_hw) do
+                        blend_pixel(s, x, sy, fill_c)
+                        x += 1
+                    end
                 end
             end
             for row in 0 ..< h_px do
                 local y: i32 = base_y_px + row
                 local hw: i32 = (h_px - 1) - row
-                blend_pixel(s, cx_px - hw - 1, y, border_c)
-                blend_pixel(s, cx_px + hw + 1, y, border_c)
+                for b in 0 ..< bw do
+                    blend_pixel(s, cx_px - hw - 1 - b, y, border_c)
+                    blend_pixel(s, cx_px + hw + 1 + b, y, border_c)
+                end
                 local x: i32 = cx_px - hw
                 while x <= (cx_px + hw) do
                     blend_pixel(s, x, y, fill_c)
                     x += 1
                 end
             end
-            blend_pixel(s, cx_px, base_y_px + h_px, border_c)
+            for b in 0 ..< bw do
+                blend_pixel(s, cx_px, base_y_px + h_px + b, border_c)
+            end
         end
     end
 
@@ -542,11 +584,11 @@ region text
         s.clip_x1 = nx1
         s.clip_y1 = ny1
 
-        local ppem_q6: u32 = ((ts.size_pt * ts.scale_q16) + 512) >> 10
+        local ppem: u32 = ppem_q6(ts.size_pt, ts.scale_q16)
         local lm: font.LineMetrics
-        local asc: i32 = (ppem_q6 >> 6) as i32
+        local asc: i32 = (ppem >> 6) as i32
         local lh: i32 = asc + 4
-        if font.line_metrics(env.fonts, ts.face, ppem_q6, &lm) == 0 then
+        if font.line_metrics(env.fonts, ts.face, ppem, &lm) == 0 then
             asc = lm.ascent_px
             if lm.line_h_px > 0 then lh = lm.line_h_px end
         end
@@ -554,7 +596,7 @@ region text
 
         local dp: font.DrawParams = {
             face = ts.face,
-            ppem_q6 = ppem_q6,
+            ppem_q6 = ppem,
             base_y = base_y,
             fg_argb = ts.fg,
             ..0
@@ -629,10 +671,10 @@ region text
         if (env.fonts as u64) == 0 or len == 0 then return end
         if r.w <= 0 or r.h <= 0 then return end
 
-        local ppem_q6: u32 = ((ts.size_pt * ts.scale_q16) + 512) >> 10
+        local ppem: u32 = ppem_q6(ts.size_pt, ts.scale_q16)
         local dp: font.DrawParams = {
             face = ts.face,
-            ppem_q6 = ppem_q6,
+            ppem_q6 = ppem,
             ..0
         }
         local tw_px: i32 = (font.measure_text(env.fonts, &dp, ptr, len) + 63) >> 6
@@ -670,8 +712,8 @@ region text
         local l2_len: u64 = len - l2_start
 
         local lm: font.LineMetrics
-        local lh: i32 = ((ppem_q6 >> 6) as i32) + 2
-        if font.line_metrics(env.fonts, ts.face, ppem_q6, &lm) == 0 then
+        local lh: i32 = ((ppem >> 6) as i32) + 2
+        if font.line_metrics(env.fonts, ts.face, ppem, &lm) == 0 then
             if lm.line_h_px > 0 then lh = lm.line_h_px end
         end
 
