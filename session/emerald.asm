@@ -7236,8 +7236,8 @@ region text, exec, align=16
                 cfg_vmo := r0
 
                 movi @a0, HANDLE_SELF_SPACE
-                a1 := cfg_vmo
-                a2 = 0
+                a1 = 0
+                a2 := cfg_vmo
                 a3 = 0
                 movi @a4, typ.PAGE_SIZE
                 a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
@@ -7345,12 +7345,9 @@ region text, exec, align=16
 
                 a0 := jh
                 a1 := exec_h
-                addr @a2, grants_buf
-                a3 = 3
-                movi @a4, 65536                         // 64 KiB stack for crypto + framing
-                a5 = 0
+                a2 = 3
                 invoke spawn_in_job
-                if r1 ~= err.OK then
+                if r0 == 0 then
                     goto .fail
                 end
                 mem64[stack + frame.ph] = r0
