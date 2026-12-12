@@ -697,10 +697,12 @@ region text, align=16
                 fg:32 := a5:32
 
                 addr @t0, pstate.comp
+                a0:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                a1:32 = mem32[t0 + pstate.CompositorState.text_scale]
+                invoke math.text_scale_q16
+                a1 := r0
                 a0 = 12
-                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                invoke math.scale_q16_min1
-                r0 <<= 6
+                invoke math.pt_to_ppem_q6
                 mem64[stack + frame.ppem_q6] = r0
 
                 addr_stack @a1, frame.params

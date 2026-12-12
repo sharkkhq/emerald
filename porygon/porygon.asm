@@ -173,6 +173,7 @@ region rodata, alloc, align=8
     str_overview_pfx:   byte "[porygon] overview=", 0
     str_prefs_pfx:      byte "[porygon] prefs night_light=", 0
     str_hc_eq:          byte " hot_corners=", 0
+    str_ts_eq:          byte " text_scale=", 0
     str_font_updated:   byte "[porygon] font updated\n", 0
     str_resized_pfx:    byte "[porygon] display resized ", 0
     str_edid_pfx:       byte "[porygon] edid model=", 0
@@ -1926,6 +1927,29 @@ region text, exec, align=16
                             end
                         end
 
+                        addr @a0, rx_msg_buf
+                        a1:32 = mem32[a0 + proto.PrefsRequest.text_scale]
+                        movi @t0, 0xFFFFFFFF
+                        if a1:32 ~= t0:32 then
+                            if a1 >u 2 then
+                                a1 = 2
+                            end
+                            addr @t1, pstate.comp
+                            a2:32 = mem32[t1 + pstate.CompositorState.text_scale]
+                            if a2:32 ~= a1:32 then
+                                mem32[t1 + pstate.CompositorState.text_scale] = a1:32
+                                i |= 2
+                                a2:32 = mem32[t1 + pstate.CompositorState.overview_active]
+                                t0:32 = mem32[t1 + pstate.CompositorState.alttab_active]
+                                a2 |= t0
+                                t0:32 = mem32[t1 + pstate.CompositorState.locked]
+                                a2 |= t0
+                                if a2:32 ~= 0 then
+                                    i |= 1
+                                end
+                            end
+                        end
+
                         t0 := i
                         t0 &= 1
                         if t0 ~= 0 then
@@ -1935,7 +1959,7 @@ region text, exec, align=16
                         t0 := i
                         t0 &= 2
                         if t0 ~= 0 then
-                            // Broadcast EVENT_CONFIGURED to every open surface so clients update CFG_FLAG_REDUCE_MOTION
+                            // Broadcast EVENT_CONFIGURED to every open surface so clients update CFG_FLAG_* (reduce_motion, text_scale)
                             i = 0
                             while i <u pstate.MAX_SURFACES do
                                 a0 := i
@@ -1962,6 +1986,11 @@ region text, exec, align=16
                         invoke pstate.log_cstr
                         addr @t0, pstate.comp
                         a0:32 = mem32[t0 + pstate.CompositorState.hot_corners]
+                        invoke pstate.log_u64_dec
+                        addr @a0, str_ts_eq
+                        invoke pstate.log_cstr
+                        addr @t0, pstate.comp
+                        a0:32 = mem32[t0 + pstate.CompositorState.text_scale]
                         invoke pstate.log_u64_dec
                         addr @a0, str_nl
                         invoke pstate.log_cstr

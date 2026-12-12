@@ -38,7 +38,7 @@ const MAX_CLOSE_IDS: u32               = 4
 const PAD_X_PT: i32                    = 14
 const DIVIDER_W_PT: i32                = 16
 
-const CTX_W_PT: i32                    = 172
+const CTX_W_PT: i32                    = 192
 const CTX_ROW_H_PT: i32                = 30
 
 export const ACTION_NONE: u32            = 0
@@ -117,6 +117,7 @@ export struct DockState
     intellihide_enabled: u32
     visible:             u32
     reduce_motion:       u32    // 0 = smooth animations, 1 = instant snap (0 animation frames)
+    text_scale:          u32    // 0 = Default (100%), 1 = Large (115%), 2 = Larger (130%)
     configured_once:     u32    // 0 until first configure/window_list (avoids boot morph)
     hover_item:          i32
     pressed_item:        i32
@@ -987,6 +988,7 @@ region text
         st.intellihide_enabled = 1
         st.visible = 1
         st.reduce_motion = 0
+        st.text_scale = 0
         st.configured_once = 0
         st.hover_item = ITEM_NONE
         st.pressed_item = ITEM_NONE
@@ -1107,6 +1109,12 @@ region text
                     need_resize = true
                 end
             end
+        end
+        local tscale: u32 = (cfg.flags & (proto.CFG_FLAG_TEXT_SCALE_MASK as u32)) >> (proto.CFG_FLAG_TEXT_SCALE_SHIFT as u32)
+        if tscale > 2 then tscale = 2 end
+        if tscale ~= st.text_scale then
+            st.text_scale = tscale
+            changed = true
         end
         apply_appearance(st, cfg.theme, cfg.accent)
         if changed then
@@ -1390,6 +1398,15 @@ region text
                         need_resize = true
                     end
                 end
+            end
+        end
+
+        if req.text_scale ~= 0xFFFFFFFF then
+            local tscale: u32 = req.text_scale
+            if tscale > 2 then tscale = 2 end
+            if st.text_scale ~= tscale then
+                st.text_scale = tscale
+                st.dirty = 1
             end
         end
 
@@ -1922,16 +1939,17 @@ region text
         if lbl_len == 0 then return end
 
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local pill_w: i32 = (lbl_len as i32) * 8 + 20
         if (env.fonts as u64) ~= 0 then
-            local ppem_q6: u32 = ((12 * q) + 512) >> 10
+            local ppem_q6: u32 = ui.ppem_q6(12, tq)
             local dp: font.DrawParams = {
                 face = font.FACE_SANS_SEMIBOLD as u32,
                 ppem_q6 = ppem_q6,
                 fg_argb = 0xFFFFFFFF,
                 ..0
             }
-            local tw_px: i32 = font.measure_text(env.fonts, &dp, lbl_ptr, lbl_len as u64) >> 6
+            local tw_px: i32 = (font.measure_text(env.fonts, &dp, lbl_ptr, lbl_len as u64) + 63) >> 6
             if tw_px > 0 and q > 0 then
                 local tw_pt: i32 = math.divide_unsigned_64((tw_px as u64) << 16, q as u64) as i32
                 if tw_pt > 0 then pill_w = tw_pt + 20 end
@@ -1954,7 +1972,7 @@ region text
         local rx: i32 = ui.scale_px(px, q)
         local ry: i32 = ui.scale_px(py, q) + rise_px
         local rw: i32 = ui.scale_px_min1(pill_w, q)
-        local rh: i32 = ui.scale_px_min1(24, q)
+        local rh: i32 = ui.scale_px_min1(26, q)
         local spread_px: i32 = ui.scale_px_min1(6, q)
 
         // Clip tooltip strictly above bouncing icon headroom (cap_y - 3pt) so fade_straight_rect
@@ -1984,7 +2002,7 @@ region text
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_SEMIBOLD as u32,
             size_pt = 12,
-            scale_q16 = q,
+            scale_q16 = tq,
             fg = 0xFFFFFFFF,
             flags = ui.TEXT_CENTER
         }
@@ -2007,6 +2025,7 @@ region text
     function render_ctx_menu(st: *const DockState, env: *const ui.RenderEnv, cap_y: i32, dark_t: u32)
         if st.ctx_item < 0 or (st.ctx_item as u32) >= st.pin_count or st.ctx_anim_q16 == 0 then return end
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local mx: i32 = ctx_menu_x_pt(st)
         local my: i32 = ctx_menu_y_pt(st)
         local mh: i32 = ctx_menu_h_pt(st)
@@ -2049,7 +2068,7 @@ region text
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_MEDIUM as u32,
             size_pt = 12,
-            scale_q16 = q,
+            scale_q16 = tq,
             fg = pal.fg,
             flags = 0
         }

@@ -315,7 +315,7 @@ struct CompositorState, layout=c
     ppi:                 u32        // +0x510  computed pixels per inch (0 if unknown)
     model_len:           u32        // +0x514  0..31 bytes in model
     scale_override:      u32        // +0x518  1 once scale explicitly overridden via SHELL_SET_APPEARANCE
-    _pad_edid:           u32        // +0x51C  tail alignment
+    text_scale:          u32        // +0x51C  0=Default(100%), 1=Large(115%), 2=Larger(130%)
     model:               u8[32]     // +0x520  NUL-terminated EDID model / manufacturer string
     // Wave 2: Crisp transitions, wallpaper crossfade, accent morph, natural scroll & reduce_motion
     wallpaper_prev_vmo:  u64        // +0x540  previous wallpaper RW VmObj handle (lazy alloc)
@@ -1558,6 +1558,10 @@ region text, align=16
                 else
                     t1 = 0
                 end
+                a2:32 = mem32[a1 + CompositorState.text_scale]
+                a2 &= 3
+                a2 <<= proto.CFG_FLAG_TEXT_SCALE_SHIFT
+                t1 |= a2
                 mem32[t0 + proto.ConfigureEvent.flags] = t1:32
 
                 a0 = mem64[slotp + SurfaceSlot.channel]

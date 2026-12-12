@@ -822,6 +822,12 @@ region text
                 snap_active_animations(st)
             end
         end
+        local tscale: u32 = (ev.flags & (proto.CFG_FLAG_TEXT_SCALE_MASK as u32)) >> (proto.CFG_FLAG_TEXT_SCALE_SHIFT as u32)
+        if tscale > 2 then tscale = 2 end
+        if st.text_scale ~= tscale then
+            st.text_scale = tscale
+            changed = true
+        end
         local anim: bool = (st.configured ~= 0)
         trigger_appearance_morph(st, ev.theme, ev.accent, anim)
         st.configured = 1
@@ -943,9 +949,11 @@ region text
                 changed = 1
             end
         end
-        if req.text_scale ~= 0xFFFFFFFF and req.text_scale <= 2 then
-            if st.text_scale ~= req.text_scale then
-                st.text_scale = req.text_scale
+        if req.text_scale ~= 0xFFFFFFFF then
+            local tscale: u32 = req.text_scale
+            if tscale > 2 then tscale = 2 end
+            if st.text_scale ~= tscale then
+                st.text_scale = tscale
                 changed = 1
             end
         end
@@ -1317,7 +1325,7 @@ region text
     end
 
     function hit_test_top_bar(st: *const PanelState, x: i32): i32
-        if x >= 0 and x < 116 then
+        if x >= 0 and x < 132 then
             return ZONE_BAR_APPS
         end
         local rx_pt: i32 = st.width_pt - 96
@@ -1334,7 +1342,7 @@ region text
             return ZONE_BAR_KEYMAP
         end
         local cx: i32 = st.width_pt >> 1
-        if x >= (cx - 72) and x <= (cx + 72) then
+        if x >= (cx - 78) and x <= (cx + 78) then
             return ZONE_BAR_CLOCK
         end
         return ZONE_NONE
@@ -2371,13 +2379,14 @@ region text
 
     function render_launcher_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local ly0: i32 = LAUNCHER_Y + y_off_pt
         local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
         local pal: ui.PopoverPalette
         resolve_live_palette(st, &pal)
 
         local r: ui.Rect
-        local ts: ui.TextStyle = { scale_q16 = q, ..0 }
+        local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         draw_popover_card(st, env, LAUNCHER_X, ly0, pack_wh(LAUNCHER_W, LAUNCHER_H), 56)
 
@@ -2440,7 +2449,7 @@ region text
             ui.draw_text(env, &r, &ts, &st.search_buf[0], st.search_len as u64)
 
             if (env.fonts as u64) ~= 0 then
-                local ppem_q6: u32 = ((13 * q) + 512) >> 10
+                local ppem_q6: u32 = ui.ppem_q6(13, tq)
                 local dp: font.DrawParams = {
                     face = font.FACE_SANS_REGULAR as u32,
                     ppem_q6 = ppem_q6,
@@ -2576,14 +2585,14 @@ region text
                         ts.size_pt = 13
                         ts.fg = pal.fg
                         ts.flags = 0
-                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(2, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(17, q))
+                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(1, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(19, q))
                         ui.draw_text(env, &r, &ts, &st.catalog[i].name[0], st.catalog[i].name_len as u64)
 
                         ts.face = font.FACE_SANS_REGULAR as u32
                         ts.size_pt = 11
                         ts.fg = pal.fg_muted
                         ts.flags = 0
-                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(19, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(15, q))
+                        ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(19, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(18, q))
                         ui.draw_text(env, &r, &ts, &st.catalog[i].category[0], st.catalog[i].cat_len as u64)
                         drawn += 1
                     end
@@ -2629,6 +2638,7 @@ region text
 
     function render_calendar_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local cx: i32 = cal_card_x(st)
         local cy0: i32 = CAL_Y + y_off_pt
         local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
@@ -2637,7 +2647,7 @@ region text
         resolve_live_palette(st, &pal)
 
         local r: ui.Rect
-        local ts: ui.TextStyle = { scale_q16 = q, ..0 }
+        local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         draw_popover_card(st, env, cx, cy0, pack_wh(CAL_W, CAL_H), st.width_pt >> 1)
 
@@ -2689,7 +2699,7 @@ region text
         ts.flags = ui.TEXT_CENTER
         local wds: *const u8 = "SuMoTuWeThFrSa"
         for wd in 0 ..< (7 as i32) do
-            ui.set_rect(&r, ui.scale_px(cx + 18 + wd * 38, q), ui.scale_px(cy0 + 48, q), ui.scale_px_min1(36, q), ui.scale_px_min1(18, q))
+            ui.set_rect(&r, ui.scale_px(cx + 18 + wd * 38, q), ui.scale_px(cy0 + 47, q), ui.scale_px_min1(36, q), ui.scale_px_min1(20, q))
             ui.draw_text(env, &r, &ts, &wds[wd * 2], 2)
         end
 
@@ -2787,6 +2797,7 @@ region text
 
     function render_network_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local nx: i32 = net_card_x(st)
         local ny0: i32 = NET_Y + y_off_pt
         local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
@@ -2795,7 +2806,7 @@ region text
         resolve_live_palette(st, &pal)
 
         local r: ui.Rect
-        local ts: ui.TextStyle = { scale_q16 = q, ..0 }
+        local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         draw_popover_card(st, env, nx, ny0, pack_wh(NET_W, NET_H), (st.width_pt - 96) + 8)
 
@@ -2868,6 +2879,7 @@ region text
 
     function render_notif_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local fx: i32 = notif_card_x(st)
         local fy0: i32 = NOTIF_Y + y_off_pt
         local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
@@ -2875,7 +2887,7 @@ region text
         resolve_live_palette(st, &pal)
 
         local r: ui.Rect
-        local ts: ui.TextStyle = { scale_q16 = q, ..0 }
+        local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         draw_popover_card(st, env, fx, fy0, pack_wh(NOTIF_W, NOTIF_H), (st.width_pt - 96) + 36)
 
@@ -2914,14 +2926,14 @@ region text
                 ts.size_pt = 12
                 ts.fg = pal.fg
                 ts.flags = 0
-                ui.set_rect(&r, ui.scale_px(fx + 54, q), ui.scale_px(ny + 5, q), ui.scale_px_min1(NOTIF_W - 74, q), ui.scale_px_min1(18, q))
+                ui.set_rect(&r, ui.scale_px(fx + 54, q), ui.scale_px(ny + 4, q), ui.scale_px_min1(NOTIF_W - 74, q), ui.scale_px_min1(20, q))
                 ui.draw_text(env, &r, &ts, &st.notifs[ni].title[0], st.notifs[ni].title_len as u64)
 
                 ts.face = font.FACE_SANS_REGULAR as u32
                 ts.size_pt = 11
                 ts.fg = pal.fg_muted
                 ts.flags = 0
-                ui.set_rect(&r, ui.scale_px(fx + 54, q), ui.scale_px(ny + 23, q), ui.scale_px_min1(NOTIF_W - 74, q), ui.scale_px_min1(18, q))
+                ui.set_rect(&r, ui.scale_px(fx + 54, q), ui.scale_px(ny + 24, q), ui.scale_px_min1(NOTIF_W - 74, q), ui.scale_px_min1(19, q))
                 ui.draw_text(env, &r, &ts, &st.notifs[ni].body[0], st.notifs[ni].body_len as u64)
             end
         end
@@ -2945,13 +2957,14 @@ region text
     function render_toast_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         if st.notif_count == 0 then return end
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local tx: i32 = toast_card_x(st)
         local ty0: i32 = TOAST_Y + y_off_pt
         local pal: ui.PopoverPalette
         resolve_live_palette(st, &pal)
 
         local r: ui.Rect
-        local ts: ui.TextStyle = { scale_q16 = q, ..0 }
+        local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         draw_popover_card(st, env, tx, ty0, pack_wh(TOAST_W, TOAST_H), 0)
 
@@ -2979,6 +2992,7 @@ region text
 
     function render_quick_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local qx: i32 = quick_card_x(st)
         local qy0: i32 = QUICK_Y + y_off_pt
         local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
@@ -2986,7 +3000,7 @@ region text
         resolve_live_palette(st, &pal)
 
         local r: ui.Rect
-        local ts: ui.TextStyle = { scale_q16 = q, ..0 }
+        local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         local qh: i32 = QUICK_H
         if st.audio_present ~= 0 then qh = QUICK_H + 40 end
@@ -3006,7 +3020,7 @@ region text
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 56, q), ui.scale_px_min1(160, q), ui.scale_px_min1(18, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 56, q), ui.scale_px_min1(160, q), ui.scale_px_min1(20, q))
         ui.draw_text(env, &r, &ts, "Accent Color", 12)
         local sw_bd_act: u32 = lerp_theme_color(st, 0xFF262626, 0xFFF2F2F2)
         local act_hi: u32 = lerp_theme_color(st, color.fill_highlight(color.THEME_LIGHT as u32), color.fill_highlight(color.THEME_DARK as u32))
@@ -3029,7 +3043,7 @@ region text
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 110, q), ui.scale_px_min1(160, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 109, q), ui.scale_px_min1(160, q), ui.scale_px_min1(19, q))
         ui.draw_text(env, &r, &ts, "Display Scale", 13)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 11
@@ -3107,13 +3121,13 @@ region text
             ui.set_rect(&r, ui.scale_px(rbx, q), ui.scale_px(sby, q), ui.scale_px_min1(rbw, q), ui.scale_px_min1(sbh, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
         end
-        ui.set_rect(&r, ui.scale_px(rbx + 8, q), ui.scale_px(sby + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(rbx + 6, q), ui.scale_px(sby + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "system-reboot-symbolic", 22, pal.fg_muted)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 12
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(rbx + 30, q), ui.scale_px(sby, q), ui.scale_px_min1(rbw - 34, q), ui.scale_px_min1(sbh, q))
+        ui.set_rect(&r, ui.scale_px(rbx + 26, q), ui.scale_px(sby, q), ui.scale_px_min1(rbw - 24, q), ui.scale_px_min1(sbh, q))
         ui.draw_text(env, &r, &ts, "Restart…", 10)
 
         // Divider hairline + Row 6: Text Size (Default | Large | Larger)
@@ -3124,7 +3138,7 @@ region text
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 240, q), ui.scale_px_min1(160, q), ui.scale_px_min1(16, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 239, q), ui.scale_px_min1(160, q), ui.scale_px_min1(19, q))
         ui.draw_text(env, &r, &ts, "Text Size", 9)
 
         ts.face = font.FACE_SANS_SEMIBOLD as u32
@@ -3254,6 +3268,7 @@ region text
 
     function render_desktop_menu(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local mx: i32 = st.dmenu_x
         local my: i32 = st.dmenu_y + y_off_pt
         local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
@@ -3265,7 +3280,7 @@ region text
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_MEDIUM as u32,
             size_pt = 13,
-            scale_q16 = q,
+            scale_q16 = tq,
             fg = pal.fg,
             flags = 0
         }
@@ -3302,6 +3317,7 @@ region text
     export function render(st: *const PanelState, env: *const ui.RenderEnv)
         local s: *blit.BlitSurface = env.surface
         local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
         local w_px: i32 = s.width as i32
         local h_px: i32 = s.height as i32
         local bar_h_px: i32 = ui.scale_px_min1(BAR_HEIGHT_PT as i32, q)
@@ -3317,7 +3333,7 @@ region text
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_SEMIBOLD as u32,
             size_pt = 13,
-            scale_q16 = q,
+            scale_q16 = tq,
             fg = 0xFFFFFFFF,
             flags = 0
         }
@@ -3342,11 +3358,11 @@ region text
         if st.popover == POPOVER_LAUNCHER or st.hover_zone == ZONE_BAR_APPS then
             local pill_c: u32 = 0x14B0B0B0
             if st.popover == POPOVER_LAUNCHER then pill_c = 0x24B0B0B0 end
-            ui.set_rect(&r, ui.scale_px(4, q), ui.scale_px(3, q), ui.scale_px_min1(106, q), ui.scale_px_min1(22, q))
+            ui.set_rect(&r, ui.scale_px(4, q), ui.scale_px(3, q), ui.scale_px_min1(124, q), ui.scale_px_min1(22, q))
             ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         ts.flags = shadow_bit
-        ui.set_rect(&r, ui.scale_px(14, q), 0, ui.scale_px_min1(100, q), bar_h_px)
+        ui.set_rect(&r, ui.scale_px(14, q), 0, ui.scale_px_min1(118, q), bar_h_px)
         ui.draw_text(env, &r, &ts, "Applications", 12)
 
         // 4. Center: Live wall-clock RTC ("Dec 9  HH:MM")
@@ -3354,7 +3370,7 @@ region text
         if st.popover == POPOVER_CALENDAR or st.hover_zone == ZONE_BAR_CLOCK then
             local pill_c: u32 = 0x14B0B0B0
             if st.popover == POPOVER_CALENDAR then pill_c = 0x24B0B0B0 end
-            ui.set_rect(&r, ui.scale_px(cx_pt - 68, q), ui.scale_px(3, q), ui.scale_px_min1(136, q), ui.scale_px_min1(22, q))
+            ui.set_rect(&r, ui.scale_px(cx_pt - 78, q), ui.scale_px(3, q), ui.scale_px_min1(156, q), ui.scale_px_min1(22, q))
             ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         ts.flags = shadow_bit | ui.TEXT_CENTER
@@ -3368,6 +3384,7 @@ region text
         local sh_dy: i32 = ui.scale_px_min1(1, q)
 
         // 50. AML-free Battery Telemetry Pill (hidden completely on desktops / QEMU when PWR_F_PRESENT == 0!)
+        ts.size_pt = 11
         if (st.battery_flags & 1) ~= 0 then
             local bat_pill_c: u32 = 0x10B0B0B0
             if (st.battery_flags & 16) ~= 0 then

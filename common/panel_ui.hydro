@@ -85,6 +85,14 @@ region text
         return math.scale_q16_min1(val, scale_q16)
     end
 
+    export function text_scale_q16(base_q16: u32, text_scale: u32): u32
+        return math.text_scale_q16(base_q16, text_scale)
+    end
+
+    export function ppem_q6(size_pt: u32, eff_q16: u32): u32
+        return math.pt_to_ppem_q6(size_pt, eff_q16)
+    end
+
     export function set_rect(r: *Rect, x: i32, y: i32, w: i32, h: i32)
         r.x = x
         r.y = y
