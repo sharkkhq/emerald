@@ -4432,6 +4432,60 @@ region text, align=16
                 end
                 mem64[stack + frame.rad_px] = t1
 
+                // ROLE_PANEL non-stretch safety guard: clamp px_x/px_y/px_w/px_h to act_width/act_height
+                // BEFORE elevation shadow, backdrop blur, and blit so neither shadow nor blur ever
+                // protrudes past a resized panel before its matching MSG_PRESENT!
+                t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                if t0:32 == proto.ROLE_PANEL then
+                    a0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                    a1:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                    if a0:32 == 0 then
+                        goto .done
+                    end
+                    if a1:32 == 0 then
+                        goto .done
+                    end
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.anchor]
+                    if t0:32 == proto.ANCHOR_BOTTOM then
+                        // Horizontal center / clamp
+                        if a0:32 <u px_w:32 then
+                            t1 := px_w
+                            t1 -= a0
+                            t1 >>= 1
+                            px_x += t1
+                            px_w := a0
+                            t1 = 0
+                            mem64[stack + frame.pan_src_x] = t1
+                        elseif a0:32 >u px_w:32 then
+                            t1 := a0
+                            t1 -= px_w
+                            t1 >>= 1
+                            mem64[stack + frame.pan_src_x] = t1
+                        end
+                        // Vertical bottom-align: clamp_h = min(act_h, px_h); dst_y = px_y + px_h - clamp_h; src_y = act_h - clamp_h
+                        if a1:32 <u px_h:32 then
+                            t1 := px_h
+                            t1 -= a1
+                            px_y += t1
+                            px_h := a1
+                            t1 = 0
+                            mem64[stack + frame.pan_src_y] = t1
+                        elseif a1:32 >u px_h:32 then
+                            t1 := a1
+                            t1 -= px_h
+                            mem64[stack + frame.pan_src_y] = t1
+                        end
+                    else
+                        // ANCHOR_TOP / ANCHOR_OVERLAY: clamp destination rect to min(act_w, px_w) x min(act_h, px_h)
+                        if a0:32 <u px_w:32 then
+                            px_w:32 := a0:32
+                        end
+                        if a1:32 <u px_h:32 then
+                            px_h:32 := a1:32
+                        end
+                    end
+                end
+
                 // 1. Deeper Gala elevation shadow unless FLAG_NO_SHADOW or maximized/tiled
                 // Smoothly interpolates offset_y, spread & alpha via slot.shadow_focus_q16 and scales by win_alpha.
                 t0 = mem64[stack + frame.sflags]
@@ -4498,52 +4552,6 @@ region text, align=16
 
                             a0 := dst_s
                             invoke effects.draw_elevation_shadow
-                        end
-                    end
-                end
-
-                // ANCHOR_BOTTOM panel safety guard: if act_width/act_height differ from px_w/px_h,
-                // keep the dock horizontally centered and glued to the BOTTOM edge (px_y + px_h)
-                // BEFORE backdrop blur and blit so both use the exact rendered capsule bounds!
-                t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
-                if t0:32 == proto.ROLE_PANEL then
-                    t0:32 = mem32[slotp + pstate.SurfaceSlot.anchor]
-                    if t0:32 == proto.ANCHOR_BOTTOM then
-                        a0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
-                        a1:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
-                        if a0:32 == 0 then
-                            goto .done
-                        end
-                        if a1:32 == 0 then
-                            goto .done
-                        end
-                        // Horizontal center / clamp
-                        if a0:32 <u px_w:32 then
-                            t1 := px_w
-                            t1 -= a0
-                            t1 >>= 1
-                            px_x += t1
-                            px_w := a0
-                            t1 = 0
-                            mem64[stack + frame.pan_src_x] = t1
-                        elseif a0:32 >u px_w:32 then
-                            t1 := a0
-                            t1 -= px_w
-                            t1 >>= 1
-                            mem64[stack + frame.pan_src_x] = t1
-                        end
-                        // Vertical bottom-align: clamp_h = min(act_h, px_h); dst_y = px_y + px_h - clamp_h; src_y = act_h - clamp_h
-                        if a1:32 <u px_h:32 then
-                            t1 := px_h
-                            t1 -= a1
-                            px_y += t1
-                            px_h := a1
-                            t1 = 0
-                            mem64[stack + frame.pan_src_y] = t1
-                        elseif a1:32 >u px_h:32 then
-                            t1 := a1
-                            t1 -= px_h
-                            mem64[stack + frame.pan_src_y] = t1
                         end
                     end
                 end
@@ -4654,24 +4662,11 @@ region text, align=16
                 t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
                 t1:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
                 // Never stretch a ROLE_PANEL buffer when panel resizes before MSG_PRESENT
+                // (px_w/px_h were already clamped <= act_width/act_height before shadow & blur)
                 a0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                 if a0:32 == proto.ROLE_PANEL then
-                    a2:32 = mem32[slotp + pstate.SurfaceSlot.anchor]
-                    if a2:32 == proto.ANCHOR_BOTTOM then
-                        t0:32 := px_w:32
-                        t1:32 := px_h:32
-                    else
-                        if t0:32 <u px_w:32 then
-                            px_w:32 := t0:32
-                        elseif px_w:32 <u t0:32 then
-                            t0:32 := px_w:32
-                        end
-                        if t1:32 <u px_h:32 then
-                            px_h:32 := t1:32
-                        elseif px_h:32 <u t1:32 then
-                            t1:32 := px_h:32
-                        end
-                    end
+                    t0:32 := px_w:32
+                    t1:32 := px_h:32
                 end
                 mem32[a1 + surface.RetinaBlitSpec.src_width] = t0:32
                 mem32[a1 + surface.RetinaBlitSpec.src_height] = t1:32
@@ -7321,8 +7316,23 @@ region text, align=16
                                         a2 = mem64[stack + frame.px_w]
                                         mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
                                         mem32[a1 + surface.RoundedBoxSpec.height] = a4:32
+
+                                        // Match parent window's scaled corner_radius (0 when maximized/tiled)
+                                        a2 = 0
+                                        t0:32 = mem32[a5 + pstate.SurfaceSlot.states]
+                                        movi @t1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
+                                        t0 &= t1
+                                        if t0 == 0 then
+                                            a0:32 = mem32[a5 + pstate.SurfaceSlot.corner_radius]
+                                            if a0:32 >u 0 then
+                                                a1 = mem64[stack + frame.sc_q]
+                                                invoke math.scale_q16_min1
+                                                a2 := r0
+                                            end
+                                        end
+                                        addr_stack @a1, frame.box_spec
+                                        mem32[a1 + surface.RoundedBoxSpec.radius_px] = a2:32
                                         t0 = 0
-                                        mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
                                         mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
                                         mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                                         mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
@@ -7834,7 +7844,7 @@ region text, align=16
                     end
                 end
 
-                // Expand any dirty rect intersecting a visible ROLE_PANEL with FLAG_BACKDROP_BLUR (e.g. Pelipper)
+                // Expand any dirty rect intersecting ANY visible surface with FLAG_BACKDROP_BLUR (panels, popovers, dialogs, windows)
                 s = 0
                 while s <u pstate.MAX_SURFACES do
                     addr @t0, pstate.comp
@@ -7848,15 +7858,17 @@ region text, align=16
                     mem64[stack + frame.slotp] = r0
                     t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
                     if t0:32 >=u 2 then
-                        t0:32 = mem32[r0 + pstate.SurfaceSlot.role]
-                        if t0:32 == proto.ROLE_PANEL then
-                            t0:32 = mem32[r0 + pstate.SurfaceSlot.panel_visible]
-                            if t0:32 ~= 0 then
-                                t0:32 = mem32[r0 + pstate.SurfaceSlot.surface_flags]
-                                t0 &= proto.FLAG_BACKDROP_BLUR
-                                if t0 ~= 0 then
+                        t0:32 = mem32[r0 + pstate.SurfaceSlot.surface_flags]
+                        t0 &= proto.FLAG_BACKDROP_BLUR
+                        if t0 ~= 0 then
+                            a4 = 1
+                            t0:32 = mem32[r0 + pstate.SurfaceSlot.role]
+                            if t0:32 == proto.ROLE_PANEL then
+                                t0:32 = mem32[r0 + pstate.SurfaceSlot.panel_visible]
+                                if t0:32 == 0 then
+                                    a4 = 0
+                                else
                                     // Skip ANCHOR_BOTTOM panel when fully slid off-screen
-                                    a4 = 1
                                     t0:32 = mem32[r0 + pstate.SurfaceSlot.anchor]
                                     if t0:32 == proto.ANCHOR_BOTTOM then
                                         addr @t1, pstate.comp
@@ -7868,48 +7880,77 @@ region text, align=16
                                             end
                                         end
                                     end
-                                    if a4 ~= 0 then
-                                        a5 = mem64[stack + frame.slotp]
-                                        a0 = smem32[a5 + pstate.SurfaceSlot.x]
-                                        a1 := sc_q
-                                        invoke math.scale_q16
-                                        px0 := r0
-
-                                        a5 = mem64[stack + frame.slotp]
-                                        a0 = smem32[a5 + pstate.SurfaceSlot.y]
-                                        a1 := sc_q
-                                        invoke math.scale_q16
-                                        py0 := r0
-
-                                        a5 = mem64[stack + frame.slotp]
-                                        t0:32 = mem32[a5 + pstate.SurfaceSlot.anchor]
-                                        if t0:32 == proto.ANCHOR_BOTTOM then
-                                            addr @t1, pstate.comp
-                                            a0 = smem32[t1 + pstate.CompositorState.dock_slide_px]
-                                            py0 += a0
-                                        end
-
-                                        a5 = mem64[stack + frame.slotp]
-                                        a0:32 = mem32[a5 + pstate.SurfaceSlot.width]
-                                        a1 := sc_q
-                                        invoke math.scale_q16_min1
-                                        px1 := px0
-                                        px1 += r0
-
-                                        a5 = mem64[stack + frame.slotp]
-                                        a0:32 = mem32[a5 + pstate.SurfaceSlot.height]
-                                        a1 := sc_q
-                                        invoke math.scale_q16_min1
-                                        py1 := py0
-                                        py1 += r0
-
-                                        a0 := px0
-                                        a1 := py0
-                                        a2 := px1
-                                        a3 := py1
-                                        invoke absorb_dirty_region
+                                end
+                            elseif t0:32 == proto.ROLE_WINDOW then
+                                t0:32 = mem32[r0 + pstate.SurfaceSlot.states]
+                                t0 &= proto.STATE_MINIMIZED
+                                if t0 ~= 0 then
+                                    a4 = 0
+                                else
+                                    t0:32 = mem32[r0 + pstate.SurfaceSlot.workspace]
+                                    addr @t1, pstate.comp
+                                    a0:32 = mem32[t1 + pstate.CompositorState.active_workspace]
+                                    if t0:32 ~= a0:32 then
+                                        a4 = 0
                                     end
                                 end
+                            elseif t0:32 == proto.ROLE_DIALOG then
+                                t0:32 = mem32[r0 + pstate.SurfaceSlot.states]
+                                t0 &= proto.STATE_MINIMIZED
+                                if t0 ~= 0 then
+                                    a4 = 0
+                                else
+                                    t0:32 = mem32[r0 + pstate.SurfaceSlot.workspace]
+                                    addr @t1, pstate.comp
+                                    a0:32 = mem32[t1 + pstate.CompositorState.active_workspace]
+                                    if t0:32 ~= a0:32 then
+                                        a4 = 0
+                                    end
+                                end
+                            end
+                            if a4 ~= 0 then
+                                a5 = mem64[stack + frame.slotp]
+                                a0 = smem32[a5 + pstate.SurfaceSlot.x]
+                                a1 := sc_q
+                                invoke math.scale_q16
+                                px0 := r0
+
+                                a5 = mem64[stack + frame.slotp]
+                                a0 = smem32[a5 + pstate.SurfaceSlot.y]
+                                a1 := sc_q
+                                invoke math.scale_q16
+                                py0 := r0
+
+                                a5 = mem64[stack + frame.slotp]
+                                t0:32 = mem32[a5 + pstate.SurfaceSlot.role]
+                                if t0:32 == proto.ROLE_PANEL then
+                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.anchor]
+                                    if t0:32 == proto.ANCHOR_BOTTOM then
+                                        addr @t1, pstate.comp
+                                        a0 = smem32[t1 + pstate.CompositorState.dock_slide_px]
+                                        py0 += a0
+                                    end
+                                end
+
+                                a5 = mem64[stack + frame.slotp]
+                                a0:32 = mem32[a5 + pstate.SurfaceSlot.width]
+                                a1 := sc_q
+                                invoke math.scale_q16_min1
+                                px1 := px0
+                                px1 += r0
+
+                                a5 = mem64[stack + frame.slotp]
+                                a0:32 = mem32[a5 + pstate.SurfaceSlot.height]
+                                a1 := sc_q
+                                invoke math.scale_q16_min1
+                                py1 := py0
+                                py1 += r0
+
+                                a0 := px0
+                                a1 := py0
+                                a2 := px1
+                                a3 := py1
+                                invoke absorb_dirty_region
                             end
                         end
                     end
@@ -8134,7 +8175,7 @@ region text, align=16
         do
             let k @ abi.s0, outp @ abi.s1, ow @ abi.s2, oh @ abi.s3, ox @ abi.s4, oy @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
             frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(surf: u8[blit.BlitSurface.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], ocnt: u64, act_ws: u64, pass: u64, i: u64, cnt: u64), align 16
                 addr @t0, pstate.comp
@@ -8169,6 +8210,10 @@ region text, align=16
                     end
                     t0 = mem64[outp + pstate.OutputSlot.scanout_backing_id]
                     if t0 == 0 then
+                        goto .next_out
+                    end
+                    t0:32 = mem32[outp + pstate.OutputSlot.in_flight]
+                    if t0:32 ~= 0 then
                         goto .next_out
                     end
 
@@ -8224,11 +8269,13 @@ region text, align=16
                     addr @t0, out_off_y_px
                     mem32[t0] = oy:32
 
-                    // Composite ROLE_WINDOW (pass 0), ROLE_DIALOG (pass 1), ROLE_POPOVER (pass 2) translated by (-ox, -oy)
+                    // Composite ROLE_WINDOW (pass 0), ROLE_DIALOG (pass 1), ROLE_POPOVER (pass 2)
+                    // sorted ascending by z_order (matching primary output) and translated by (-ox, -oy)
                     t0 = 0
                     mem64[stack + frame.pass] = t0
                     while t0 <u 3 do
                         a0 = 0
+                        mem64[stack + frame.cnt] = a0
                         mem64[stack + frame.i] = a0
                         while a0 <u pstate.MAX_SURFACES do
                             invoke pstate.slot_ptr
@@ -8263,15 +8310,69 @@ region text, align=16
                                     end
                                 end
                                 if a3 ~= 0 then
-                                    a1 := r0
-                                    addr_stack @a0, frame.surf
-                                    invoke composite_surface_slot
+                                    a1 = mem64[stack + frame.cnt]
+                                    a2 = mem64[stack + frame.i]
+                                    addr @t1, z_order_list
+                                    mem32[t1 + a1 * 4] = a2:32
+                                    a1 += 1
+                                    mem64[stack + frame.cnt] = a1
                                 end
                             end
                             a0 = mem64[stack + frame.i]
                             a0 += 1
                             mem64[stack + frame.i] = a0
                         end
+
+                        // Insertion sort z_order_list[0..cnt) ascending by z_order
+                        a0 = 1
+                        a1 = mem64[stack + frame.cnt]
+                        while a0 <u a1 do
+                            mem64[stack + frame.i] = a0
+                            addr @a1, z_order_list
+                            a2:32 = mem32[a1 + a0 * 4]
+                            a0 := a2
+                            invoke pstate.slot_ptr
+                            a3:32 = mem32[r0 + pstate.SurfaceSlot.z_order]
+                            a4 = mem64[stack + frame.i]
+                            while a4 >u 0 do
+                                a5 := a4
+                                a5 -= 1
+                                t0:32 = mem32[a1 + a5 * 4]
+                                t1 := t0
+                                movi @a0, pstate.SurfaceSlot.SIZE
+                                t1 *= a0
+                                addr @a0, pstate.surfaces
+                                t1 += a0
+                                t1:32 = mem32[t1 + pstate.SurfaceSlot.z_order]
+                                if t1:32 <=u a3:32 then
+                                    break
+                                end
+                                mem32[a1 + a4 * 4] = t0:32
+                                a4 -= 1
+                            end
+                            mem32[a1 + a4 * 4] = a2:32
+                            a0 = mem64[stack + frame.i]
+                            a0 += 1
+                            a1 = mem64[stack + frame.cnt]
+                        end
+
+                        // Composite sorted slots for this pass
+                        a0 = 0
+                        mem64[stack + frame.i] = a0
+                        a1 = mem64[stack + frame.cnt]
+                        while a0 <u a1 do
+                            addr @t1, z_order_list
+                            a0:32 = mem32[t1 + a0 * 4]
+                            invoke pstate.slot_ptr
+                            a1 := r0
+                            addr_stack @a0, frame.surf
+                            invoke composite_surface_slot
+                            a0 = mem64[stack + frame.i]
+                            a0 += 1
+                            mem64[stack + frame.i] = a0
+                            a1 = mem64[stack + frame.cnt]
+                        end
+
                         t0 = mem64[stack + frame.pass]
                         t0 += 1
                         mem64[stack + frame.pass] = t0
@@ -8365,6 +8466,7 @@ region text, align=16
                         a2 += 8
                     end
                     t1 = pstate.KEY_PRESENT_SEC
+                    t1 += k
                     mem64[a1 + ipc.IoSubmitEntry.user_key] = t1
                     movi @t1, pstate.HANDLE_DISPLAY
                     mem64[a1 + ipc.IoSubmitEntry.target] = t1
@@ -8380,6 +8482,10 @@ region text, align=16
                     a4 = 0
                     a5 = 0
                     invoke usys.u_syscall5
+                    if r1 == err.OK then
+                        t1 = 1
+                        mem32[outp + pstate.OutputSlot.in_flight] = t1:32
+                    end
 
                 .next_out:
                     k += 1

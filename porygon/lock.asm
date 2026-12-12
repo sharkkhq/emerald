@@ -311,6 +311,8 @@ region text, align=16
                 end
 
                 invoke usys.u_clock_monotonic
+                addr @t0, pstate.comp
+                mem64[t0 + pstate.CompositorState.lock_last_input_ns] = r0
                 movi @a2, DPMS_IDLE_SEC
                 movi @t1, pstate.NS_PER_SEC
                 a2 *= t1
@@ -364,7 +366,8 @@ region text, align=16
             ret
         end
 
-    // note_hardware_input() — throttled (1s) re-arm of tickless idle auto-lock timer (0 syscalls on fast motion!)
+    // note_hardware_input() — throttled (1s) re-arm of tickless idle auto-lock (when unlocked)
+    // or 30s DPMS blank timer (when locked && !dpms_blanked) — 0 syscalls on fast typing/motion!
     align 4
     note_hardware_input:
         do
@@ -372,6 +375,27 @@ region text, align=16
             addr @t0, pstate.comp
             t1:32 = mem32[t0 + pstate.CompositorState.locked]
             if t1:32 ~= 0 then
+                t1:32 = mem32[t0 + pstate.CompositorState.dpms_blanked]
+                if t1:32 ~= 0 then
+                    ret
+                end
+                frame save abi.lr, align 16
+                    invoke usys.u_clock_monotonic
+                    addr @t0, pstate.comp
+                    t1 = mem64[t0 + pstate.CompositorState.dpms_timer_h]
+                    if t1 ~= 0 then
+                        a1 = mem64[t0 + pstate.CompositorState.lock_last_input_ns]
+                        if r0 >=u a1 then
+                            r0 -= a1
+                            movi @t1, IDLE_REARM_THROTTLE_NS
+                            if r0 <u t1 then
+                                goto .done_dpms
+                            end
+                        end
+                    end
+                    invoke arm_dpms_timer
+                .done_dpms:
+                end
                 ret
             end
             t1:32 = mem32[t0 + pstate.CompositorState.lock_idle_sec]
@@ -504,6 +528,8 @@ region text, align=16
 
                 addr @t0, pstate.lock_error_len
                 t1 = 0
+                mem32[t0] = t1:32
+                addr @t0, pstate.lock_pressed_btn
                 mem32[t0] = t1:32
 
                 // 2. Disarm idle auto-lock timer while locked & arm one-shot 30s DPMS blank timer (0% idle CPU)
@@ -713,6 +739,8 @@ region text, align=16
                 addr @t0, pstate.lock_error_len
                 t1 = 0
                 mem32[t0] = t1:32
+                addr @t0, pstate.lock_pressed_btn
+                mem32[t0] = t1:32
 
                 addr @t0, pstate.comp
                 mem32[t0 + pstate.CompositorState.lock_pass_len] = t1:32
@@ -720,6 +748,8 @@ region text, align=16
                 mem32[t0 + pstate.CompositorState.pending_dead_utf32] = t1:32
                 mem32[t0 + pstate.CompositorState.lock_hover_btn] = t1:32
                 mem32[t0 + pstate.CompositorState.locked] = t1:32
+                t1 = pstate.SLOT_NONE
+                mem32[t0 + pstate.CompositorState.hover_slot] = t1:32
                 t1:32 = mem32[t0 + pstate.CompositorState.lock_flags]
                 t1 &= LOCK_FLAG_PASSWORDLESS
                 mem32[t0 + pstate.CompositorState.lock_flags] = t1:32
@@ -1608,6 +1638,15 @@ region text, align=16
         do
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            // Guard against double-submit while an unlock attempt is already in flight
+            addr @t0, pstate.comp
+            a0:32 = mem32[t0 + pstate.CompositorState.lock_flags]
+            a0 &= LOCK_FLAG_SUBMITTING
+            if a0 ~= 0 then
+                ret
+            end
+
             frame save abi.lr, locals(msg: u8[proto.UnlockAttemptMsg.SIZE]), align 16
                 // Enforce rate-limit cooldown if active
                 addr @t0, pstate.comp
@@ -2013,27 +2052,48 @@ region text, align=16
                     end
                 elseif kind == proto.POINTER_DOWN then
                     if btn == 1 then
+                        addr @t0, pstate.lock_pressed_btn
+                        mem32[t0] = a0:32
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.lock_hover_btn]
+                        if t1:32 ~= a0:32 then
+                            mem32[t0 + pstate.CompositorState.lock_hover_btn] = a0:32
+                            t1 = 1
+                            mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                            invoke pstate.mark_full_repaint
+                        end
+                    end
+                elseif kind == proto.POINTER_UP then
+                    if btn == 1 then
+                        addr @t0, pstate.lock_pressed_btn
+                        t1:32 = mem32[t0]
+                        a1 = 0
+                        mem32[t0] = a1:32
                         addr @t0, pstate.comp
                         mem32[t0 + pstate.CompositorState.lock_hover_btn] = a0:32
-                        if a0 == 1 then
-                            invoke submit_unlock
-                        elseif a0 == 2 then
-                            t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
-                            if t1:32 ~= 0 then
-                                movi @a0, pstate.HANDLE_SHELL
-                                a1 = proto.SHELL_LOG_OUT
-                                a2 = 0
-                                a3 = 0
-                                invoke pstate.send_header
-                            end
-                        elseif a0 == 3 then
-                            t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
-                            if t1:32 ~= 0 then
-                                movi @a0, pstate.HANDLE_SHELL
-                                a1 = proto.SHELL_POWER_OFF
-                                a2 = 0
-                                a3 = 0
-                                invoke pstate.send_header
+                        if t1:32 ~= 0 then
+                            if t1:32 == a0:32 then
+                                if a0 == 1 then
+                                    invoke submit_unlock
+                                elseif a0 == 2 then
+                                    t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
+                                    if t1:32 ~= 0 then
+                                        movi @a0, pstate.HANDLE_SHELL
+                                        a1 = proto.SHELL_LOG_OUT
+                                        a2 = 0
+                                        a3 = 0
+                                        invoke pstate.send_header
+                                    end
+                                elseif a0 == 3 then
+                                    t1:32 = mem32[t0 + pstate.CompositorState.has_shell]
+                                    if t1:32 ~= 0 then
+                                        movi @a0, pstate.HANDLE_SHELL
+                                        a1 = proto.SHELL_POWER_OFF
+                                        a2 = 0
+                                        a3 = 0
+                                        invoke pstate.send_header
+                                    end
+                                end
                             end
                         end
                     end

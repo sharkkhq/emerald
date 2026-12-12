@@ -182,8 +182,10 @@ struct OutputSlot, layout=c
     scanout_va:         u64         // +0x20  mapped scanout VA (output 0 mirrors comp.scanout_va)
     scanout_bytes:      u64         // +0x28  scanout byte size
     scanout_backing_id: u64         // +0x30  imported Display backing_id
+    in_flight:          u32         // +0x38  1 while secondary IO_OP_PRESENT is in flight
+    _pad:               u32         // +0x3C  reserved
 end
-assert OutputSlot.SIZE == 0x38
+assert OutputSlot.SIZE == 0x40
 assert OutputSlot.ALIGN == 8
 
 struct CompositorState, layout=c
@@ -373,9 +375,9 @@ struct CompositorState, layout=c
     dpms_timer_h:        u64        // +0x628  one-shot KEY_DPMS_TIMER timer_id (0 = disarmed)
     desktop_w_px:        u32        // +0x630  virtual desktop bounding width across all enabled outputs
     desktop_h_px:        u32        // +0x634  virtual desktop bounding height across all enabled outputs
-    outputs:             u8[devt.DISP_MAX_OUTPUTS * OutputSlot.SIZE] // +0x638  4 x 56 B = 224 B
+    outputs:             u8[devt.DISP_MAX_OUTPUTS * OutputSlot.SIZE] // +0x638  4 x 64 B = 256 B
 end
-assert CompositorState.SIZE == 0x718
+assert CompositorState.SIZE == 0x738
 assert CompositorState.ALIGN == 8
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
@@ -685,6 +687,7 @@ region bss, nobits, align=16
     lock_password:        reserve u8[72]
     lock_error_msg:       reserve u8[64]
     lock_error_len:       reserve u32[1]
+    lock_pressed_btn:     reserve u32[1]
 end
 
 // ============================================================================

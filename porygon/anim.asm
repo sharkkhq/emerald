@@ -316,6 +316,7 @@ region text, align=16
                             t1 = pstate.SLOT_NONE
                             mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
                             mem32[t0 + pstate.CompositorState.overview_drag_slot] = t1:32
+                            mem32[t0 + pstate.CompositorState.hover_slot] = t1:32
                             movi @t1, math.SCALE_ONE
                             mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
                             invoke pstate.release_overview_blur

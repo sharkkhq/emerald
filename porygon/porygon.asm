@@ -979,6 +979,10 @@ region text, exec, align=16
                         if t0:32 == 0 then
                             t0:32 = mem32[slotp + pstate.SurfaceSlot.pend_geom_ready]
                             if t0:32 ~= 0 then
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.pend_x]
+                                mem32[slotp + pstate.SurfaceSlot.x] = t1:32
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.pend_y]
+                                mem32[slotp + pstate.SurfaceSlot.y] = t1:32
                                 t1:32 = mem32[slotp + pstate.SurfaceSlot.pend_w]
                                 mem32[slotp + pstate.SurfaceSlot.width] = t1:32
                                 t1:32 = mem32[slotp + pstate.SurfaceSlot.pend_h]
@@ -1358,11 +1362,36 @@ region text, exec, align=16
                 mem64[a0 + pstate.OutputSlot.scanout_bytes] = t1
                 t1 = mem64[stack + frame.new_bid]
                 mem64[a0 + pstate.OutputSlot.scanout_backing_id] = t1
-                t1:32 = mem32[t0 + pstate.CompositorState.output_count]
-                if t1:32 <=u 1 then
-                    mem32[t0 + pstate.CompositorState.desktop_w_px] = new_w:32
-                    mem32[t0 + pstate.CompositorState.desktop_h_px] = new_h:32
+                // Recompute horizontal virtual desktop layout across ALL outputs so OutputSlot[1..N-1] never overlap
+                a2 := new_w                             // cur_x = OutputSlot[0].width_px
+                a3 := new_h                             // max_h = OutputSlot[0].height_px
+                a4:32 = mem32[t0 + pstate.CompositorState.output_count]
+                if a4 >u devt.DISP_MAX_OUTPUTS then
+                    a4 = devt.DISP_MAX_OUTPUTS
                 end
+                a1 = 1
+                while a1 <u a4 do
+                    a5 := a1
+                    movi @t1, pstate.OutputSlot.SIZE
+                    a5 *= t1
+                    a5 += t0
+                    a5 += pstate.CompositorState.outputs
+                    t1:32 = mem32[a5 + pstate.OutputSlot.enabled]
+                    if t1:32 ~= 0 then
+                        mem32[a5 + pstate.OutputSlot.origin_x_px] = a2:32
+                        t1 = 0
+                        mem32[a5 + pstate.OutputSlot.origin_y_px] = t1:32
+                        t1:32 = mem32[a5 + pstate.OutputSlot.width_px]
+                        a2 += t1
+                        t1:32 = mem32[a5 + pstate.OutputSlot.height_px]
+                        if t1:32 >u a3:32 then
+                            a3:32 := t1:32
+                        end
+                    end
+                    a1 += 1
+                end
+                mem32[t0 + pstate.CompositorState.desktop_w_px] = a2:32
+                mem32[t0 + pstate.CompositorState.desktop_h_px] = a3:32
                 t1 = 0
                 mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
                 mem64[t0 + pstate.CompositorState.last_present_ns] = t1
@@ -1371,7 +1400,7 @@ region text, exec, align=16
                 if a0 <s 0 then
                     a0 = 0
                 end
-                a1 := new_w
+                a1 := a2
                 a1 -= 1
                 if a0 >s a1 then
                     a0 := a1
@@ -1382,7 +1411,7 @@ region text, exec, align=16
                 if a0 <s 0 then
                     a0 = 0
                 end
-                a1 := new_h
+                a1 := a3
                 a1 -= 1
                 if a0 >s a1 then
                     a0 := a1
@@ -1574,6 +1603,7 @@ region text, exec, align=16
                             t1 = pstate.SLOT_NONE
                             mem32[t0 + pstate.CompositorState.overview_drag_slot] = t1:32
                             mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
+                            mem32[t0 + pstate.CompositorState.hover_slot] = t1:32
                             movi @t1, math.SCALE_ONE
                             mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
                             invoke pstate.release_overview_blur
@@ -1608,6 +1638,11 @@ region text, exec, align=16
                             a0 := i
                             a1 = proto.REQUEST_RESTORE
                             invoke inp.apply_window_state
+                        end
+                        a0 := i
+                        invoke inp.find_modal_dialog_for_slot
+                        if r0 >=s 0 then
+                            i := r0
                         end
                         a0 := i
                         invoke inp.set_focus
@@ -4216,9 +4251,8 @@ region text, exec, align=16
                     a0 = anim.PROP_SNAP_PREVIEW
                     invoke anim.cancel_prop
 
+                    invoke inp.cancel_active_interactions
                     addr @t0, pstate.comp
-                    t1 = pstate.SLOT_NONE
-                    mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
                     t1 = pstate.GRAB_MOVE
                     mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
                     mem32[t0 + pstate.CompositorState.grab_slot] = sidx:32
@@ -4295,12 +4329,11 @@ region text, exec, align=16
                     mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
                     mem32[slotp + pstate.SurfaceSlot.resize_settle] = t1:32
                     mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
+                    invoke inp.cancel_active_interactions
                     a0 = mem64[stack + frame.old_vmo]
                     a4 = mem64[stack + frame.old_va]
                     addr @t0, pstate.comp
 
-                    t1 = pstate.SLOT_NONE
-                    mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
                     t1 = pstate.GRAB_RESIZE
                     mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
                     mem32[t0 + pstate.CompositorState.grab_slot] = sidx:32
@@ -4319,9 +4352,16 @@ region text, exec, align=16
                     t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
                     mem32[t0 + pstate.CompositorState.grab_orig_h] = t1:32
 
+                    // Clear MAXIMIZED/TILED_* (matching MSG_BEGIN_MOVE & hit_test_resize_halo) and emit EVENT_CONFIGURED
                     t1:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                    a0 = proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
+                    a0 = ~a0
+                    t1 &= a0
                     t1 |= proto.STATE_RESIZING
                     mem32[slotp + pstate.SurfaceSlot.states] = t1:32
+                    a0 := slotp
+                    invoke pstate.send_configure
+                    addr @t0, pstate.comp
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
                     goto .drop_rx_h
@@ -4991,6 +5031,20 @@ region text, exec, align=16
                     a0 -= pstate.KEY_CLIENT_BASE
                     if a0 <u pstate.MAX_SURFACES then
                         invoke handle_client_messages
+                    end
+                elseif a0 >=u pstate.KEY_PRESENT_SEC then
+                    a2 := a0
+                    a2 -= pstate.KEY_PRESENT_SEC
+                    if a2 <u devt.DISP_MAX_OUTPUTS then
+                        if a1 == ipc.PORT_EV_BUF_RELEASE then
+                            movi @t0, pstate.OutputSlot.SIZE
+                            a2 *= t0
+                            addr @t0, pstate.comp
+                            a2 += t0
+                            a2 += pstate.CompositorState.outputs
+                            t1 = 0
+                            mem32[a2 + pstate.OutputSlot.in_flight] = t1:32
+                        end
                     end
                 end
                 ev_i += 1
