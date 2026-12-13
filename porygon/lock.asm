@@ -140,7 +140,7 @@ contract composite_lock_screen
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 3584
+    stack_max 10240
     stack_net 0
 end
 
@@ -1005,15 +1005,12 @@ region text, align=16
                                 invoke mem.copy
 
                                 addr @t0, pstate.comp
-                                a5 = mem64[t0 + pstate.CompositorState.lock_blur_scratch_ptr]
-                                if a5 ~= 0 then
-                                    a0 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                    a1 = mem64[stack + frame.sw]
-                                    a2 = mem64[stack + frame.sh]
-                                    a3 := a1
-                                    a4 = 12
-                                    invoke effects.blur_backdrop_linear
-                                end
+                                a0 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                                a1 = mem64[stack + frame.sw]
+                                a2 = mem64[stack + frame.sh]
+                                a3 := a1
+                                a4 = 12
+                                invoke pstate.parallel_blur_backdrop
 
                                 addr @t0, pstate.comp
                                 t1 = pstate.OVERVIEW_BLUR_LOCK

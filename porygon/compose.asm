@@ -14,6 +14,7 @@ import "std/gfx/blit.asm" as blit
 import "std/gfx/png.asm" as png
 import "std/gfx/qoi.asm" as qoi
 import "user/lib/system_calls.asm" as usys
+import "user/lib/workers.asm" as workers
 import "user/lib/grd1.asm" as grd1
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/motion.asm" as motion
@@ -64,6 +65,57 @@ struct AnimCursorCache, layout=c
 end
 assert AnimCursorCache.SIZE == 0xC0
 assert AnimCursorCache.ALIGN == 8
+
+PLAN_ITEM_SURFACE      = 0
+PLAN_ITEM_SNAP_PREVIEW = 1
+PLAN_ITEM_MODAL_SCRIM  = 2
+FRAME_PLAN_MAX         = pstate.MAX_SURFACES * 2 + 4
+
+struct FramePlanItem, layout=c
+    kind:     u32                                       // +0x00 PLAN_ITEM_*
+    slot_idx: u32                                       // +0x04 surface slot index (SURFACE / MODAL_SCRIM)
+end
+assert FramePlanItem.SIZE == 8
+assert FramePlanItem.ALIGN == 4
+
+struct FramePlan, layout=c
+    count:     u32                                      // +0x00 total items in items[0..count)
+    pass0_end: u32                                      // +0x04 index where Pass 0 ends (for opaque occlusion)
+    split_idx: u32                                      // +0x08 first FLAG_BACKDROP_BLUR item intersecting dirty rect (or count)
+    rx:        i32                                      // +0x0C dirty rect X
+    ry:        i32                                      // +0x10 dirty rect Y
+    rw:        u32                                      // +0x14 dirty rect W
+    rh:        u32                                      // +0x18 dirty rect H
+    _pad:      u32                                      // +0x1C
+    items:     u8[FRAME_PLAN_MAX * FramePlanItem.SIZE]  // +0x20 flattened Z-sorted frame items
+end
+assert FramePlan.items == 0x20
+assert FramePlan.ALIGN == 4
+
+struct OverviewPlan, layout=c
+    rx:        i32                                      // +0x00 dirty rect X
+    ry:        i32                                      // +0x04 dirty rect Y
+    rw:        u32                                      // +0x08 dirty rect W
+    rh:        u32                                      // +0x0C dirty rect H
+    sw:        u32                                      // +0x10 screen_w
+    sh:        u32                                      // +0x14 screen_h
+    sc_q:      u32                                      // +0x18 scale_q16
+    acc_c:     u32                                      // +0x1C active accent SHADE_500
+    win_cnt:   u32                                      // +0x20 window count in z_order_list[0..win_cnt)
+    hover_s:   i32                                      // +0x24 hovered/focused slot index (or SLOT_NONE)
+    cached_ok: u32                                      // +0x28 1 if overview_blur_va valid for band-split
+    _pad:      u32                                      // +0x2C
+end
+assert OverviewPlan.SIZE == 0x30
+assert OverviewPlan.ALIGN == 4
+
+struct OvScrimCtx, layout=c
+    pixels: u64                                         // +0x00 overview_blur_va
+    sw:     u32                                         // +0x08 screen_w
+    sh:     u32                                         // +0x0C screen_h
+end
+assert OvScrimCtx.SIZE == 16
+assert OvScrimCtx.ALIGN == 8
 
 // ============================================================================
 // Machine-Checked Routine Contracts
@@ -317,11 +369,99 @@ contract coalesce_dirty_rects
     stack_net 0
 end
 
+contract prepare_night_light_luts
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 128
+    stack_net 0
+end
+
+contract night_light_band_cb
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 128
+    stack_net 0
+end
+
 contract apply_night_light_rect
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 128
+    stack_max 256
+    stack_net 0
+end
+
+contract ov_scrim_cb
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 1024
+    stack_net 0
+end
+
+contract draw_modal_scrim
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 896
+    stack_net 0
+end
+
+contract build_frame_plan
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract render_plan_range
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1920
+    stack_net 0
+end
+
+contract desktop_band_cb
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 2432
+    stack_net 0
+end
+
+contract prepare_overview_phase1
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 9216
+    stack_net 0
+end
+
+contract overview_draw_cards_in_band
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1792
+    stack_net 0
+end
+
+contract overview_band_cb
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 2048
+    stack_net 0
+end
+
+contract render_overview_phase3
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 3840
     stack_net 0
 end
 
@@ -345,7 +485,7 @@ contract composite_overview
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 4096
+    stack_max 10240
     stack_net 0
 end
 
@@ -353,7 +493,7 @@ contract composite_dirty_rect
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 4864
+    stack_max 11264
     stack_net 0
 end
 
@@ -401,7 +541,7 @@ contract compose_and_present
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 7680
+    stack_max 12288
     stack_net 0
 end
 
@@ -409,7 +549,7 @@ contract capture_screenshot
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 6144
+    stack_max 12288
     stack_net 0
 end
 
@@ -502,6 +642,8 @@ region bss, nobits, align=16
     out_off_y_px:         reserve i32
     porygon_font_svc:     reserve u8[font.Service.SIZE]
     porygon_font_cache:   reserve u8[font.MIN_CACHE_BYTES]
+    frame_plan:           reserve u8[FramePlan.SIZE]
+    ov_plan:              reserve u8[OverviewPlan.SIZE]
 end
 
 // ============================================================================
@@ -4791,303 +4933,201 @@ region text, align=16
             ret
         end
 
-    // composite_overview(dst_surf_ptr) — Gala Multitasking View: frosted blurred backdrop,
-    // scaled live window thumbnails with hover highlight & close pill, miniature workspace cards + `+` button
+    // ov_scrim_cb(y0, y1, worker_id, ctx_ptr:*OvScrimCtx) -> ret0 = 0
+    // Bakes settled 0xC40B1018 linear-light overview scrim over scanlines [y0..y1) of overview_blur_va.
     align 4
-    composite_overview:
+    ov_scrim_cb:
         do
-            let dst_s @ abi.s0, cnt @ abi.s1, cols @ abi.s2, rows @ abi.s3, idx @ abi.s4, slotp @ abi.s5
+            let y0 @ abi.s0, y1 @ abi.s1, ctxp @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0
+
+            if a1 <=u a0 then
+                r0 = 0
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(surf: u8[blit.BlitSurface.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+                y0 := a0
+                y1 := a1
+                ctxp := a3
+
+                addr_stack @a0, frame.surf
+                a1 = mem64[ctxp + OvScrimCtx.pixels]
+                a2:32 = mem32[ctxp + OvScrimCtx.sw]
+                a3:32 = mem32[ctxp + OvScrimCtx.sh]
+                a4 := a2
+                invoke blit.surface_init
+
+                addr_stack @a0, frame.surf
+                a1 = 0
+                a2 := y0
+                a3:32 = mem32[ctxp + OvScrimCtx.sw]
+                a4 := y1
+                invoke blit.set_clip
+
+                addr_stack @a1, frame.box_spec
+                t0 = 0
+                mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec.y] = y0:32
+                a2:32 = mem32[ctxp + OvScrimCtx.sw]
+                mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
+                a2 := y1
+                a2 -= y0
+                mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
+                mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                movi @a5, 0xC40B1018
+                mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
+                mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
+                mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                addr_stack @a0, frame.surf
+                invoke surface.draw_rounded_box
+
+                r0 = 0
+            end
+            ret
+        end
+
+    // prepare_overview_phase1(rx, ry, rw, rh) — Phase 1 (Main Thread, sequential):
+    // Builds cached overview_blur_va (via parallel_blur_backdrop + parallel scrim), collects active-workspace
+    // windows into z_order_list, computes grid & writes SurfaceSlot.overview_x/y/w/h once, populates ov_plan.
+    align 4
+    prepare_overview_phase1:
+        do
+            let cnt @ abi.s0, cols @ abi.s1, rows @ abi.s2, idx @ abi.s3, slotp @ abi.s4, act_ws @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sw: u64, sh: u64, act_ws: u64, sc_q: u64, acc_c: u64, cur_s: u64, gx: u64, gy: u64, cw: u64, ch: u64, tx: u64, ty: u64, tw: u64, th: u64, ws_cw: u64, ws_ch: u64, ws_gap: u64, ws_addw: u64, aux0: u64, aux1: u64, aux2: u64, aux3: u64, sv_cx0: u64, sv_cx1: u64, tmp_surf: u8[blit.BlitSurface.SIZE], xf_spec: u8[surface.CrossfadeRectSpec.SIZE], sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
-                dst_s := a0
-                addr @t0, pstate.comp
-                a1:32 = mem32[t0 + pstate.CompositorState.screen_w]
-                a2:32 = mem32[t0 + pstate.CompositorState.screen_h]
-                a3:32 = mem32[t0 + pstate.CompositorState.active_workspace]
-                a4:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                mem64[stack + frame.sw] = a1
-                mem64[stack + frame.sh] = a2
-                mem64[stack + frame.act_ws] = a3
-                mem64[stack + frame.sc_q] = a4
 
-                a0:32 = mem32[t0 + pstate.CompositorState.prev_accent]
-                a1:32 = mem32[t0 + pstate.CompositorState.accent]
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sw: u64, sh: u64, gx: u64, gy: u64, cw: u64, ch: u64, tx: u64, ty: u64, tw: u64, th: u64, scrim_ctx: u8[OvScrimCtx.SIZE]), align 16
+                addr @t0, ov_plan
+                mem32[t0 + OverviewPlan.rx] = a0:32
+                mem32[t0 + OverviewPlan.ry] = a1:32
+                mem32[t0 + OverviewPlan.rw] = a2:32
+                mem32[t0 + OverviewPlan.rh] = a3:32
+                t1 = 0
+                mem32[t0 + OverviewPlan.win_cnt] = t1:32
+                mem32[t0 + OverviewPlan.cached_ok] = t1:32
+
+                addr @t1, pstate.comp
+                a0:32 = mem32[t1 + pstate.CompositorState.screen_w]
+                a1:32 = mem32[t1 + pstate.CompositorState.screen_h]
+                act_ws:32 = mem32[t1 + pstate.CompositorState.active_workspace]
+                a2:32 = mem32[t1 + pstate.CompositorState.scale_q16]
+                mem64[stack + frame.sw] = a0
+                mem64[stack + frame.sh] = a1
+                mem32[t0 + OverviewPlan.sw] = a0:32
+                mem32[t0 + OverviewPlan.sh] = a1:32
+                mem32[t0 + OverviewPlan.sc_q] = a2:32
+
+                a0 = smem32[t1 + pstate.CompositorState.overview_hover_slot]
+                if a0 <s 0 then
+                    a0 = smem32[t1 + pstate.CompositorState.focused_slot]
+                end
+                mem32[t0 + OverviewPlan.hover_s] = a0:32
+
+                a0:32 = mem32[t1 + pstate.CompositorState.prev_accent]
+                a1:32 = mem32[t1 + pstate.CompositorState.accent]
                 a2 = color.SHADE_500
-                a3:32 = mem32[t0 + pstate.CompositorState.accent_fade_q16]
+                a3:32 = mem32[t1 + pstate.CompositorState.accent_fade_q16]
                 invoke color.lerp_accent_shade
-                mem64[stack + frame.acc_c] = r0
+                addr @t0, ov_plan
+                mem32[t0 + OverviewPlan.acc_c] = r0:32
 
-                // 1a. Cached frosted separable blur over wallpaper backdrop (radius = 10 + baked 0xC40B1018 scrim)
-                //     Lazily allocates & builds overview_blur_va once when wallpaper_fade_u8 >= 255;
-                //     crossfades wallpaper_va <-> overview_blur_va during enter/exit animation, fast-copies when settled,
-                //     and gracefully falls back to restore_wallpaper_rect + direct blur + scrim on OOM or active wallpaper fade.
-                a0:32 = mem32[dst_s + blit.BlitSurface.clip_x0]
-                a1:32 = mem32[dst_s + blit.BlitSurface.clip_y0]
-                a2:32 = mem32[dst_s + blit.BlitSurface.clip_x1]
-                a3:32 = mem32[dst_s + blit.BlitSurface.clip_y1]
-                if a2 >s a0 then
-                    if a3 >s a1 then
-                        mem64[stack + frame.aux0] = a0          // cx0
-                        mem64[stack + frame.aux1] = a1          // cy0
-                        mem64[stack + frame.aux2] = a2          // cx1
-                        mem64[stack + frame.aux3] = a3          // cy1
-
-                        cnt = 0                                 // 1 if cached blur path succeeded
-                        addr @t0, pstate.comp
-                        t1:32 = mem32[t0 + pstate.CompositorState.wallpaper_fade_u8]
-                        if t1:32 >=u 255 then
-                            a0 = mem64[t0 + pstate.CompositorState.wallpaper_va]
-                            a1 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
-                            if a0 ~= 0 then
-                                if a1 ~= 0 then
-                                    a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                    a3 = mem64[t0 + pstate.CompositorState.overview_blur_bytes]
-                                    if a2 == 0 then
-                                        goto .alloc_ov_blur
-                                    elseif a3 ~= a1 then
-                                    .alloc_ov_blur:
-                                        invoke pstate.release_overview_blur
-
-                                        addr @t0, pstate.comp
-                                        a0 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
-                                        invoke rt.alloc_rw_vmo
-                                        if r0 ~= 0 then
-                                            addr @t0, pstate.comp
-                                            mem64[t0 + pstate.CompositorState.overview_blur_va] = r0
-                                            mem64[t0 + pstate.CompositorState.overview_blur_vmo] = r1
-                                            a1 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
-                                            mem64[t0 + pstate.CompositorState.overview_blur_bytes] = a1
-                                            t1 = pstate.OVERVIEW_BLUR_INVALID
-                                            mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
-                                        end
-                                        addr @t0, pstate.comp
-                                    end
-
-                                    a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                    if a2 ~= 0 then
-                                        t1:32 = mem32[t0 + pstate.CompositorState.overview_blur_valid]
-                                        if t1:32 ~= pstate.OVERVIEW_BLUR_OVERVIEW then
-                                            a0 := a2
-                                            a1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
-                                            a2:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
-                                            a3 = mem64[stack + frame.sh]
-                                            a2 *= a3
-                                            invoke mem.copy
-
-                                            addr @t0, pstate.comp
-                                            a0 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                            a1 = mem64[stack + frame.sw]
-                                            a2 = mem64[stack + frame.sh]
-                                            a3 := a1
-                                            a4 = 10
-                                            addr @a5, blur_scratch
-                                            invoke effects.blur_backdrop_linear
-
-                                            // Bake settled 0xC40B1018 linear-light scrim once into overview_blur_va
-                                            addr_stack @a0, frame.tmp_surf
-                                            addr @t0, pstate.comp
-                                            a1 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                            a2 = mem64[stack + frame.sw]
-                                            a3 = mem64[stack + frame.sh]
-                                            a4 := a2
-                                            invoke blit.surface_init
-
-                                            addr_stack @a1, frame.box_spec
-                                            t0 = 0
-                                            mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
-                                            mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
-                                            a2 = mem64[stack + frame.sw]
-                                            mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
-                                            a2 = mem64[stack + frame.sh]
-                                            mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
-                                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
-                                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                                            movi @a5, 0xC40B1018
-                                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
-                                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
-                                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
-                                            addr_stack @a0, frame.tmp_surf
-                                            invoke surface.draw_rounded_box
-
-                                            addr @t0, pstate.comp
-                                            t1 = pstate.OVERVIEW_BLUR_OVERVIEW
-                                            mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
-                                        end
-
-                                        // During enter/exit transition, smoothly crossfade wallpaper_va <-> overview_blur_va
-                                        addr @t0, pstate.comp
-                                        a4:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
-                                        movi @t1, math.SCALE_ONE
-                                        if a4:32 <u t1:32 then
-                                            t1 = 255
-                                            a4 *= t1
-                                            movi @t1, 32768
-                                            a4 += t1
-                                            a4 >>= 16
-                                            addr_stack @a1, frame.xf_spec
-                                            a2 = mem64[t0 + pstate.CompositorState.wallpaper_va]
-                                            mem64[a1 + surface.CrossfadeRectSpec.prev_pixels] = a2
-                                            a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                            mem64[a1 + surface.CrossfadeRectSpec.next_pixels] = a2
-                                            a2 = mem64[stack + frame.sw]
-                                            mem32[a1 + surface.CrossfadeRectSpec.src_stride_px] = a2:32
-                                            a2 = mem64[stack + frame.aux0]          // cx0
-                                            a3 = mem64[stack + frame.aux1]          // cy0
-                                            mem32[a1 + surface.CrossfadeRectSpec.x] = a2:32
-                                            mem32[a1 + surface.CrossfadeRectSpec.y] = a3:32
-                                            t0 = mem64[stack + frame.aux2]          // cx1
-                                            t0 -= a2
-                                            mem32[a1 + surface.CrossfadeRectSpec.width] = t0:32
-                                            t0 = mem64[stack + frame.aux3]          // cy1
-                                            t0 -= a3
-                                            mem32[a1 + surface.CrossfadeRectSpec.height] = t0:32
-                                            mem32[a1 + surface.CrossfadeRectSpec.alpha_u8] = a4:32
-                                            t0 = 0
-                                            mem64[a1 + surface.CrossfadeRectSpec._pad] = t0
-                                            a0 := dst_s
-                                            invoke surface.crossfade_xrgb_rect
-                                            cnt = 1
-                                            goto .after_ov_blur
-                                        end
-
-                                        // Fast-copy settled cached blurred+scrimmed wallpaper rect -> dst_s
-                                        a0 = mem64[stack + frame.aux0]          // cx0
-                                        a1 = mem64[stack + frame.aux1]          // cy0
-                                        a2 = mem64[stack + frame.aux2]          // cx1
-                                        a3 = mem64[stack + frame.aux3]          // cy1
-                                        t0 = mem64[stack + frame.sw]
-                                        t1 = mem64[stack + frame.sh]
-                                        a4:32 = mem32[dst_s + blit.BlitSurface.stride_px]
-                                        if a0 == 0 then
-                                            if a1 == 0 then
-                                                if a2 == t0 then
-                                                    if a3 == t1 then
-                                                        if a4 == t0 then
-                                                            a0 = mem64[dst_s + blit.BlitSurface.pixels]
-                                                            addr @t0, pstate.comp
-                                                            a1 = mem64[t0 + pstate.CompositorState.overview_blur_va]
-                                                            a2:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
-                                                            a3 = mem64[stack + frame.sh]
-                                                            a2 *= a3
-                                                            invoke mem.copy
-                                                            cnt = 1
-                                                            goto .after_ov_blur
-                                                        end
-                                                    end
-                                                end
-                                            end
-                                        end
-
-                                        // Partial clip rect row-by-row copy
-                                        idx := a1                               // y = cy0
-                                        rows := a3                              // cy1
-                                        cols := a2
-                                        cols -= a0
-                                        cols <<= 2                              // row_bytes = (cx1 - cx0) * 4
-                                        while idx <s rows do
-                                            t0:32 = mem32[dst_s + blit.BlitSurface.stride_px]
-                                            t1 := idx
-                                            t1 *= t0
-                                            a0 = mem64[stack + frame.aux0]
-                                            t1 += a0
-                                            t1 <<= 2
-                                            a0 = mem64[dst_s + blit.BlitSurface.pixels]
-                                            a0 += t1
-
-                                            t0 = mem64[stack + frame.sw]
-                                            t1 := idx
-                                            t1 *= t0
-                                            a1 = mem64[stack + frame.aux0]
-                                            t1 += a1
-                                            t1 <<= 2
-                                            addr @a1, pstate.comp
-                                            a1 = mem64[a1 + pstate.CompositorState.overview_blur_va]
-                                            a1 += t1
-
-                                            a2 := cols
-                                            invoke mem.copy
-                                            idx += 1
-                                        end
-                                        cnt = 1
-                                    end
+                // 1. Ensure cached overview_blur_va (r=10 parallel blur + parallel 0xC40B1018 scrim)
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.wallpaper_fade_u8]
+                if t1:32 >=u 255 then
+                    a0 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                    a1 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
+                    if a0 ~= 0 then
+                        if a1 ~= 0 then
+                            a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                            a3 = mem64[t0 + pstate.CompositorState.overview_blur_bytes]
+                            if a2 == 0 then
+                                goto .alloc_ov_blur
+                            elseif a3 ~= a1 then
+                            .alloc_ov_blur:
+                                invoke pstate.release_overview_blur
+                                addr @t0, pstate.comp
+                                a0 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
+                                invoke rt.alloc_rw_vmo
+                                if r0 ~= 0 then
+                                    addr @t0, pstate.comp
+                                    mem64[t0 + pstate.CompositorState.overview_blur_va] = r0
+                                    mem64[t0 + pstate.CompositorState.overview_blur_vmo] = r1
+                                    a1 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
+                                    mem64[t0 + pstate.CompositorState.overview_blur_bytes] = a1
+                                    t1 = pstate.OVERVIEW_BLUR_INVALID
+                                    mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
                                 end
+                                addr @t0, pstate.comp
                             end
-                        end
 
-                    .after_ov_blur:
-                        if cnt == 0 then
-                            // Fallback: restore wallpaper rect (supports live crossfade), blur directly, and draw animated scrim
-                            a0 = mem64[stack + frame.aux0]
-                            a1 = mem64[stack + frame.aux1]
-                            a2 = mem64[stack + frame.aux2]
-                            a3 = mem64[stack + frame.aux3]
-                            a2 -= a0
-                            a3 -= a1
-                            invoke restore_wallpaper_rect
+                            a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                            if a2 ~= 0 then
+                                t1:32 = mem32[t0 + pstate.CompositorState.overview_blur_valid]
+                                if t1:32 ~= pstate.OVERVIEW_BLUR_OVERVIEW then
+                                    a0 := a2
+                                    a1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                                    a2:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
+                                    a3 = mem64[stack + frame.sh]
+                                    a2 *= a3
+                                    invoke mem.copy
 
-                            a0 = mem64[stack + frame.aux0]
-                            a1 = mem64[stack + frame.aux1]
-                            a2 = mem64[stack + frame.aux2]
-                            a3 = mem64[stack + frame.aux3]
-                            a2 -= a0
-                            a3 -= a1
-                            t0:32 = mem32[dst_s + blit.BlitSurface.stride_px]
-                            t1 := a1
-                            t1 *= t0
-                            t1 += a0
-                            t1 <<= 2
-                            a0 = mem64[dst_s + blit.BlitSurface.pixels]
-                            a0 += t1
-                            a1 := a2
-                            a2 := a3
-                            a3 := t0
-                            a4 = 10
-                            addr @a5, blur_scratch
-                            invoke effects.blur_backdrop_linear
+                                    addr @t0, pstate.comp
+                                    a0 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                                    a1 = mem64[stack + frame.sw]
+                                    a2 = mem64[stack + frame.sh]
+                                    a3 := a1
+                                    a4 = 10
+                                    invoke pstate.parallel_blur_backdrop
 
-                            // 1b. Fallback dark translucent linear-light scrim (skipped when cached overview_blur_va is used)
-                            addr @t0, pstate.comp
-                            a0:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
-                            movi @t1, math.SCALE_ONE
-                            if a0:32 >u t1:32 then
-                                a0 := t1
+                                    // Bake settled 0xC40B1018 linear-light scrim in parallel horizontal bands
+                                    addr @t0, pstate.comp
+                                    addr_stack @t1, frame.scrim_ctx
+                                    a0 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                                    mem64[t1 + OvScrimCtx.pixels] = a0
+                                    a0 = mem64[stack + frame.sw]
+                                    mem32[t1 + OvScrimCtx.sw] = a0:32
+                                    a1 = mem64[stack + frame.sh]
+                                    mem32[t1 + OvScrimCtx.sh] = a1:32
+
+                                    invoke pstate.should_parallel_bands
+                                    if r0 ~= 0 then
+                                        addr @a0, pstate.porygon_pool
+                                        a1 = mem64[stack + frame.sh]
+                                        addr @a2, ov_scrim_cb
+                                        addr_stack @a3, frame.scrim_ctx
+                                        invoke workers.parallel_for
+                                    else
+                                        a0 = 0
+                                        a1 = mem64[stack + frame.sh]
+                                        a2 = 0
+                                        addr_stack @a3, frame.scrim_ctx
+                                        invoke ov_scrim_cb
+                                    end
+
+                                    addr @t0, pstate.comp
+                                    t1 = pstate.OVERVIEW_BLUR_OVERVIEW
+                                    mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
+                                end
+
+                                addr @t0, ov_plan
+                                t1 = 1
+                                mem32[t0 + OverviewPlan.cached_ok] = t1:32
                             end
-                            a1 = 0xC4
-                            a1 *= a0
-                            a1 >>= 16
-                            a1 <<= 24
-                            movi @a5, 0x000B1018
-                            a5 |= a1
-                            addr_stack @a1, frame.box_spec
-                            t0 = 0
-                            mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
-                            a2 = mem64[stack + frame.sw]
-                            mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
-                            a2 = mem64[stack + frame.sh]
-                            mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
-                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
-                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
-                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
-                            a0 := dst_s
-                            invoke surface.draw_rounded_box
                         end
                     end
                 end
 
-                // 2. Collect open ROLE_WINDOW surfaces on active workspace into z_order_list
+                // 2. Collect open ROLE_WINDOW surfaces on active workspace into z_order_list & clear overview hit-rects
                 cnt = 0
                 idx = 0
                 while idx <u pstate.MAX_SURFACES do
                     a0 := idx
                     invoke pstate.slot_ptr
                     slotp := r0
-                    // Clear overview hit-rect first
                     t0 = 0
                     mem32[slotp + pstate.SurfaceSlot.overview_w] = t0:32
                     mem32[slotp + pstate.SurfaceSlot.overview_h] = t0:32
@@ -5098,8 +5138,7 @@ region text, align=16
                             t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                             if t0:32 == proto.ROLE_WINDOW then
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
-                                t1 = mem64[stack + frame.act_ws]
-                                if t0:32 == t1:32 then
+                                if t0:32 == act_ws:32 then
                                     addr @t0, z_order_list
                                     mem32[t0 + cnt * 4] = idx:32
                                     cnt += 1
@@ -5110,8 +5149,11 @@ region text, align=16
                     idx += 1
                 end
 
+                addr @t0, ov_plan
+                mem32[t0 + OverviewPlan.win_cnt] = cnt:32
+
+                // 3. Compute overview grid & write SurfaceSlot.overview_x/y/w/h ONCE on main thread!
                 if cnt ~= 0 then
-                    // Grid dimensions
                     if cnt <=u 1 then
                         cols = 1
                     elseif cnt <=u 4 then
@@ -5128,7 +5170,6 @@ region text, align=16
                     invoke math.divide_unsigned_64
                     rows := r0
 
-                    // Grid outer bounds: margin_x = sw/10, top = sh/10, bottom reserve = sh/6
                     a0 = mem64[stack + frame.sw]
                     a1 = 10
                     invoke math.divide_unsigned_64
@@ -5159,22 +5200,18 @@ region text, align=16
                     while idx <u cnt do
                         addr @t0, z_order_list
                         a0:32 = mem32[t0 + idx * 4]
-                        mem64[stack + frame.cur_s] = a0
                         invoke pstate.slot_ptr
                         slotp := r0
 
-                        // col = idx % cols, row = idx / cols
                         a0 := idx
                         a1 := cols
                         invoke math.divide_unsigned_64
-                        // a2 = row, col = idx - row * cols
                         a2 := r0
                         t0 := a2
                         t0 *= cols
                         t1 := idx
-                        t1 -= t0            // col
+                        t1 -= t0
 
-                        // Cell origin
                         a0 = mem64[stack + frame.cw]
                         a0 *= t1
                         a1 = mem64[stack + frame.gx]
@@ -5189,7 +5226,6 @@ region text, align=16
                         a0 += 20
                         mem64[stack + frame.ty] = a0
 
-                        // Max thumbnail box inside cell (60% of cell, aspect-preserving)
                         a0 = mem64[stack + frame.cw]
                         if a0 >u 40 then
                             a0 -= 40
@@ -5198,23 +5234,21 @@ region text, align=16
                         if a1 >u 40 then
                             a1 -= 40
                         end
-                        // Cap to <= 65% of screen so even a single window shrinks noticeably in overview
                         t0 = mem64[stack + frame.sw]
                         t1 = 6
                         t0 *= t1
-                        t0 >>= 3            // 75%
+                        t0 >>= 3
                         if a0 >u t0 then
                             a0 := t0
                         end
                         t0 = mem64[stack + frame.sh]
                         t1 = 5
                         t0 *= t1
-                        t0 >>= 3            // 62.5%
+                        t0 >>= 3
                         if a1 >u t0 then
                             a1 := t0
                         end
 
-                        // Preserve window aspect ratio using act_width / act_height (fallback logical width/height)
                         t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
                         t1:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
                         if t0 == 0 then
@@ -5228,13 +5262,11 @@ region text, align=16
                             t1 = 240
                         end
 
-                        // Scale to fit (a0, a1): compare a0 * t1 vs a1 * t0
                         a2 := a0
                         a2 *= t1
                         a3 := a1
                         a3 *= t0
                         if a2 <=u a3 then
-                            // Width-bound: tw = a0, th = (a0 * t1) / t0
                             mem64[stack + frame.tw] = a0
                             a0 := a2
                             a1 := t0
@@ -5244,7 +5276,6 @@ region text, align=16
                             end
                             mem64[stack + frame.th] = r0
                         else
-                            // Height-bound: th = a1, tw = (a1 * t0) / t1
                             mem64[stack + frame.th] = a1
                             a0 := a3
                             a1 := t1
@@ -5255,7 +5286,6 @@ region text, align=16
                             mem64[stack + frame.tw] = r0
                         end
 
-                        // Center thumbnail inside cell
                         a0 = mem64[stack + frame.cw]
                         if a0 >u 40 then
                             a0 -= 40
@@ -5281,12 +5311,10 @@ region text, align=16
                             mem64[stack + frame.ty] = t0
                         end
 
-                        // Smooth Multitasking View zoom-in (1.08x -> 1.0x over 160 ms)
                         addr @t0, pstate.comp
                         a0:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
                         movi @t1, math.SCALE_ONE
                         if a0:32 <u t1:32 then
-                            // scale = 70779 - ((5243 * anim_q16) >> 16)
                             movi @t0, 5243
                             a0 *= t0
                             a0 >>= 16
@@ -5334,7 +5362,6 @@ region text, align=16
                             mem64[stack + frame.th] = a4
                         end
 
-                        // Store overview hit-test bounds on SurfaceSlot (always fresh even if clipped)
                         t0 = mem64[stack + frame.tx]
                         mem32[slotp + pstate.SurfaceSlot.overview_x] = t0:32
                         t0 = mem64[stack + frame.ty]
@@ -5344,171 +5371,493 @@ region text, align=16
                         t0 = mem64[stack + frame.th]
                         mem32[slotp + pstate.SurfaceSlot.overview_h] = t0:32
 
-                        // Per-card clip quick-reject (accounting for -8pt close pill, 16px shadow, 2px hover ring)
-                        a0 = 8
-                        a1 = mem64[stack + frame.sc_q]
-                        invoke math.scale_q16_min1
-                        a4 := r0
-                        a4 += 2
-                        if a4 <u 18 then
-                            a4 = 18
-                        end
-                        a0 = mem64[stack + frame.tx]
-                        a0 -= a4                                    // bx0
-                        a1 = mem64[stack + frame.ty]
-                        a1 -= a4                                    // by0
-                        a2 = mem64[stack + frame.tx]
-                        t0 = mem64[stack + frame.tw]
-                        a2 += t0
-                        a2 += 18                                    // bx1
-                        a3 = mem64[stack + frame.ty]
-                        t0 = mem64[stack + frame.th]
-                        a3 += t0
-                        a3 += 24                                    // by1
-                        t0 = smem32[dst_s + blit.BlitSurface.clip_x0]
-                        t1 = smem32[dst_s + blit.BlitSurface.clip_x1]
-                        if a2 <=s t0 then
-                            goto .next_ov_card
-                        end
-                        if a0 >=s t1 then
-                            goto .next_ov_card
-                        end
-                        t0 = smem32[dst_s + blit.BlitSurface.clip_y0]
-                        t1 = smem32[dst_s + blit.BlitSurface.clip_y1]
-                        if a3 <=s t0 then
-                            goto .next_ov_card
-                        end
-                        if a1 >=s t1 then
-                            goto .next_ov_card
-                        end
+                        idx += 1
+                    end
+                end
+            end
+            ret
+        end
 
-                        // Elevation shadow behind thumbnail
-                        addr_stack @a1, frame.sh_spec
+    // overview_draw_cards_in_band(dst_s:*BlitSurface, ov_p:*const OverviewPlan)
+    // 100% re-entrant Phase 2 worker helper: reads precomputed SurfaceSlot.overview_x/y/w/h and renders
+    // window thumbnail shadows, hover rings, blit_retina thumbnails, and close pills clipped to dst_s!
+    align 4
+    overview_draw_cards_in_band:
+        do
+            let dst_s @ abi.s0, ovp @ abi.s1, idx @ abi.s2, cnt @ abi.s3, slotp @ abi.s4, sc_q @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(tx: u64, ty: u64, tw: u64, th: u64, cur_s: u64, is_hov: u64, close_sz: u64, cross_x0: u64, cross_y0: u64, dot_sz: u64, span: u64, sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+                dst_s := a0
+                ovp := a1
+                cnt:32 = mem32[ovp + OverviewPlan.win_cnt]
+                sc_q:32 = mem32[ovp + OverviewPlan.sc_q]
+
+                idx = 0
+                while idx <u cnt do
+                    addr @t0, z_order_list
+                    a0:32 = mem32[t0 + idx * 4]
+                    mem64[stack + frame.cur_s] = a0
+                    invoke pstate.slot_ptr
+                    slotp := r0
+
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.overview_x]
+                    mem64[stack + frame.tx] = t0
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.overview_y]
+                    mem64[stack + frame.ty] = t0
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.overview_w]
+                    mem64[stack + frame.tw] = t0
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.overview_h]
+                    mem64[stack + frame.th] = t0
+
+                    // Per-card clip quick-reject (accounting for -8pt close pill, 16px shadow, 2px hover ring)
+                    a0 = 8
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    a4 := r0
+                    a4 += 2
+                    if a4 <u 18 then
+                        a4 = 18
+                    end
+                    a0 = mem64[stack + frame.tx]
+                    a0 -= a4
+                    a1 = mem64[stack + frame.ty]
+                    a1 -= a4
+                    a2 = mem64[stack + frame.tx]
+                    t0 = mem64[stack + frame.tw]
+                    a2 += t0
+                    a2 += 18
+                    a3 = mem64[stack + frame.ty]
+                    t0 = mem64[stack + frame.th]
+                    a3 += t0
+                    a3 += 24
+                    t0 = smem32[dst_s + blit.BlitSurface.clip_x0]
+                    t1 = smem32[dst_s + blit.BlitSurface.clip_x1]
+                    if a2 <=s t0 then
+                        goto .next_ov_card
+                    end
+                    if a0 >=s t1 then
+                        goto .next_ov_card
+                    end
+                    t0 = smem32[dst_s + blit.BlitSurface.clip_y0]
+                    t1 = smem32[dst_s + blit.BlitSurface.clip_y1]
+                    if a3 <=s t0 then
+                        goto .next_ov_card
+                    end
+                    if a1 >=s t1 then
+                        goto .next_ov_card
+                    end
+
+                    // 1. Elevation shadow behind thumbnail
+                    addr_stack @a1, frame.sh_spec
+                    t0 = mem64[stack + frame.tx]
+                    mem32[a1 + effects.ShadowSpec.x] = t0:32
+                    t0 = mem64[stack + frame.ty]
+                    mem32[a1 + effects.ShadowSpec.y] = t0:32
+                    t0 = mem64[stack + frame.tw]
+                    mem32[a1 + effects.ShadowSpec.width] = t0:32
+                    t0 = mem64[stack + frame.th]
+                    mem32[a1 + effects.ShadowSpec.height] = t0:32
+                    t0 = 8
+                    mem32[a1 + effects.ShadowSpec.corner_radius] = t0:32
+                    t0 = 6
+                    mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
+                    t0 = 16
+                    mem32[a1 + effects.ShadowSpec.spread] = t0:32
+                    t0 = 84
+                    mem32[a1 + effects.ShadowSpec.alpha] = t0:32
+                    a0 := dst_s
+                    invoke effects.draw_elevation_shadow
+
+                    // 2. Hover highlight ring
+                    a4 = 0
+                    a0 = smem32[ovp + OverviewPlan.hover_s]
+                    a1 = mem64[stack + frame.cur_s]
+                    if a0 == a1 then
+                        a4 = 1
+                    end
+                    mem64[stack + frame.is_hov] = a4
+                    if a4 ~= 0 then
+                        addr_stack @a1, frame.box_spec
                         t0 = mem64[stack + frame.tx]
-                        mem32[a1 + effects.ShadowSpec.x] = t0:32
+                        if t0 >=u 2 then
+                            t0 -= 2
+                        end
+                        mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
                         t0 = mem64[stack + frame.ty]
-                        mem32[a1 + effects.ShadowSpec.y] = t0:32
+                        if t0 >=u 2 then
+                            t0 -= 2
+                        end
+                        mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
                         t0 = mem64[stack + frame.tw]
-                        mem32[a1 + effects.ShadowSpec.width] = t0:32
+                        t0 += 4
+                        mem32[a1 + surface.RoundedBoxSpec.width] = t0:32
                         t0 = mem64[stack + frame.th]
-                        mem32[a1 + effects.ShadowSpec.height] = t0:32
-                        t0 = 8
-                        mem32[a1 + effects.ShadowSpec.corner_radius] = t0:32
-                        t0 = 6
-                        mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
-                        t0 = 16
-                        mem32[a1 + effects.ShadowSpec.spread] = t0:32
-                        t0 = 84
-                        mem32[a1 + effects.ShadowSpec.alpha] = t0:32
+                        t0 += 4
+                        mem32[a1 + surface.RoundedBoxSpec.height] = t0:32
+                        t0 = 10
+                        mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                        t0 = 0
+                        mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                        t0:32 = mem32[ovp + OverviewPlan.acc_c]
+                        mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
+                        mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                        movi @t0, 0xCCFFFFFF
+                        mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                        t0 = 0
+                        mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
                         a0 := dst_s
-                        invoke effects.draw_elevation_shadow
+                        invoke surface.draw_bordered_box
+                    end
 
-                        // Pure state-driven hover highlight (overview_hover_slot, falling back to focused_slot)
-                        a4 = 0
-                        addr @t0, pstate.comp
-                        a0 = smem32[t0 + pstate.CompositorState.overview_hover_slot]
-                        if a0 <s 0 then
-                            a0 = smem32[t0 + pstate.CompositorState.focused_slot]
+                    // 3. Blit live thumbnail buffer via surface.blit_retina (bilinear scaled)
+                    t0 = mem64[slotp + pstate.SurfaceSlot.act_va]
+                    if t0 ~= 0 then
+                        t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                        if t1 ~= 0 then
+                            a0 = mem64[slotp + pstate.SurfaceSlot.act_slot_stride]
+                            t0 += a0
                         end
-                        a1 = mem64[stack + frame.cur_s]
-                        if a0 == a1 then
-                            a4 = 1
-                        end
-                        mem64[stack + frame.aux0] = a4
-                        if a4 ~= 0 then
-                            addr_stack @a1, frame.box_spec
-                            t0 = mem64[stack + frame.tx]
-                            if t0 >=u 2 then
-                                t0 -= 2
-                            end
-                            mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
-                            t0 = mem64[stack + frame.ty]
-                            if t0 >=u 2 then
-                                t0 -= 2
-                            end
-                            mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
-                            t0 = mem64[stack + frame.tw]
-                            t0 += 4
-                            mem32[a1 + surface.RoundedBoxSpec.width] = t0:32
-                            t0 = mem64[stack + frame.th]
-                            t0 += 4
-                            mem32[a1 + surface.RoundedBoxSpec.height] = t0:32
-                            t0 = 10
-                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
-                            t0 = 0
-                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                            t0 = mem64[stack + frame.acc_c]
-                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                            movi @t0, 0xCCFFFFFF
-                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                            t0 = 0
-                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
-                            a0 := dst_s
-                            invoke surface.draw_bordered_box
-                        end
-
-                        // Blit live thumbnail buffer via surface.blit_retina (bilinear scaled)
-                        t0 = mem64[slotp + pstate.SurfaceSlot.act_va]
-                        if t0 ~= 0 then
-                            t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
-                            if t1 ~= 0 then
-                                a0 = mem64[slotp + pstate.SurfaceSlot.act_slot_stride]
-                                t0 += a0
-                            end
-                            addr_stack @a1, frame.bl_spec
-                            mem64[a1 + surface.RetinaBlitSpec.src_pixels] = t0
-                            t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
-                            mem32[a1 + surface.RetinaBlitSpec.src_width] = t0:32
-                            t0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
-                            mem32[a1 + surface.RetinaBlitSpec.src_height] = t0:32
-                            t0:32 = mem32[slotp + pstate.SurfaceSlot.act_stride_bytes]
-                            t0 >>= 2
-                            mem32[a1 + surface.RetinaBlitSpec.src_stride_px] = t0:32
-                            t0 = mem64[stack + frame.tx]
-                            mem32[a1 + surface.RetinaBlitSpec.dst_x] = t0:32
-                            t0 = mem64[stack + frame.ty]
-                            mem32[a1 + surface.RetinaBlitSpec.dst_y] = t0:32
-                            t0 = mem64[stack + frame.tw]
-                            mem32[a1 + surface.RetinaBlitSpec.dst_width] = t0:32
-                            t0 = mem64[stack + frame.th]
-                            mem32[a1 + surface.RetinaBlitSpec.dst_height] = t0:32
-                            t0 = 8
-                            mem32[a1 + surface.RetinaBlitSpec.corner_radius] = t0:32
-                            t0 = surface.BLIT_FLAG_BILINEAR
-                            a0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
-                            a0 &= proto.FLAG_PREMUL_ALPHA
-                            if a0 ~= 0 then
+                        addr_stack @a1, frame.bl_spec
+                        mem64[a1 + surface.RetinaBlitSpec.src_pixels] = t0
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                        mem32[a1 + surface.RetinaBlitSpec.src_width] = t0:32
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                        mem32[a1 + surface.RetinaBlitSpec.src_height] = t0:32
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.act_stride_bytes]
+                        t0 >>= 2
+                        mem32[a1 + surface.RetinaBlitSpec.src_stride_px] = t0:32
+                        t0 = mem64[stack + frame.tx]
+                        mem32[a1 + surface.RetinaBlitSpec.dst_x] = t0:32
+                        t0 = mem64[stack + frame.ty]
+                        mem32[a1 + surface.RetinaBlitSpec.dst_y] = t0:32
+                        t0 = mem64[stack + frame.tw]
+                        mem32[a1 + surface.RetinaBlitSpec.dst_width] = t0:32
+                        t0 = mem64[stack + frame.th]
+                        mem32[a1 + surface.RetinaBlitSpec.dst_height] = t0:32
+                        t0 = 8
+                        mem32[a1 + surface.RetinaBlitSpec.corner_radius] = t0:32
+                        t0 = surface.BLIT_FLAG_BILINEAR
+                        a0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                        a0 &= proto.FLAG_PREMUL_ALPHA
+                        if a0 ~= 0 then
+                            t0 |= surface.BLIT_FLAG_PREMUL
+                        else
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.act_pixel_fmt]
+                            if a0:32 == proto.PIXEL_ARGB8888_PREMUL then
                                 t0 |= surface.BLIT_FLAG_PREMUL
-                            else
-                                a0:32 = mem32[slotp + pstate.SurfaceSlot.act_pixel_fmt]
-                                if a0:32 == proto.PIXEL_ARGB8888_PREMUL then
-                                    t0 |= surface.BLIT_FLAG_PREMUL
-                                end
                             end
-                            mem32[a1 + surface.RetinaBlitSpec.flags] = t0:32
-                            t0 = 0
-                            mem32[a1 + surface.RetinaBlitSpec._pad] = t0:32
-                            a0 := dst_s
-                            invoke surface.blit_retina
                         end
+                        mem32[a1 + surface.RetinaBlitSpec.flags] = t0:32
+                        t0 = 0
+                        mem32[a1 + surface.RetinaBlitSpec._pad] = t0:32
+                        a0 := dst_s
+                        invoke surface.blit_retina
+                    end
 
-                        // On hovered/focused card: draw dark bottom title pill with real window title + top-left HiDPI red close `x` pill!
-                        a4 = mem64[stack + frame.aux0]
-                        if a4 ~= 0 then
-                            // Dark translucent title pill centered near bottom of card
-                            a0 = 22
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            mem64[stack + frame.aux1] = r0          // pill_h
+                    // 4. Hovered/focused card top-left HiDPI red circular close pill (`22pt` at `ox - 8pt, oy - 8pt`)
+                    //    (Title pill + FontService label runs in Phase 3 on main thread!)
+                    a4 = mem64[stack + frame.is_hov]
+                    if a4 ~= 0 then
+                        a0 = 22
+                        a1 := sc_q
+                        invoke math.scale_q16_min1
+                        mem64[stack + frame.close_sz] = r0
 
-                            a0 = 200
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            a5 := r0                                // max_pill_w
+                        a0 = 8
+                        a1 := sc_q
+                        invoke math.scale_q16_min1
+                        t0 := r0
 
-                            a2 = mem64[stack + frame.tw]
-                            if a2 >u 32 then
+                        a2 = mem64[stack + frame.tx]
+                        if a2 >=u t0 then
+                            a2 -= t0
+                        else
+                            a2 = 0
+                        end
+                        a3 = mem64[stack + frame.ty]
+                        if a3 >=u t0 then
+                            a3 -= t0
+                        else
+                            a3 = 0
+                        end
+                        mem64[stack + frame.cross_x0] = a2
+                        mem64[stack + frame.cross_y0] = a3
+
+                        addr_stack @a1, frame.box_spec
+                        mem32[a1 + surface.RoundedBoxSpec.x] = a2:32
+                        mem32[a1 + surface.RoundedBoxSpec.y] = a3:32
+                        t0 = mem64[stack + frame.close_sz]
+                        mem32[a1 + surface.RoundedBoxSpec.width] = t0:32
+                        mem32[a1 + surface.RoundedBoxSpec.height] = t0:32
+                        t0 >>= 1
+                        mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                        t0 = 0
+                        mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                        movi @t0, 0xFFED5353
+                        mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
+                        movi @t0, 0xFFC6262E
+                        mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                        movi @t0, 0xAAFFFFFF
+                        mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                        t0 = 0
+                        mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                        a0 := dst_s
+                        invoke surface.draw_bordered_box
+
+                        a0 = 2
+                        a1 := sc_q
+                        invoke math.scale_q16_min1
+                        mem64[stack + frame.dot_sz] = r0
+
+                        t0 = mem64[stack + frame.close_sz]
+                        t1 := t0
+                        t1 <<= 2
+                        t1 += t0
+                        t1 >>= 4
+                        a2 = mem64[stack + frame.cross_x0]
+                        a2 += t1
+                        mem64[stack + frame.cross_x0] = a2
+                        a3 = mem64[stack + frame.cross_y0]
+                        a3 += t1
+                        mem64[stack + frame.cross_y0] = a3
+
+                        t1 <<= 1
+                        t0 -= t1
+                        t1 = mem64[stack + frame.dot_sz]
+                        if t0 >u t1 then
+                            t0 -= t1
+                        else
+                            t0 = 1
+                        end
+                        mem64[stack + frame.span] = t0
+
+                        a4 = 0
+                        while a4 <=u t0 do
+                            mem64[stack + frame.cur_s] = a4
+                            addr_stack @a1, frame.box_spec
+                            a0 = mem64[stack + frame.cross_x0]
+                            a0 += a4
+                            mem32[a1 + surface.RoundedBoxSpec.x] = a0:32
+                            a0 = mem64[stack + frame.cross_y0]
+                            a0 += a4
+                            mem32[a1 + surface.RoundedBoxSpec.y] = a0:32
+                            t1 = mem64[stack + frame.dot_sz]
+                            mem32[a1 + surface.RoundedBoxSpec.width] = t1:32
+                            mem32[a1 + surface.RoundedBoxSpec.height] = t1:32
+                            t1 = 0
+                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t1:32
+                            mem32[a1 + surface.RoundedBoxSpec._pad] = t1:32
+                            movi @t1, 0xFFFFFFFF
+                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = t1:32
+                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                            t1 = 0
+                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t1:32
+                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                            a0 := dst_s
+                            invoke surface.draw_rounded_box
+
+                            addr_stack @a1, frame.box_spec
+                            t1 = mem64[stack + frame.cur_s]
+                            a0 = mem64[stack + frame.cross_x0]
+                            a2 = mem64[stack + frame.span]
+                            a0 += a2
+                            a0 -= t1
+                            mem32[a1 + surface.RoundedBoxSpec.x] = a0:32
+                            a0 = mem64[stack + frame.cross_y0]
+                            a0 += t1
+                            mem32[a1 + surface.RoundedBoxSpec.y] = a0:32
+                            a0 := dst_s
+                            invoke surface.draw_rounded_box
+
+                            a4 = mem64[stack + frame.cur_s]
+                            a4 += 1
+                            t0 = mem64[stack + frame.span]
+                        end
+                    end
+
+                .next_ov_card:
+                    idx += 1
+                end
+            end
+            ret
+        end
+
+    // overview_band_cb(y0_rel, y1_rel, worker_id, ov_plan_ptr) -> ret0 = 0
+    // Phase 2 parallel horizontal band worker for Multitasking View (when overview_blur_va is valid).
+    align 4
+    overview_band_cb:
+        do
+            let ovp @ abi.s0, rx @ abi.s1, by0 @ abi.s2, rw @ abi.s3, band_h @ abi.s4, y_cur @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a1 <=u a0 then
+                r0 = 0
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(by1: u64, sw: u64, surf: u8[blit.BlitSurface.SIZE], xf_spec: u8[surface.CrossfadeRectSpec.SIZE]), align 16
+                ovp := a3
+                rx = smem32[ovp + OverviewPlan.rx]
+                rw:32 = mem32[ovp + OverviewPlan.rw]
+                by0 = smem32[ovp + OverviewPlan.ry]
+                by0 += a0
+                band_h := a1
+                band_h -= a0
+                t0 := by0
+                t0 += band_h
+                mem64[stack + frame.by1] = t0
+
+                t0:32 = mem32[ovp + OverviewPlan.sw]
+                mem64[stack + frame.sw] = t0
+
+                // Init stack-local BlitSurface clipped to [rx, by0, rx + rw, by1)
+                addr @t1, pstate.comp
+                addr_stack @a0, frame.surf
+                a1 = mem64[t1 + pstate.CompositorState.scanout_va]
+                a2 := t0
+                a3:32 = mem32[ovp + OverviewPlan.sh]
+                a4 := t0
+                invoke blit.surface_init
+
+                addr_stack @a0, frame.surf
+                a1 := rx
+                a2 := by0
+                a3 := rx
+                a3 += rw
+                a4 = mem64[stack + frame.by1]
+                invoke blit.set_clip
+
+                // 1. Copy or crossfade cached overview_blur_va into scanout_va for [rx, by0, rw, bh)
+                addr @t0, pstate.comp
+                a4:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
+                movi @t1, math.SCALE_ONE
+                if a4:32 <u t1:32 then
+                    t1 = 255
+                    a4 *= t1
+                    movi @t1, 32768
+                    a4 += t1
+                    a4 >>= 16
+                    addr_stack @a1, frame.xf_spec
+                    a2 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                    mem64[a1 + surface.CrossfadeRectSpec.prev_pixels] = a2
+                    a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                    mem64[a1 + surface.CrossfadeRectSpec.next_pixels] = a2
+                    a2 = mem64[stack + frame.sw]
+                    mem32[a1 + surface.CrossfadeRectSpec.src_stride_px] = a2:32
+                    mem32[a1 + surface.CrossfadeRectSpec.x] = rx:32
+                    mem32[a1 + surface.CrossfadeRectSpec.y] = by0:32
+                    mem32[a1 + surface.CrossfadeRectSpec.width] = rw:32
+                    mem32[a1 + surface.CrossfadeRectSpec.height] = band_h:32
+                    mem32[a1 + surface.CrossfadeRectSpec.alpha_u8] = a4:32
+                    t0 = 0
+                    mem64[a1 + surface.CrossfadeRectSpec._pad] = t0
+                    addr_stack @a0, frame.surf
+                    invoke surface.crossfade_xrgb_rect
+                else
+                    // Fast single mem.copy when full-width band (rx == 0 && rw == sw)
+                    t1 = mem64[stack + frame.sw]
+                    if rx == 0 then
+                        if rw == t1 then
+                            a2 := by0
+                            a2 *= t1
+                            a2 <<= 2
+                            a0 = mem64[t0 + pstate.CompositorState.scanout_va]
+                            a0 += a2
+                            a1 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                            a1 += a2
+                            a2 := band_h
+                            a2 *= t1
+                            a2 <<= 2
+                            invoke mem.copy
+                            goto .draw_cards
+                        end
+                    end
+
+                    // Partial-width band row-by-row copy
+                    y_cur := by0
+                    a3 = mem64[stack + frame.by1]
+                    while y_cur <s a3 do
+                        t1 = mem64[stack + frame.sw]
+                        t0 := y_cur
+                        t0 *= t1
+                        t0 += rx
+                        t0 <<= 2
+                        addr @t1, pstate.comp
+                        a0 = mem64[t1 + pstate.CompositorState.scanout_va]
+                        a0 += t0
+                        a1 = mem64[t1 + pstate.CompositorState.overview_blur_va]
+                        a1 += t0
+                        a2 := rw
+                        a2 <<= 2
+                        invoke mem.copy
+                        y_cur += 1
+                        a3 = mem64[stack + frame.by1]
+                    end
+                end
+
+            .draw_cards:
+                addr_stack @a0, frame.surf
+                a1 := ovp
+                invoke overview_draw_cards_in_band
+
+                r0 = 0
+            end
+            ret
+        end
+
+    // render_overview_phase3(dst_s:*BlitSurface) — Phase 3 (Main Thread, sequential after barrier):
+    // 1. Hovered card title pill + draw_label_centered (porygon_font_svc) — BEFORE workspace strip!
+    // 2. Gala miniature workspace thumbnail cards (108x68 pt) + `+` Add Workspace card!
+    align 4
+    render_overview_phase3:
+        do
+            let dst_s @ abi.s0, cols @ abi.s1, idx @ abi.s2, slotp @ abi.s3, sc_q @ abi.s4, act_ws @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sw: u64, sh: u64, acc_c: u64, cur_s: u64, gx: u64, gy: u64, tx: u64, ty: u64, tw: u64, th: u64, ws_cw: u64, ws_ch: u64, ws_gap: u64, ws_addw: u64, aux0: u64, aux1: u64, aux2: u64, aux3: u64, sv_cx0: u64, sv_cx1: u64, bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+                dst_s := a0
+                addr @t0, ov_plan
+                a0:32 = mem32[t0 + OverviewPlan.sw]
+                mem64[stack + frame.sw] = a0
+                a0:32 = mem32[t0 + OverviewPlan.sh]
+                mem64[stack + frame.sh] = a0
+                sc_q:32 = mem32[t0 + OverviewPlan.sc_q]
+                a0:32 = mem32[t0 + OverviewPlan.acc_c]
+                mem64[stack + frame.acc_c] = a0
+                addr @t1, pstate.comp
+                act_ws:32 = mem32[t1 + pstate.CompositorState.active_workspace]
+
+                // 1. Hovered/focused card dark bottom title pill + FontService label (strictly BEFORE workspace strip!)
+                a0 = smem32[t0 + OverviewPlan.hover_s]
+                if a0 >=s 0 then
+                    if a0 <s pstate.MAX_SURFACES then
+                        invoke pstate.slot_ptr
+                        slotp := r0
+                        a2:32 = mem32[slotp + pstate.SurfaceSlot.overview_w]
+                        a3:32 = mem32[slotp + pstate.SurfaceSlot.overview_h]
+                        if a2:32 >u 32 then
+                            if a3:32 >u 0 then
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.overview_x]
+                                mem64[stack + frame.tx] = t0
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.overview_y]
+                                mem64[stack + frame.ty] = t0
+                                mem64[stack + frame.tw] = a2
+                                mem64[stack + frame.th] = a3
+
+                                a0 = 22
+                                a1 := sc_q
+                                invoke math.scale_q16_min1
+                                mem64[stack + frame.aux1] = r0          // pill_h
+
+                                a0 = 200
+                                a1 := sc_q
+                                invoke math.scale_q16_min1
+                                a5 := r0                                // max_pill_w
+
+                                a2 = mem64[stack + frame.tw]
                                 a2 -= 24
                                 if a2 >u a5 then
                                     a2 := a5
@@ -5517,9 +5866,9 @@ region text, align=16
                                 t0 -= a2
                                 t0 >>= 1
                                 t1 = mem64[stack + frame.tx]
-                                t0 += t1                            // pill_x
+                                t0 += t1                                // pill_x
                                 mem64[stack + frame.aux2] = t0
-                                mem64[stack + frame.aux3] = a2      // pill_w
+                                mem64[stack + frame.aux3] = a2          // pill_w
 
                                 a3 = mem64[stack + frame.ty]
                                 t1 = mem64[stack + frame.th]
@@ -5528,8 +5877,8 @@ region text, align=16
                                 t1 += 8
                                 if a3 >u t1 then
                                     a3 -= t1
-                                end                                 // pill_y
-                                mem64[stack + frame.ws_cw] = a3     // save pill_y
+                                end                                     // pill_y
+                                mem64[stack + frame.ws_cw] = a3
 
                                 addr_stack @a1, frame.box_spec
                                 mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
@@ -5551,19 +5900,17 @@ region text, align=16
                                 a0 := dst_s
                                 invoke surface.draw_bordered_box
 
-                                // Render real SurfaceSlot.title centered inside pill (white Inter SemiBold 12pt),
-                                // clipped strictly to [pill_x + pad, pill_x + pill_w - pad)
                                 a4:32 = mem32[slotp + pstate.SurfaceSlot.title_len]
                                 if a4 >u 0 then
                                     a0 = 6
-                                    a1 = mem64[stack + frame.sc_q]
+                                    a1 := sc_q
                                     invoke math.scale_q16_min1
-                                    a2 = mem64[stack + frame.aux2]  // pill_x
+                                    a2 = mem64[stack + frame.aux2]
                                     a3 := a2
-                                    t0 = mem64[stack + frame.aux3]  // pill_w
-                                    a3 += t0                        // pill_x + pill_w
-                                    a2 += r0                        // inner_x0 = pill_x + pad
-                                    a3 -= r0                        // inner_x1 = pill_x + pill_w - pad
+                                    t0 = mem64[stack + frame.aux3]
+                                    a3 += t0
+                                    a2 += r0
+                                    a3 -= r0
                                     t0 = smem32[dst_s + blit.BlitSurface.clip_x0]
                                     t1 = smem32[dst_s + blit.BlitSurface.clip_x1]
                                     mem64[stack + frame.sv_cx0] = t0
@@ -5581,11 +5928,11 @@ region text, align=16
                                         a1 = mem64[stack + frame.aux3]
                                         a1 >>= 1
                                         t0 = mem64[stack + frame.aux2]
-                                        a1 += t0                    // cx
+                                        a1 += t0
                                         a2 = mem64[stack + frame.aux1]
                                         a2 >>= 1
                                         t0 = mem64[stack + frame.ws_cw]
-                                        a2 += t0                    // cy
+                                        a2 += t0
                                         a3 := slotp
                                         a3 += pstate.SurfaceSlot.title
                                         a4:32 = mem32[slotp + pstate.SurfaceSlot.title_len]
@@ -5598,132 +5945,11 @@ region text, align=16
                                     end
                                 end
                             end
-
-                            // Top-left HiDPI-scaled red circular close pill (`22pt` at `ox - 8pt, oy - 8pt`, matching Gala!)
-                            a0 = 22
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            mem64[stack + frame.aux1] = r0          // close_sz
-
-                            a0 = 8
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            t0 := r0                                // close_off
-
-                            a2 = mem64[stack + frame.tx]
-                            if a2 >=u t0 then
-                                a2 -= t0
-                            else
-                                a2 = 0
-                            end
-                            a3 = mem64[stack + frame.ty]
-                            if a3 >=u t0 then
-                                a3 -= t0
-                            else
-                                a3 = 0
-                            end
-                            mem64[stack + frame.ws_cw] = a2         // close_x
-                            mem64[stack + frame.ws_ch] = a3         // close_y
-
-                            addr_stack @a1, frame.box_spec
-                            mem32[a1 + surface.RoundedBoxSpec.x] = a2:32
-                            mem32[a1 + surface.RoundedBoxSpec.y] = a3:32
-                            t0 = mem64[stack + frame.aux1]
-                            mem32[a1 + surface.RoundedBoxSpec.width] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.height] = t0:32
-                            t0 >>= 1
-                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
-                            t0 = 0
-                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                            movi @t0, 0xFFED5353
-                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
-                            movi @t0, 0xFFC6262E
-                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                            movi @t0, 0xAAFFFFFF
-                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                            t0 = 0
-                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
-                            a0 := dst_s
-                            invoke surface.draw_bordered_box
-
-                            // Crisp HiDPI-scaled white `x` cross inside the close pill
-                            a0 = 2
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            mem64[stack + frame.aux2] = r0          // dot_sz
-
-                            t0 = mem64[stack + frame.aux1]          // close_sz
-                            t1 := t0
-                            t1 <<= 2
-                            t1 += t0
-                            t1 >>= 4                                // pad = close_sz * 5 / 16
-                            a2 = mem64[stack + frame.ws_cw]
-                            a2 += t1
-                            mem64[stack + frame.ws_cw] = a2         // cross_x0
-                            a3 = mem64[stack + frame.ws_ch]
-                            a3 += t1
-                            mem64[stack + frame.ws_ch] = a3         // cross_y0
-
-                            t1 <<= 1
-                            t0 -= t1
-                            t1 = mem64[stack + frame.aux2]
-                            if t0 >u t1 then
-                                t0 -= t1
-                            else
-                                t0 = 1
-                            end
-                            mem64[stack + frame.aux3] = t0          // span
-
-                            a4 = 0
-                            while a4 <=u t0 do
-                                mem64[stack + frame.cur_s] = a4
-                                addr_stack @a1, frame.box_spec
-                                a0 = mem64[stack + frame.ws_cw]
-                                a0 += a4
-                                mem32[a1 + surface.RoundedBoxSpec.x] = a0:32
-                                a0 = mem64[stack + frame.ws_ch]
-                                a0 += a4
-                                mem32[a1 + surface.RoundedBoxSpec.y] = a0:32
-                                t1 = mem64[stack + frame.aux2]
-                                mem32[a1 + surface.RoundedBoxSpec.width] = t1:32
-                                mem32[a1 + surface.RoundedBoxSpec.height] = t1:32
-                                t1 = 0
-                                mem32[a1 + surface.RoundedBoxSpec.radius_px] = t1:32
-                                mem32[a1 + surface.RoundedBoxSpec._pad] = t1:32
-                                movi @t1, 0xFFFFFFFF
-                                mem32[a1 + surface.RoundedBoxSpec.fill_top] = t1:32
-                                mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t1:32
-                                t1 = 0
-                                mem32[a1 + surface.RoundedBoxSpec.border_color] = t1:32
-                                mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t1:32
-                                a0 := dst_s
-                                invoke surface.draw_rounded_box
-
-                                addr_stack @a1, frame.box_spec
-                                t1 = mem64[stack + frame.cur_s]
-                                a0 = mem64[stack + frame.ws_cw]
-                                a2 = mem64[stack + frame.aux3]
-                                a0 += a2
-                                a0 -= t1
-                                mem32[a1 + surface.RoundedBoxSpec.x] = a0:32
-                                a0 = mem64[stack + frame.ws_ch]
-                                a0 += t1
-                                mem32[a1 + surface.RoundedBoxSpec.y] = a0:32
-                                a0 := dst_s
-                                invoke surface.draw_rounded_box
-
-                                a4 = mem64[stack + frame.cur_s]
-                                a4 += 1
-                                t0 = mem64[stack + frame.aux3]
-                            end
                         end
-
-                    .next_ov_card:
-                        idx += 1
                     end
                 end
 
-                // 3. Render Gala miniature workspace thumbnail cards (108x68 pt) + `+` Add Workspace card!
+                // 2. Render Gala miniature workspace thumbnail cards (108x68 pt) + `+` Add Workspace card!
                 addr @t0, pstate.comp
                 cols:32 = mem32[t0 + pstate.CompositorState.workspace_count]
                 if cols == 0 then
@@ -5734,28 +5960,27 @@ region text, align=16
                 end
 
                 a0 = 108
-                a1 = mem64[stack + frame.sc_q]
+                a1 := sc_q
                 invoke math.scale_q16_min1
                 mem64[stack + frame.ws_cw] = r0
                 a0 = 68
-                a1 = mem64[stack + frame.sc_q]
+                a1 := sc_q
                 invoke math.scale_q16_min1
                 mem64[stack + frame.ws_ch] = r0
                 a0 = 14
-                a1 = mem64[stack + frame.sc_q]
+                a1 := sc_q
                 invoke math.scale_q16_min1
                 mem64[stack + frame.ws_gap] = r0
                 a0 = 64
-                a1 = mem64[stack + frame.sc_q]
+                a1 := sc_q
                 invoke math.scale_q16_min1
                 mem64[stack + frame.ws_addw] = r0
 
-                // Center the workspace cards around sw / 2
                 a0 = mem64[stack + frame.ws_cw]
                 a1 = mem64[stack + frame.ws_gap]
                 a0 += a1
                 a0 *= cols
-                a0 -= a1                        // total_ws_w = cols * (ws_cw + ws_gap) - ws_gap
+                a0 -= a1
                 a1 = mem64[stack + frame.sw]
                 if a1 >u a0 then
                     a1 -= a0
@@ -5763,10 +5988,10 @@ region text, align=16
                 else
                     a1 = 0
                 end
-                mem64[stack + frame.gx] = a1    // first workspace card X
+                mem64[stack + frame.gx] = a1
 
                 a0 = 108
-                a1 = mem64[stack + frame.sc_q]
+                a1 := sc_q
                 invoke math.scale_q16_min1
                 t0 := r0
                 a0 = mem64[stack + frame.sh]
@@ -5775,11 +6000,10 @@ region text, align=16
                 else
                     a0 = 0
                 end
-                mem64[stack + frame.gy] = a0    // workspace card Y (660..728 at 768p 1.0x)
+                mem64[stack + frame.gy] = a0
 
                 idx = 0
                 while idx <u cols do
-                    // card_x = gx + idx * (ws_cw + ws_gap)
                     t0 = mem64[stack + frame.ws_cw]
                     t1 = mem64[stack + frame.ws_gap]
                     t0 += t1
@@ -5788,9 +6012,7 @@ region text, align=16
                     t0 += a0
                     mem64[stack + frame.tx] = t0
 
-                    t1 = mem64[stack + frame.act_ws]
-                    if idx == t1 then
-                        // Active workspace: glowing Aqua border halo + bold bottom active bar (covers (486,726)!)
+                    if idx == act_ws then
                         addr_stack @a1, frame.box_spec
                         a0 = mem64[stack + frame.tx]
                         if a0 >=u 2 then
@@ -5825,13 +6047,12 @@ region text, align=16
                         if a0 >u 6 then
                             a0 -= 4
                         end
-                        mem64[stack + frame.aux0] = a0          // inner_h (leaves 4px bottom Aqua bar!)
+                        mem64[stack + frame.aux0] = a0
                     else
                         a0 = mem64[stack + frame.ws_ch]
-                        mem64[stack + frame.aux0] = a0          // inner_h
+                        mem64[stack + frame.aux0] = a0
                     end
 
-                    // Miniature scaled wallpaper inside workspace card (nearest-sampled from wallpaper_va)
                     addr @t0, pstate.comp
                     a2 = mem64[t0 + pstate.CompositorState.wallpaper_va]
                     if a2 ~= 0 then
@@ -5882,7 +6103,6 @@ region text, align=16
                         invoke surface.draw_rounded_box
                     end
 
-                    // Miniature top-bar hairline inside card
                     addr_stack @a1, frame.box_spec
                     a0 = mem64[stack + frame.tx]
                     a0 += 2
@@ -5910,7 +6130,6 @@ region text, align=16
                     a0 := dst_s
                     invoke surface.draw_rounded_box
 
-                    // Miniature scaled window rectangles inside workspace card
                     a2 = 0
                     while a2 <u pstate.MAX_SURFACES do
                         mem64[stack + frame.cur_s] = a2
@@ -5923,138 +6142,132 @@ region text, align=16
                             if t0:32 == 0 then
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                                 if t0:32 == proto.ROLE_WINDOW then
-                                t0:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
-                                if t0:32 == idx:32 then
-                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.states]
-                                    t0 &= proto.STATE_MINIMIZED
-                                    if t0 == 0 then
-                                        // mx = (scale_q16(slot.x) * ws_cw) / sw
-                                        a0 = smem32[slotp + pstate.SurfaceSlot.x]
-                                        if a0 <s 0 then
-                                            a0 = 0
-                                        end
-                                        a1 = mem64[stack + frame.sc_q]
-                                        invoke math.scale_q16
-                                        a0 := r0
-                                        t0 = mem64[stack + frame.ws_cw]
-                                        a0 *= t0
-                                        a1 = mem64[stack + frame.sw]
-                                        invoke math.divide_unsigned_64
-                                        mem64[stack + frame.aux1] = r0
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
+                                    if t0:32 == idx:32 then
+                                        t0:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                                        t0 &= proto.STATE_MINIMIZED
+                                        if t0 == 0 then
+                                            a0 = smem32[slotp + pstate.SurfaceSlot.x]
+                                            if a0 <s 0 then
+                                                a0 = 0
+                                            end
+                                            a1 := sc_q
+                                            invoke math.scale_q16
+                                            a0 := r0
+                                            t0 = mem64[stack + frame.ws_cw]
+                                            a0 *= t0
+                                            a1 = mem64[stack + frame.sw]
+                                            invoke math.divide_unsigned_64
+                                            mem64[stack + frame.aux1] = r0
 
-                                        // my = (scale_q16(slot.y) * inner_h) / sh
-                                        a0 = smem32[slotp + pstate.SurfaceSlot.y]
-                                        if a0 <s 0 then
-                                            a0 = 0
-                                        end
-                                        a1 = mem64[stack + frame.sc_q]
-                                        invoke math.scale_q16
-                                        a0 := r0
-                                        t0 = mem64[stack + frame.aux0]
-                                        a0 *= t0
-                                        a1 = mem64[stack + frame.sh]
-                                        invoke math.divide_unsigned_64
-                                        mem64[stack + frame.aux2] = r0
+                                            a0 = smem32[slotp + pstate.SurfaceSlot.y]
+                                            if a0 <s 0 then
+                                                a0 = 0
+                                            end
+                                            a1 := sc_q
+                                            invoke math.scale_q16
+                                            a0 := r0
+                                            t0 = mem64[stack + frame.aux0]
+                                            a0 *= t0
+                                            a1 = mem64[stack + frame.sh]
+                                            invoke math.divide_unsigned_64
+                                            mem64[stack + frame.aux2] = r0
 
-                                        // mw = max(4, (scale_q16_min1(slot.width) * ws_cw) / sw)
-                                        a0:32 = mem32[slotp + pstate.SurfaceSlot.width]
-                                        a1 = mem64[stack + frame.sc_q]
-                                        invoke math.scale_q16_min1
-                                        a0 := r0
-                                        t0 = mem64[stack + frame.ws_cw]
-                                        a0 *= t0
-                                        a1 = mem64[stack + frame.sw]
-                                        invoke math.divide_unsigned_64
-                                        if r0 <u 4 then
-                                            r0 = 4
-                                        end
-                                        mem64[stack + frame.aux3] = r0
+                                            a0:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                            a1 := sc_q
+                                            invoke math.scale_q16_min1
+                                            a0 := r0
+                                            t0 = mem64[stack + frame.ws_cw]
+                                            a0 *= t0
+                                            a1 = mem64[stack + frame.sw]
+                                            invoke math.divide_unsigned_64
+                                            if r0 <u 4 then
+                                                r0 = 4
+                                            end
+                                            mem64[stack + frame.aux3] = r0
 
-                                        // mh = max(3, (scale_q16_min1(slot.height) * inner_h) / sh)
-                                        a0:32 = mem32[slotp + pstate.SurfaceSlot.height]
-                                        a1 = mem64[stack + frame.sc_q]
-                                        invoke math.scale_q16_min1
-                                        a0 := r0
-                                        t0 = mem64[stack + frame.aux0]
-                                        a0 *= t0
-                                        a1 = mem64[stack + frame.sh]
-                                        invoke math.divide_unsigned_64
-                                        if r0 <u 3 then
-                                            r0 = 3
-                                        end
+                                            a0:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                            a1 := sc_q
+                                            invoke math.scale_q16_min1
+                                            a0 := r0
+                                            t0 = mem64[stack + frame.aux0]
+                                            a0 *= t0
+                                            a1 = mem64[stack + frame.sh]
+                                            invoke math.divide_unsigned_64
+                                            if r0 <u 3 then
+                                                r0 = 3
+                                            end
 
-                                        // Clamp miniature window rect inside [0..ws_cw) x [0..inner_h)
-                                        a2 = mem64[stack + frame.aux1]
-                                        a3 = mem64[stack + frame.aux2]
-                                        a4 = mem64[stack + frame.aux3]
-                                        a5 := r0
-                                        t0 = mem64[stack + frame.ws_cw]
-                                        if a2 >=u t0 then
-                                            a2 := t0
-                                            a2 -= 4
-                                        end
-                                        t1 := a2
-                                        t1 += a4
-                                        if t1 >u t0 then
-                                            a4 := t0
-                                            a4 -= a2
-                                        end
-                                        t0 = mem64[stack + frame.aux0]
-                                        if a3 >=u t0 then
-                                            a3 := t0
-                                            a3 -= 3
-                                        end
-                                        t1 := a3
-                                        t1 += a5
-                                        if t1 >u t0 then
-                                            a5 := t0
-                                            a5 -= a3
-                                        end
+                                            a2 = mem64[stack + frame.aux1]
+                                            a3 = mem64[stack + frame.aux2]
+                                            a4 = mem64[stack + frame.aux3]
+                                            a5 := r0
+                                            t0 = mem64[stack + frame.ws_cw]
+                                            if a2 >=u t0 then
+                                                a2 := t0
+                                                a2 -= 4
+                                            end
+                                            t1 := a2
+                                            t1 += a4
+                                            if t1 >u t0 then
+                                                a4 := t0
+                                                a4 -= a2
+                                            end
+                                            t0 = mem64[stack + frame.aux0]
+                                            if a3 >=u t0 then
+                                                a3 := t0
+                                                a3 -= 3
+                                            end
+                                            t1 := a3
+                                            t1 += a5
+                                            if t1 >u t0 then
+                                                a5 := t0
+                                                a5 -= a3
+                                            end
 
-                                        addr_stack @a1, frame.box_spec
-                                        t0 = mem64[stack + frame.tx]
-                                        a2 += t0
-                                        mem32[a1 + surface.RoundedBoxSpec.x] = a2:32
-                                        t0 = mem64[stack + frame.gy]
-                                        a3 += t0
-                                        mem32[a1 + surface.RoundedBoxSpec.y] = a3:32
-                                        mem32[a1 + surface.RoundedBoxSpec.width] = a4:32
-                                        mem32[a1 + surface.RoundedBoxSpec.height] = a5:32
-                                        t0 = 2
-                                        mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
-                                        t0 = 0
-                                        mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                                        addr @t0, pstate.comp
-                                        t1:32 = mem32[t0 + pstate.CompositorState.theme]
-                                        if t1:32 == color.THEME_DARK then
-                                            movi @t0, 0xEC343D4B
-                                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
-                                            movi @t0, 0xEC242B36
-                                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                                            movi @t0, 0xA6000000
-                                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                                        else
-                                            movi @t0, 0xECF5F7FA
-                                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
-                                            movi @t0, 0xECDDE3EC
-                                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                                            movi @t0, 0x6C000000
-                                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                                            addr_stack @a1, frame.box_spec
+                                            t0 = mem64[stack + frame.tx]
+                                            a2 += t0
+                                            mem32[a1 + surface.RoundedBoxSpec.x] = a2:32
+                                            t0 = mem64[stack + frame.gy]
+                                            a3 += t0
+                                            mem32[a1 + surface.RoundedBoxSpec.y] = a3:32
+                                            mem32[a1 + surface.RoundedBoxSpec.width] = a4:32
+                                            mem32[a1 + surface.RoundedBoxSpec.height] = a5:32
+                                            t0 = 2
+                                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                                            t0 = 0
+                                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                                            addr @t0, pstate.comp
+                                            t1:32 = mem32[t0 + pstate.CompositorState.theme]
+                                            if t1:32 == color.THEME_DARK then
+                                                movi @t0, 0xEC343D4B
+                                                mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
+                                                movi @t0, 0xEC242B36
+                                                mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                                                movi @t0, 0xA6000000
+                                                mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                                            else
+                                                movi @t0, 0xECF5F7FA
+                                                mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
+                                                movi @t0, 0xECDDE3EC
+                                                mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                                                movi @t0, 0x6C000000
+                                                mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                                            end
+                                            t0 = 0
+                                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                                            a0 := dst_s
+                                            invoke surface.draw_bordered_box
                                         end
-                                        t0 = 0
-                                        mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
-                                        a0 := dst_s
-                                        invoke surface.draw_bordered_box
                                     end
                                 end
-                            end
                             end
                         end
                         a2 = mem64[stack + frame.cur_s]
                         a2 += 1
                     end
 
-                    // Crisp 1px outer frame border over miniature workspace card
                     addr_stack @a1, frame.box_spec
                     a0 = mem64[stack + frame.tx]
                     mem32[a1 + surface.RoundedBoxSpec.x] = a0:32
@@ -6070,8 +6283,7 @@ region text, align=16
                     mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
                     mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                     mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                    t1 = mem64[stack + frame.act_ws]
-                    if idx == t1 then
+                    if idx == act_ws then
                         movi @t0, 0x58FFFFFF
                     else
                         movi @t0, 0x24FFFFFF
@@ -6085,7 +6297,7 @@ region text, align=16
                     idx += 1
                 end
 
-                // 4. `+` Add Workspace card when workspace_count < 4
+                // 3. `+` Add Workspace card when workspace_count < 4
                 if cols <u 4 then
                     t0 = mem64[stack + frame.ws_cw]
                     t1 = mem64[stack + frame.ws_gap]
@@ -6118,7 +6330,6 @@ region text, align=16
                     a0 := dst_s
                     invoke surface.draw_bordered_box
 
-                    // Crisp white `+` horizontal & vertical bars centered in add card
                     addr_stack @a1, frame.box_spec
                     a0 = mem64[stack + frame.tx]
                     t1 = mem64[stack + frame.ws_addw]
@@ -6169,6 +6380,128 @@ region text, align=16
                     a0 := dst_s
                     invoke surface.draw_rounded_box
                 end
+            end
+            ret
+        end
+
+    // composite_overview(dst_surf_ptr) — 3-Phase Gala Multitasking View:
+    //   Phase 1 (Main): build overview_blur_va (parallel blur + parallel scrim), compute grid & overview_x/y/w/h
+    //   Phase 2 (Parallel bands when cached_ok != 0): copy/crossfade backdrop + shadows, hover rings, thumbnails, close pills
+    //   Phase 3 (Main): hovered title pill + FontService label -> miniature workspace strip
+    align 4
+    composite_overview:
+        do
+            let dst_s @ abi.s0, rx @ abi.s1, ry @ abi.s2, rw @ abi.s3, rh @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+                dst_s := a0
+                rx = smem32[dst_s + blit.BlitSurface.clip_x0]
+                ry = smem32[dst_s + blit.BlitSurface.clip_y0]
+                a2 = smem32[dst_s + blit.BlitSurface.clip_x1]
+                a3 = smem32[dst_s + blit.BlitSurface.clip_y1]
+                if a2 <=s rx then
+                    goto .done
+                end
+                if a3 <=s ry then
+                    goto .done
+                end
+                rw := a2
+                rw -= rx
+                rh := a3
+                rh -= ry
+
+                // Phase 1: Main thread sequential prep
+                a0 := rx
+                a1 := ry
+                a2 := rw
+                a3 := rh
+                invoke prepare_overview_phase1
+
+                // Phase 2: Parallel horizontal bands when cached overview_blur_va is valid;
+                //          strictly sequential (no band-split!) on fallback blur path to avoid seams.
+                addr @t0, ov_plan
+                t1:32 = mem32[t0 + OverviewPlan.cached_ok]
+                if t1:32 ~= 0 then
+                    a0 := rw
+                    a1 := rh
+                    invoke pstate.should_parallel_bands
+                    if r0 ~= 0 then
+                        addr @a0, pstate.porygon_pool
+                        a1 := rh
+                        addr @a2, overview_band_cb
+                        addr @a3, ov_plan
+                        invoke workers.parallel_for
+                    else
+                        a0 = 0
+                        a1 := rh
+                        a2 = 0
+                        addr @a3, ov_plan
+                        invoke overview_band_cb
+                    end
+                else
+                    // Fallback: restore wallpaper rect, blur directly on main thread, draw animated scrim, draw cards
+                    a0 := rx
+                    a1 := ry
+                    a2 := rw
+                    a3 := rh
+                    invoke restore_wallpaper_rect
+
+                    t0:32 = mem32[dst_s + blit.BlitSurface.stride_px]
+                    t1 := ry
+                    t1 *= t0
+                    t1 += rx
+                    t1 <<= 2
+                    a0 = mem64[dst_s + blit.BlitSurface.pixels]
+                    a0 += t1
+                    a1 := rw
+                    a2 := rh
+                    a3 := t0
+                    a4 = 10
+                    addr @a5, blur_scratch
+                    invoke effects.blur_backdrop_linear
+
+                    addr @t0, pstate.comp
+                    a0:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
+                    movi @t1, math.SCALE_ONE
+                    if a0:32 >u t1:32 then
+                        a0 := t1
+                    end
+                    a1 = 0xC4
+                    a1 *= a0
+                    a1 >>= 16
+                    a1 <<= 24
+                    movi @a5, 0x000B1018
+                    a5 |= a1
+                    addr_stack @a1, frame.box_spec
+                    t0 = 0
+                    mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
+                    mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
+                    addr @t1, ov_plan
+                    a2:32 = mem32[t1 + OverviewPlan.sw]
+                    mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
+                    a2:32 = mem32[t1 + OverviewPlan.sh]
+                    mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
+                    mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                    mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
+                    mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
+                    mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                    mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                    a0 := dst_s
+                    invoke surface.draw_rounded_box
+
+                    a0 := dst_s
+                    addr @a1, ov_plan
+                    invoke overview_draw_cards_in_band
+                end
+
+                // Phase 3: Main thread hovered title pill (FontService) -> miniature workspace strip
+                a0 := dst_s
+                invoke render_overview_phase3
+
+            .done:
             end
             ret
         end
@@ -6808,95 +7141,114 @@ region text, align=16
             ret
         end
 
-    // apply_night_light_rect(rx, ry, rw, rh) — 12-bit linear-light Night Light via cached G/B LUTs
+    // prepare_night_light_luts() — Phase 1 main-thread pre-warm of 12-bit linear-light Night Light LUTs
+    // Ensures workers ONLY read comp.nl_g_lut / comp.nl_b_lut with zero concurrent writes!
     align 4
-    apply_night_light_rect:
+    prepare_night_light_luts:
         do
-            let rx @ abi.s0, ry @ abi.s1, rw @ abi.s2, rh @ abi.s3, g_lut @ abi.s4, b_lut @ abi.s5
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            let g_lut @ abi.s0, b_lut @ abi.s1, strength @ abi.s2, gmul @ abi.s3, bmul @ abi.s4, idx @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
             addr @t0, pstate.comp
             t1:32 = mem32[t0 + pstate.CompositorState.night_light]
             if t1:32 == 0 then
                 ret
             end
-            if a2 == 0 then
-                ret
+            if t1 >u 100 then
+                t1 = 100
             end
-            if a3 == 0 then
+            a0:32 = mem32[t0 + pstate.CompositorState.nl_cached_strength]
+            if a0:32 == t1:32 then
                 ret
             end
 
             frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
-                rx:32 := a0:32
-                ry:32 := a1:32
-                rw:32 := a2:32
-                rh:32 := a3:32
-
+                strength := t1
                 addr @g_lut, pstate.comp
-                t1:32 = mem32[g_lut + pstate.CompositorState.night_light]
-                if t1 >u 100 then
-                    t1 = 100
-                end
-                a4:32 = mem32[g_lut + pstate.CompositorState.nl_cached_strength]
                 b_lut := g_lut
                 g_lut += pstate.CompositorState.nl_g_lut
                 b_lut += pstate.CompositorState.nl_b_lut
 
-                if a4:32 ~= t1:32 then
-                    // Rebuild cached 12-bit linear-light Planckian attenuation LUTs for strength in a5 (1..100)
-                    a5 := t1
+                // gmul_lin = 256 - ((strength * 108) / 100)
+                a0 := strength
+                a1 = 108
+                a0 *= a1
+                a1 = 100
+                invoke math.divide_unsigned_64
+                gmul = 256
+                gmul -= r0
 
-                    // gmul_lin = 256 - ((strength * 108) / 100) (~0.66 linear G at strength=80)
-                    a0 := a5
-                    a1 = 108
-                    a0 *= a1
-                    a1 = 100
-                    invoke math.divide_unsigned_64
-                    a3 = 256
-                    a3 -= r0
+                // bmul_lin = 256 - ((strength * 212) / 100)
+                a0 := strength
+                a1 = 212
+                a0 *= a1
+                a1 = 100
+                invoke math.divide_unsigned_64
+                bmul = 256
+                bmul -= r0
 
-                    // bmul_lin = 256 - ((strength * 212) / 100) (~0.34 linear B at strength=80)
-                    a0 := a5
-                    a1 = 212
-                    a0 *= a1
-                    a1 = 100
-                    invoke math.divide_unsigned_64
-                    a4 = 256
-                    a4 -= r0
+                idx = 0
+                while idx <u 256 do
+                    a0 := idx
+                    invoke color.to_linear12
+                    t1 := r0
 
-                    // Populate nl_g_lut[0..255] and nl_b_lut[0..255] via IEC 61966-2-1 12-bit linear-light
-                    a2 = 0
-                    while a2 <u 256 do
-                        a0 := a2
-                        invoke color.to_linear12
-                        t1 := r0
+                    a0 := t1
+                    a0 *= gmul
+                    a0 += 128
+                    a0 >>= 8
+                    invoke color.from_linear12
+                    mem8[g_lut + idx] = r0
 
-                        a0 := t1
-                        a0 *= a3
-                        a0 += 128
-                        a0 >>= 8
-                        invoke color.from_linear12
-                        mem8[g_lut + a2] = r0
+                    a0 := t1
+                    a0 *= bmul
+                    a0 += 128
+                    a0 >>= 8
+                    invoke color.from_linear12
+                    mem8[b_lut + idx] = r0
 
-                        a0 := t1
-                        a0 *= a4
-                        a0 += 128
-                        a0 >>= 8
-                        invoke color.from_linear12
-                        mem8[b_lut + a2] = r0
-
-                        a2 += 1
-                    end
-
-                    addr @t0, pstate.comp
-                    mem32[t0 + pstate.CompositorState.nl_cached_strength] = a5:32
+                    idx += 1
                 end
 
                 addr @t0, pstate.comp
-                a4:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
-                a0 = mem64[t0 + pstate.CompositorState.scanout_va]
+                mem32[t0 + pstate.CompositorState.nl_cached_strength] = strength:32
+            end
+            ret
+        end
+
+    // night_light_band_cb(y0_rel, y1_rel, worker_id, rect_ptr:*RectU32) -> ret0 = 0
+    // 100% re-entrant read-only LUT pass over scanlines [rect.y + y0_rel .. rect.y + y1_rel).
+    align 4
+    night_light_band_cb:
+        do
+            let rx @ abi.s0, ry @ abi.s1, rw @ abi.s2, rh @ abi.s3, g_lut @ abi.s4, b_lut @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a1 <=u a0 then
+                r0 = 0
+                ret
+            end
+            if a3 == 0 then
+                r0 = 0
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
+                rx:32 = mem32[a3 + devt.RectU32.x]
+                ry:32 = mem32[a3 + devt.RectU32.y]
+                ry += a0
+                rw:32 = mem32[a3 + devt.RectU32.w]
+                rh := a1
+                rh -= a0
+
+                addr @g_lut, pstate.comp
+                a4:32 = mem32[g_lut + pstate.CompositorState.screen_stride_bytes]
+                a0 = mem64[g_lut + pstate.CompositorState.scanout_va]
+                b_lut := g_lut
+                g_lut += pstate.CompositorState.nl_g_lut
+                b_lut += pstate.CompositorState.nl_b_lut
+
                 a1 := ry
                 a1 *= a4
                 a2 := rx
@@ -6905,12 +7257,11 @@ region text, align=16
                 a0 += a1
 
                 movi @t1, 0xFFFF0000
-                a5 = 0                      // row counter
+                a5 = 0
                 while a5 <u rh do
-                    a1 = 0                  // col counter
+                    a1 = 0
                     while a1 <u rw do
                         a2:32 = mem32[a0 + a1 * 4]
-                        // Keep alpha + red (upper 16 bits), look up linear-light green and blue
                         a3 := a2
                         a3 &= t1
 
@@ -6932,108 +7283,199 @@ region text, align=16
                     a0 += a4
                     a5 += 1
                 end
+                r0 = 0
             end
             ret
         end
 
-    // composite_dirty_rect(rect_ptr: *RectU32)
-    // Restores wallpaper inside rect, paints all layers in strict Z order (with snap preview,
-    // dialog modal scrim, Alt+Tab overlay, drag ghost), composites cursor & applies Night Light.
+    // apply_night_light_rect(rx, ry, rw, rh) — 12-bit linear-light Night Light via cached G/B LUTs
     align 4
-    composite_dirty_rect:
+    apply_night_light_rect:
         do
-            let rptr @ abi.s0, rx @ abi.s1, ry @ abi.s2, rw @ abi.s3, rh @ abi.s4, cnt @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.night_light]
+            if t1:32 == 0 then
+                ret
+            end
+            if a2 == 0 then
+                ret
+            end
+            if a3 == 0 then
+                ret
+            end
+
+            frame save abi.lr, locals(r: u8[devt.RectU32.SIZE]), align 16
+                addr_stack @t0, frame.r
+                mem32[t0 + devt.RectU32.x] = a0:32
+                mem32[t0 + devt.RectU32.y] = a1:32
+                mem32[t0 + devt.RectU32.w] = a2:32
+                mem32[t0 + devt.RectU32.h] = a3:32
+                invoke prepare_night_light_luts
+                a0 = 0
+                addr_stack @a3, frame.r
+                a1:32 = mem32[a3 + devt.RectU32.h]
+                a2 = 0
+                invoke night_light_band_cb
+            end
+            ret
+        end
+
+    // draw_modal_scrim(dst_s:*BlitSurface, dialog_slot_idx: u32)
+    // 100% re-entrant helper rendering modal scrim over a dialog's parent window (modulated by dialog open_anim_q16).
+    align 4
+    draw_modal_scrim:
+        do
+            let dst_s @ abi.s0, sc_q @ abi.s1, alpha_u8 @ abi.s2, parp @ abi.s3, px_x @ abi.s4, px_y @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(surf: u8[blit.BlitSurface.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE], pass: u64, i: u64, j: u64, act_ws: u64, snap_drawn: u64, cur_slot_idx: u64, sc_q: u64, px_x: u64, px_y: u64, px_w: u64, px_h: u64, top_occ: u64), align 16
-                rptr := a0
-                rx:32 = mem32[rptr + devt.RectU32.x]
-                ry:32 = mem32[rptr + devt.RectU32.y]
-                rw:32 = mem32[rptr + devt.RectU32.w]
-                rh:32 = mem32[rptr + devt.RectU32.h]
-                if rw == 0 then
-                    goto .done
-                end
-                if rh == 0 then
-                    goto .done
-                end
 
-                // 1. Init BlitSurface clipped to [rx, ry, rx+rw, ry+rh)
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(px_w: u64, box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+                dst_s := a0
+                a0 := a1
+                invoke pstate.slot_ptr
+                a2:32 = mem32[r0 + pstate.SurfaceSlot.open_anim_q16]
+                a3 = 255
+                a2 *= a3
+                a2 >>= 16
+                if a2 >u 255 then
+                    a2 = 255
+                end
+                if a2 == 0 then
+                    goto .done
+                end
+                alpha_u8 := a2
+
+                a0:32 = mem32[r0 + pstate.SurfaceSlot.parent_id]
+                if a0 == 0 then
+                    goto .done
+                end
+                invoke pstate.find_slot_by_id
+                if r0 <s 0 then
+                    goto .done
+                end
+                a0 := r0
+                invoke pstate.slot_ptr
+                parp := r0
+
                 addr @t0, pstate.comp
-                addr_stack @a0, frame.surf
-                a1 = mem64[t0 + pstate.CompositorState.scanout_va]
-                a2:32 = mem32[t0 + pstate.CompositorState.screen_w]
-                a3:32 = mem32[t0 + pstate.CompositorState.screen_h]
-                a4:32 = mem32[t0 + pstate.CompositorState.screen_w]
-                invoke blit.surface_init
+                sc_q:32 = mem32[t0 + pstate.CompositorState.scale_q16]
 
-                addr_stack @a0, frame.surf
-                a1 := rx
-                a2 := ry
-                a3 := rx
-                a3 += rw
-                a4 := ry
-                a4 += rh
-                invoke blit.set_clip
+                a0 = smem32[parp + pstate.SurfaceSlot.x]
+                a1 := sc_q
+                invoke math.scale_q16
+                addr @t0, pstate.comp
+                t1 = smem32[t0 + pstate.CompositorState.ws_slide_px]
+                if t1 ~= 0 then
+                    a2:32 = mem32[parp + pstate.SurfaceSlot.workspace]
+                    a3:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                    r0 += t1
+                    if a2:32 ~= a3:32 then
+                        a4:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                        if t1 >s 0 then
+                            r0 -= a4
+                        else
+                            r0 += a4
+                        end
+                    end
+                end
+                px_x := r0
+
+                a0 = smem32[parp + pstate.SurfaceSlot.y]
+                a1 := sc_q
+                invoke math.scale_q16
+                px_y := r0
+
+                a0:32 = mem32[parp + pstate.SurfaceSlot.width]
+                a1 := sc_q
+                invoke math.scale_q16_min1
+                mem64[stack + frame.px_w] = r0
+
+                a0:32 = mem32[parp + pstate.SurfaceSlot.height]
+                a1 := sc_q
+                invoke math.scale_q16_min1
+                a4 := r0
+
+                addr_stack @a1, frame.box_spec
+                mem32[a1 + surface.RoundedBoxSpec.x] = px_x:32
+                mem32[a1 + surface.RoundedBoxSpec.y] = px_y:32
+                a2 = mem64[stack + frame.px_w]
+                mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
+                mem32[a1 + surface.RoundedBoxSpec.height] = a4:32
+
+                a2 = 0
+                t0:32 = mem32[parp + pstate.SurfaceSlot.states]
+                movi @t1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
+                t0 &= t1
+                if t0 == 0 then
+                    a0:32 = mem32[parp + pstate.SurfaceSlot.corner_radius]
+                    if a0:32 >u 0 then
+                        a1 := sc_q
+                        invoke math.scale_q16_min1
+                        a2 := r0
+                    end
+                end
+                addr_stack @a1, frame.box_spec
+                mem32[a1 + surface.RoundedBoxSpec.radius_px] = a2:32
+                t0 = 0
+                mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+
+                movi @a0, 0x8C000000
+                if alpha_u8 <u 255 then
+                    a1 := alpha_u8
+                    invoke color.scale_alpha
+                    a5 := r0
+                else
+                    a5 := a0
+                end
+                addr_stack @a1, frame.box_spec
+                mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
+                mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
+                a0 := dst_s
+                invoke surface.draw_rounded_box
+            .done:
+            end
+            ret
+        end
+
+    // build_frame_plan(rx, ry, rw, rh) — Phase 1 (Main Thread, sequential):
+    // Flattens desktop painter passes 0..4 (including snap preview & modal scrims) in exact Z order into
+    // read-only frame_plan and computes split_idx = first item intersecting dirty rect with FLAG_BACKDROP_BLUR.
+    align 4
+    build_frame_plan:
+        do
+            let rx @ abi.s0, ry @ abi.s1, rw @ abi.s2, rh @ abi.s3, pcnt @ abi.s4, cnt @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(pass: u64, i: u64, j: u64, act_ws: u64, sc_q: u64, snap_drawn: u64, split_idx: u64, cur_s: u64, slotp: u64, px_x: u64, px_y: u64, px_w: u64, px_h: u64), align 16
+                rx = sext32(a0)
+                ry = sext32(a1)
+                rw:32 := a2:32
+                rh:32 := a3:32
+
+                addr @t0, frame_plan
+                mem32[t0 + FramePlan.rx] = rx:32
+                mem32[t0 + FramePlan.ry] = ry:32
+                mem32[t0 + FramePlan.rw] = rw:32
+                mem32[t0 + FramePlan.rh] = rh:32
 
                 addr @t0, pstate.comp
                 a0:32 = mem32[t0 + pstate.CompositorState.active_workspace]
                 mem64[stack + frame.act_ws] = a0
                 a0:32 = mem32[t0 + pstate.CompositorState.scale_q16]
                 mem64[stack + frame.sc_q] = a0
-                t1 = 0
-                mem64[stack + frame.snap_drawn] = t1
-                t1 = pstate.SLOT_NONE
-                mem64[stack + frame.top_occ] = t1
 
-                // Fail-closed LOCKED mode: skip ALL desktop passes, overview, Alt+Tab & drag ghost!
-                a1:32 = mem32[t0 + pstate.CompositorState.locked]
-                if a1:32 ~= 0 then
-                    a0 := rx
-                    a1 := ry
-                    a2 := rw
-                    a3 := rh
-                    invoke lock.composite_lock_screen
-                    goto .draw_cursor
-                end
+                pcnt = 0
+                t0 = 0
+                mem64[stack + frame.snap_drawn] = t0
+                movi @t0, FRAME_PLAN_MAX
+                mem64[stack + frame.split_idx] = t0
 
-                a1:32 = mem32[t0 + pstate.CompositorState.overview_active]
-                if a1:32 ~= 0 then
-                    addr_stack @a0, frame.surf
-                    invoke composite_overview
-                    // Keep Wingull top bar (visible ANCHOR_TOP ROLE_PANEL) rendered on top of Multitasking View!
-                    a0 = 0
-                    mem64[stack + frame.i] = a0
-                    while a0 <u pstate.MAX_SURFACES do
-                        invoke pstate.slot_ptr
-                        t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
-                        if t1:32 >=u 2 then
-                            t1:32 = mem32[r0 + pstate.SurfaceSlot.role]
-                            if t1:32 == proto.ROLE_PANEL then
-                                t1:32 = mem32[r0 + pstate.SurfaceSlot.panel_visible]
-                                if t1:32 ~= 0 then
-                                    t1:32 = mem32[r0 + pstate.SurfaceSlot.anchor]
-                                    if t1:32 == proto.ANCHOR_TOP then
-                                        a1 := r0
-                                        addr_stack @a0, frame.surf
-                                        invoke composite_surface_slot
-                                    end
-                                end
-                            end
-                        end
-                        a0 = mem64[stack + frame.i]
-                        a0 += 1
-                        mem64[stack + frame.i] = a0
-                    end
-                    goto .draw_cursor
-                end
-
-                // 3. Normal desktop painter order (5 passes):
-                //    pass 0: ROLE_WINDOW on active_workspace (Z-sorted, skipping STATE_MINIMIZED) + snap ghost behind dragged window
-                //    pass 1: ROLE_DIALOG on active_workspace (Z-sorted) + modal scrim over parent window
-                //    pass 2: ROLE_PANEL (ANCHOR_TOP / ANCHOR_BOTTOM, panel_visible != 0)
-                //    pass 3: ROLE_POPOVER
-                //    pass 4: ROLE_PANEL (ANCHOR_OVERLAY, panel_visible != 0)
                 t0 = 0
                 mem64[stack + frame.pass] = t0
                 while t0 <u 5 do
@@ -7163,199 +7605,17 @@ region text, align=16
                         a0 += 1
                     end
 
-                    // Pass 0: top-down opaque window occlusion culling (when ws_slide_px == 0)
-                    // If a top opaque ROLE_WINDOW's rounded interior fully covers (rx, ry, rw, rh),
-                    // skip restore_wallpaper_rect & all windows/shadows/snap ghost below top_occ!
+                    // Append sorted pass items into frame_plan.items
                     a0 = 0
-                    t0 = mem64[stack + frame.pass]
-                    if t0 == 0 then
-                        t1 = pstate.SLOT_NONE
-                        mem64[stack + frame.top_occ] = t1
-                        addr @t0, pstate.comp
-                        t1 = smem32[t0 + pstate.CompositorState.ws_slide_px]
-                        if t1 == 0 then
-                            if cnt >u 0 then
-                                a0 := cnt
-                                while a0 >u 0 do
-                                    a0 -= 1
-                                    mem64[stack + frame.i] = a0
-                                    addr @t1, z_order_list
-                                    a0:32 = mem32[t1 + a0 * 4]
-                                    invoke pstate.slot_ptr
-                                    a5 := r0
-
-                                    // Check opaque interior eligibility
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.surface_flags]
-                                    t0 &= proto.FLAG_PREMUL_ALPHA
-                                    if t0 ~= 0 then
-                                        goto .next_occ
-                                    end
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.states]
-                                    movi @t1, proto.STATE_RESIZING | proto.STATE_MINIMIZED
-                                    t0 &= t1
-                                    if t0 ~= 0 then
-                                        goto .next_occ
-                                    end
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.resize_settle]
-                                    if t0:32 ~= 0 then
-                                        goto .next_occ
-                                    end
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.closing]
-                                    if t0:32 ~= 0 then
-                                        goto .next_occ
-                                    end
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.has_presented]
-                                    if t0:32 == 0 then
-                                        goto .next_occ
-                                    end
-                                    t0 = mem64[a5 + pstate.SurfaceSlot.act_va]
-                                    if t0 == 0 then
-                                        goto .next_occ
-                                    end
-                                    movi @t1, math.SCALE_ONE
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.open_anim_q16]
-                                    if t0:32 <u t1:32 then
-                                        goto .next_occ
-                                    end
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.geom_anim_q16]
-                                    if t0:32 <u t1:32 then
-                                        goto .next_occ
-                                    end
-
-                                    // Scale window rect to physical pixels
-                                    mem64[stack + frame.cur_slot_idx] = a5
-                                    a0 = smem32[a5 + pstate.SurfaceSlot.x]
-                                    a1 = mem64[stack + frame.sc_q]
-                                    invoke math.scale_q16
-                                    mem64[stack + frame.px_x] = r0
-
-                                    a5 = mem64[stack + frame.cur_slot_idx]
-                                    a0 = smem32[a5 + pstate.SurfaceSlot.y]
-                                    a1 = mem64[stack + frame.sc_q]
-                                    invoke math.scale_q16
-                                    mem64[stack + frame.px_y] = r0
-
-                                    a5 = mem64[stack + frame.cur_slot_idx]
-                                    a0:32 = mem32[a5 + pstate.SurfaceSlot.width]
-                                    a1 = mem64[stack + frame.sc_q]
-                                    invoke math.scale_q16_min1
-                                    mem64[stack + frame.px_w] = r0
-
-                                    a5 = mem64[stack + frame.cur_slot_idx]
-                                    a0:32 = mem32[a5 + pstate.SurfaceSlot.height]
-                                    a1 = mem64[stack + frame.sc_q]
-                                    invoke math.scale_q16_min1
-                                    mem64[stack + frame.px_h] = r0
-
-                                    // Require active buffer to cover scaled physical dimensions
-                                    a5 = mem64[stack + frame.cur_slot_idx]
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.act_width]
-                                    t1 = mem64[stack + frame.px_w]
-                                    if t0 <u t1 then
-                                        goto .next_occ
-                                    end
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.act_height]
-                                    t1 = mem64[stack + frame.px_h]
-                                    if t0 <u t1 then
-                                        goto .next_occ
-                                    end
-
-                                    // Compute rad_px (0 if maximized/tiled, else scaled corner_radius + 1 AA inset)
-                                    t0:32 = mem32[a5 + pstate.SurfaceSlot.states]
-                                    movi @t1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
-                                    t0 &= t1
-                                    if t0 ~= 0 then
-                                        a4 = 0
-                                    else
-                                        a0:32 = mem32[a5 + pstate.SurfaceSlot.corner_radius]
-                                        if a0:32 >u 0 then
-                                            a1 = mem64[stack + frame.sc_q]
-                                            invoke math.scale_q16
-                                            a4 := r0
-                                            if a4 >s 0 then
-                                                a4 += 1
-                                            end
-                                        else
-                                            a4 = 0
-                                        end
-                                    end
-
-                                    // Test coverage: horizontal strip OR (rad_px > 0 && vertical strip)
-                                    a0 = mem64[stack + frame.px_x]
-                                    a1 = mem64[stack + frame.px_y]
-                                    a2 = mem64[stack + frame.px_w]
-                                    a3 = mem64[stack + frame.px_h]
-                                    a2 += a0                            // wx1 = px_x + px_w
-                                    a3 += a1                            // wy1 = px_y + px_h
-                                    t0 := rx
-                                    t0 += rw                            // rx1 = rx + rw
-                                    t1 := ry
-                                    t1 += rh                            // ry1 = ry + rh
-
-                                    // Horizontal strip: rx >= px_x && rx1 <= wx1 && ry >= px_y+rad && ry1 <= wy1-rad
-                                    if rx >=s a0 then
-                                        if t0 <=s a2 then
-                                            a5 := a1
-                                            a5 += a4
-                                            if ry >=s a5 then
-                                                a5 := a3
-                                                a5 -= a4
-                                                if t1 <=s a5 then
-                                                    a0 = mem64[stack + frame.i]
-                                                    mem64[stack + frame.top_occ] = a0
-                                                    break
-                                                end
-                                            end
-                                        end
-                                    end
-
-                                    // Vertical strip: rad > 0 && rx >= px_x+rad && rx1 <= wx1-rad && ry >= px_y && ry1 <= wy1
-                                    if a4 >s 0 then
-                                        a5 := a0
-                                        a5 += a4
-                                        if rx >=s a5 then
-                                            a5 := a2
-                                            a5 -= a4
-                                            if t0 <=s a5 then
-                                                if ry >=s a1 then
-                                                    if t1 <=s a3 then
-                                                        a0 = mem64[stack + frame.i]
-                                                        mem64[stack + frame.top_occ] = a0
-                                                        break
-                                                    end
-                                                end
-                                            end
-                                        end
-                                    end
-
-                                .next_occ:
-                                    a0 = mem64[stack + frame.i]
-                                end
-                            end
-                        end
-
-                        a0 = mem64[stack + frame.top_occ]
-                        if a0 <s 0 then
-                            // No full-rect opaque occluder -> restore wallpaper & paint from k = 0
-                            a0 := rx
-                            a1 := ry
-                            a2 := rw
-                            a3 := rh
-                            invoke restore_wallpaper_rect
-                            a0 = 0
-                        end
-                    end
-
-                    // Composite each surface in sorted Z order
                     mem64[stack + frame.j] = a0
                     while a0 <u cnt do
                         addr @t1, z_order_list
                         a0:32 = mem32[t1 + a0 * 4]
-                        mem64[stack + frame.cur_slot_idx] = a0
+                        mem64[stack + frame.cur_s] = a0
 
-                        // Pass 0: render snap-preview ghost right behind the dragged window!
                         t0 = mem64[stack + frame.pass]
                         if t0 == 0 then
+                            // Pass 0: insert snap preview ghost right behind dragged window
                             addr @t1, pstate.comp
                             a1:32 = mem32[t1 + pstate.CompositorState.grab_mode]
                             if a1:32 == pstate.GRAB_MOVE then
@@ -7368,153 +7628,634 @@ region text, align=16
                                     if a1:32 ~= 0 then
                                         a1:32 = mem32[t1 + pstate.CompositorState.grab_slot]
                                         if a1:32 == a0:32 then
-                                            addr_stack @a0, frame.surf
-                                            invoke draw_snap_preview
-                                            t1 = 1
-                                            mem64[stack + frame.snap_drawn] = t1
-                                            a0 = mem64[stack + frame.cur_slot_idx]
+                                            movi @t1, FRAME_PLAN_MAX
+                                            if pcnt <u t1 then
+                                                addr @t0, frame_plan
+                                                t0 += FramePlan.items
+                                                a2 := pcnt
+                                                a2 <<= 3
+                                                t0 += a2
+                                                t1 = PLAN_ITEM_SNAP_PREVIEW
+                                                mem32[t0 + FramePlanItem.kind] = t1:32
+                                                t1 = 0
+                                                mem32[t0 + FramePlanItem.slot_idx] = t1:32
+                                                pcnt += 1
+                                                t1 = 1
+                                                mem64[stack + frame.snap_drawn] = t1
+                                            end
                                         end
                                     end
                                 end
                             end
                         elseif t0 == 1 then
-                            // Pass 1 (ROLE_DIALOG): draw subtle modal scrim over parent window (modulated by dialog open/close alpha)!
-                            invoke pstate.slot_ptr
-                            a2:32 = mem32[r0 + pstate.SurfaceSlot.open_anim_q16]
-                            a3 = 255
-                            a2 *= a3
-                            a2 >>= 16
-                            if a2 >u 255 then
-                                a2 = 255
+                            // Pass 1: insert modal scrim item right before dialog
+                            movi @t1, FRAME_PLAN_MAX
+                            if pcnt <u t1 then
+                                addr @t0, frame_plan
+                                t0 += FramePlan.items
+                                a2 := pcnt
+                                a2 <<= 3
+                                t0 += a2
+                                t1 = PLAN_ITEM_MODAL_SCRIM
+                                mem32[t0 + FramePlanItem.kind] = t1:32
+                                a0 = mem64[stack + frame.cur_s]
+                                mem32[t0 + FramePlanItem.slot_idx] = a0:32
+                                pcnt += 1
                             end
-                            if a2 >u 0 then
-                                mem64[stack + frame.i] = a2             // temporarily reuse frame.i for dialog alpha_u8
-                                a0:32 = mem32[r0 + pstate.SurfaceSlot.parent_id]
-                                if a0 ~= 0 then
-                                    invoke pstate.find_slot_by_id
-                                    if r0 >=s 0 then
-                                        a0 := r0
-                                        invoke pstate.slot_ptr
-                                        a5 := r0
-                                        a0 = smem32[a5 + pstate.SurfaceSlot.x]
+                        end
+
+                        // Detect split_idx = first item with FLAG_BACKDROP_BLUR intersecting dirty rect
+                        t0 = mem64[stack + frame.split_idx]
+                        movi @t1, FRAME_PLAN_MAX
+                        if t0 == t1 then
+                            a0 = mem64[stack + frame.cur_s]
+                            invoke pstate.slot_ptr
+                            mem64[stack + frame.slotp] = r0
+                            t0:32 = mem32[r0 + pstate.SurfaceSlot.surface_flags]
+                            t0 &= proto.FLAG_BACKDROP_BLUR
+                            if t0 ~= 0 then
+                                t0:32 = mem32[r0 + pstate.SurfaceSlot.has_presented]
+                                if t0:32 ~= 0 then
+                                    t0 = mem64[r0 + pstate.SurfaceSlot.act_va]
+                                    if t0 ~= 0 then
+                                        // Scale surface bounds to physical px and test intersection with [rx, ry, rx+rw, ry+rh)
+                                        a0 = smem32[r0 + pstate.SurfaceSlot.x]
                                         a1 = mem64[stack + frame.sc_q]
                                         invoke math.scale_q16
-                                        addr @t0, pstate.comp
-                                        t1 = smem32[t0 + pstate.CompositorState.ws_slide_px]
-                                        if t1 ~= 0 then
-                                            a2:32 = mem32[a5 + pstate.SurfaceSlot.workspace]
-                                            a3:32 = mem32[t0 + pstate.CompositorState.active_workspace]
-                                            r0 += t1
-                                            if a2:32 ~= a3:32 then
-                                                a4:32 = mem32[t0 + pstate.CompositorState.screen_w]
-                                                if t1 >s 0 then
-                                                    r0 -= a4
-                                                else
-                                                    r0 += a4
-                                                end
-                                            end
-                                        end
                                         mem64[stack + frame.px_x] = r0
 
+                                        a5 = mem64[stack + frame.slotp]
                                         a0 = smem32[a5 + pstate.SurfaceSlot.y]
                                         a1 = mem64[stack + frame.sc_q]
                                         invoke math.scale_q16
                                         mem64[stack + frame.px_y] = r0
 
+                                        a5 = mem64[stack + frame.slotp]
                                         a0:32 = mem32[a5 + pstate.SurfaceSlot.width]
                                         a1 = mem64[stack + frame.sc_q]
                                         invoke math.scale_q16_min1
                                         mem64[stack + frame.px_w] = r0
 
+                                        a5 = mem64[stack + frame.slotp]
                                         a0:32 = mem32[a5 + pstate.SurfaceSlot.height]
+                                        a1 = mem64[stack + frame.sc_q]
+                                        invoke math.scale_q16_min1
+                                        mem64[stack + frame.px_h] = r0
+
+                                        // Apply dock slide / workspace slide offsets
+                                        a5 = mem64[stack + frame.slotp]
+                                        t0:32 = mem32[a5 + pstate.SurfaceSlot.role]
+                                        if t0:32 == proto.ROLE_PANEL then
+                                            t0:32 = mem32[a5 + pstate.SurfaceSlot.anchor]
+                                            if t0:32 == proto.ANCHOR_BOTTOM then
+                                                addr @t1, pstate.comp
+                                                a0 = smem32[t1 + pstate.CompositorState.dock_slide_px]
+                                                t0 = mem64[stack + frame.px_y]
+                                                t0 += a0
+                                                mem64[stack + frame.px_y] = t0
+                                            end
+                                        else
+                                            a2 = 0
+                                            if t0:32 == proto.ROLE_WINDOW then
+                                                a2 = 1
+                                            elseif t0:32 == proto.ROLE_DIALOG then
+                                                a2 = 1
+                                            end
+                                            if a2 ~= 0 then
+                                                addr @t1, pstate.comp
+                                                a0 = smem32[t1 + pstate.CompositorState.ws_slide_px]
+                                                if a0 ~= 0 then
+                                                    t0 = mem64[stack + frame.px_x]
+                                                    t0 += a0
+                                                    a2:32 = mem32[a5 + pstate.SurfaceSlot.workspace]
+                                                    a3:32 = mem32[t1 + pstate.CompositorState.active_workspace]
+                                                    if a2:32 ~= a3:32 then
+                                                        a4:32 = mem32[t1 + pstate.CompositorState.screen_w]
+                                                        if a0 >s 0 then
+                                                            t0 -= a4
+                                                        else
+                                                            t0 += a4
+                                                        end
+                                                    end
+                                                    mem64[stack + frame.px_x] = t0
+                                                end
+                                            end
+                                        end
+
+                                        // Expand by shadow margin & test intersection with dirty rect
+                                        a0 = pstate.SHADOW_MARGIN_PT
                                         a1 = mem64[stack + frame.sc_q]
                                         invoke math.scale_q16_min1
                                         a4 := r0
 
-                                        addr_stack @a1, frame.box_spec
-                                        a2 = mem64[stack + frame.px_x]
-                                        mem32[a1 + surface.RoundedBoxSpec.x] = a2:32
-                                        a2 = mem64[stack + frame.px_y]
-                                        mem32[a1 + surface.RoundedBoxSpec.y] = a2:32
-                                        a2 = mem64[stack + frame.px_w]
-                                        mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
-                                        mem32[a1 + surface.RoundedBoxSpec.height] = a4:32
-
-                                        // Match parent window's scaled corner_radius (0 when maximized/tiled)
-                                        a2 = 0
-                                        t0:32 = mem32[a5 + pstate.SurfaceSlot.states]
-                                        movi @t1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
-                                        t0 &= t1
-                                        if t0 == 0 then
-                                            a0:32 = mem32[a5 + pstate.SurfaceSlot.corner_radius]
-                                            if a0:32 >u 0 then
-                                                a1 = mem64[stack + frame.sc_q]
-                                                invoke math.scale_q16_min1
-                                                a2 := r0
+                                        a0 = mem64[stack + frame.px_x]
+                                        a1 = mem64[stack + frame.px_w]
+                                        a1 += a0
+                                        a1 += a4
+                                        a0 -= a4
+                                        t0 := rx
+                                        t0 += rw
+                                        if a1 >s rx then
+                                            if a0 <s t0 then
+                                                a2 = mem64[stack + frame.px_y]
+                                                a3 = mem64[stack + frame.px_h]
+                                                a3 += a2
+                                                a3 += a4
+                                                a2 -= a4
+                                                t1 := ry
+                                                t1 += rh
+                                                if a3 >s ry then
+                                                    if a2 <s t1 then
+                                                        mem64[stack + frame.split_idx] = pcnt
+                                                    end
+                                                end
                                             end
                                         end
-                                        addr_stack @a1, frame.box_spec
-                                        mem32[a1 + surface.RoundedBoxSpec.radius_px] = a2:32
-                                        t0 = 0
-                                        mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                                        mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                                        mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
-
-                                        movi @a0, 0x8C000000
-                                        a1 = mem64[stack + frame.i]
-                                        if a1 <u 255 then
-                                            invoke color.scale_alpha
-                                            a5 := r0
-                                        else
-                                            a5 := a0
-                                        end
-                                        addr_stack @a1, frame.box_spec
-                                        mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
-                                        mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
-                                        addr_stack @a0, frame.surf
-                                        invoke surface.draw_rounded_box
                                     end
                                 end
                             end
-                            a0 = mem64[stack + frame.cur_slot_idx]
                         end
 
-                        invoke pstate.slot_ptr
-                        a1 := r0
-                        addr_stack @a0, frame.surf
-                        invoke composite_surface_slot
+                        // Append PLAN_ITEM_SURFACE
+                        movi @t1, FRAME_PLAN_MAX
+                        if pcnt <u t1 then
+                            addr @t0, frame_plan
+                            t0 += FramePlan.items
+                            a2 := pcnt
+                            a2 <<= 3
+                            t0 += a2
+                            t1 = PLAN_ITEM_SURFACE
+                            mem32[t0 + FramePlanItem.kind] = t1:32
+                            a0 = mem64[stack + frame.cur_s]
+                            mem32[t0 + FramePlanItem.slot_idx] = a0:32
+                            pcnt += 1
+                        end
+
                         a0 = mem64[stack + frame.j]
                         a0 += 1
                         mem64[stack + frame.j] = a0
                     end
 
-                    // Fallback if snap_preview_mode/fade-out active & grab_slot wasn't painted in pass 0
-                    // (skip if an opaque occluder already covers the entire dirty rect!)
+                    // End of Pass 0: append fallback snap preview if active & not yet drawn, then record pass0_end
                     t0 = mem64[stack + frame.pass]
                     if t0 == 0 then
-                        t0 = mem64[stack + frame.top_occ]
-                        if t0 <s 0 then
-                            t1 = mem64[stack + frame.snap_drawn]
-                            if t1 == 0 then
-                                addr @t1, pstate.comp
-                                a1:32 = mem32[t1 + pstate.CompositorState.snap_preview_mode]
-                                if a1:32 == pstate.SNAP_NONE then
-                                    a1:32 = mem32[t1 + pstate.CompositorState.snap_last_zone]
-                                end
-                                if a1:32 ~= pstate.SNAP_NONE then
-                                    a1:32 = mem32[t1 + pstate.CompositorState.snap_anim_q16]
-                                    if a1:32 ~= 0 then
-                                        addr_stack @a0, frame.surf
-                                        invoke draw_snap_preview
+                        t1 = mem64[stack + frame.snap_drawn]
+                        if t1 == 0 then
+                            addr @t1, pstate.comp
+                            a1:32 = mem32[t1 + pstate.CompositorState.snap_preview_mode]
+                            if a1:32 == pstate.SNAP_NONE then
+                                a1:32 = mem32[t1 + pstate.CompositorState.snap_last_zone]
+                            end
+                            if a1:32 ~= pstate.SNAP_NONE then
+                                a1:32 = mem32[t1 + pstate.CompositorState.snap_anim_q16]
+                                if a1:32 ~= 0 then
+                                    movi @t1, FRAME_PLAN_MAX
+                                    if pcnt <u t1 then
+                                        addr @t0, frame_plan
+                                        t0 += FramePlan.items
+                                        a2 := pcnt
+                                        a2 <<= 3
+                                        t0 += a2
+                                        t1 = PLAN_ITEM_SNAP_PREVIEW
+                                        mem32[t0 + FramePlanItem.kind] = t1:32
+                                        t1 = 0
+                                        mem32[t0 + FramePlanItem.slot_idx] = t1:32
+                                        pcnt += 1
                                     end
                                 end
                             end
                         end
+                        addr @t0, frame_plan
+                        mem32[t0 + FramePlan.pass0_end] = pcnt:32
                     end
 
                     t0 = mem64[stack + frame.pass]
                     t0 += 1
                     mem64[stack + frame.pass] = t0
+                end
+
+                t0 = mem64[stack + frame.split_idx]
+                movi @t1, FRAME_PLAN_MAX
+                if t0 == t1 then
+                    t0 := pcnt
+                end
+                addr @t1, frame_plan
+                mem32[t1 + FramePlan.count] = pcnt:32
+                mem32[t1 + FramePlan.split_idx] = t0:32
+            end
+            ret
+        end
+
+    // render_plan_range(dst_s:*BlitSurface, start_idx: u32, end_idx: u32)
+    // Renders frame_plan.items[start_idx .. end_idx) in exact Z order (re-entrant when no FLAG_BACKDROP_BLUR in range).
+    align 4
+    render_plan_range:
+        do
+            let dst_s @ abi.s0, cur @ abi.s1, lim @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a1 >=u a2 then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
+                dst_s := a0
+                cur:32 := a1:32
+                lim:32 := a2:32
+
+                while cur <u lim do
+                    addr @t0, frame_plan
+                    t0 += FramePlan.items
+                    t1 := cur
+                    t1 <<= 3
+                    t0 += t1
+                    a0:32 = mem32[t0 + FramePlanItem.kind]
+                    a1:32 = mem32[t0 + FramePlanItem.slot_idx]
+
+                    if a0:32 == PLAN_ITEM_SURFACE then
+                        a0 := a1
+                        invoke pstate.slot_ptr
+                        a1 := r0
+                        a0 := dst_s
+                        invoke composite_surface_slot
+                    elseif a0:32 == PLAN_ITEM_SNAP_PREVIEW then
+                        a0 := dst_s
+                        invoke draw_snap_preview
+                    elseif a0:32 == PLAN_ITEM_MODAL_SCRIM then
+                        a0 := dst_s
+                        invoke draw_modal_scrim
+                    end
+
+                    cur += 1
+                end
+            end
+            ret
+        end
+
+    // desktop_band_cb(y0_rel, y1_rel, worker_id, plan_ptr:*const FramePlan) -> ret0 = 0
+    // Phase 2 parallel horizontal band worker for Desktop mode:
+    //   1. Per-band opaque window occlusion check over [0 .. min(pass0_end, split_idx))
+    //   2. Wallpaper restore/crossfade (skipped if occluded)
+    //   3. render_plan_range(&band_surf, start_k, split_idx)
+    align 4
+    desktop_band_cb:
+        do
+            let planp @ abi.s0, rx @ abi.s1, by0 @ abi.s2, rw @ abi.s3, band_h @ abi.s4, sc_q @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a1 <=u a0 then
+                r0 = 0
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(surf: u8[blit.BlitSurface.SIZE], by1: u64, k_idx: u64, top_occ: u64, slotp: u64, px_x: u64, px_y: u64, px_w: u64, px_h: u64), align 16
+                planp := a3
+                rx = smem32[planp + FramePlan.rx]
+                rw:32 = mem32[planp + FramePlan.rw]
+                by0 = smem32[planp + FramePlan.ry]
+                by0 += a0
+                band_h := a1
+                band_h -= a0
+                t0 := by0
+                t0 += band_h
+                mem64[stack + frame.by1] = t0
+
+                // Init stack-local BlitSurface clipped strictly to [rx, by0, rx + rw, by1)
+                addr @t0, pstate.comp
+                sc_q:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                addr_stack @a0, frame.surf
+                a1 = mem64[t0 + pstate.CompositorState.scanout_va]
+                a2:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                a3:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                a4 := a2
+                invoke blit.surface_init
+
+                addr_stack @a0, frame.surf
+                a1 := rx
+                a2 := by0
+                a3 := rx
+                a3 += rw
+                a4 = mem64[stack + frame.by1]
+                invoke blit.set_clip
+
+                // Per-band top-down opaque occlusion culling over [0 .. min(pass0_end, split_idx))
+                t0 = pstate.SLOT_NONE
+                mem64[stack + frame.top_occ] = t0
+                addr @t0, pstate.comp
+                t1 = smem32[t0 + pstate.CompositorState.ws_slide_px]
+                if t1 == 0 then
+                    a0:32 = mem32[planp + FramePlan.pass0_end]
+                    a1:32 = mem32[planp + FramePlan.split_idx]
+                    if a1 <u a0 then
+                        a0 := a1
+                    end
+                    while a0 >u 0 do
+                        a0 -= 1
+                        mem64[stack + frame.k_idx] = a0
+                        t0 := planp
+                        t0 += FramePlan.items
+                        t1 := a0
+                        t1 <<= 3
+                        t0 += t1
+                        a1:32 = mem32[t0 + FramePlanItem.kind]
+                        if a1:32 ~= PLAN_ITEM_SURFACE then
+                            goto .next_occ
+                        end
+                        a0:32 = mem32[t0 + FramePlanItem.slot_idx]
+                        invoke pstate.slot_ptr
+                        a5 := r0
+
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.surface_flags]
+                        t0 &= proto.FLAG_PREMUL_ALPHA
+                        if t0 ~= 0 then
+                            goto .next_occ
+                        end
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.states]
+                        movi @t1, proto.STATE_RESIZING | proto.STATE_MINIMIZED
+                        t0 &= t1
+                        if t0 ~= 0 then
+                            goto .next_occ
+                        end
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.resize_settle]
+                        if t0:32 ~= 0 then
+                            goto .next_occ
+                        end
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.closing]
+                        if t0:32 ~= 0 then
+                            goto .next_occ
+                        end
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.has_presented]
+                        if t0:32 == 0 then
+                            goto .next_occ
+                        end
+                        t0 = mem64[a5 + pstate.SurfaceSlot.act_va]
+                        if t0 == 0 then
+                            goto .next_occ
+                        end
+                        movi @t1, math.SCALE_ONE
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.open_anim_q16]
+                        if t0:32 <u t1:32 then
+                            goto .next_occ
+                        end
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.geom_anim_q16]
+                        if t0:32 <u t1:32 then
+                            goto .next_occ
+                        end
+
+                        mem64[stack + frame.slotp] = a5
+                        a0 = smem32[a5 + pstate.SurfaceSlot.x]
+                        a1 := sc_q
+                        invoke math.scale_q16
+                        mem64[stack + frame.px_x] = r0
+
+                        a5 = mem64[stack + frame.slotp]
+                        a0 = smem32[a5 + pstate.SurfaceSlot.y]
+                        a1 := sc_q
+                        invoke math.scale_q16
+                        mem64[stack + frame.px_y] = r0
+
+                        a5 = mem64[stack + frame.slotp]
+                        a0:32 = mem32[a5 + pstate.SurfaceSlot.width]
+                        a1 := sc_q
+                        invoke math.scale_q16_min1
+                        mem64[stack + frame.px_w] = r0
+
+                        a5 = mem64[stack + frame.slotp]
+                        a0:32 = mem32[a5 + pstate.SurfaceSlot.height]
+                        a1 := sc_q
+                        invoke math.scale_q16_min1
+                        mem64[stack + frame.px_h] = r0
+
+                        a5 = mem64[stack + frame.slotp]
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.act_width]
+                        t1 = mem64[stack + frame.px_w]
+                        if t0 <u t1 then
+                            goto .next_occ
+                        end
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.act_height]
+                        t1 = mem64[stack + frame.px_h]
+                        if t0 <u t1 then
+                            goto .next_occ
+                        end
+
+                        t0:32 = mem32[a5 + pstate.SurfaceSlot.states]
+                        movi @t1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
+                        t0 &= t1
+                        if t0 ~= 0 then
+                            a4 = 0
+                        else
+                            a0:32 = mem32[a5 + pstate.SurfaceSlot.corner_radius]
+                            if a0:32 >u 0 then
+                                a1 := sc_q
+                                invoke math.scale_q16
+                                a4 := r0
+                                if a4 >s 0 then
+                                    a4 += 1
+                                end
+                            else
+                                a4 = 0
+                            end
+                        end
+
+                        a0 = mem64[stack + frame.px_x]
+                        a1 = mem64[stack + frame.px_y]
+                        a2 = mem64[stack + frame.px_w]
+                        a3 = mem64[stack + frame.px_h]
+                        a2 += a0
+                        a3 += a1
+                        t0 := rx
+                        t0 += rw
+                        t1 = mem64[stack + frame.by1]
+
+                        // Horizontal strip coverage of [rx, by0, rx+rw, by1)
+                        if rx >=s a0 then
+                            if t0 <=s a2 then
+                                a5 := a1
+                                a5 += a4
+                                if by0 >=s a5 then
+                                    a5 := a3
+                                    a5 -= a4
+                                    if t1 <=s a5 then
+                                        a0 = mem64[stack + frame.k_idx]
+                                        mem64[stack + frame.top_occ] = a0
+                                        break
+                                    end
+                                end
+                            end
+                        end
+
+                        // Vertical strip coverage of [rx, by0, rx+rw, by1)
+                        if a4 >s 0 then
+                            a5 := a0
+                            a5 += a4
+                            if rx >=s a5 then
+                                a5 := a2
+                                a5 -= a4
+                                if t0 <=s a5 then
+                                    if by0 >=s a1 then
+                                        if t1 <=s a3 then
+                                            a0 = mem64[stack + frame.k_idx]
+                                            mem64[stack + frame.top_occ] = a0
+                                            break
+                                        end
+                                    end
+                                end
+                            end
+                        end
+
+                    .next_occ:
+                        a0 = mem64[stack + frame.k_idx]
+                    end
+                end
+
+                a1 = mem64[stack + frame.top_occ]
+                if a1 <s 0 then
+                    a0 := rx
+                    a1 := by0
+                    a2 := rw
+                    a3 := band_h
+                    invoke restore_wallpaper_rect
+                    a1 = 0
+                end
+
+                addr_stack @a0, frame.surf
+                a2:32 = mem32[planp + FramePlan.split_idx]
+                invoke render_plan_range
+
+                r0 = 0
+            end
+            ret
+        end
+
+    // composite_dirty_rect(rect_ptr: *RectU32)
+    // 3-Phase Race-Free Compositor Pipeline:
+    //   Phase 1 (Main): pre-warm Night Light LUTs, build Z-sorted FramePlan (or OverviewPlan)
+    //   Phase 2 (Parallel horizontal bands when >= 32768 px & >= (workers+1)*16 rows):
+    //                   wallpaper + items[0..split_idx) (Desktop) OR backdrop + cards (Overview)
+    //   Phase 3 (Main): items[split_idx..count) + Alt+Tab + drag ghost + cursor (Desktop),
+    //                   title pill + workspace strip + Wingull + cursor (Overview), then parallel Night Light!
+    align 4
+    composite_dirty_rect:
+        do
+            let rptr @ abi.s0, rx @ abi.s1, ry @ abi.s2, rw @ abi.s3, rh @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(surf: u8[blit.BlitSurface.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE], i: u64), align 16
+                rptr := a0
+                rx:32 = mem32[rptr + devt.RectU32.x]
+                ry:32 = mem32[rptr + devt.RectU32.y]
+                rw:32 = mem32[rptr + devt.RectU32.w]
+                rh:32 = mem32[rptr + devt.RectU32.h]
+                if rw == 0 then
+                    goto .done
+                end
+                if rh == 0 then
+                    goto .done
+                end
+
+                // 1. Init main-thread BlitSurface clipped to [rx, ry, rx+rw, ry+rh)
+                addr @t0, pstate.comp
+                addr_stack @a0, frame.surf
+                a1 = mem64[t0 + pstate.CompositorState.scanout_va]
+                a2:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                a3:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                a4:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                invoke blit.surface_init
+
+                addr_stack @a0, frame.surf
+                a1 := rx
+                a2 := ry
+                a3 := rx
+                a3 += rw
+                a4 := ry
+                a4 += rh
+                invoke blit.set_clip
+
+                // Phase 1a: Pre-warm Night Light LUTs once on main thread (workers ONLY read LUTs!)
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.capture_clean]
+                if t1:32 == 0 then
+                    invoke prepare_night_light_luts
+                end
+
+                // Fail-closed LOCKED mode: skip ALL desktop passes, overview, Alt+Tab & drag ghost!
+                addr @t0, pstate.comp
+                a1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if a1:32 ~= 0 then
+                    a0 := rx
+                    a1 := ry
+                    a2 := rw
+                    a3 := rh
+                    invoke lock.composite_lock_screen
+                    goto .draw_cursor
+                end
+
+                // Multitasking View (Overview) 3-Phase pipeline
+                a1:32 = mem32[t0 + pstate.CompositorState.overview_active]
+                if a1:32 ~= 0 then
+                    addr_stack @a0, frame.surf
+                    invoke composite_overview
+                    // Keep Wingull top bar (visible ANCHOR_TOP ROLE_PANEL) rendered on top of Multitasking View!
+                    a0 = 0
+                    mem64[stack + frame.i] = a0
+                    while a0 <u pstate.MAX_SURFACES do
+                        invoke pstate.slot_ptr
+                        t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                        if t1:32 >=u 2 then
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.role]
+                            if t1:32 == proto.ROLE_PANEL then
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.panel_visible]
+                                if t1:32 ~= 0 then
+                                    t1:32 = mem32[r0 + pstate.SurfaceSlot.anchor]
+                                    if t1:32 == proto.ANCHOR_TOP then
+                                        a1 := r0
+                                        addr_stack @a0, frame.surf
+                                        invoke composite_surface_slot
+                                    end
+                                end
+                            end
+                        end
+                        a0 = mem64[stack + frame.i]
+                        a0 += 1
+                        mem64[stack + frame.i] = a0
+                    end
+                    goto .draw_cursor
+                end
+
+                // Desktop Mode Phase 1: Build read-only Z-sorted FramePlan & find backdrop-blur split_idx
+                a0 := rx
+                a1 := ry
+                a2 := rw
+                a3 := rh
+                invoke build_frame_plan
+
+                // Desktop Mode Phase 2: Parallel horizontal bands (or zero-overhead inline when single-core/small)
+                a0 := rw
+                a1 := rh
+                invoke pstate.should_parallel_bands
+                if r0 ~= 0 then
+                    addr @a0, pstate.porygon_pool
+                    a1 := rh
+                    addr @a2, desktop_band_cb
+                    addr @a3, frame_plan
+                    invoke workers.parallel_for
+                else
+                    a0 = 0
+                    a1 := rh
+                    a2 = 0
+                    addr @a3, frame_plan
+                    invoke desktop_band_cb
+                end
+
+                // Desktop Mode Phase 3 (Main Thread, sequential after barrier):
+                // Render items[split_idx .. count) in exact Z order (Pelipper FLAG_BACKDROP_BLUR + popovers/overlays)
+                addr @t0, frame_plan
+                a1:32 = mem32[t0 + FramePlan.split_idx]
+                a2:32 = mem32[t0 + FramePlan.count]
+                if a1:32 <u a2:32 then
+                    addr_stack @a0, frame.surf
+                    invoke render_plan_range
                 end
 
                 // 3b. Alt+Tab frosted-glass window switcher overlay (on top of desktop & panels)
@@ -7615,15 +8356,26 @@ region text, align=16
                     invoke surface.blit_retina
                 end
 
-                // 5. Night Light warmth filter (skipped at zero cost when night_light == 0)
+                // 5. Night Light warmth filter (parallel horizontal bands when large, zero double-tinting)
                 addr @t0, pstate.comp
                 t1:32 = mem32[t0 + pstate.CompositorState.night_light]
                 if t1:32 ~= 0 then
-                    a0 := rx
-                    a1 := ry
-                    a2 := rw
-                    a3 := rh
-                    invoke apply_night_light_rect
+                    a0 := rw
+                    a1 := rh
+                    invoke pstate.should_parallel_bands
+                    if r0 ~= 0 then
+                        addr @a0, pstate.porygon_pool
+                        a1 := rh
+                        addr @a2, night_light_band_cb
+                        a3 := rptr
+                        invoke workers.parallel_for
+                    else
+                        a0 = 0
+                        a1 := rh
+                        a2 = 0
+                        a3 := rptr
+                        invoke night_light_band_cb
+                    end
                 end
             .done:
             end

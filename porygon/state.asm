@@ -11,8 +11,10 @@ import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
 import "std/mem.asm" as mem
 import "user/lib/system_calls.asm" as usys
+import "user/lib/workers.asm" as workers
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/color.asm" as color
+import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/runtime.asm" as rt
@@ -77,6 +79,10 @@ HOT_CORNER_DEFAULT     = 0x00010000     // Bottom-left = Multitasking View (acti
 
 SLOT_NONE              = -1
 CLIP_SOURCE_SYSTEM     = 0xFFFFFFFF     // Sentinel DataOfferSlot.source_slot for compositor-owned clipboard VmObj
+
+MAX_WORKERS            = 7              // Up to 7 worker threads + 1 main thread = 8 total threads
+WORKER_BLUR_SCRATCH_PX = 8192           // 32 KiB per-worker blur scratch row (8 * 32 KiB = 256 KiB BSS)
+PARALLEL_MIN_PIXELS    = 32768          // Minimum pixel area to engage multi-core parallel dispatch
 
 // ============================================================================
 // Frozen Internal State Layouts (Compile-Time Verified)
@@ -678,6 +684,46 @@ contract dock_clearance_pt
     stack_net 0
 end
 
+contract init_workers
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
+contract should_parallel_bands
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.ret0, abi.t0, abi.t1, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract blur_horiz_cb
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
+contract blur_vert_cb
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 2304
+    stack_net 0
+end
+
+contract parallel_blur_backdrop
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 8768
+    stack_net 0
+end
+
 // ============================================================================
 // Global State Regions (Emitted by porygon.asm)
 // ============================================================================
@@ -707,6 +753,8 @@ region bss, nobits, align=16
     lock_error_msg:       reserve u8[64]
     lock_error_len:       reserve u32[1]
     lock_pressed_btn:     reserve u32[1]
+    porygon_pool:         reserve u8[workers.WorkerPool.SIZE]
+    worker_blur_scratch:  reserve u32[8 * WORKER_BLUR_SCRATCH_PX]
 end
 
 // ============================================================================
@@ -2128,6 +2176,197 @@ region text, align=16
                 i += 1
             end
             r0 = 0
+            ret
+        end
+
+    // init_workers() — initializes porygon_pool with min(max(0, u_cpu_count() - 1), MAX_WORKERS).
+    // On 1-vCPU or vopr-porygon (u_cpu_count == 1): 0 syscalls, 0 workers, 100% inline!
+    align 4
+    init_workers:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0
+            frame save abi.lr, align 16
+                invoke usys.u_cpu_count
+                if r0 <=u 1 then
+                    goto .done
+                end
+                a1 := r0
+                a1 -= 1
+                if a1 >u MAX_WORKERS then
+                    a1 = MAX_WORKERS
+                end
+                addr @a0, porygon_pool
+                invoke workers.init
+            .done:
+            end
+            ret
+        end
+
+    // should_parallel_bands(rw: u32, rh: u32) -> ret0 = 1 if multi-core band split is worthwhile, else 0
+    // Requires: worker_count > 0 && rw * rh >= 32768 && rh >= (worker_count + 1) * 16.
+    align 4
+    should_parallel_bands:
+        do
+            let rw @ abi.arg0, rh @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            rw:32 := rw:32
+            rh:32 := rh:32
+            addr @t0, porygon_pool
+            t1:32 = mem32[t0 + workers.WorkerPool.num_workers]
+            if t1:32 == 0 then
+                r0 = 0
+                ret
+            end
+            t0 := rw
+            t0 *= rh
+            movi @r0, PARALLEL_MIN_PIXELS
+            if t0 <u r0 then
+                r0 = 0
+                ret
+            end
+            t1 += 1
+            t1 <<= 4                        // (worker_count + 1) * 16
+            if rh <u t1 then
+                r0 = 0
+                ret
+            end
+            r0 = 1
+            ret
+        end
+
+    // blur_horiz_cb(y0, y1, worker_id, spec_ptr) -> ret0 = 0
+    align 4
+    blur_horiz_cb:
+        do
+            let y0 @ abi.arg0, y1 @ abi.arg1, wid @ abi.arg2, spec_p @ abi.arg3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                t0 := wid
+                t0 &= 7
+                t0 <<= 15                   // 8192 * 4 = 32768 bytes per worker scratch row
+                addr @t1, worker_blur_scratch
+                t0 += t1
+
+                // Reorder args: (spec_ptr, y0, y1, scratch_row)
+                a2 := y1
+                a1 := y0
+                a0 := spec_p
+                a3 := t0
+                invoke effects.blur_backdrop_linear_horiz_band
+                r0 = 0
+            end
+            ret
+        end
+
+    // blur_vert_cb(tile0, tile1, worker_id, spec_ptr) -> ret0 = 0
+    // Maps 16-column L1-cacheline tile range [tile0..tile1) -> [tile0 << 4 .. tile1 << 4).
+    align 4
+    blur_vert_cb:
+        do
+            let tl0 @ abi.arg0, tl1 @ abi.arg1, wid @ abi.arg2, spec_p @ abi.arg3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, align 16
+                t0 := wid
+                t0 &= 7
+                t0 <<= 15                   // 8192 * 4 = 32768 bytes per worker scratch row
+                addr @t1, worker_blur_scratch
+                t0 += t1
+
+                a2 := tl1
+                a2 <<= 4
+                a1 := tl0
+                a1 <<= 4
+                a0 := spec_p
+                a3 := t0
+                invoke effects.blur_backdrop_linear_vert_band
+                r0 = 0
+            end
+            ret
+        end
+
+    // parallel_blur_backdrop(pixels: *u32, w: u32, h: u32, stride_px: u32, radius: u32)
+    // Inline fast path when worker_count == 0 or w*h < 32768; 2-pass parallel_for (rows -> 16-col tiles) otherwise.
+    align 4
+    parallel_blur_backdrop:
+        do
+            let pix @ abi.s0, w_s @ abi.s1, h_s @ abi.s2, str_s @ abi.s3, rad_s @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 == 0 then
+                ret
+            end
+            a1:32 := a1:32
+            a2:32 := a2:32
+            a3:32 := a3:32
+            a4:32 := a4:32
+            if a1 == 0 then
+                ret
+            end
+            if a2 == 0 then
+                ret
+            end
+            if a3 <u a1 then
+                ret
+            end
+            if a4 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(spec: u8[effects.BlurBandSpec.SIZE]), align 16
+                pix := a0
+                w_s := a1
+                h_s := a2
+                str_s := a3
+                rad_s := a4
+
+                addr @a0, porygon_pool
+                invoke workers.worker_count
+                if r0 == 0 then
+                    goto .inline_blur
+                end
+                t0 := w_s
+                t0 *= h_s
+                movi @t1, PARALLEL_MIN_PIXELS
+                if t0 <u t1 then
+                .inline_blur:
+                    a0 := pix
+                    a1 := w_s
+                    a2 := h_s
+                    a3 := str_s
+                    a4 := rad_s
+                    addr @a5, worker_blur_scratch
+                    invoke effects.blur_backdrop_linear
+                    goto .done
+                end
+
+                // Populate read-only BlurBandSpec shared across both parallel passes
+                addr_stack @t0, frame.spec
+                mem64[t0 + effects.BlurBandSpec.pixels] = pix
+                mem32[t0 + effects.BlurBandSpec.width] = w_s:32
+                mem32[t0 + effects.BlurBandSpec.height] = h_s:32
+                mem32[t0 + effects.BlurBandSpec.stride_px] = str_s:32
+                mem32[t0 + effects.BlurBandSpec.radius] = rad_s:32
+
+                // Pass 1: horizontal blur over rows [0 .. h)
+                addr @a0, porygon_pool
+                a1 := h_s
+                addr @a2, blur_horiz_cb
+                addr_stack @a3, frame.spec
+                invoke workers.parallel_for
+
+                // Pass 2: vertical blur over 16-column L1-cacheline tiles [0 .. (w + 15) >> 4)
+                addr @a0, porygon_pool
+                a1 := w_s
+                a1 += 15
+                a1 >>= 4
+                addr @a2, blur_vert_cb
+                addr_stack @a3, frame.spec
+                invoke workers.parallel_for
+
+            .done:
+            end
             ret
         end
 

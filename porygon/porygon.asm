@@ -26,6 +26,7 @@ import "std/gfx/qoi.asm" as qoi
 import "std/gfx/blit.asm" as blit
 import "std/display/edid.asm" as edid
 import "user/lib/system_calls.asm" as usys
+import "user/lib/workers.asm" as workers
 import "user/lib/grd1.asm" as grd1
 import "user/lib/gfx/math.asm" as math
 import "user/lib/gfx/motion.asm" as motion
@@ -5893,8 +5894,9 @@ region text, exec, align=16
             t1 = lock.LOCK_FLAG_PASSWORDLESS
             mem32[t0 + pstate.CompositorState.lock_flags] = t1:32
 
-            // 2. Probe optional handles, create master Port & init FontService from fonts.glyf
+            // 2. Probe optional handles, create master Port, init worker pool & init FontService from fonts.glyf
             invoke init_optional_handles
+            invoke pstate.init_workers
             invoke comp.init_font_service
 
             // 3. Bring up display scanout + backing VMOs, probe multi-monitor outputs & hardware EDID
@@ -6094,6 +6096,7 @@ region text, exec, align=16
     emit mem.text
     emit str.text
     emit usys.text
+    emit workers.text
     emit grd1.text
     emit codec.text
     emit deflate.text
