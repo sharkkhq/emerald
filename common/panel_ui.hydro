@@ -15,6 +15,32 @@ export const CARET_DOWN: u32 = 1
 export const TEXT_SHADOW: u32 = 1
 export const TEXT_CENTER: u32 = 2
 
+export const ICON_CACHE_SLOTS: u32        = 24
+export const ICON_CACHE_MAX_DIM: i32      = 96
+export const ICON_CACHE_PIX_PER_SLOT: u64 = 9216    // 96 * 96
+export const ICON_CACHE_NAME_MAX: u64     = 48
+
+export struct IconCacheEntry
+    vpk_ptr:     u64
+    vpk_len:     u64
+    name_hash:   u64
+    name_first8: u64
+    lru_tick:    u64
+    w_px:        i32
+    h_px:        i32
+    tint_argb:   u32
+    name_len:    u32
+    valid:       u32
+    _pad:        u32
+    name:        [48]u8
+end
+
+export struct IconCache
+    clock:   u64
+    entries: [24]IconCacheEntry
+    pixels:  [221184]u32        // 24 * 96 * 96 straight ARGB8888 pixels (884,736 bytes, ~864 KiB)
+end
+
 export struct RenderEnv
     surface:     *blit.BlitSurface
     fonts:       *font.Service
@@ -22,6 +48,7 @@ export struct RenderEnv
     icons_len:   u64
     scratch:     *u8
     scratch_len: u64
+    icon_cache:  *IconCache
 end
 
 export struct Rect
@@ -741,10 +768,182 @@ region text
         draw_text(env, &r2, &ts2, &ptr[l2_start], l2_len)
     end
 
+    // Composite a cached straight-ARGB8888 icon bitmap onto dst using exact linear-light source-over
+    // (100% bit-for-bit parity with vec.render's publish pass, skipping transparent pixels and fast-copying opaque ones).
+    function blit_cached_icon(dst: *blit.BlitSurface, r: *const Rect, src_pix: *const u32)
+        if (dst as u64) == 0 or (dst.pixels as u64) == 0 then return end
+        local cx0: i32 = dst.clip_x0
+        if cx0 < 0 then cx0 = 0 end
+        local cy0: i32 = dst.clip_y0
+        if cy0 < 0 then cy0 = 0 end
+        local cx1: i32 = dst.clip_x1
+        local dw: i32 = dst.width as i32
+        if cx1 > dw then cx1 = dw end
+        local cy1: i32 = dst.clip_y1
+        local dh: i32 = dst.height as i32
+        if cy1 > dh then cy1 = dh end
+
+        local x0: i32 = r.x
+        if x0 < cx0 then x0 = cx0 end
+        local y0: i32 = r.y
+        if y0 < cy0 then y0 = cy0 end
+        local x1: i32 = r.x + r.w
+        if x1 > cx1 then x1 = cx1 end
+        local y1: i32 = r.y + r.h
+        if y1 > cy1 then y1 = cy1 end
+        if x0 >= x1 or y0 >= y1 then return end
+
+        local dst_pix: *u32 = dst.pixels as *u32
+        local d_stride: u64 = dst.stride_px as u64
+        local s_w: u64 = r.w as u64
+        local sx0: u64 = (x0 - r.x) as u64
+        local span: u64 = (x1 - x0) as u64
+
+        for dy in y0 ..< y1 do
+            local sy: u64 = (dy - r.y) as u64
+            local s_row: u64 = sy * s_w + sx0
+            local d_row: u64 = (dy as u64) * d_stride + (x0 as u64)
+            for i in 0 ..< span do
+                local sp: u32 = src_pix[s_row + i]
+                local sa: u32 = sp >> 24
+                if sa == 255 then
+                    dst_pix[d_row + i] = sp
+                elseif sa ~= 0 then
+                    dst_pix[d_row + i] = color.blend_linear_over(dst_pix[d_row + i], sp, 255)
+                end
+            end
+        end
+    end
+
     export function draw_icon(env: *const RenderEnv, r: *const Rect, name: *const u8, nlen: u64, tint_argb: u32)
         if (env.icons_pack as u64) == 0 or env.icons_len == 0 or (env.scratch as u64) == 0 or env.scratch_len == 0 then
             return
         end
+        if r.w <= 0 or r.h <= 0 or (env.surface as u64) == 0 then
+            return
+        end
+
+        // Early clip reject: skip work completely if icon rect lies outside surface clip bounds
+        local dst: *blit.BlitSurface = env.surface
+        local cx0: i32 = dst.clip_x0
+        if cx0 < 0 then cx0 = 0 end
+        local cy0: i32 = dst.clip_y0
+        if cy0 < 0 then cy0 = 0 end
+        local cx1: i32 = dst.clip_x1
+        if cx1 > (dst.width as i32) then cx1 = dst.width as i32 end
+        local cy1: i32 = dst.clip_y1
+        if cy1 > (dst.height as i32) then cy1 = dst.height as i32 end
+        if r.x >= cx1 or r.y >= cy1 or (r.x + r.w) <= cx0 or (r.y + r.h) <= cy0 then
+            return
+        end
+
+        local cache: *IconCache = env.icon_cache
+        if (cache as u64) ~= 0 and r.w <= ICON_CACHE_MAX_DIM and r.h <= ICON_CACHE_MAX_DIM and nlen > 0 and nlen <= ICON_CACHE_NAME_MAX then
+            local vpk_ptr: u64 = env.icons_pack as u64
+            local vpk_len: u64 = env.icons_len
+            local h: u64 = 0xCBF29CE484222325
+            local f8: u64 = 0
+            for k in 0 ..< nlen do
+                local b: u64 = name[k] as u64
+                h = (h ^ b) * 0x00000100000001B3
+                if k < 8 then
+                    f8 = f8 | (b << (k * 8))
+                end
+            end
+
+            local victim: u32 = 0
+            local has_free: bool = false
+            local min_tick: u64 = 0xFFFFFFFFFFFFFFFF
+            for i in 0 ..< ICON_CACHE_SLOTS do
+                local e: *IconCacheEntry = &cache.entries[i]
+                if e.valid ~= 0 then
+                    if e.name_hash == h and e.name_len == (nlen as u32) and e.name_first8 == f8 and e.w_px == r.w and e.h_px == r.h and e.tint_argb == tint_argb and e.vpk_ptr == vpk_ptr and e.vpk_len == vpk_len then
+                        local matched: bool = true
+                        for k in 0 ..< nlen do
+                            if e.name[k] ~= name[k] then
+                                matched = false
+                                break
+                            end
+                        end
+                        if matched then
+                            cache.clock += 1
+                            e.lru_tick = cache.clock
+                            local hit_pix: *const u32 = &cache.pixels[(i as u64) * ICON_CACHE_PIX_PER_SLOT]
+                            blit_cached_icon(dst, r, hit_pix)
+                            return
+                        end
+                    end
+                    if not has_free and e.lru_tick < min_tick then
+                        min_tick = e.lru_tick
+                        victim = i
+                    end
+                elseif not has_free then
+                    has_free = true
+                    victim = i
+                end
+            end
+
+            // Cache miss: resolve icon in VPK2 before touching the victim slot
+            local entry: vec.PackEntry
+            if vec.pack_find(env.icons_pack, env.icons_len, name, nlen, &entry) ~= 0 then
+                if vec.pack_find(env.icons_pack, env.icons_len, "application-default-icon", 24, &entry) ~= 0 then
+                    return
+                end
+            end
+            local tint: u32 = 0
+            if ((entry.flags as u32) & (vec.PACK_FLAG_SYMBOLIC as u32)) ~= 0 then
+                tint = tint_argb
+            end
+            local flags: u32 = 0
+            if (entry.kind as u32) == (vec.PACK_KIND_DEFLATE as u32) then
+                flags = vec.RENDER_DEFLATE as u32
+            end
+
+            local slot_pix: *u32 = &cache.pixels[(victim as u64) * ICON_CACHE_PIX_PER_SLOT]
+            local pix_count: u64 = (r.w as u64) * (r.h as u64)
+            for p in 0 ..< pix_count do
+                slot_pix[p] = 0
+            end
+
+            local tmp_surf: blit.BlitSurface
+            blit.surface_init(&tmp_surf, slot_pix, r.w as u32, r.h as u32, r.w as u32)
+
+            local rspec: vec.RenderSpec = {
+                src_ptr = entry.payload_ptr,
+                src_len = entry.payload_len as u64,
+                scratch_ptr = env.scratch as u64,
+                scratch_len = env.scratch_len,
+                dst_x = 0,
+                dst_y = 0,
+                dst_width = r.w,
+                dst_height = r.h,
+                tint_argb = tint,
+                flags = flags,
+                ..0
+            }
+            vec.render(&tmp_surf, &rspec)
+
+            local ve: *IconCacheEntry = &cache.entries[victim]
+            ve.vpk_ptr = vpk_ptr
+            ve.vpk_len = vpk_len
+            ve.name_hash = h
+            ve.name_first8 = f8
+            ve.w_px = r.w
+            ve.h_px = r.h
+            ve.tint_argb = tint_argb
+            ve.name_len = nlen as u32
+            for k in 0 ..< nlen do
+                ve.name[k] = name[k]
+            end
+            cache.clock += 1
+            ve.lru_tick = cache.clock
+            ve.valid = 1
+
+            blit_cached_icon(dst, r, slot_pix)
+            return
+        end
+
+        // Uncached fallback (dimensions > ICON_CACHE_MAX_DIM, name > 48 bytes, or null cache)
         local entry: vec.PackEntry
         if vec.pack_find(env.icons_pack, env.icons_len, name, nlen, &entry) ~= 0 then
             if vec.pack_find(env.icons_pack, env.icons_len, "application-default-icon", 24, &entry) ~= 0 then
@@ -772,7 +971,7 @@ region text
             flags = flags,
             ..0
         }
-        vec.render(env.surface, &rspec)
+        vec.render(dst, &rspec)
     end
 
 end

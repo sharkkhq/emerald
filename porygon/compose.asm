@@ -586,7 +586,7 @@ region text, align=16
                         addr @a0, porygon_font_svc
                         addr @a3, porygon_font_cache
                         movi @a4, font.MIN_CACHE_BYTES
-                        invoke font.init
+                        invoke font.init_trusted
                         if r0 == font.OK then
                             addr @t0, pstate.comp
                             mem64[t0 + pstate.CompositorState.default_font_ptr] = fptr

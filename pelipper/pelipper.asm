@@ -154,6 +154,7 @@ region bss, write, nobits, align=16
     port_evs:     reserve u8[8 * ipc.PortEvent.SIZE]
     font_cache:   reserve u8[FONT_CACHE_CAP]
     vec_scratch:  reserve u8[VEC_SCRATCH_CAP]
+    icon_cache:   reserve u8[ui.IconCache.SIZE]
 end
 
 // ============================================================================
@@ -495,6 +496,8 @@ region text, exec, align=16
                 mem64[t0 + ui.RenderEnv.scratch] = t1
                 movi @t1, VEC_SCRATCH_CAP
                 mem64[t0 + ui.RenderEnv.scratch_len] = t1
+                addr @t1, icon_cache
+                mem64[t0 + ui.RenderEnv.icon_cache] = t1
 
                 addr @a0, dstate
                 addr @a1, ren_env
@@ -1037,7 +1040,7 @@ region text, exec, align=16
                 addr @a0, font_svc
                 addr @a3, font_cache
                 movi @a4, FONT_CACHE_CAP
-                invoke font.init
+                invoke font.init_trusted
                 if r0 == font.OK then
                     addr @t0, hst
                     mem64[t0 + HostState.def_fonts_ptr] = ev_cnt
