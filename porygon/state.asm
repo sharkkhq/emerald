@@ -53,6 +53,9 @@ CURSOR_MAX_PX          = 96
 CURSOR_KIND_COUNT      = 24
 SHADOW_MARGIN_PT       = 36
 DOCK_CLEARANCE_PT      = 76
+OVERVIEW_BLUR_INVALID  = 0
+OVERVIEW_BLUR_OVERVIEW = 1              // r=10 blur + baked 0xC40B1018 scrim
+OVERVIEW_BLUR_LOCK     = 2              // r=12 raw blur (no overview scrim)
 CLIPBOARD_MAX_BYTES    = ipc.CHAN_MAX_MSG_BYTES - proto.Header.SIZE
 MAX_DELIVERED_OFFERS   = 8
 DROP_OFFER_TTL_NS      = 10000000000    // 10 s TTL for delivered drop offers
@@ -345,7 +348,7 @@ struct CompositorState, layout=c
     overview_blur_vmo:   u64        // +0x598  cached blurred wallpaper RW VmObj handle (lazy alloc)
     overview_blur_va:    u64        // +0x5A0  mapped cached blurred wallpaper VA
     overview_blur_bytes: u64        // +0x5A8  mapped cached blurred wallpaper byte size
-    overview_blur_valid: u32        // +0x5B0  1 when overview_blur_va matches current wallpaper_va
+    overview_blur_valid: u32        // +0x5B0  0=invalid, 1=overview r=10+scrim, 2=lock r=12 raw blur
     // Initiative 2 M2: Fail-closed lock/greeter mode & tickless idle auto-lock
     locked:              u32        // +0x5B4  0 = unlocked, 1 = locked
     lock_mode:           u32        // +0x5B8  0 = lock, 1 = greeter

@@ -103,6 +103,14 @@ contract mark_dock_band_dirty
     stack_net 0
 end
 
+contract dirty_win_geom_rect
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 192
+    stack_net 0
+end
+
 contract apply_prop_value
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
@@ -282,6 +290,67 @@ region text, align=16
             ret
         end
 
+    // dirty_win_geom_rect(slotp: *SurfaceSlot, q16: u32) — dirties interpolated logical rect + SHADOW_MARGIN_PT
+    align 4
+    dirty_win_geom_rect:
+        do
+            let slotp @ abi.s0, q @ abi.s1, rx @ abi.s2, ry @ abi.s3, rw @ abi.s4, rh @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0
+            if a0 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
+                slotp := a0
+                q:32 := a1:32
+                movi @t0, math.SCALE_ONE
+                if q:32 >=u t0:32 then
+                    rx = smem32[slotp + pstate.SurfaceSlot.x]
+                    ry = smem32[slotp + pstate.SurfaceSlot.y]
+                    rw:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                    rh:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                else
+                    a0 = smem32[slotp + pstate.SurfaceSlot.geom_start_x]
+                    a1 = smem32[slotp + pstate.SurfaceSlot.x]
+                    a2 := q
+                    invoke motion.lerp_i32
+                    rx := r0
+
+                    a0 = smem32[slotp + pstate.SurfaceSlot.geom_start_y]
+                    a1 = smem32[slotp + pstate.SurfaceSlot.y]
+                    a2 := q
+                    invoke motion.lerp_i32
+                    ry := r0
+
+                    a0 = smem32[slotp + pstate.SurfaceSlot.geom_start_w]
+                    a1:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                    a2 := q
+                    invoke motion.lerp_i32
+                    if r0 <s 1 then
+                        r0 = 1
+                    end
+                    rw := r0
+
+                    a0 = smem32[slotp + pstate.SurfaceSlot.geom_start_h]
+                    a1:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                    a2 := q
+                    invoke motion.lerp_i32
+                    if r0 <s 1 then
+                        r0 = 1
+                    end
+                    rh := r0
+                end
+
+                a0 := rx
+                a1 := ry
+                a2 := rw
+                a3 := rh
+                a4 = pstate.SHADOW_MARGIN_PT
+                invoke pstate.add_dirty_logical
+            end
+            ret
+        end
+
     // apply_prop_value(prop: u32, target_slot: i32, cval: i32, completed: u32) -> ret0 = dirty_kind
     // dirty_kind: 0 = none / localized dirty already added, 1 = need full repaint, 2 = dock band dirty
     // Runs completion side-effects uniformly for both tick() and reduce_motion immediate snaps.
@@ -319,7 +388,6 @@ region text, align=16
                             mem32[t0 + pstate.CompositorState.hover_slot] = t1:32
                             movi @t1, math.SCALE_ONE
                             mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
-                            invoke pstate.release_overview_blur
                             i = 0
                             while i <u pstate.MAX_SURFACES do
                                 a0 := i
@@ -487,12 +555,18 @@ region text, align=16
                         if tslot <s pstate.MAX_SURFACES then
                             a0 := tslot
                             invoke pstate.slot_ptr
-                            t1:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            i := r0
+                            t1:32 = mem32[i + pstate.SurfaceSlot.in_use]
                             if t1:32 >=u 2 then
-                                t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                t1:32 = mem32[i + pstate.SurfaceSlot.closing]
                                 if t1:32 == 0 then
-                                    mem32[r0 + pstate.SurfaceSlot.geom_anim_q16] = cval:32
-                                    dkind = 1
+                                    a1:32 = mem32[i + pstate.SurfaceSlot.geom_anim_q16]
+                                    mem32[i + pstate.SurfaceSlot.geom_anim_q16] = cval:32
+                                    a0 := i
+                                    invoke dirty_win_geom_rect
+                                    a0 := i
+                                    a1 := cval
+                                    invoke dirty_win_geom_rect
                                 end
                             end
                         end

@@ -1650,7 +1650,6 @@ region text, exec, align=16
                             mem32[t0 + pstate.CompositorState.hover_slot] = t1:32
                             movi @t1, math.SCALE_ONE
                             mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
-                            invoke pstate.release_overview_blur
                             blen = 0
                             while blen <u pstate.MAX_SURFACES do
                                 a0 := blen
@@ -5054,6 +5053,40 @@ region text, exec, align=16
                     if t1:32 ~= 0 then
                         invoke comp.flush_client_frame_events
                         goto .drop_rx_h
+                    end
+
+                    // Multitasking View localized damage: route ROLE_WINDOW presents to overview thumbnail
+                    // and skip hidden Pelipper (ANCHOR_BOTTOM) damage while overview is active.
+                    t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
+                    if t1:32 ~= 0 then
+                        a0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                        if a0:32 == proto.ROLE_WINDOW then
+                            a1:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
+                            a2:32 = mem32[t0 + pstate.CompositorState.active_workspace]
+                            if a1:32 == a2:32 then
+                                a2:32 = mem32[slotp + pstate.SurfaceSlot.overview_w]
+                                a3:32 = mem32[slotp + pstate.SurfaceSlot.overview_h]
+                                if a2:32 >u 0 then
+                                    if a3:32 >u 0 then
+                                        a0:32 = mem32[slotp + pstate.SurfaceSlot.overview_x]
+                                        a1:32 = mem32[slotp + pstate.SurfaceSlot.overview_y]
+                                        invoke pstate.add_dirty_px
+                                        goto .drop_rx_h
+                                    end
+                                end
+                            end
+                            invoke comp.flush_client_frame_events
+                            goto .drop_rx_h
+                        elseif a0:32 == proto.ROLE_PANEL then
+                            a1:32 = mem32[slotp + pstate.SurfaceSlot.anchor]
+                            if a1:32 == proto.ANCHOR_BOTTOM then
+                                a2:32 = mem32[t0 + pstate.CompositorState.overview_exiting]
+                                if a2:32 == 0 then
+                                    invoke comp.flush_client_frame_events
+                                    goto .drop_rx_h
+                                end
+                            end
+                        end
                     end
 
                     // Record inline DamageRect[0..16] or full surface dirty rect

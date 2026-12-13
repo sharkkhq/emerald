@@ -773,8 +773,7 @@ region text, align=16
                     invoke usys.u_syscall5
                 end
 
-                // 2. Release cached blurred wallpaper VMO
-                invoke pstate.release_overview_blur
+                // 2. Keep cached blurred wallpaper VMO across unlock (tagged by overview_blur_valid)
 
                 // 3. Re-focus topmost window on active workspace
                 addr @t0, pstate.comp
@@ -997,7 +996,7 @@ region text, align=16
                         a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
                         if a2 ~= 0 then
                             t1:32 = mem32[t0 + pstate.CompositorState.overview_blur_valid]
-                            if t1:32 == 0 then
+                            if t1:32 ~= pstate.OVERVIEW_BLUR_LOCK then
                                 a0 := a2
                                 a1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
                                 a2:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
@@ -1017,7 +1016,7 @@ region text, align=16
                                 end
 
                                 addr @t0, pstate.comp
-                                t1 = 1
+                                t1 = pstate.OVERVIEW_BLUR_LOCK
                                 mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
                             end
                             a1 = mem64[t0 + pstate.CompositorState.overview_blur_va]

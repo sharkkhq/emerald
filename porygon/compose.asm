@@ -4799,7 +4799,7 @@ region text, align=16
             let dst_s @ abi.s0, cnt @ abi.s1, cols @ abi.s2, rows @ abi.s3, idx @ abi.s4, slotp @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sw: u64, sh: u64, act_ws: u64, sc_q: u64, acc_c: u64, cur_s: u64, gx: u64, gy: u64, cw: u64, ch: u64, tx: u64, ty: u64, tw: u64, th: u64, ws_cw: u64, ws_ch: u64, ws_gap: u64, ws_addw: u64, aux0: u64, aux1: u64, aux2: u64, aux3: u64, sv_cx0: u64, sv_cx1: u64, sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sw: u64, sh: u64, act_ws: u64, sc_q: u64, acc_c: u64, cur_s: u64, gx: u64, gy: u64, cw: u64, ch: u64, tx: u64, ty: u64, tw: u64, th: u64, ws_cw: u64, ws_ch: u64, ws_gap: u64, ws_addw: u64, aux0: u64, aux1: u64, aux2: u64, aux3: u64, sv_cx0: u64, sv_cx1: u64, tmp_surf: u8[blit.BlitSurface.SIZE], xf_spec: u8[surface.CrossfadeRectSpec.SIZE], sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
                 dst_s := a0
                 addr @t0, pstate.comp
                 a1:32 = mem32[t0 + pstate.CompositorState.screen_w]
@@ -4818,9 +4818,10 @@ region text, align=16
                 invoke color.lerp_accent_shade
                 mem64[stack + frame.acc_c] = r0
 
-                // 1a. Cached frosted separable blur over wallpaper backdrop (radius = 10, without scrim)
-                //     Lazily allocates & blurs wallpaper_va -> overview_blur_va once when wallpaper_fade_u8 >= 255;
-                //     gracefully falls back to restore_wallpaper_rect + direct blur on OOM or active crossfade.
+                // 1a. Cached frosted separable blur over wallpaper backdrop (radius = 10 + baked 0xC40B1018 scrim)
+                //     Lazily allocates & builds overview_blur_va once when wallpaper_fade_u8 >= 255;
+                //     crossfades wallpaper_va <-> overview_blur_va during enter/exit animation, fast-copies when settled,
+                //     and gracefully falls back to restore_wallpaper_rect + direct blur + scrim on OOM or active wallpaper fade.
                 a0:32 = mem32[dst_s + blit.BlitSurface.clip_x0]
                 a1:32 = mem32[dst_s + blit.BlitSurface.clip_y0]
                 a2:32 = mem32[dst_s + blit.BlitSurface.clip_x1]
@@ -4857,7 +4858,7 @@ region text, align=16
                                             mem64[t0 + pstate.CompositorState.overview_blur_vmo] = r1
                                             a1 = mem64[t0 + pstate.CompositorState.wallpaper_bytes]
                                             mem64[t0 + pstate.CompositorState.overview_blur_bytes] = a1
-                                            t1 = 0
+                                            t1 = pstate.OVERVIEW_BLUR_INVALID
                                             mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
                                         end
                                         addr @t0, pstate.comp
@@ -4866,7 +4867,7 @@ region text, align=16
                                     a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
                                     if a2 ~= 0 then
                                         t1:32 = mem32[t0 + pstate.CompositorState.overview_blur_valid]
-                                        if t1:32 == 0 then
+                                        if t1:32 ~= pstate.OVERVIEW_BLUR_OVERVIEW then
                                             a0 := a2
                                             a1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
                                             a2:32 = mem32[t0 + pstate.CompositorState.screen_stride_bytes]
@@ -4883,12 +4884,75 @@ region text, align=16
                                             addr @a5, blur_scratch
                                             invoke effects.blur_backdrop_linear
 
+                                            // Bake settled 0xC40B1018 linear-light scrim once into overview_blur_va
+                                            addr_stack @a0, frame.tmp_surf
                                             addr @t0, pstate.comp
-                                            t1 = 1
+                                            a1 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                                            a2 = mem64[stack + frame.sw]
+                                            a3 = mem64[stack + frame.sh]
+                                            a4 := a2
+                                            invoke blit.surface_init
+
+                                            addr_stack @a1, frame.box_spec
+                                            t0 = 0
+                                            mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
+                                            mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
+                                            a2 = mem64[stack + frame.sw]
+                                            mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
+                                            a2 = mem64[stack + frame.sh]
+                                            mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
+                                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                                            movi @a5, 0xC40B1018
+                                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
+                                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
+                                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                                            addr_stack @a0, frame.tmp_surf
+                                            invoke surface.draw_rounded_box
+
+                                            addr @t0, pstate.comp
+                                            t1 = pstate.OVERVIEW_BLUR_OVERVIEW
                                             mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
                                         end
 
-                                        // Fast-copy cached blurred wallpaper rect -> dst_s
+                                        // During enter/exit transition, smoothly crossfade wallpaper_va <-> overview_blur_va
+                                        addr @t0, pstate.comp
+                                        a4:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
+                                        movi @t1, math.SCALE_ONE
+                                        if a4:32 <u t1:32 then
+                                            t1 = 255
+                                            a4 *= t1
+                                            movi @t1, 32768
+                                            a4 += t1
+                                            a4 >>= 16
+                                            addr_stack @a1, frame.xf_spec
+                                            a2 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                                            mem64[a1 + surface.CrossfadeRectSpec.prev_pixels] = a2
+                                            a2 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                                            mem64[a1 + surface.CrossfadeRectSpec.next_pixels] = a2
+                                            a2 = mem64[stack + frame.sw]
+                                            mem32[a1 + surface.CrossfadeRectSpec.src_stride_px] = a2:32
+                                            a2 = mem64[stack + frame.aux0]          // cx0
+                                            a3 = mem64[stack + frame.aux1]          // cy0
+                                            mem32[a1 + surface.CrossfadeRectSpec.x] = a2:32
+                                            mem32[a1 + surface.CrossfadeRectSpec.y] = a3:32
+                                            t0 = mem64[stack + frame.aux2]          // cx1
+                                            t0 -= a2
+                                            mem32[a1 + surface.CrossfadeRectSpec.width] = t0:32
+                                            t0 = mem64[stack + frame.aux3]          // cy1
+                                            t0 -= a3
+                                            mem32[a1 + surface.CrossfadeRectSpec.height] = t0:32
+                                            mem32[a1 + surface.CrossfadeRectSpec.alpha_u8] = a4:32
+                                            t0 = 0
+                                            mem64[a1 + surface.CrossfadeRectSpec._pad] = t0
+                                            a0 := dst_s
+                                            invoke surface.crossfade_xrgb_rect
+                                            cnt = 1
+                                            goto .after_ov_blur
+                                        end
+
+                                        // Fast-copy settled cached blurred+scrimmed wallpaper rect -> dst_s
                                         a0 = mem64[stack + frame.aux0]          // cx0
                                         a1 = mem64[stack + frame.aux1]          // cy0
                                         a2 = mem64[stack + frame.aux2]          // cx1
@@ -4954,7 +5018,7 @@ region text, align=16
 
                     .after_ov_blur:
                         if cnt == 0 then
-                            // Fallback: restore wallpaper rect (supports live crossfade) & blur directly
+                            // Fallback: restore wallpaper rect (supports live crossfade), blur directly, and draw animated scrim
                             a0 = mem64[stack + frame.aux0]
                             a1 = mem64[stack + frame.aux1]
                             a2 = mem64[stack + frame.aux2]
@@ -4982,39 +5046,39 @@ region text, align=16
                             a4 = 10
                             addr @a5, blur_scratch
                             invoke effects.blur_backdrop_linear
+
+                            // 1b. Fallback dark translucent linear-light scrim (skipped when cached overview_blur_va is used)
+                            addr @t0, pstate.comp
+                            a0:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
+                            movi @t1, math.SCALE_ONE
+                            if a0:32 >u t1:32 then
+                                a0 := t1
+                            end
+                            a1 = 0xC4
+                            a1 *= a0
+                            a1 >>= 16
+                            a1 <<= 24
+                            movi @a5, 0x000B1018
+                            a5 |= a1
+                            addr_stack @a1, frame.box_spec
+                            t0 = 0
+                            mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
+                            mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
+                            a2 = mem64[stack + frame.sw]
+                            mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
+                            a2 = mem64[stack + frame.sh]
+                            mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
+                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
+                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
+                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
+                            mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
+                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                            a0 := dst_s
+                            invoke surface.draw_rounded_box
                         end
                     end
                 end
-
-                // 1b. Dark translucent linear-light scrim over blurred wallpaper (animated alpha during overview transition)
-                addr @t0, pstate.comp
-                a0:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
-                movi @t1, math.SCALE_ONE
-                if a0:32 >u t1:32 then
-                    a0 := t1
-                end
-                a1 = 0xC4
-                a1 *= a0
-                a1 >>= 16
-                a1 <<= 24
-                movi @a5, 0x000B1018
-                a5 |= a1
-                addr_stack @a1, frame.box_spec
-                t0 = 0
-                mem32[a1 + surface.RoundedBoxSpec.x] = t0:32
-                mem32[a1 + surface.RoundedBoxSpec.y] = t0:32
-                a2 = mem64[stack + frame.sw]
-                mem32[a1 + surface.RoundedBoxSpec.width] = a2:32
-                a2 = mem64[stack + frame.sh]
-                mem32[a1 + surface.RoundedBoxSpec.height] = a2:32
-                mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
-                mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                mem32[a1 + surface.RoundedBoxSpec.fill_top] = a5:32
-                mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = a5:32
-                mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
-                mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
-                a0 := dst_s
-                invoke surface.draw_rounded_box
 
                 // 2. Collect open ROLE_WINDOW surfaces on active workspace into z_order_list
                 cnt = 0
@@ -5270,7 +5334,7 @@ region text, align=16
                             mem64[stack + frame.th] = a4
                         end
 
-                        // Store overview hit-test bounds on SurfaceSlot
+                        // Store overview hit-test bounds on SurfaceSlot (always fresh even if clipped)
                         t0 = mem64[stack + frame.tx]
                         mem32[slotp + pstate.SurfaceSlot.overview_x] = t0:32
                         t0 = mem64[stack + frame.ty]
@@ -5279,6 +5343,44 @@ region text, align=16
                         mem32[slotp + pstate.SurfaceSlot.overview_w] = t0:32
                         t0 = mem64[stack + frame.th]
                         mem32[slotp + pstate.SurfaceSlot.overview_h] = t0:32
+
+                        // Per-card clip quick-reject (accounting for -8pt close pill, 16px shadow, 2px hover ring)
+                        a0 = 8
+                        a1 = mem64[stack + frame.sc_q]
+                        invoke math.scale_q16_min1
+                        a4 := r0
+                        a4 += 2
+                        if a4 <u 18 then
+                            a4 = 18
+                        end
+                        a0 = mem64[stack + frame.tx]
+                        a0 -= a4                                    // bx0
+                        a1 = mem64[stack + frame.ty]
+                        a1 -= a4                                    // by0
+                        a2 = mem64[stack + frame.tx]
+                        t0 = mem64[stack + frame.tw]
+                        a2 += t0
+                        a2 += 18                                    // bx1
+                        a3 = mem64[stack + frame.ty]
+                        t0 = mem64[stack + frame.th]
+                        a3 += t0
+                        a3 += 24                                    // by1
+                        t0 = smem32[dst_s + blit.BlitSurface.clip_x0]
+                        t1 = smem32[dst_s + blit.BlitSurface.clip_x1]
+                        if a2 <=s t0 then
+                            goto .next_ov_card
+                        end
+                        if a0 >=s t1 then
+                            goto .next_ov_card
+                        end
+                        t0 = smem32[dst_s + blit.BlitSurface.clip_y0]
+                        t1 = smem32[dst_s + blit.BlitSurface.clip_y1]
+                        if a3 <=s t0 then
+                            goto .next_ov_card
+                        end
+                        if a1 >=s t1 then
+                            goto .next_ov_card
+                        end
 
                         // Elevation shadow behind thumbnail
                         addr_stack @a1, frame.sh_spec
@@ -5301,40 +5403,16 @@ region text, align=16
                         a0 := dst_s
                         invoke effects.draw_elevation_shadow
 
-                        // Check if this card is hovered (pointer or keyboard overview_hover_slot) or focused -> draw crisp Aqua highlight frame
+                        // Pure state-driven hover highlight (overview_hover_slot, falling back to focused_slot)
                         a4 = 0
                         addr @t0, pstate.comp
                         a0 = smem32[t0 + pstate.CompositorState.overview_hover_slot]
+                        if a0 <s 0 then
+                            a0 = smem32[t0 + pstate.CompositorState.focused_slot]
+                        end
                         a1 = mem64[stack + frame.cur_s]
-                        if a0 >=s 0 then
-                            if a0 == a1 then
-                                a4 = 1
-                            end
-                        else
-                            a0:32 = mem32[t0 + pstate.CompositorState.pointer_px_x]
-                            a1:32 = mem32[t0 + pstate.CompositorState.pointer_px_y]
-                            a2 = mem64[stack + frame.tx]
-                            a3 = mem64[stack + frame.ty]
-                            if a0 >=s a2 then
-                                t1 = mem64[stack + frame.tw]
-                                a2 += t1
-                                if a0 <s a2 then
-                                    if a1 >=s a3 then
-                                        t1 = mem64[stack + frame.th]
-                                        a3 += t1
-                                        if a1 <s a3 then
-                                            a4 = 1
-                                        end
-                                    end
-                                end
-                            end
-                            if a4 == 0 then
-                                a0 = smem32[t0 + pstate.CompositorState.focused_slot]
-                                a1 = mem64[stack + frame.cur_s]
-                                if a0 == a1 then
-                                    a4 = 1
-                                end
-                            end
+                        if a0 == a1 then
+                            a4 = 1
                         end
                         mem64[stack + frame.aux0] = a4
                         if a4 ~= 0 then
@@ -5397,7 +5475,17 @@ region text, align=16
                             mem32[a1 + surface.RetinaBlitSpec.dst_height] = t0:32
                             t0 = 8
                             mem32[a1 + surface.RetinaBlitSpec.corner_radius] = t0:32
-                            t0 = surface.BLIT_FLAG_PREMUL | surface.BLIT_FLAG_BILINEAR
+                            t0 = surface.BLIT_FLAG_BILINEAR
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                            a0 &= proto.FLAG_PREMUL_ALPHA
+                            if a0 ~= 0 then
+                                t0 |= surface.BLIT_FLAG_PREMUL
+                            else
+                                a0:32 = mem32[slotp + pstate.SurfaceSlot.act_pixel_fmt]
+                                if a0:32 == proto.PIXEL_ARGB8888_PREMUL then
+                                    t0 |= surface.BLIT_FLAG_PREMUL
+                                end
+                            end
                             mem32[a1 + surface.RetinaBlitSpec.flags] = t0:32
                             t0 = 0
                             mem32[a1 + surface.RetinaBlitSpec._pad] = t0:32
@@ -5630,6 +5718,7 @@ region text, align=16
                             end
                         end
 
+                    .next_ov_card:
                         idx += 1
                     end
                 end
@@ -6613,7 +6702,17 @@ region text, align=16
                                 mem32[a1 + surface.RetinaBlitSpec.dst_height] = a5:32
                                 t0 = 6
                                 mem32[a1 + surface.RetinaBlitSpec.corner_radius] = t0:32
-                                t0 = surface.BLIT_FLAG_PREMUL | surface.BLIT_FLAG_BILINEAR
+                                t0 = surface.BLIT_FLAG_BILINEAR
+                                a0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                                a0 &= proto.FLAG_PREMUL_ALPHA
+                                if a0 ~= 0 then
+                                    t0 |= surface.BLIT_FLAG_PREMUL
+                                else
+                                    a0:32 = mem32[slotp + pstate.SurfaceSlot.act_pixel_fmt]
+                                    if a0:32 == proto.PIXEL_ARGB8888_PREMUL then
+                                        t0 |= surface.BLIT_FLAG_PREMUL
+                                    end
+                                end
                                 t1 = mem64[stack + frame.at_alpha]
                                 if t1 <u 255 then
                                     t1 <<= surface.BLIT_ALPHA_SHIFT
@@ -7774,9 +7873,24 @@ region text, align=16
                 ret
             end
 
-            // Multitasking View runs full-screen linear backdrop blur -> escalate cleanly to avoid 24x24 cursor seams
+            // Multitasking View: once settled with cached blurred+scrimmed backdrop, keep partial dirty rects
+            // (and skip Pelipper's FLAG_BACKDROP_BLUR panel expansion). Otherwise escalate to full repaint.
             t1:32 = mem32[t0 + pstate.CompositorState.overview_active]
             if t1:32 ~= 0 then
+                t1:32 = mem32[t0 + pstate.CompositorState.overview_blur_valid]
+                if t1:32 == pstate.OVERVIEW_BLUR_OVERVIEW then
+                    t1 = mem64[t0 + pstate.CompositorState.overview_blur_va]
+                    if t1 ~= 0 then
+                        t1:32 = mem32[t0 + pstate.CompositorState.wallpaper_fade_u8]
+                        if t1:32 >=u 255 then
+                            t1:32 = mem32[t0 + pstate.CompositorState.overview_anim_q16]
+                            movi @a0, math.SCALE_ONE
+                            if t1:32 >=u a0:32 then
+                                ret
+                            end
+                        end
+                    end
+                end
                 tail_invoke pstate.mark_full_repaint
             end
 

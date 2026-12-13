@@ -86,11 +86,19 @@ contract hit_test_overview_ws
     stack_net 0
 end
 
+contract mark_overview_card_dirty
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 128
+    stack_net 0
+end
+
 contract overview_cycle_hover
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 256
+    stack_max 384
     stack_net 0
 end
 
@@ -2015,6 +2023,54 @@ region text, align=16
             ret
         end
 
+    // mark_overview_card_dirty(slot_idx: i32) — dirties an overview thumbnail card's expanded bounds
+    // (including the protruding -8pt top-left close pill and 2px Aqua hover ring).
+    align 4
+    mark_overview_card_dirty:
+        do
+            let slotp @ abi.s0, pad_lt @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            a0 = sext32(a0)
+            if a0 <s 0 then
+                ret
+            end
+            if a0 >=s pstate.MAX_SURFACES then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, align 16
+                invoke pstate.slot_ptr
+                slotp := r0
+                t0:32 = mem32[slotp + pstate.SurfaceSlot.overview_w]
+                t1:32 = mem32[slotp + pstate.SurfaceSlot.overview_h]
+                if t0:32 >u 0 then
+                    if t1:32 >u 0 then
+                        addr @t0, pstate.comp
+                        a0 = 8
+                        a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                        invoke math.scale_q16_min1
+                        pad_lt := r0
+                        pad_lt += 2
+
+                        a0 = smem32[slotp + pstate.SurfaceSlot.overview_x]
+                        a0 -= pad_lt
+                        a1 = smem32[slotp + pstate.SurfaceSlot.overview_y]
+                        a1 -= pad_lt
+                        a2:32 = mem32[slotp + pstate.SurfaceSlot.overview_w]
+                        a2 += pad_lt
+                        a2 += 4
+                        a3:32 = mem32[slotp + pstate.SurfaceSlot.overview_h]
+                        a3 += pad_lt
+                        a3 += 4
+                        invoke pstate.add_dirty_px
+                    end
+                end
+            end
+            ret
+        end
+
     // overview_cycle_hover(dir: i32) — cycles overview_hover_slot (+1 next / -1 prev) across active workspace windows
     align 4
     overview_cycle_hover:
@@ -2076,10 +2132,15 @@ region text, align=16
                         end
                     end
                     addr_stack @t1, frame.list
-                    a0:32 = mem32[t1 + cur_pos * 4]
+                    i:32 = mem32[t1 + cur_pos * 4]
                     addr @t0, pstate.comp
-                    mem32[t0 + pstate.CompositorState.overview_hover_slot] = a0:32
-                    invoke pstate.mark_full_repaint
+                    mem32[t0 + pstate.CompositorState.overview_hover_slot] = i:32
+                    if i ~= cur_h then
+                        a0 := cur_h
+                        invoke mark_overview_card_dirty
+                        a0 := i
+                        invoke mark_overview_card_dirty
+                    end
                 end
             end
             ret
@@ -2331,7 +2392,6 @@ region text, align=16
                         mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
                         movi @t1, math.SCALE_ONE
                         mem32[t0 + pstate.CompositorState.overview_anim_q16] = t1:32
-                        invoke pstate.release_overview_blur
                         i = 0
                         while i <u pstate.MAX_SURFACES do
                             a0 := i
@@ -2933,13 +2993,21 @@ region text, align=16
                                                 a1 += t1
                                                 if pxy <s a1 then
                                                     addr @t0, pstate.comp
+                                                    a0 = smem32[t0 + pstate.CompositorState.overview_hover_slot]
+                                                    if a0 <s 0 then
+                                                        a0 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                                    end
                                                     mem32[t0 + pstate.CompositorState.overview_drag_slot] = i:32
                                                     mem32[t0 + pstate.CompositorState.overview_drag_start_x] = pxx:32
                                                     mem32[t0 + pstate.CompositorState.overview_drag_start_y] = pxy:32
                                                     t1 = 0
                                                     mem32[t0 + pstate.CompositorState.overview_dragging] = t1:32
                                                     mem32[t0 + pstate.CompositorState.overview_hover_slot] = i:32
-                                                    invoke pstate.mark_full_repaint
+                                                    if a0 ~= i then
+                                                        invoke mark_overview_card_dirty
+                                                        a0 := i
+                                                        invoke mark_overview_card_dirty
+                                                    end
                                                     goto .done
                                                 end
                                             end
@@ -3651,11 +3719,9 @@ region text, align=16
                                         if a3 >s 8 then
                                             t1 = 1
                                             mem32[a2 + pstate.CompositorState.overview_dragging] = t1:32
-                                            invoke pstate.mark_full_repaint
                                         elseif a4 >s 8 then
                                             t1 = 1
                                             mem32[a2 + pstate.CompositorState.overview_dragging] = t1:32
-                                            invoke pstate.mark_full_repaint
                                         end
                                     end
                                 else
@@ -3700,9 +3766,18 @@ region text, align=16
                                     if a0 ~= hit_s then
                                         mem32[t0 + pstate.CompositorState.hover_slot] = hit_s:32
                                         if hit_s >=s 0 then
+                                            a1 = smem32[t0 + pstate.CompositorState.overview_hover_slot]
+                                            if a1 <s 0 then
+                                                a1 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                            end
                                             mem32[t0 + pstate.CompositorState.overview_hover_slot] = hit_s:32
+                                            if a1 ~= hit_s then
+                                                a0 := a1
+                                                invoke mark_overview_card_dirty
+                                                a0 := hit_s
+                                                invoke mark_overview_card_dirty
+                                            end
                                         end
-                                        invoke pstate.mark_full_repaint
                                     end
                                 end
                             else
