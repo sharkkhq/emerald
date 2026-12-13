@@ -828,6 +828,7 @@ region text
 
         local p: toml.TomlParser
         local ev: toml.TomlEvent
+        local in_perms_arr: u32 = 0
         toml.init(&p, src, len as usize)
 
         while true do
@@ -857,13 +858,23 @@ region text
                 else
                     p.pos = skip_to_eol(src, len, p.pos)
                 end
+            when toml.TOML_ARRAY_BEGIN then
+                local kp: *const u8 = ev.key_ptr as *const u8
+                local kl: u64 = ev.key_len
+                if streq(kp, kl, "permissions", 11) then
+                    in_perms_arr = 1
+                end
+            when toml.TOML_ARRAY_END then
+                in_perms_arr = 0
             when toml.TOML_KV_STR then
                 local kp: *const u8 = ev.key_ptr as *const u8
                 local kl: u64 = ev.key_len
                 local vp: *const u8 = ev.val_ptr as *const u8
                 local vl: u64 = ev.val_len
 
-                if streq(kp, kl, "name", 4) then
+                if in_perms_arr ~= 0 and kl == 0 then
+                    out.permissions |= match_permission_token(vp, vl)
+                elseif streq(kp, kl, "name", 4) then
                     out.name_len = copy_str(&out.name[0], 48, vp, vl)
                 elseif streq(kp, kl, "identifier", 10) then
                     out.id_len = copy_str(&out.identifier[0], 48, vp, vl)
