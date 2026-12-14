@@ -4807,7 +4807,7 @@ _hstr_4229:
     byte "application-default-icon", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=1aaae2aa58af5053134b2d340d81d9f7b0d432f199db23b5be9876652c747890 target=portable
+// @hydro-tool ver=0.1.0 commit=dev blake3=422c841dcd3f3912f40b39f06df6c5f2949eeb40a6deadd611cc2d8aa8c863bd target=portable
 // @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=e21e556d112264541fd4a20aa51e8f77a1cb857954a186e9272be678ff1cd560
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f

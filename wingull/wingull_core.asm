@@ -4711,10 +4711,18 @@ on_active_menu:
             mem32[r_s0 + 244] = t0
             goto .L149
             .L145:
+            t0 = mem64[stack + frame.l4]
+            if t0 == 0 then
             t0 := r_s2
             mem64[r_s0 + 248] = t0
             t0 := r_s4
             mem32[r_s0 + 244] = t0
+            else
+            t0 = 0
+            mem64[r_s0 + 248] = t0
+            t0 = 0
+            mem32[r_s0 + 244] = t0
+            end
             .L149:
             goto .L150
             .L144:
@@ -5427,7 +5435,7 @@ on_notify:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_5422
+            addr.near @t0, _hstr_5438
             a2 := t0
             a3 = 18
             invoke ui.copy_bytes
@@ -9399,14 +9407,14 @@ trigger_omega_item:
             goto .L348
             .L340:
             a0 := r_s1
-            addr.near @t0, _hstr_9478
+            addr.near @t0, _hstr_9494
             a1 := t0
             a2 = 26
             invoke has_catalog_app
             t0 := r0
             if t0 ~= 0 then
             a0 := r_s1
-            addr.near @t0, _hstr_9484
+            addr.near @t0, _hstr_9500
             a1 := t0
             a2 = 26
             a3 := r_s0
@@ -9602,7 +9610,7 @@ trigger_app_menu_item:
             movi @t0, 2130706437
             if r_s2 == t0 then
             a0 := r_s1
-            addr.near @t0, _hstr_9767
+            addr.near @t0, _hstr_9783
             a1 := t0
             a2 = 26
             a3 := r_s0
@@ -10749,7 +10757,7 @@ on_pointer:
             goto .L417
             .L401:
             a0 := r_s0
-            addr.near @t0, _hstr_11142
+            addr.near @t0, _hstr_11158
             a1 := t0
             a2 = 26
             a3 := r_s1
@@ -11048,7 +11056,7 @@ on_pointer:
             goto .L417
             .L415:
             a0 := r_s0
-            addr.near @t0, _hstr_11580
+            addr.near @t0, _hstr_11596
             a1 := t0
             a2 = 26
             a3 := r_s1
@@ -11057,7 +11065,7 @@ on_pointer:
             goto .L417
             .L416:
             a0 := r_s0
-            addr.near @t0, _hstr_11592
+            addr.near @t0, _hstr_11608
             a1 := t0
             a2 = 23
             a3 := r_s1
@@ -13422,7 +13430,7 @@ render_launcher_card:
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_14108
+            addr.near @t0, _hstr_14124
             a2 := t0
             a3 = 18
             a4 = mem64[stack + frame.l12]
@@ -13463,7 +13471,7 @@ render_launcher_card:
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_14148
+            addr.near @t0, _hstr_14164
             a2 := t0
             a3 = 18
             a4 = mem64[stack + frame.l13]
@@ -13645,7 +13653,7 @@ render_launcher_card:
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_14316
+            addr.near @t0, _hstr_14332
             a2 := t0
             a3 = 18
             addr_stack @t0, frame.l7
@@ -13904,7 +13912,7 @@ render_launcher_card:
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_14582
+            addr.near @t0, _hstr_14598
             a2 := t0
             a3 = 19
             addr_stack @t0, frame.l7
@@ -13924,7 +13932,7 @@ render_launcher_card:
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            addr.near @t0, _hstr_14601
+            addr.near @t0, _hstr_14617
             a3 := t0
             a4 = 14
             invoke ui.draw_text
@@ -14334,7 +14342,7 @@ render_launcher_card:
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            addr.near @t0, _hstr_14980
+            addr.near @t0, _hstr_14996
             a3 := t0
             a4 = 25
             invoke ui.draw_text
@@ -14344,7 +14352,7 @@ render_launcher_card:
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            addr.near @t0, _hstr_14992
+            addr.near @t0, _hstr_15008
             a3 := t0
             a4 = 24
             invoke ui.draw_text
@@ -15654,7 +15662,7 @@ render_calendar_card:
             a0 := r_s3
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_16167
+            addr.near @t0, _hstr_16183
             a2 := t0
             a3 = 20
             addr_stack @t0, frame.l9
@@ -15881,7 +15889,7 @@ render_calendar_card:
             a0 := r_s3
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_16386
+            addr.near @t0, _hstr_16402
             a2 := t0
             a3 = 16
             addr_stack @t0, frame.l9
@@ -15975,7 +15983,7 @@ render_calendar_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_16468
+            addr.near @t0, _hstr_16484
             a3 := t0
             a4 = 5
             invoke ui.draw_text
@@ -16004,7 +16012,7 @@ render_calendar_card:
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr.near @t0, _hstr_16495
+            addr.near @t0, _hstr_16511
             mem64[stack + frame.l16] = t0
             t0 = 0
             mem64[stack + frame.l17] = t0
@@ -16737,7 +16745,7 @@ render_calendar_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_17120
+            addr.near @t0, _hstr_17136
             a3 := t0
             a4 = 21
             invoke ui.draw_text
@@ -16906,7 +16914,7 @@ render_calendar_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_17279
+            addr.near @t0, _hstr_17295
             a3 := t0
             a4 = 23
             invoke ui.draw_text
@@ -17118,7 +17126,7 @@ render_network_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_17487
+            addr.near @t0, _hstr_17503
             a3 := t0
             a4 = 7
             invoke ui.draw_text
@@ -17293,7 +17301,7 @@ render_network_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_17640
+            addr.near @t0, _hstr_17656
             a3 := t0
             a4 = 13
             invoke ui.draw_text
@@ -17362,7 +17370,7 @@ render_network_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_17706
+            addr.near @t0, _hstr_17722
             a3 := t0
             a4 = 9
             invoke ui.draw_text
@@ -17372,7 +17380,7 @@ render_network_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_17718
+            addr.near @t0, _hstr_17734
             a3 := t0
             a4 = 12
             invoke ui.draw_text
@@ -17513,7 +17521,7 @@ render_network_card:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_17854
+            addr.near @t0, _hstr_17870
             a2 := t0
             a3 = 27
             addr_stack @t0, frame.l9
@@ -17583,7 +17591,7 @@ render_network_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_17917
+            addr.near @t0, _hstr_17933
             a3 := t0
             a4 = 19
             invoke ui.draw_text
@@ -17730,7 +17738,7 @@ render_notif_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_18055
+            addr.near @t0, _hstr_18071
             a3 := t0
             a4 = 14
             invoke ui.draw_text
@@ -17859,7 +17867,7 @@ render_notif_card:
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_18169
+            addr.near @t0, _hstr_18185
             a2 := t0
             a3 = 21
             addr_stack @t0, frame.l8
@@ -17932,7 +17940,7 @@ render_notif_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_18235
+            addr.near @t0, _hstr_18251
             a3 := t0
             a4 = 16
             invoke ui.draw_text
@@ -18465,7 +18473,7 @@ render_notif_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_18696
+            addr.near @t0, _hstr_18712
             a3 := t0
             a4 = 9
             invoke ui.draw_text
@@ -18945,7 +18953,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_19124
+            addr.near @t0, _hstr_19140
             a3 := t0
             a4 = 10
             invoke ui.draw_text
@@ -19045,7 +19053,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_19208
+            addr.near @t0, _hstr_19224
             a3 := t0
             a4 = 12
             invoke ui.draw_text
@@ -19365,7 +19373,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_19492
+            addr.near @t0, _hstr_19508
             a3 := t0
             a4 = 13
             invoke ui.draw_text
@@ -19421,7 +19429,7 @@ render_quick_card:
             mem64[stack + frame.l22] = t0
             t0 = 0
             mem64[stack + frame.l23] = t0
-            addr.near @t0, _hstr_19542
+            addr.near @t0, _hstr_19558
             mem64[stack + frame.l24] = t0
             t0 = mem64[stack + frame.l20]
             match t0
@@ -19431,7 +19439,7 @@ render_quick_card:
             else goto .L508
             end
             .L504:
-            addr.near @t0, _hstr_19548
+            addr.near @t0, _hstr_19564
             mem64[stack + frame.l24] = t0
             t0 = mem32[r_s1 + 12]
             movi @t1, 73728
@@ -19443,7 +19451,7 @@ render_quick_card:
             mem64[stack + frame.l23] = t0
             goto .L507
             .L505:
-            addr.near @t0, _hstr_19560
+            addr.near @t0, _hstr_19576
             mem64[stack + frame.l24] = t0
             t0 = mem32[r_s1 + 12]
             movi @t1, 73728
@@ -19466,7 +19474,7 @@ render_quick_card:
             mem64[stack + frame.l23] = t0
             goto .L507
             .L506:
-            addr.near @t0, _hstr_19577
+            addr.near @t0, _hstr_19593
             mem64[stack + frame.l24] = t0
             t0 = mem32[r_s1 + 12]
             movi @t1, 90112
@@ -19489,7 +19497,7 @@ render_quick_card:
             mem64[stack + frame.l23] = t0
             goto .L507
             .L508:
-            addr.near @t0, _hstr_19593
+            addr.near @t0, _hstr_19609
             mem64[stack + frame.l24] = t0
             t0 = mem32[r_s1 + 12]
             movi @t1, 114688
@@ -19645,7 +19653,7 @@ render_quick_card:
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_19725
+            addr.near @t0, _hstr_19741
             a2 := t0
             a3 = 28
             addr_stack @t0, frame.l8
@@ -19715,7 +19723,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_19788
+            addr.near @t0, _hstr_19804
             a3 := t0
             a4 = 11
             invoke ui.draw_text
@@ -19933,7 +19941,7 @@ render_quick_card:
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_19991
+            addr.near @t0, _hstr_20007
             a2 := t0
             a3 = 24
             a4 = mem64[stack + frame.l29]
@@ -20001,7 +20009,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20053
+            addr.near @t0, _hstr_20069
             a3 := t0
             a4 = 9
             invoke ui.draw_text
@@ -20097,7 +20105,7 @@ render_quick_card:
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_20151
+            addr.near @t0, _hstr_20167
             a2 := t0
             a3 = 22
             addr_stack @t0, frame.l8
@@ -20167,7 +20175,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20214
+            addr.near @t0, _hstr_20230
             a3 := t0
             a4 = 7
             invoke ui.draw_text
@@ -20279,7 +20287,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20318
+            addr.near @t0, _hstr_20334
             a3 := t0
             a4 = 9
             invoke ui.draw_text
@@ -20341,7 +20349,7 @@ render_quick_card:
                 t0 = 0
             end
             mem64[stack + frame.l36] = t0
-            addr.near @t0, _hstr_20367
+            addr.near @t0, _hstr_20383
             mem64[stack + frame.l37] = t0
             t0 = 7
             mem64[stack + frame.l38] = t0
@@ -20352,19 +20360,19 @@ render_quick_card:
             else goto .L517
             end
             .L514:
-            addr.near @t0, _hstr_20376
+            addr.near @t0, _hstr_20392
             mem64[stack + frame.l37] = t0
             t0 = 7
             mem64[stack + frame.l38] = t0
             goto .L516
             .L515:
-            addr.near @t0, _hstr_20385
+            addr.near @t0, _hstr_20401
             mem64[stack + frame.l37] = t0
             t0 = 5
             mem64[stack + frame.l38] = t0
             goto .L516
             .L517:
-            addr.near @t0, _hstr_20393
+            addr.near @t0, _hstr_20409
             mem64[stack + frame.l37] = t0
             t0 = 6
             mem64[stack + frame.l38] = t0
@@ -20617,7 +20625,7 @@ render_quick_card:
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_20628
+            addr.near @t0, _hstr_20644
             a2 := t0
             a3 = 27
             addr_stack @t0, frame.l8
@@ -20687,7 +20695,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20691
+            addr.near @t0, _hstr_20707
             a3 := t0
             a4 = 4
             invoke ui.draw_text
@@ -20783,7 +20791,7 @@ render_quick_card:
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_20789
+            addr.near @t0, _hstr_20805
             a2 := t0
             a3 = 23
             addr_stack @t0, frame.l8
@@ -20853,7 +20861,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20852
+            addr.near @t0, _hstr_20868
             a3 := t0
             a4 = 7
             invoke ui.draw_text
@@ -21007,7 +21015,7 @@ render_quick_card:
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_21000
+            addr.near @t0, _hstr_21016
             a2 := t0
             a3 = 27
             addr_stack @t0, frame.l8
@@ -21019,7 +21027,7 @@ render_quick_card:
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_21012
+            addr.near @t0, _hstr_21028
             a2 := t0
             a3 = 26
             a4 = mem64[stack + frame.l7]
@@ -21109,7 +21117,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_21092
+            addr.near @t0, _hstr_21108
             a3 := t0
             a4 = 1
             invoke ui.draw_text
@@ -21447,7 +21455,7 @@ render_quick_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_21438
+            addr.near @t0, _hstr_21454
             a3 := t0
             a4 = 1
             invoke ui.draw_text
@@ -21685,7 +21693,7 @@ render_desktop_menu:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_21657
+            addr.near @t0, _hstr_21673
             a3 := t0
             a4 = 19
             invoke ui.draw_text
@@ -21696,7 +21704,7 @@ render_desktop_menu:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_21671
+            addr.near @t0, _hstr_21687
             a3 := t0
             a4 = 19
             invoke ui.draw_text
@@ -21707,7 +21715,7 @@ render_desktop_menu:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_21685
+            addr.near @t0, _hstr_21701
             a3 := t0
             a4 = 13
             invoke ui.draw_text
@@ -21718,7 +21726,7 @@ render_desktop_menu:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_21698
+            addr.near @t0, _hstr_21714
             a3 := t0
             a4 = 10
             invoke ui.draw_text
@@ -21946,6 +21954,8 @@ draw_text_right:
             t1 = mem64[stack + frame.l5]
             t0 -= t1
             t0 = sext32(t0)
+            t0 -= 2
+            t0 = sext32(t0)
             r_s2 := t0
             t0 = smem32[r_s0]
             if r_s2 <s t0 then
@@ -21969,6 +21979,8 @@ draw_text_right:
             t0 += t1
             t0 = sext32(t0)
             t0 -= r_s2
+            t0 = sext32(t0)
+            t0 += 6
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             t1 += 8
@@ -22296,7 +22308,7 @@ render_omega_card:
             goto .L535
             .L537:
             a0 := r_s3
-            addr.near @t0, _hstr_22184
+            addr.near @t0, _hstr_22204
             a1 := t0
             a2 = 26
             invoke has_catalog_app
@@ -22311,7 +22323,7 @@ render_omega_card:
             t0 += t1
             a0 := t0
             a1 = 64
-            addr.near @t0, _hstr_22202
+            addr.near @t0, _hstr_22222
             a2 := t0
             a3 = 12
             invoke ui.copy_bytes
@@ -22331,7 +22343,7 @@ render_omega_card:
             t0 += t1
             a0 := t0
             a1 = 64
-            addr.near @t0, _hstr_22223
+            addr.near @t0, _hstr_22243
             a2 := t0
             a3 = 6
             invoke ui.copy_bytes
@@ -22634,7 +22646,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22462
+            addr.near @t0, _hstr_22482
             a3 := t0
             a4 = 10
             invoke ui.draw_text
@@ -22645,7 +22657,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22476
+            addr.near @t0, _hstr_22496
             a3 := t0
             a4 = 18
             invoke ui.draw_text
@@ -22656,7 +22668,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22490
+            addr.near @t0, _hstr_22510
             a3 := t0
             a4 = 15
             invoke ui.draw_text
@@ -22667,7 +22679,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22504
+            addr.near @t0, _hstr_22524
             a3 := t0
             a4 = 17
             invoke ui.draw_text
@@ -22676,7 +22688,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_22514
+            addr.near @t0, _hstr_22534
             a3 := t0
             a4 = 7
             invoke draw_text_right
@@ -22703,7 +22715,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22547
+            addr.near @t0, _hstr_22567
             a3 := t0
             a4 = 11
             invoke ui.draw_text
@@ -22712,7 +22724,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_22557
+            addr.near @t0, _hstr_22577
             a3 := t0
             a4 = 7
             invoke draw_text_right
@@ -22723,7 +22735,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22571
+            addr.near @t0, _hstr_22591
             a3 := t0
             a4 = 10
             invoke ui.draw_text
@@ -22734,7 +22746,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22585
+            addr.near @t0, _hstr_22605
             a3 := t0
             a4 = 10
             invoke ui.draw_text
@@ -22745,7 +22757,7 @@ render_omega_card:
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22598
+            addr.near @t0, _hstr_22618
             a3 := t0
             a4 = 12
             invoke ui.draw_text
@@ -23645,7 +23657,7 @@ render_about_card:
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_23411
+            addr.near @t0, _hstr_23431
             a3 := t0
             a4 = 7
             invoke ui.draw_text
@@ -23709,7 +23721,7 @@ render_about_card:
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_23470
+            addr.near @t0, _hstr_23490
             a3 := t0
             a4 = 36
             invoke ui.draw_text
@@ -23754,7 +23766,7 @@ render_about_card:
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_23513
+            addr.near @t0, _hstr_23533
             a3 := t0
             a4 = 41
             invoke ui.draw_text
@@ -23843,7 +23855,7 @@ render_about_card:
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_23603
+            addr.near @t0, _hstr_23623
             a3 := t0
             a4 = 5
             invoke ui.draw_text
@@ -24849,7 +24861,7 @@ render:
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-            addr.near @t0, _hstr_24600
+            addr.near @t0, _hstr_24620
             mem64[stack + frame.l41] = t0
             t0 = mem32[r_s0 + 72]
             mem64[stack + frame.e0] = t0
@@ -24858,7 +24870,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_24611
+            addr.near @t0, _hstr_24631
             mem64[stack + frame.l41] = t0
             else
             t0 = mem32[r_s0 + 72]
@@ -24868,7 +24880,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_24622
+            addr.near @t0, _hstr_24642
             mem64[stack + frame.l41] = t0
             else
             t0 = mem32[r_s0 + 72]
@@ -24878,7 +24890,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_24633
+            addr.near @t0, _hstr_24653
             mem64[stack + frame.l41] = t0
             else
             t0 = mem32[r_s0 + 72]
@@ -24888,7 +24900,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_24644
+            addr.near @t0, _hstr_24664
             mem64[stack + frame.l41] = t0
             else
             t0 = mem32[r_s0 + 72]
@@ -24898,7 +24910,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_24655
+            addr.near @t0, _hstr_24675
             mem64[stack + frame.l41] = t0
             else
             t0 = mem32[r_s0 + 72]
@@ -24908,7 +24920,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_24666
+            addr.near @t0, _hstr_24686
             mem64[stack + frame.l41] = t0
             end
             end
@@ -25022,7 +25034,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_24786
+            addr.near @t0, _hstr_24806
             a2 := t0
             a3 = 24
             movi @a4, 2415919104
@@ -25031,7 +25043,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_24797
+            addr.near @t0, _hstr_24817
             a2 := t0
             a3 = 22
             movi @a4, 2415919104
@@ -25061,7 +25073,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_24828
+            addr.near @t0, _hstr_24848
             a2 := t0
             a3 = 24
             movi @a4, 2701131775
@@ -25070,7 +25082,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_24839
+            addr.near @t0, _hstr_24859
             a2 := t0
             a3 = 22
             movi @a4, 4294967295
@@ -25169,7 +25181,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_24941
+            addr.near @t0, _hstr_24961
             a2 := t0
             a3 = 30
             movi @a4, 2415919104
@@ -25180,7 +25192,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_24956
+            addr.near @t0, _hstr_24976
             a2 := t0
             a3 = 25
             movi @a4, 2415919104
@@ -25189,7 +25201,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_24967
+            addr.near @t0, _hstr_24987
             a2 := t0
             a3 = 21
             movi @a4, 2415919104
@@ -25223,7 +25235,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_25001
+            addr.near @t0, _hstr_25021
             a2 := t0
             a3 = 30
             movi @a4, 2701131775
@@ -25234,7 +25246,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_25016
+            addr.near @t0, _hstr_25036
             a2 := t0
             a3 = 25
             movi @a4, 4294967295
@@ -25243,7 +25255,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_25027
+            addr.near @t0, _hstr_25047
             a2 := t0
             a3 = 21
             movi @a4, 4294967295
@@ -25341,7 +25353,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_25125
+            addr.near @t0, _hstr_25145
             a2 := t0
             a3 = 24
             movi @a4, 2415919104
@@ -25371,7 +25383,7 @@ render:
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_25152
+            addr.near @t0, _hstr_25172
             a2 := t0
             a3 = 24
             movi @a4, 4294967295
@@ -25940,199 +25952,199 @@ _hstr_2889:
     byte "Nov", 0
 _hstr_2893:
     byte "Dec", 0
-_hstr_5422:
+_hstr_5438:
     byte "dialog-information", 0
-_hstr_9478:
+_hstr_9494:
     byte "/Applications/Settings.app", 0
-_hstr_9484:
+_hstr_9500:
     byte "/Applications/Settings.app", 0
-_hstr_9767:
+_hstr_9783:
     byte "/Applications/Settings.app", 0
-_hstr_11142:
+_hstr_11158:
     byte "/Applications/Settings.app", 0
-_hstr_11580:
+_hstr_11596:
     byte "/Applications/Terminal.app", 0
-_hstr_11592:
+_hstr_11608:
     byte "/Applications/Files.app", 0
-_hstr_14108:
+_hstr_14124:
     byte "view-grid-symbolic", 0
-_hstr_14148:
+_hstr_14164:
     byte "view-list-symbolic", 0
-_hstr_14316:
+_hstr_14332:
     byte "edit-find-symbolic", 0
-_hstr_14582:
+_hstr_14598:
     byte "edit-clear-symbolic", 0
-_hstr_14601:
+_hstr_14617:
     byte "Search Apps", 226, 128, 166, 0
-_hstr_14980:
+_hstr_14996:
     byte "No Applications Installed", 0
-_hstr_14992:
+_hstr_15008:
     byte "No Matching Applications", 0
-_hstr_16167:
+_hstr_16183:
     byte "go-previous-symbolic", 0
-_hstr_16386:
+_hstr_16402:
     byte "go-next-symbolic", 0
-_hstr_16468:
+_hstr_16484:
     byte "Today", 0
-_hstr_16495:
+_hstr_16511:
     byte "SuMoTuWeThFrSa", 0
-_hstr_17120:
+_hstr_17136:
     byte "No Events on This Day", 0
-_hstr_17279:
+_hstr_17295:
     byte "Date & Time Settings", 226, 128, 166, 0
-_hstr_17487:
+_hstr_17503:
     byte "Network", 0
-_hstr_17640:
+_hstr_17656:
     byte "Wired Network", 0
-_hstr_17706:
+_hstr_17722:
     byte "Connected", 0
-_hstr_17718:
+_hstr_17734:
     byte "Disconnected", 0
-_hstr_17854:
+_hstr_17870:
     byte "preferences-system-symbolic", 0
-_hstr_17917:
+_hstr_17933:
     byte "Network Settings", 226, 128, 166, 0
-_hstr_18055:
+_hstr_18071:
     byte "Do Not Disturb", 0
-_hstr_18169:
+_hstr_18185:
     byte "notification-symbolic", 0
-_hstr_18235:
+_hstr_18251:
     byte "No Notifications", 0
-_hstr_18696:
+_hstr_18712:
     byte "Clear All", 0
-_hstr_19124:
+_hstr_19140:
     byte "Dark Style", 0
-_hstr_19208:
+_hstr_19224:
     byte "Accent Color", 0
-_hstr_19492:
+_hstr_19508:
     byte "Display Scale", 0
-_hstr_19542:
+_hstr_19558:
     byte "100%", 0
-_hstr_19548:
+_hstr_19564:
     byte "100%", 0
-_hstr_19560:
+_hstr_19576:
     byte "125%", 0
-_hstr_19577:
-    byte "150%", 0
 _hstr_19593:
+    byte "150%", 0
+_hstr_19609:
     byte "200%", 0
-_hstr_19725:
+_hstr_19741:
     byte "weather-clear-night-symbolic", 0
-_hstr_19788:
+_hstr_19804:
     byte "Night Light", 0
-_hstr_19991:
+_hstr_20007:
     byte "system-shutdown-symbolic", 0
-_hstr_20053:
+_hstr_20069:
     byte "Shut Down", 0
-_hstr_20151:
+_hstr_20167:
     byte "system-reboot-symbolic", 0
-_hstr_20214:
+_hstr_20230:
     byte "Restart", 0
-_hstr_20318:
+_hstr_20334:
     byte "Text Size", 0
-_hstr_20367:
+_hstr_20383:
     byte "Default", 0
-_hstr_20376:
+_hstr_20392:
     byte "Default", 0
-_hstr_20385:
+_hstr_20401:
     byte "Large", 0
-_hstr_20393:
+_hstr_20409:
     byte "Larger", 0
-_hstr_20628:
+_hstr_20644:
     byte "system-lock-screen-symbolic", 0
-_hstr_20691:
+_hstr_20707:
     byte "Lock", 0
-_hstr_20789:
+_hstr_20805:
     byte "system-log-out-symbolic", 0
-_hstr_20852:
+_hstr_20868:
     byte "Log Out", 0
-_hstr_21000:
+_hstr_21016:
     byte "audio-volume-muted-symbolic", 0
-_hstr_21012:
+_hstr_21028:
     byte "audio-volume-high-symbolic", 0
-_hstr_21092:
+_hstr_21108:
     byte "-", 0
-_hstr_21438:
+_hstr_21454:
     byte "+", 0
-_hstr_21657:
+_hstr_21673:
     byte "Change Wallpaper", 226, 128, 166, 0
-_hstr_21671:
+_hstr_21687:
     byte "Display Settings", 226, 128, 166, 0
-_hstr_21685:
+_hstr_21701:
     byte "Open Terminal", 0
-_hstr_21698:
+_hstr_21714:
     byte "Open Files", 0
-_hstr_22184:
+_hstr_22204:
     byte "/Applications/Settings.app", 0
-_hstr_22202:
+_hstr_22222:
     byte "Close Window", 0
-_hstr_22223:
+_hstr_22243:
     byte "Close ", 0
-_hstr_22462:
+_hstr_22482:
     byte "About Ruby", 0
-_hstr_22476:
+_hstr_22496:
     byte "System Settings...", 0
-_hstr_22490:
+_hstr_22510:
     byte "Applications...", 0
-_hstr_22504:
+_hstr_22524:
     byte "Multitasking View", 0
-_hstr_22514:
+_hstr_22534:
     byte "Super+S", 0
-_hstr_22547:
+_hstr_22567:
     byte "Lock Screen", 0
-_hstr_22557:
+_hstr_22577:
     byte "Super+L", 0
-_hstr_22571:
+_hstr_22591:
     byte "Log Out...", 0
-_hstr_22585:
+_hstr_22605:
     byte "Restart...", 0
-_hstr_22598:
+_hstr_22618:
     byte "Shut Down...", 0
-_hstr_23411:
+_hstr_23431:
     byte "Ruby OS", 0
-_hstr_23470:
+_hstr_23490:
     byte "Emerald Desktop & Porygon Compositor", 0
-_hstr_23513:
+_hstr_23533:
     byte "Bare-Metal Capability OS (Kyogre + Hydro)", 0
-_hstr_23603:
+_hstr_23623:
     byte "Close", 0
-_hstr_24600:
+_hstr_24620:
     byte "US", 0
-_hstr_24611:
+_hstr_24631:
     byte "UK", 0
-_hstr_24622:
+_hstr_24642:
     byte "DE", 0
-_hstr_24633:
+_hstr_24653:
     byte "FR", 0
-_hstr_24644:
+_hstr_24664:
     byte "ES", 0
-_hstr_24655:
+_hstr_24675:
     byte "DV", 0
-_hstr_24666:
+_hstr_24686:
     byte "CM", 0
-_hstr_24786:
+_hstr_24806:
     byte "network-offline-symbolic", 0
-_hstr_24797:
+_hstr_24817:
     byte "network-wired-symbolic", 0
-_hstr_24828:
+_hstr_24848:
     byte "network-offline-symbolic", 0
-_hstr_24839:
+_hstr_24859:
     byte "network-wired-symbolic", 0
-_hstr_24941:
+_hstr_24961:
     byte "notification-disabled-symbolic", 0
-_hstr_24956:
+_hstr_24976:
     byte "notification-new-symbolic", 0
-_hstr_24967:
+_hstr_24987:
     byte "notification-symbolic", 0
-_hstr_25001:
+_hstr_25021:
     byte "notification-disabled-symbolic", 0
-_hstr_25016:
+_hstr_25036:
     byte "notification-new-symbolic", 0
-_hstr_25027:
+_hstr_25047:
     byte "notification-symbolic", 0
-_hstr_25125:
+_hstr_25145:
     byte "system-shutdown-symbolic", 0
-_hstr_25152:
+_hstr_25172:
     byte "system-shutdown-symbolic", 0
 end
 // @hydro-provenance v1
@@ -26143,7 +26155,7 @@ end
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
 // @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=e21e556d112264541fd4a20aa51e8f77a1cb857954a186e9272be678ff1cd560
-// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=9072c2d5fb9c99ce4b9f3d070ffa57259e430224a04c25a1081b506a570e0ee1
+// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=6a65c61121ea30a5c502e86d7f939a1082e551185ac5ab4d42f0857407250797
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=2eb9bb42c428fee5727a0d53a4617cf72f134d6226c847fdc27272ac9fb88d21
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=34faa10490a8e286482044c35e29e247234a54261602f4d6b5c58bd9727f6200
@@ -26153,5 +26165,5 @@ end
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
 // @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
 // @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7
-// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=902dda394fbb7c862ce4b5992da0068c021a10309099cb1049b7f0779f3f0152
+// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=fd9e4b68e1c292dce0c48f81dcaf4eb639a2bb7d36d3449705179f7cd616b833
 // @hydro-provenance-end

@@ -1001,6 +1001,16 @@ region text, align=16
                     else
                         a0 := slotp
                         invoke pstate.send_configure
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.active_app_slot]
+                        if t1:32 == sidx:32 then
+                            t1 = pstate.SLOT_NONE
+                            mem32[t0 + pstate.CompositorState.active_app_slot] = t1:32
+                            t1 = 0
+                            mem32[t0 + pstate.CompositorState.active_app_surface_id] = t1:32
+                            a0 = 0
+                            invoke pstate.broadcast_active_menu
+                        end
                         invoke pstate.broadcast_window_list
                     end
                     addr @t0, pstate.comp

@@ -394,6 +394,9 @@ region text
         return cnt
     end
 
+    // Returns 1-based preferred dock pin rank (1..N) if path is pinned, else 0.
+    // Preserves exact persisted dock_pins order OR canonical first-boot order [Terminal, Files, Settings, Code, Showcase],
+    // ALWAYS intersected strictly with what actually exists in /Applications/!
     export function is_path_pinned(cfg: *const DesktopConfig, path_ptr: *const u8, path_len: u64): u32
         if (path_ptr as u64) == 0 or path_len == 0 then
             return 0
@@ -409,6 +412,7 @@ region text
         if cfg.dock_pins_set ~= 0 then
             local pos: u64 = 0
             local tot: u64 = cfg.dock_pins_len as u64
+            local rank: u32 = 1
             while pos < tot do
                 local s0: u64 = pos
                 while pos < tot and cfg.dock_pins[pos] ~= 0 do
@@ -418,18 +422,21 @@ region text
                 if pos < tot and cfg.dock_pins[pos] == 0 then
                     pos += 1
                 end
-                if slen > 0 and streq_ci(&cfg.dock_pins[s0], slen, &path_ptr[s], plen) then
-                    return 1
+                if slen > 0 then
+                    if streq_ci(&cfg.dock_pins[s0], slen, &path_ptr[s], plen) then
+                        return rank
+                    end
+                    rank += 1
                 end
             end
             return 0
         end
-        // First-boot preferred defaults (intersected strictly with what actually exists in /Applications!)
+        // First-boot preferred order (intersected strictly with real /Applications/ contents!)
         if streq_ci(&path_ptr[s], plen, "Applications/Terminal.app", 25) then return 1 end
-        if streq_ci(&path_ptr[s], plen, "Applications/Files.app", 22) then return 1 end
-        if streq_ci(&path_ptr[s], plen, "Applications/Settings.app", 25) then return 1 end
-        if streq_ci(&path_ptr[s], plen, "Applications/Code.app", 21) then return 1 end
-        if streq_ci(&path_ptr[s], plen, "Applications/Showcase.app", 25) then return 1 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Files.app", 22) then return 2 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Settings.app", 25) then return 3 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Code.app", 21) then return 4 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Showcase.app", 25) then return 5 end
         return 0
     end
 
@@ -1381,8 +1388,14 @@ region text
         ent.path_len = copy_str(&ent.path[0], 48, path_ptr, path_len) as u16
         ent.icon_len = copy_str(&ent.icon[0], 40, &man.icon[0], man.icon_len as u64) as u16
         ent.app_id_len = copy_str(&ent.app_id[0], 44, &man.identifier[0], man.id_len as u64) as u16
-        if (cfg as u64) ~= 0 and is_path_pinned(cfg, path_ptr, path_len) ~= 0 then
-            ent.flags = proto.CATALOG_FLAG_PINNED as u16
+        if (cfg as u64) ~= 0 then
+            local rank: u32 = is_path_pinned(cfg, path_ptr, path_len)
+            if rank ~= 0 then
+                if rank > 0x7FFF then rank = 0x7FFF end
+                ent.flags = ((rank << 1) | (proto.CATALOG_FLAG_PINNED as u32)) as u16
+            else
+                ent.flags = 0
+            end
         else
             ent.flags = 0
         end

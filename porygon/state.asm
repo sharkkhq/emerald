@@ -829,6 +829,7 @@ region bss, nobits, align=16
     // Parallel per-surface metadata (keeps SurfaceSlot.SIZE == 432 for VOPR)
     surface_group:          reserve u32[MAX_SURFACES]
     surface_client_created: reserve u32[MAX_SURFACES]
+    surface_allow_panel:    reserve u32[MAX_SURFACES]
     surface_menu_len:       reserve u32[MAX_SURFACES]
     surface_menu_gen:       reserve u32[MAX_SURFACES]
     active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
@@ -2063,6 +2064,67 @@ region text, align=16
                 // Mark closing immediately so hit-test, window list, focus & events skip this slot
                 t1 = 1
                 mem32[slotp + SurfaceSlot.closing] = t1:32
+                // If this closing surface owns a validated Global Menu, migrate it to a surviving
+                // window in the same client group (so closing Window 0 preserves Window 1+'s menu!)
+                t0 := slot_i
+                t0 <<= 2
+                addr @a0, surface_menu_len
+                a2:32 = mem32[a0 + t0]
+                if a2:32 >u 0 then
+                    addr @a0, surface_group
+                    a3:32 = mem32[a0 + t0]
+                    addr @a0, comp
+                    a4 = mem64[a0 + CompositorState.menu_store_va]
+                    if a3:32 ~= 0 then
+                        if a4 ~= 0 then
+                            a5 = 0
+                            while a5 <u MAX_SURFACES do
+                                if a5 ~= slot_i then
+                                    t0 := a5
+                                    t0 <<= 2
+                                    addr @a1, surface_group
+                                    t1:32 = mem32[a1 + t0]
+                                    if t1:32 == a3:32 then
+                                        addr @a1, surface_menu_len
+                                        t1:32 = mem32[a1 + t0]
+                                        if t1:32 == 0 then
+                                            a0 := a5
+                                            invoke slot_ptr
+                                            t0:32 = mem32[r0 + SurfaceSlot.in_use]
+                                            t1:32 = mem32[r0 + SurfaceSlot.closing]
+                                            if t0:32 >=u 2 then
+                                                if t1:32 == 0 then
+                                                    // Copy validated menu slice from slot_i -> a5
+                                                    t0 := a5
+                                                    movi @t1, proto.GLOBAL_MENU_MAX_BYTES
+                                                    t0 *= t1
+                                                    a0 := a4
+                                                    a0 += t0
+                                                    t0 := slot_i
+                                                    t0 *= t1
+                                                    a1 := a4
+                                                    a1 += t0
+                                                    invoke mem.copy
+                                                    t0 := slot_i
+                                                    t0 <<= 2
+                                                    addr @a1, surface_menu_gen
+                                                    a3:32 = mem32[a1 + t0]
+                                                    t0 := a5
+                                                    t0 <<= 2
+                                                    mem32[a1 + t0] = a3:32
+                                                    addr @a1, surface_menu_len
+                                                    mem32[a1 + t0] = a2:32
+                                                    break
+                                                end
+                                            end
+                                        end
+                                    end
+                                end
+                                a5 += 1
+                            end
+                        end
+                    end
+                end
                 // Clear parallel group/menu metadata for this surface slot
                 t0 := slot_i
                 t0 <<= 2
@@ -2070,6 +2132,8 @@ region text, align=16
                 addr @a0, surface_group
                 mem32[a0 + t0] = t1:32
                 addr @a0, surface_client_created
+                mem32[a0 + t0] = t1:32
+                addr @a0, surface_allow_panel
                 mem32[a0 + t0] = t1:32
                 addr @a0, surface_menu_len
                 mem32[a0 + t0] = t1:32
@@ -2695,20 +2759,26 @@ region text, align=16
                         if t0:32 >=u 2 then
                             if t1:32 == 0 then
                                 t0:32 = mem32[slotp + SurfaceSlot.role]
+                                t1:32 = mem32[slotp + SurfaceSlot.states]
+                                t1 &= proto.STATE_MINIMIZED
                                 if t0:32 ~= proto.ROLE_PANEL then
-                                    t1:32 = mem32[slotp + SurfaceSlot.surface_id]
-                                    addr_stack @t0, frame.tsid
-                                    mem32[t0] = t1:32
-                                    a0 := aslot
-                                    invoke resolve_slot_menu
-                                    mslot := r0
-                                    if mslot >=s 0 then
-                                        t0 := mslot
-                                        t0 <<= 2
-                                        addr @t1, surface_menu_len
-                                        mlen:32 = mem32[t1 + t0]
-                                        addr @t1, surface_menu_gen
-                                        mgen:32 = mem32[t1 + t0]
+                                    if t1:32 == 0 then
+                                        t1:32 = mem32[slotp + SurfaceSlot.surface_id]
+                                        addr_stack @t0, frame.tsid
+                                        mem32[t0] = t1:32
+                                        a0 := aslot
+                                        invoke resolve_slot_menu
+                                        mslot := r0
+                                        if mslot >=s 0 then
+                                            t0 := mslot
+                                            t0 <<= 2
+                                            addr @t1, surface_menu_len
+                                            mlen:32 = mem32[t1 + t0]
+                                            addr @t1, surface_menu_gen
+                                            mgen:32 = mem32[t1 + t0]
+                                        end
+                                    else
+                                        slotp = 0
                                     end
                                 else
                                     slotp = 0

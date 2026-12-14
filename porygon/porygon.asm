@@ -1605,6 +1605,12 @@ region text, exec, align=16
                                 a1 = 0
                                 addr @t1, pstate.surface_client_created
                                 mem32[t1 + t0] = a1:32
+                                addr @t1, rx_msg_buf
+                                a1:32 = mem32[t1 + proto.Header.aux]
+                                a1 &= proto.SHELL_CLIENT_FLAG_PANEL
+                                addr @t1, pstate.surface_allow_panel
+                                mem32[t1 + t0] = a1:32
+                                a1 = 0
                                 addr @t1, pstate.surface_menu_len
                                 mem32[t1 + t0] = a1:32
                                 addr @t1, pstate.surface_menu_gen
@@ -1652,6 +1658,12 @@ region text, exec, align=16
                                     a1 = 0
                                     addr @t1, pstate.surface_client_created
                                     mem32[t1 + t0] = a1:32
+                                    addr @t1, rx_msg_buf
+                                    a1:32 = mem32[t1 + proto.Header.aux]
+                                    a1 &= proto.SHELL_CLIENT_FLAG_PANEL
+                                    addr @t1, pstate.surface_allow_panel
+                                    mem32[t1 + t0] = a1:32
+                                    a1 = 0
                                     addr @t1, pstate.surface_menu_len
                                     mem32[t1 + t0] = a1:32
                                     addr @t1, pstate.surface_menu_gen
@@ -4317,14 +4329,15 @@ region text, exec, align=16
                     if a1 == 0 then
                         a1 = proto.ROLE_WINDOW
                     end
-                    // Security invariant: client-created secondary windows (MSG_CREATE_WINDOW)
-                    // can NEVER impersonate ROLE_PANEL, grab global keyboard focus (FLAG_KEY_GRAB),
-                    // or attach a modal ROLE_DIALOG to another client group's window!
+                    // Security invariant: ONLY trusted panels (SHELL_CLIENT_FLAG_PANEL on SHELL_ADD_CLIENT)
+                    // may open ROLE_PANEL or grab global keyboard focus (FLAG_KEY_GRAB).
+                    // Non-panel clients (primary OR secondary MSG_CREATE_WINDOW) can NEVER impersonate
+                    // ROLE_PANEL, set FLAG_KEY_GRAB, or attach a modal ROLE_DIALOG to another client group!
                     t0 := sidx
                     t0 <<= 2
-                    addr @t1, pstate.surface_client_created
+                    addr @t1, pstate.surface_allow_panel
                     t1:32 = mem32[t1 + t0]
-                    if t1:32 ~= 0 then
+                    if t1:32 == 0 then
                         if a1 == proto.ROLE_PANEL then
                             a1 = proto.ROLE_WINDOW
                         end
@@ -4342,14 +4355,14 @@ region text, exec, align=16
                     end
                     mem32[slotp + pstate.SurfaceSlot.corner_radius] = a2:32
                     a2:32 = mem32[a5 + proto.OpenRequest.surface_flags]
-                    if t1:32 ~= 0 then
+                    if t1:32 == 0 then
                         t0 = proto.FLAG_KEY_GRAB
                         t0 = ~t0
                         a2 &= t0
                     end
                     mem32[slotp + pstate.SurfaceSlot.surface_flags] = a2:32
                     a2:32 = mem32[a5 + proto.OpenRequest.parent_id]
-                    if t1:32 ~= 0 then
+                    if t1:32 == 0 then
                         if a2:32 ~= 0 then
                             a0 := a2
                             invoke pstate.find_slot_by_id
@@ -6118,6 +6131,8 @@ region text, exec, align=16
                                                 addr @t1, pstate.surface_client_created
                                                 mem32[t1 + t0] = a1:32
                                                 a1 = 0
+                                                addr @t1, pstate.surface_allow_panel
+                                                mem32[t1 + t0] = a1:32
                                                 addr @t1, pstate.surface_menu_len
                                                 mem32[t1 + t0] = a1:32
                                                 addr @t1, pstate.surface_menu_gen

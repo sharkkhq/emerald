@@ -690,11 +690,14 @@ region text, align=16
                     i += 1
                 end
 
-                // 8. Unfocus currently focused desktop surface
+                // 8. Unfocus currently focused desktop surface & clear active_app_slot
                 addr @t0, pstate.comp
                 a0 = smem32[t0 + pstate.CompositorState.focused_slot]
                 t1 = pstate.SLOT_NONE
                 mem32[t0 + pstate.CompositorState.focused_slot] = t1:32
+                mem32[t0 + pstate.CompositorState.active_app_slot] = t1:32
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.active_app_surface_id] = t1:32
                 if a0 >=s 0 then
                     if a0 <s pstate.MAX_SURFACES then
                         invoke pstate.slot_ptr

@@ -139,10 +139,18 @@ contract send_chan_move
 end
 
 contract register_porygon_client
-    inputs    abi.arg0
+    inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
     stack_max 320
+    stack_net 0
+end
+
+contract derive_app_storage_root
+    inputs    abi.arg0
+    outputs   abi.ret0, abi.ret1
+    clobbers  abi.volatile_gp, flags
+    stack_max 768
     stack_net 0
 end
 
@@ -702,6 +710,7 @@ region rodata, alloc, align=8
     str_err_porygon:      byte "[emerald] ERROR: failed to spawn porygon\n", 0
     str_launch_pfx:       byte "[emerald] launching ", 0
     str_launch_fail:      byte "[emerald] launch failed\n", 0
+    str_catalog_pfx:      byte "[emerald] catalog=", 0
     str_font_ok:          byte "[emerald] system font updated\n", 0
     str_font_fail:        byte "[emerald] system font load failed\n", 0
     str_panel_respawn:    byte "[emerald] panel exited; respawning...\n", 0
@@ -752,6 +761,11 @@ region rodata, alloc, align=8
     str_apps_pfx:       byte "Applications/", 0
     str_onboarding_app: byte "/Applications/Onboarding.app", 0
     str_home_dir:       byte "Home", 0
+    str_trash_dir:      byte "Trash", 0
+    str_temp_dir:       byte "Temp", 0
+    str_volumes_dir:    byte "Volumes", 0
+    str_system_dir:     byte "System", 0
+    str_app_id_files:   byte "ruby.files", 0
     str_pictures_dir:   byte "Pictures", 0
     str_home_pictures:  byte "Home/Pictures", 0
     str_shot_pfx:       byte "Home/Pictures/Screenshot-", 0
@@ -1126,14 +1140,16 @@ region text, exec, align=16
         end
 
     // register_porygon_client(porygon_end_h) -> ret0 = err (moves porygon_end_h to Porygon via SHELL_ADD_CLIENT!)
+    // register_porygon_client(porygon_end_h, client_flags) -> ret0 = err (moves porygon_end_h to Porygon via SHELL_ADD_CLIENT!)
     align 4
     register_porygon_client:
         do
-            let end_h @ abi.s0
+            let end_h @ abi.s0, cflags @ abi.s1
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
             let t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, align 16
+            frame save abi.lr, abi.s0, abi.s1, align 16
                 end_h := a0
+                cflags := a1
                 addr @t0, tx_msg_buf
                 t1 = proto.SHELL_ADD_CLIENT
                 mem16[t0 + proto.Header.kind] = t1
@@ -1143,7 +1159,7 @@ region text, exec, align=16
                 mem32[t0 + proto.Header.size] = t1:32
                 t1 = 0
                 mem32[t0 + proto.Header.serial] = t1:32
-                mem32[t0 + proto.Header.aux] = t1:32
+                mem32[t0 + proto.Header.aux] = cflags:32
 
                 addr @t1, sst
                 a0 = mem64[t1 + SessionState.porygon_ctl]
@@ -1152,6 +1168,133 @@ region text, exec, align=16
                 a3 := end_h
                 movi @a4, typ.RIGHT_ALL
                 invoke send_chan_move
+            end
+            ret
+        end
+
+    // derive_app_storage_root(allow_apps_rw) -> ret0 = ChannelEnd (0 on fail), ret1 = err
+    // Security invariant: ONLY Files.app (ruby.files) receives /Applications [RW].
+    // All other storage_folder apps receive a derived namespace with /Applications [RO] and /System [RO]
+    // so no unprivileged app can modify app.toml manifests or overwrite other bundles!
+    align 4
+    derive_app_storage_root:
+        do
+            let bcnt @ abi.s0, idx @ abi.s1, dst @ abi.s2, rw_r @ abi.s3, ro_r @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            if a0 ~= 0 then
+                movi @a0, HANDLE_GFS_ROOT
+                addr @a1, sst
+                a1 += SessionState.fs_port_h
+                a2 = 0
+                movi @a3, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
+                tail_invoke storage.derive_root
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(oinfo: u8[sproto.ObjectInfo.SIZE], binds: u8[7 * sproto.NamespaceBinding.SIZE], dptrs: u64[7], dlens: u64[7], drts: u64[7]), align 16
+                movi @rw_r, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
+                movi @ro_r, typ.RIGHT_READ | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT
+
+                addr_stack @t0, frame.dptrs
+                addr @t1, str_home_dir
+                mem64[t0 + 0] = t1
+                addr @t1, str_trash_dir
+                mem64[t0 + 8] = t1
+                addr @t1, str_settings_dir
+                mem64[t0 + 16] = t1
+                addr @t1, str_temp_dir
+                mem64[t0 + 24] = t1
+                addr @t1, str_volumes_dir
+                mem64[t0 + 32] = t1
+                addr @t1, str_apps_dir
+                mem64[t0 + 40] = t1
+                addr @t1, str_system_dir
+                mem64[t0 + 48] = t1
+
+                addr_stack @t0, frame.dlens
+                t1 = 4
+                mem64[t0 + 0] = t1
+                t1 = 5
+                mem64[t0 + 8] = t1
+                t1 = 8
+                mem64[t0 + 16] = t1
+                t1 = 4
+                mem64[t0 + 24] = t1
+                t1 = 7
+                mem64[t0 + 32] = t1
+                t1 = 12
+                mem64[t0 + 40] = t1
+                t1 = 6
+                mem64[t0 + 48] = t1
+
+                addr_stack @t0, frame.drts
+                mem64[t0 + 0] = rw_r
+                mem64[t0 + 8] = rw_r
+                mem64[t0 + 16] = rw_r
+                mem64[t0 + 24] = rw_r
+                mem64[t0 + 32] = rw_r
+                mem64[t0 + 40] = ro_r
+                mem64[t0 + 48] = ro_r
+
+                bcnt = 0
+                idx = 0
+                while idx <u 7 do
+                    t0 := idx
+                    t0 <<= 3
+                    addr_stack @a3, frame.dptrs
+                    a3 = mem64[a3 + t0]
+                    addr_stack @a4, frame.dlens
+                    a4 = mem64[a4 + t0]
+                    movi @a0, HANDLE_GFS_ROOT
+                    addr @a1, sst
+                    a1 += SessionState.fs_port_h
+                    a2 = 1
+                    addr_stack @a5, frame.oinfo
+                    invoke storage.open_path
+                    if r0 == err.OK then
+                        addr_stack @t0, frame.oinfo
+                        t1 = mem16[t0 + sproto.ObjectInfo.kind]
+                        if t1 == sproto.OBJECT_KIND_DIRECTORY then
+                            movi @dst, sproto.NamespaceBinding.SIZE
+                            dst *= bcnt
+                            addr_stack @t1, frame.binds
+                            dst += t1
+                            a0 := dst
+                            a1 = sproto.NamespaceBinding.SIZE
+                            invoke mem.zero
+                            addr_stack @t0, frame.oinfo
+                            t1 = mem64[t0 + sproto.ObjectInfo.object_id]
+                            mem64[dst + sproto.NamespaceBinding.target_object_id] = t1
+                            t0 := idx
+                            t0 <<= 3
+                            addr_stack @t1, frame.drts
+                            t1 = mem64[t1 + t0]
+                            mem32[dst + sproto.NamespaceBinding.rights] = t1:32
+                            addr_stack @a2, frame.dlens
+                            a2 = mem64[a2 + t0]
+                            mem16[dst + sproto.NamespaceBinding.name_bytes] = a2
+                            addr_stack @a1, frame.dptrs
+                            a1 = mem64[a1 + t0]
+                            a0 := dst
+                            a0 += sproto.NamespaceBinding.name
+                            invoke mem.copy
+                            bcnt += 1
+                        end
+                    end
+                    idx += 1
+                end
+
+                if bcnt == 0 then
+                    r0 = 0
+                    r1 = err.ERR_NOT_FOUND
+                    goto .dasr_done
+                end
+                movi @a0, HANDLE_GFS_ROOT
+                addr @a1, sst
+                a1 += SessionState.fs_port_h
+                addr_stack @a2, frame.binds
+                a3 := bcnt
+                invoke storage.derive_namespace
+            .dasr_done:
             end
             ret
         end
@@ -2837,12 +2980,9 @@ region text, exec, align=16
 
     // discover_and_push_app_catalog() -> ret0 = has_onboarding_app (0 or 1)
     // Scans GFS /Applications/*.app (both native macOS-style .app/ directory bundles and legacy GRD1 files)
-    // via Storage Protocol v1 (arbitrary-length names & unlimited pages), parses app.toml via std/toml.asm,
-    // builds SHELL_APP_CATALOG (up to 24 entries), falls back to built-in core entries if diskless,
-    // and pushes to both Wingull and Pelipper.
     // discover_and_push_app_catalog() -> ret0 = 1 if Onboarding.app exists in /Applications/, else 0
     // Scans real /Applications/ on GeodeFS (or real *.app entries in HANDLE_INITRD when diskless),
-    // builds an uncapped sealed RO VmObj of AppCatalogEntry[N], caches it for panel respawn, and
+    // builds a sealed RO VmObj of AppCatalogEntry[N], caches it for panel respawn, and
     // pushes SHELL_APP_CATALOG to Wingull & Pelipper. Zero hardcoded fake fallback apps!
     align 4
     discover_and_push_app_catalog:
@@ -3330,6 +3470,48 @@ region text, exec, align=16
 
                 // If persisted dock_pins exist in /Settings/desktop.toml, push exact order to Pelipper
                 invoke push_dock_pins_to_pelipper
+
+                // Telemetry beacon: [emerald] catalog=<ecnt>\n
+                addr @a0, str_catalog_pfx
+                invoke log_cstr
+                addr @a1, catalog_buf
+                a2 = 0
+                a0 := ecnt
+                if a0 == 0 then
+                    t0 = 48
+                    mem8[a1] = t0
+                    a2 = 1
+                else
+                    while a0 >u 0 do
+                        a4 = 0
+                        while a0 >=u 10 do
+                            a0 -= 10
+                            a4 += 1
+                        end
+                        a0 += 48
+                        mem8[a1 + a2] = a0
+                        a2 += 1
+                        a0 := a4
+                    end
+                    // reverse digits in-place
+                    a3 = 0
+                    a4 := a2
+                    a4 -= 1
+                    while a3 <u a4 do
+                        t0 = mem8[a1 + a3]
+                        t1 = mem8[a1 + a4]
+                        mem8[a1 + a3] = t1
+                        mem8[a1 + a4] = t0
+                        a3 += 1
+                        a4 -= 1
+                    end
+                end
+                t0 = 10
+                mem8[a1 + a2] = t0
+                a2 += 1
+                a0 := a1
+                a1 := a2
+                invoke log_bytes
 
                 r0 := has_onb
             end
@@ -4163,6 +4345,7 @@ region text, exec, align=16
                 a1 = mem64[t0 + 8]
                 mem64[stack + frame.app_w] = a1
 
+                a1 = proto.SHELL_CLIENT_FLAG_PANEL
                 invoke register_porygon_client
                 if r0 ~= err.OK then
                     goto .fail
@@ -4404,6 +4587,7 @@ region text, exec, align=16
                 addr @t0, chan_ends
                 a0 = mem64[t0 + 0]
                 app_w = mem64[t0 + 8]
+                a1 = 0
                 invoke register_porygon_client
                 if r0 ~= err.OK then
                     addr @t0, chan_ends
@@ -4957,6 +5141,7 @@ region text, exec, align=16
                 addr @t0, chan_ends
                 a0 = mem64[t0 + 0]
                 app_w = mem64[t0 + 8]
+                a1 = 0
                 invoke register_porygon_client
                 if r0 ~= err.OK then
                     addr @t0, chan_ends
@@ -5181,12 +5366,19 @@ region text, exec, align=16
                     addr @t0, sst
                     t0:32 = mem32[t0 + SessionState.has_gfs]
                     if t0:32 ~= 0 then
-                        movi @a0, HANDLE_GFS_ROOT
-                        addr @a1, sst
-                        a1 += SessionState.fs_port_h
-                        a2 = 0
-                        movi @a3, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
-                        invoke storage.derive_root
+                        // Only ruby.files (Files.app) gets /Applications [RW]; all other storage_folder apps get /Applications [RO]!
+                        r0 = 0
+                        addr @t0, manifest_buf
+                        t1:32 = mem32[t0 + core.AppManifest.id_len]
+                        if t1:32 == 10 then
+                            a0 := t0
+                            a0 += core.AppManifest.identifier
+                            addr @a1, str_app_id_files
+                            a2 = 10
+                            invoke mem.eq
+                        end
+                        a0 := r0
+                        invoke derive_app_storage_root
                         if r1 == err.OK then
                             if r0 ~= 0 then
                                 mem64[stack + frame.storage_ch] = r0
@@ -7621,10 +7813,21 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_REFRESH_CATALOG then
-                    // Allowed from trusted shell (Wingull/Pelipper) or any settings/storage-capable app (Files.app)
+                    // Trusted shell (Wingull/Pelipper) may pass aux=0|1; apps require STORAGE_FOLDER|SYSTEM_SETTINGS
+                    // and are restricted to O(1) change-check (aux=0) so no app can force repeated full rescans.
                     if blen >=u proto.Header.SIZE then
-                        addr @t0, rx_msg_buf
-                        a0:32 = mem32[t0 + proto.Header.aux]
+                        if sidx >=s 0 then
+                            t0 := a4
+                            movi @a1, core.PERM_STORAGE_FOLDER | core.PERM_SYSTEM_SETTINGS
+                            t0 &= a1
+                            if t0 == 0 then
+                                goto .drop_h
+                            end
+                            a0 = 0
+                        else
+                            addr @t0, rx_msg_buf
+                            a0:32 = mem32[t0 + proto.Header.aux]
+                        end
                         invoke maybe_refresh_app_catalog
                     end
 

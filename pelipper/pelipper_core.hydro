@@ -380,7 +380,7 @@ region text
         end
         local hs: i32 = slot_index_for_item(st.hover_item)
         if hs >= 0 and (hs as u32) == slot then
-            if slot == 12 or slot < st.pin_count then
+            if slot == MAX_PINS or slot < st.pin_count then
                 return Q16_ONE
             end
         end
@@ -1567,15 +1567,29 @@ region text
             end
         end
 
-        // 2. On first catalog arrival, populate initial pins strictly from real catalog entries marked PINNED
+        // 2. On first catalog arrival, populate initial pins strictly from real catalog entries marked PINNED,
+        //    sorted by their 1-based pin rank (flags >> 1) so canonical/persisted order is exact!
         if st.pins_initialized == 0 then
             st.pins_initialized = 1
-            for ci in 0 ..< entry_count do
-                local ent: *const proto.AppCatalogEntry = &entries[ci]
-                if (ent.flags & (proto.CATALOG_FLAG_PINNED as u16)) ~= 0 then
-                    insert_pin_from_catalog(st, ent)
-                    changed = true
+            local last_rank: u32 = 0
+            while true do
+                local best_ci: i32 = -1
+                local best_rank: u32 = 0xFFFFFFFF
+                for ci in 0 ..< entry_count do
+                    local ent: *const proto.AppCatalogEntry = &entries[ci]
+                    if (ent.flags & (proto.CATALOG_FLAG_PINNED as u16)) ~= 0 then
+                        local rk: u32 = (ent.flags as u32) >> 1
+                        if rk == 0 then rk = 0x7FFF end
+                        if rk > last_rank and rk < best_rank then
+                            best_rank = rk
+                            best_ci = ci as i32
+                        end
+                    end
                 end
+                if best_ci < 0 then break end
+                insert_pin_from_catalog(st, &entries[best_ci as u32])
+                changed = true
+                last_rank = best_rank
             end
         end
 

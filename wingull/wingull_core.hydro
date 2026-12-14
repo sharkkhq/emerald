@@ -1250,9 +1250,12 @@ region text
                 end
                 st.menu_data_ptr = &st.menu_inline_buf[0]
                 st.menu_data_len = gmnu_len
-            else
+            elseif is_inline == 0 then
                 st.menu_data_ptr = gmnu_ptr
                 st.menu_data_len = gmnu_len
+            else
+                st.menu_data_ptr = 0 as *const u8
+                st.menu_data_len = 0
             end
         else
             st.menu_data_ptr = 0 as *const u8
@@ -4208,9 +4211,9 @@ region text
     function draw_text_right(env: *const ui.RenderEnv, r: *const ui.Rect, ts: *const ui.TextStyle, text: *const u8, len: u64)
         if len == 0 then return end
         local tw_px: i32 = measure_text_px(env.fonts, ts.face, ts.size_pt, ts.scale_q16, text, len)
-        local rx: i32 = r.x + r.w - tw_px
+        local rx: i32 = r.x + r.w - tw_px - 2
         if rx < r.x then rx = r.x end
-        local rr: ui.Rect = { x = rx, y = r.y, w = r.x + r.w - rx, h = r.h }
+        local rr: ui.Rect = { x = rx, y = r.y, w = (r.x + r.w - rx) + 6, h = r.h }
         ui.draw_text(env, &rr, ts, text, len)
     end
 

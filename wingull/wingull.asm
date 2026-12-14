@@ -1130,18 +1130,21 @@ region text, exec, align=16
                                     end
                                 end
                             else
-                                t1 := cbytes
-                                t1 += proto.ActiveMenuHeader.SIZE
-                                if t1 <=u blen then
-                                    addr @a0, pstate
-                                    addr @a1, rx_buf
-                                    addr @a2, rx_buf
-                                    a2 += proto.ActiveMenuHeader.SIZE
-                                    a3 := cbytes
-                                    a4 = 1
-                                    addr @a5, font_svc
-                                    invoke core.on_active_menu
-                                    goto .drop_h
+                                movi @t0, proto.GLOBAL_MENU_INLINE_MAX
+                                if cbytes <=u t0 then
+                                    t1 := cbytes
+                                    t1 += proto.ActiveMenuHeader.SIZE
+                                    if t1 <=u blen then
+                                        addr @a0, pstate
+                                        addr @a1, rx_buf
+                                        addr @a2, rx_buf
+                                        a2 += proto.ActiveMenuHeader.SIZE
+                                        a3 := cbytes
+                                        a4 = 1
+                                        addr @a5, font_svc
+                                        invoke core.on_active_menu
+                                        goto .drop_h
+                                    end
                                 end
                             end
                         end
