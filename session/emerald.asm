@@ -218,6 +218,14 @@ contract send_appearance_to_porygon
     stack_net 0
 end
 
+contract send_wallpaper_to_porygon
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 7168
+    stack_net 0
+end
+
 contract send_prefs_to_all
     inputs    none
     outputs   none
@@ -727,7 +735,7 @@ region bss, write, nobits, align=16
     chan_ends:      reserve u64[2]
     chan_desc:      reserve u8[ipc.ChanMsgDesc.SIZE]
     chan_grant:     reserve u8[st.HandleGrant.SIZE]
-    toml_out_buf:   reserve u8[768]
+    toml_out_buf:   reserve u8[1024]
     screenshot_seq: reserve u64
 
     dir_entries_buf: reserve u8[3840]
@@ -1668,6 +1676,103 @@ region text, exec, align=16
                 a3 = 0
             end
             tail_invoke window.send_appearance
+        end
+
+    // send_wallpaper_to_porygon() — applies persisted desktop_cfg.wallpaper_spec & wallpaper_fit to Porygon
+    align 4
+    send_wallpaper_to_porygon:
+        do
+            let ctl @ abi.s0, fit @ abi.s1, vh @ abi.s2, fsz @ abi.s3, aux_v @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, sst
+            a0 = mem64[t0 + SessionState.porygon_ctl]
+            if a0 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(hdr: u8[proto.Header.SIZE]), align 16
+                ctl := a0
+                addr @t0, desktop_cfg
+                fit = mem8[t0 + core.DesktopConfig.wallpaper_fit]
+                if fit >u 2 then
+                    fit = 0
+                end
+                a0 := t0
+                a0 += core.DesktopConfig.wallpaper_spec
+                a1:32 = mem32[t0 + core.DesktopConfig.wallpaper_spec_len]
+                invoke core.classify_wallpaper_spec
+                aux_v := r0
+
+                movi @t0, 0xFD000000
+                if aux_v:32 == t0:32 then
+                    // GFS file path: strip any leading '/' before calling load_gfs_file_vmo
+                    addr @a0, desktop_cfg
+                    a1:32 = mem32[a0 + core.DesktopConfig.wallpaper_spec_len]
+                    a0 += core.DesktopConfig.wallpaper_spec
+                    while a1 >u 0 do
+                        t1 = mem8[a0]
+                        if t1 ~= '/' then
+                            break
+                        end
+                        a0 += 1
+                        a1 -= 1
+                    end
+                    if a1 >u 0 then
+                        invoke load_gfs_file_vmo
+                        vh := r0
+                        fsz := r1
+                        if vh ~= 0 then
+                            if fsz ~= 0 then
+                                addr_stack @t0, frame.hdr
+                                t1 = proto.SHELL_SET_WALLPAPER
+                                mem16[t0 + proto.Header.kind] = t1
+                                mem16[t0 + proto.Header.flags] = fit
+                                t1 = proto.Header.SIZE
+                                mem32[t0 + proto.Header.size] = t1:32
+                                t1 = 0
+                                mem32[t0 + proto.Header.serial] = t1:32
+                                mem32[t0 + proto.Header.aux] = fsz:32
+
+                                a0 := ctl
+                                addr_stack @a1, frame.hdr
+                                a2 = proto.Header.SIZE
+                                a3 := vh
+                                movi @a4, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
+                                invoke send_chan_move
+                                if r0 ~= err.OK then
+                                    a0 := vh
+                                    invoke close_if_nonzero
+                                end
+                                goto .done
+                            end
+                            a0 := vh
+                            invoke close_if_nonzero
+                        end
+                    end
+                    // Graceful fallback to default:auto if GFS file is missing or unreadable
+                    aux_v = proto.WP_AUX_AUTO
+                end
+
+                addr_stack @t0, frame.hdr
+                t1 = proto.SHELL_SET_WALLPAPER
+                mem16[t0 + proto.Header.kind] = t1
+                mem16[t0 + proto.Header.flags] = fit
+                t1 = proto.Header.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                t1 = 0
+                mem32[t0 + proto.Header.serial] = t1:32
+                mem32[t0 + proto.Header.aux] = aux_v:32
+
+                a0 := ctl
+                addr_stack @a1, frame.hdr
+                a2 = proto.Header.SIZE
+                a3 = 0
+                invoke window.send_raw
+            .done:
+            end
+            ret
         end
 
     // send_prefs_to_all() — sends desktop_cfg as SHELL_SET_PREFS to Porygon, Wingull, Pelipper & all active settings_chans
@@ -3034,7 +3139,7 @@ region text, exec, align=16
                 // Format TOML text via core.format_desktop_toml
                 addr @a0, desktop_cfg
                 addr @a1, toml_out_buf
-                a2 = 768
+                a2 = 1024
                 invoke core.format_desktop_toml
                 if r0 == 0 then
                     goto .done
@@ -6743,11 +6848,41 @@ region text, exec, align=16
                             goto .drop_h
                         end
                     end
-                    // Forward wallpaper update + RO PNG VmObj handle to Porygon (strict least-privilege)
+                    if blen <u proto.Header.SIZE then
+                        goto .drop_h
+                    end
+                    addr @t0, rx_msg_buf
+                    a3 = mem16[t0 + proto.Header.flags]
+                    a3 &= 3
+                    if a3 >u 2 then
+                        a3 = 0
+                    end
+                    if blen >u proto.Header.SIZE then
+                        addr @a0, desktop_cfg
+                        addr @a1, rx_msg_buf
+                        a1 += proto.Header.SIZE
+                        a2 := blen
+                        a2 -= proto.Header.SIZE
+                        if a2 >u 128 then
+                            a2 = 128
+                        end
+                        invoke core.set_wallpaper_spec
+                        invoke persist_desktop_toml
+                    elseif rxh == 0 then
+                        addr @a0, desktop_cfg
+                        addr @t0, rx_msg_buf
+                        a1:32 = mem32[t0 + proto.Header.aux]
+                        a2 := a3
+                        invoke core.set_wallpaper_spec_from_aux
+                        invoke persist_desktop_toml
+                    end
+                    // Forward clean 16-byte header (preserving flags & aux) + optional RO VmObj handle to Porygon
+                    addr @t0, rx_msg_buf
+                    a2 = proto.Header.SIZE
+                    mem32[t0 + proto.Header.size] = a2:32
                     addr @t0, sst
                     a0 = mem64[t0 + SessionState.porygon_ctl]
                     addr @a1, rx_msg_buf
-                    a2 := blen
                     a3 := rxh
                     movi @a4, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT
                     invoke send_chan_move
@@ -7457,9 +7592,18 @@ region text, exec, align=16
                 end
                 exec_h := r0
 
-                movi @a0, 33554432              // 32..256 MiB bounded Job for Porygon
-                a1 = 2
-                movi @a2, 268435456
+                movi @t0, typ.SYSPAGE_VA
+                a1 = mem64[t0 + spg.RubySysPage.mem_total_bytes]
+                movi @t0, 268435456             // 256 MiB threshold
+                if a1 >=u t0 then
+                    movi @a0, 100663296         // 96..256 MiB bounded Job for Porygon (>=256 MiB RAM; large PNG decode safe)
+                    a1 = 1
+                    movi @a2, 268435456
+                else
+                    movi @a0, 67108864          // 64..256 MiB bounded Job for Porygon on smaller RAM
+                    a1 = 1
+                    movi @a2, 268435456
+                end
                 invoke scale_quota
                 a0 := r0
                 a1 = 128
@@ -7880,6 +8024,7 @@ region text, exec, align=16
                 invoke send_appearance_to_porygon
                 invoke discover_and_push_app_catalog
                 invoke send_prefs_to_all
+                invoke send_wallpaper_to_porygon
                 invoke send_keymap_to_all
                 invoke send_audio_state_to_all
                 addr @t0, sst
@@ -8261,6 +8406,7 @@ region text, exec, align=16
                 mem32[t0 + core.DesktopConfig.onboarding_complete] = t1:32
             end
             invoke send_prefs_to_all
+            invoke send_wallpaper_to_porygon
             invoke send_keymap_to_all
             invoke send_audio_state_to_all
 

@@ -137,6 +137,22 @@ contract blit_rgba_cover_to_wallpaper
     stack_net 0
 end
 
+contract blit_rgba_centered_to_wallpaper
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
+contract blit_rgba_to_wallpaper_fit
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
 contract decode_png_to_wallpaper
     inputs    abi.arg0, abi.arg1
     outputs   abi.ret0
@@ -185,6 +201,30 @@ contract decode_image_to_wallpaper
     stack_net 0
 end
 
+contract solid_accent_argb
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0
+    clobbers  abi.t0, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract fill_solid_wallpaper
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
+contract apply_wallpaper_dim
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 0
+    stack_net 0
+end
+
 contract fill_fallback_wallpaper
     inputs    none
     outputs   none
@@ -198,6 +238,14 @@ contract snapshot_wallpaper_for_fade
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
     stack_max 512
+    stack_net 0
+end
+
+contract load_solid_wallpaper
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 768
     stack_net 0
 end
 
@@ -218,10 +266,18 @@ contract load_wallpaper_for_theme
 end
 
 contract load_custom_wallpaper
-    inputs    abi.arg0, abi.arg1
-    outputs   none
+    inputs    abi.arg0, abi.arg1, abi.arg2
+    outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
     stack_max 7168
+    stack_net 0
+end
+
+contract reload_active_wallpaper
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 7232
     stack_net 0
 end
 
@@ -1277,6 +1333,172 @@ region text, align=16
             ret
         end
 
+    // blit_rgba_centered_to_wallpaper(rgba_va: *const u8, img_w: u64, img_h: u64)
+    // Fills wallpaper_va with a clean theme matte and blits the image centered at 1:1 native pixels
+    // (safely clipping both source and destination if img_w > screen_w or img_h > screen_h).
+    align 4
+    blit_rgba_centered_to_wallpaper:
+        do
+            let rgba_va @ abi.s0, img_w @ abi.s1, img_h @ abi.s2, scr_w @ abi.s3, scr_h @ abi.s4, wp_va @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 == 0 then
+                ret
+            end
+            if a1 == 0 then
+                ret
+            end
+            if a2 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(surf: u8[blit.BlitSurface.SIZE], src_x0: u64, src_y0: u64, dst_x0: u64, dst_y0: u64, copy_w: u64, copy_h: u64, y: u64), align 16
+                rgba_va := a0
+                img_w := a1
+                img_h := a2
+
+                addr @t0, pstate.comp
+                scr_w:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                scr_h:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                wp_va = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                if wp_va == 0 then
+                    goto .done
+                end
+                if scr_w == 0 then
+                    goto .done
+                end
+                if scr_h == 0 then
+                    goto .done
+                end
+
+                // Fill clean theme matte backdrop
+                addr_stack @a0, frame.surf
+                a1 := wp_va
+                a2 := scr_w
+                a3 := scr_h
+                a4 := scr_w
+                invoke blit.surface_init
+
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.theme]
+                if t1:32 == color.THEME_DARK then
+                    movi @a5, 0xFF141820
+                else
+                    movi @a5, 0xFFE4E8EF
+                end
+                addr_stack @a0, frame.surf
+                a1 = 0
+                a2 = 0
+                a3 := scr_w
+                a4 := scr_h
+                invoke blit.fill_rect
+
+                // Compute X centering / clipping
+                if img_w >=u scr_w then
+                    t0 := img_w
+                    t0 -= scr_w
+                    t0 >>= 1
+                    mem64[stack + frame.src_x0] = t0
+                    t1 = 0
+                    mem64[stack + frame.dst_x0] = t1
+                    mem64[stack + frame.copy_w] = scr_w
+                else
+                    t1 = 0
+                    mem64[stack + frame.src_x0] = t1
+                    t0 := scr_w
+                    t0 -= img_w
+                    t0 >>= 1
+                    mem64[stack + frame.dst_x0] = t0
+                    mem64[stack + frame.copy_w] = img_w
+                end
+
+                // Compute Y centering / clipping
+                if img_h >=u scr_h then
+                    t0 := img_h
+                    t0 -= scr_h
+                    t0 >>= 1
+                    mem64[stack + frame.src_y0] = t0
+                    t1 = 0
+                    mem64[stack + frame.dst_y0] = t1
+                    mem64[stack + frame.copy_h] = scr_h
+                else
+                    t1 = 0
+                    mem64[stack + frame.src_y0] = t1
+                    t0 := scr_h
+                    t0 -= img_h
+                    t0 >>= 1
+                    mem64[stack + frame.dst_y0] = t0
+                    mem64[stack + frame.copy_h] = img_h
+                end
+
+                t0 = 0
+                mem64[stack + frame.y] = t0
+                movi @a4, 0x0000FF00
+                movi @a5, 0xFF000000
+                t1 = mem64[stack + frame.copy_h]
+                while t0 <u t1 do
+                    // src_row = rgba_va + ((src_y0 + y) * img_w + src_x0) * 4
+                    a2 = mem64[stack + frame.src_y0]
+                    a2 += t0
+                    a2 *= img_w
+                    t1 = mem64[stack + frame.src_x0]
+                    a2 += t1
+                    a2 <<= 2
+                    a2 += rgba_va
+
+                    // dst_row = wp_va + ((dst_y0 + y) * scr_w + dst_x0) * 4
+                    a3 = mem64[stack + frame.dst_y0]
+                    a3 += t0
+                    a3 *= scr_w
+                    t1 = mem64[stack + frame.dst_x0]
+                    a3 += t1
+                    a3 <<= 2
+                    a3 += wp_va
+
+                    t1 = mem64[stack + frame.copy_w]
+                    t1 <<= 2
+                    t0 = 0
+                    while t0 <u t1 do
+                        a0:32 = mem32[a2 + t0]
+                        a1 := a0
+                        a1 &= 0xFF
+                        a1 <<= 16               // R << 16
+                        a0 &= a4                // G << 8
+                        a1 |= a0
+                        a0:32 = mem32[a2 + t0]
+                        a0 >>= 16
+                        a0 &= 0xFF              // B
+                        a1 |= a0
+                        a1 |= a5                // 0xFFRRGGBB
+                        mem32[a3 + t0] = a1:32
+                        t0 += 4
+                    end
+
+                    t0 = mem64[stack + frame.y]
+                    t0 += 1
+                    mem64[stack + frame.y] = t0
+                    t1 = mem64[stack + frame.copy_h]
+                end
+            .done:
+            end
+            ret
+        end
+
+    // blit_rgba_to_wallpaper_fit(rgba_va: *const u8, img_w: u64, img_h: u64)
+    // Dispatches to Centered (1:1) or Cover/Zoom based on comp.wallpaper_fit.
+    align 4
+    blit_rgba_to_wallpaper_fit:
+        do
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, pstate.comp
+            t1 = mem8[t0 + pstate.CompositorState.wallpaper_fit]
+            if t1 == proto.WP_FIT_CENTERED then
+                tail_invoke blit_rgba_centered_to_wallpaper
+            end
+            tail_invoke blit_rgba_cover_to_wallpaper
+        end
+
     // decode_png_to_wallpaper(png_ptr, png_len) -> ret0 = 1 ok, 0 failed
     align 4
     decode_png_to_wallpaper:
@@ -1370,11 +1592,25 @@ region text, align=16
                 t1 &= a1
                 mem64[stack + frame.rgba_sz] = t1
 
-                // scr_sz = align_up(9216 + h * (1 + w * 4) + png_len + 65536, 4096)
-                a1 := t0
-                a1 <<= 2
+                // scr_sz = align_up(9216 + h * (1 + w * bpp) + png_len + 65536, 4096)
+                // Use exact bpp for 8-bit PNGs (e.g. color_type 2 RGB saves 25% scratch RAM on 2880x1620 wallpapers)
+                a1 = 4
+                t1 = mem8[png_p + 24]           // IHDR bit_depth
+                if t1 == 8 then
+                    t1 = mem8[png_p + 25]       // IHDR color_type
+                    if t1 == 2 then
+                        a1 = 3                  // RGB
+                    elseif t1 == 0 then
+                        a1 = 1                  // Grayscale
+                    elseif t1 == 3 then
+                        a1 = 1                  // Indexed
+                    elseif t1 == 4 then
+                        a1 = 2                  // Grayscale+Alpha
+                    end
+                end
+                a1 *= t0                        // w * bpp
                 a1 += 1
-                a1 *= a0
+                a1 *= a0                        // h * (1 + w * bpp)
                 movi @t0, 75776
                 a1 += t0
                 a1 += png_l
@@ -1436,7 +1672,7 @@ region text, align=16
                 end
 
                 a0 := rgba_va
-                invoke blit_rgba_cover_to_wallpaper
+                invoke blit_rgba_to_wallpaper_fit
 
                 t0 = 1
                 mem64[stack + frame.ok] = t0
@@ -1540,7 +1776,7 @@ region text, align=16
                 a0 := rgba_va
                 a1 = mem64[stack + frame.img_w]
                 a2 = mem64[stack + frame.img_h]
-                invoke blit_rgba_cover_to_wallpaper
+                invoke blit_rgba_to_wallpaper_fit
 
                 t0 = 1
                 mem64[stack + frame.ok] = t0
@@ -1794,7 +2030,7 @@ region text, align=16
                 a0 := rgba_va
                 a1 := img_w
                 a2 := img_h
-                invoke blit_rgba_cover_to_wallpaper
+                invoke blit_rgba_to_wallpaper_fit
 
                 t0 = 1
                 mem64[stack + frame.ok] = t0
@@ -1925,18 +2161,39 @@ region text, align=16
                 a4 := scr_h
                 invoke blit.fill_rect
 
-                // Populate RenderSpec and render natively at (screen_w, screen_h)
+                // Populate RenderSpec (Centered fits a centered square inside the matte; Zoom/Spanned fills screen)
+                addr @t1, pstate.comp
+                a2 = mem8[t1 + pstate.CompositorState.wallpaper_fit]
+                a0 = 0                          // dst_x
+                a1 = 0                          // dst_y
+                a3 := scr_w                     // dst_w
+                a4 := scr_h                     // dst_h
+                if a2 == proto.WP_FIT_CENTERED then
+                    if scr_w >u scr_h then
+                        a3 := scr_h
+                        a4 := scr_h
+                        a0 := scr_w
+                        a0 -= scr_h
+                        a0 >>= 1
+                    elseif scr_h >u scr_w then
+                        a3 := scr_w
+                        a4 := scr_w
+                        a1 := scr_h
+                        a1 -= scr_w
+                        a1 >>= 1
+                    end
+                end
                 addr_stack @t0, frame.spec
                 mem64[t0 + vector.RenderSpec.src_ptr] = src
                 mem64[t0 + vector.RenderSpec.src_len] = slen
                 mem64[t0 + vector.RenderSpec.scratch_ptr] = scr_va
                 t1 = mem64[stack + frame.scr_sz]
                 mem64[t0 + vector.RenderSpec.scratch_len] = t1
+                mem32[t0 + vector.RenderSpec.dst_x] = a0:32
+                mem32[t0 + vector.RenderSpec.dst_y] = a1:32
+                mem32[t0 + vector.RenderSpec.dst_width] = a3:32
+                mem32[t0 + vector.RenderSpec.dst_height] = a4:32
                 t1 = 0
-                mem32[t0 + vector.RenderSpec.dst_x] = t1:32
-                mem32[t0 + vector.RenderSpec.dst_y] = t1:32
-                mem32[t0 + vector.RenderSpec.dst_width] = scr_w:32
-                mem32[t0 + vector.RenderSpec.dst_height] = scr_h:32
                 mem32[t0 + vector.RenderSpec.tint_argb] = t1:32
                 mem32[t0 + vector.RenderSpec.flags] = t1:32
                 mem64[t0 + vector.RenderSpec.out_diag] = t1
@@ -2094,7 +2351,7 @@ region text, align=16
                 a0 := rgba_va
                 a1:32 = mem32[t0 + jpeg.JpegInfo.width]
                 a2:32 = mem32[t0 + jpeg.JpegInfo.height]
-                invoke blit_rgba_cover_to_wallpaper
+                invoke blit_rgba_to_wallpaper_fit
 
                 t0 = 1
                 mem64[stack + frame.ok] = t0
@@ -2189,6 +2446,144 @@ region text, align=16
             end
 
             r0 = 0
+            ret
+        end
+
+    // solid_accent_argb(theme: u32, accent: u32) -> ret0 = calibrated 0xFFRRGGBB desktop backdrop
+    align 4
+    solid_accent_argb:
+        do
+            let th @ abi.arg0, ac @ abi.arg1, r0 @ abi.ret0
+            if th:32 == color.THEME_DARK then
+                if ac:32 == color.ACCENT_PURPLE then
+                    movi @r0, 0xFF34234A
+                elseif ac:32 == color.ACCENT_PINK then
+                    movi @r0, 0xFF4D1F37
+                elseif ac:32 == color.ACCENT_RED then
+                    movi @r0, 0xFF4F1F1F
+                elseif ac:32 == color.ACCENT_ORANGE then
+                    movi @r0, 0xFF522E17
+                elseif ac:32 == color.ACCENT_YELLOW then
+                    movi @r0, 0xFF4A3D17
+                elseif ac:32 == color.ACCENT_GREEN then
+                    movi @r0, 0xFF1B3D2C
+                elseif ac:32 == color.ACCENT_GRAPHITE then
+                    movi @r0, 0xFF23272F
+                else
+                    movi @r0, 0xFF1B3A5C
+                end
+            else
+                if ac:32 == color.ACCENT_PURPLE then
+                    movi @r0, 0xFF5E4085
+                elseif ac:32 == color.ACCENT_PINK then
+                    movi @r0, 0xFF8E3A63
+                elseif ac:32 == color.ACCENT_RED then
+                    movi @r0, 0xFF963B3B
+                elseif ac:32 == color.ACCENT_ORANGE then
+                    movi @r0, 0xFF9A5527
+                elseif ac:32 == color.ACCENT_YELLOW then
+                    movi @r0, 0xFF8C7222
+                elseif ac:32 == color.ACCENT_GREEN then
+                    movi @r0, 0xFF2F6E4E
+                elseif ac:32 == color.ACCENT_GRAPHITE then
+                    movi @r0, 0xFF48515C
+                else
+                    movi @r0, 0xFF2E6DA4
+                end
+            end
+            ret
+        end
+
+    // fill_solid_wallpaper(argb: u32) — fills wallpaper_va with a flat solid color via blit.fill_rect
+    align 4
+    fill_solid_wallpaper:
+        do
+            let col @ abi.s0, sw @ abi.s1, sh @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(surf: u8[blit.BlitSurface.SIZE]), align 16
+                col := a0
+                movi @t1, 0xFF000000
+                col |= t1
+
+                addr @t0, pstate.comp
+                sw:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                sh:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                a1 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+                if a1 ~= 0 then
+                    if sw ~= 0 then
+                        if sh ~= 0 then
+                            addr_stack @a0, frame.surf
+                            a2 := sw
+                            a3 := sh
+                            a4 := sw
+                            invoke blit.surface_init
+
+                            addr_stack @a0, frame.surf
+                            a1 = 0
+                            a2 = 0
+                            a3 := sw
+                            a4 := sh
+                            a5 := col
+                            invoke blit.fill_rect
+                        end
+                    end
+                end
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
+            end
+            ret
+        end
+
+    // apply_wallpaper_dim() — when comp.dim_wallpaper != 0 && comp.theme == THEME_DARK,
+    // dims wallpaper_va RGB channels by 196/256 (~23%) in-place while preserving 0xFF alpha.
+    align 4
+    apply_wallpaper_dim:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, pstate.comp
+            t1 = mem8[t0 + pstate.CompositorState.dim_wallpaper]
+            if t1 == 0 then
+                ret
+            end
+            t1:32 = mem32[t0 + pstate.CompositorState.theme]
+            if t1:32 ~= color.THEME_DARK then
+                ret
+            end
+            a0 = mem64[t0 + pstate.CompositorState.wallpaper_va]
+            if a0 == 0 then
+                ret
+            end
+            a1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+            a2:32 = mem32[t0 + pstate.CompositorState.screen_h]
+            a1 *= a2
+            if a1 == 0 then
+                ret
+            end
+            a1 <<= 2                            // total bytes
+            a2 = 0                              // byte offset
+            movi @a3, 0x00FF00FF
+            movi @a4, 0xFF000000
+            a5 = 196
+            while a2 <u a1 do
+                t0:32 = mem32[a0 + a2]
+                t1 := t0
+                t1 &= a3                        // 0x00RR00BB
+                t1 *= a5
+                t1 >>= 8
+                t1 &= a3                        // dimmed R & B
+                t0 >>= 8
+                t0 &= 0xFF
+                t0 *= a5
+                t0 >>= 8
+                t0 <<= 8                        // dimmed G << 8
+                t1 |= t0
+                t1 |= a4                        // 0xFFRRGGBB
+                mem32[a0 + a2] = t1:32
+                a2 += 4
+            end
             ret
         end
 
@@ -2349,6 +2744,44 @@ region text, align=16
             ret
         end
 
+    // load_solid_wallpaper(argb: u32) — renders flat solid color + optional dark dimming with smooth crossfade
+    align 4
+    load_solid_wallpaper:
+        do
+            let col @ abi.s0, snap_ok @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, align 16
+                col := a0
+                invoke pstate.release_overview_blur
+                invoke snapshot_wallpaper_for_fade
+                snap_ok := r0
+
+                a0 := col
+                invoke fill_solid_wallpaper
+                invoke apply_wallpaper_dim
+
+                addr @t0, pstate.comp
+                t1 = 0
+                mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
+                t1 = 1
+                mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
+                if snap_ok ~= 0 then
+                    a0 = anim.PROP_WALLPAPER_FADE
+                    a1 = pstate.SLOT_NONE
+                    a2 = 16
+                    a3 = 255
+                    movi @a4, anim.ANIM_WALLPAPER_FADE_NS
+                    invoke anim.start
+                else
+                    t1 = 255
+                    mem32[t0 + pstate.CompositorState.wallpaper_fade_u8] = t1:32
+                    invoke pstate.release_wallpaper_prev
+                end
+            end
+            ret
+        end
+
     // load_builtin_wallpaper(which: u32) — 0=default_light.{qoi,png}, 1=default_dark.{qoi,png}, 2=fallback gradient
     align 4
     load_builtin_wallpaper:
@@ -2358,6 +2791,7 @@ region text, align=16
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
             frame save abi.lr, abi.s0, abi.s1, align 16
                 which := a0
+                invoke pstate.release_overview_blur
                 invoke snapshot_wallpaper_for_fade
                 snap_ok := r0
 
@@ -2390,6 +2824,7 @@ region text, align=16
                 end
                 invoke fill_fallback_wallpaper
             .decoded:
+                invoke apply_wallpaper_dim
                 addr @t0, pstate.comp
                 t1 = 0
                 mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
@@ -2428,28 +2863,42 @@ region text, align=16
             tail_invoke load_builtin_wallpaper
         end
 
-    // load_custom_wallpaper(vmo_h, img_bytes) — maps RO image VmObj, decodes PNG/QOI/BMP/VEX to wallpaper_va, unmaps & closes
+    // load_custom_wallpaper(vmo_h, img_bytes, take_ownership) -> ret0 = 1 ok, 0 failed
+    // Releases overview_blur_vmo first for OOM resilience, maps RO VmObj, decodes PNG/JPEG/QOI/BMP/VEX
+    // into wallpaper_va, and IMMEDIATELY unmaps VA.
+    // - take_ownership == 1 (incoming SHELL_SET_WALLPAPER): retains vmo_h in comp.custom_wp_vmo on success
+    //   (closing any previous retained VMO), or closes vmo_h on failure leaving prior wallpaper intact.
+    // - take_ownership == 0 (re-render on resize/fit/dim): never closes comp.custom_wp_vmo.
     align 4
     load_custom_wallpaper:
         do
-            let vh @ abi.s0, plen @ abi.s1, mbytes @ abi.s2, va @ abi.s3, snap_ok @ abi.s4, saved_rm @ abi.s5
+            let vh @ abi.s0, plen @ abi.s1, mbytes @ abi.s2, va @ abi.s3, snap_ok @ abi.s4, take_own @ abi.s5
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
             if a0 == 0 then
+                r0 = 0
                 ret
             end
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(saved_rm: u64, ok: u64), align 16
                 vh := a0
                 plen := a1
+                take_own := a2
                 va = 0
                 mbytes = 0
                 snap_ok = 0
+                t0 = 0
+                mem64[stack + frame.saved_rm] = t0
+                mem64[stack + frame.ok] = t0
+
+                // Free cached overview blur BEFORE allocating decode scratch VMOs (OOM resilience)
+                invoke pstate.release_overview_blur
+
                 if plen <u 8 then
-                    goto .done
+                    goto .fail_close
                 end
                 movi @t0, 16777216          // 16 MiB sanity cap
                 if plen >u t0 then
-                    goto .done
+                    goto .fail_close
                 end
                 mbytes := plen
                 mbytes += 4095
@@ -2464,35 +2913,58 @@ region text, align=16
                 a5 = mm.VM_PROT_READ
                 invoke usys.u_sys_vm_map
                 if r1 ~= err.OK then
-                    goto .done
+                    goto .fail_close
                 end
                 va := r0
 
-                // Always snapshot wallpaper_va before decode (even when reduce_motion == 1)
-                // so a failed VEX/image decode can NEVER corrupt the active wallpaper!
+                // Snapshot wallpaper_va before decode when possible (even when reduce_motion == 1)
+                // so a failed decode never corrupts active wallpaper; gracefully proceed if OOM.
                 addr @t0, pstate.comp
-                saved_rm:32 = mem32[t0 + pstate.CompositorState.reduce_motion]
+                t1:32 = mem32[t0 + pstate.CompositorState.reduce_motion]
+                mem64[stack + frame.saved_rm] = t1
                 t1 = 0
                 mem32[t0 + pstate.CompositorState.reduce_motion] = t1:32
                 invoke snapshot_wallpaper_for_fade
                 snap_ok := r0
                 addr @t0, pstate.comp
-                mem32[t0 + pstate.CompositorState.reduce_motion] = saved_rm:32
+                t1 = mem64[stack + frame.saved_rm]
+                mem32[t0 + pstate.CompositorState.reduce_motion] = t1:32
 
                 a0 := va
                 a1 := plen
                 invoke decode_image_to_wallpaper
-                if r0 ~= 0 then
+                mem64[stack + frame.ok] = r0
+
+                // Immediately unmap VA right after decode so address space is never held!
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, pstate.HANDLE_SELF_SPACE
+                a2 := va
+                a3 := mbytes
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                va = 0
+
+                t0 = mem64[stack + frame.ok]
+                if t0 ~= 0 then
+                    invoke apply_wallpaper_dim
+                    if take_own ~= 0 then
+                        invoke pstate.release_custom_wp_vmo
+                        addr @t0, pstate.comp
+                        mem64[t0 + pstate.CompositorState.custom_wp_vmo] = vh
+                        mem64[t0 + pstate.CompositorState.custom_wp_bytes] = plen
+                    end
                     addr @t0, pstate.comp
                     t1 = 0
                     mem32[t0 + pstate.CompositorState.overview_blur_valid] = t1:32
-                    t1 = 2
+                    t1 = 5
                     mem32[t0 + pstate.CompositorState.wallpaper_kind] = t1:32
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
                     a0 = 0
                     if snap_ok ~= 0 then
-                        if saved_rm:32 == 0 then
+                        t1 = mem64[stack + frame.saved_rm]
+                        if t1 == 0 then
                             a0 = 1
                         end
                     end
@@ -2509,8 +2981,11 @@ region text, align=16
                         invoke pstate.release_wallpaper_prev
                         invoke pstate.mark_full_repaint
                     end
-                elseif snap_ok ~= 0 then
-                    // Decode failed after snapshot: restore wallpaper_va from wallpaper_prev_va so failed decode never corrupts wallpaper
+                    goto .done
+                end
+
+                // Decode failed: restore wallpaper_va from wallpaper_prev_va if snapshot succeeded
+                if snap_ok ~= 0 then
                     a0 = anim.PROP_WALLPAPER_FADE
                     invoke anim.cancel_prop
                     addr @t0, pstate.comp
@@ -2530,13 +3005,76 @@ region text, align=16
                     end
                     invoke pstate.release_wallpaper_prev
                 end
+
+            .fail_close:
+                if take_own ~= 0 then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := vh
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+
             .done:
-                a0 := vh
-                a1 := va
-                a2 := mbytes
-                invoke pstate.unmap_and_close_vmo
+                r0 = mem64[stack + frame.ok]
             end
             ret
+        end
+
+    // reload_active_wallpaper() — unified dispatcher across wallpaper_kind 0..5
+    // (0=Auto theme, 1=Fixed Day, 2=Fixed Night, 3=Solid Accent, 4=Solid RGB, 5=Retained Custom VMO)
+    align 4
+    reload_active_wallpaper:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.wallpaper_kind]
+            if t1:32 == 1 then
+                a0 = 0
+                tail_invoke load_builtin_wallpaper
+            elseif t1:32 == 2 then
+                a0 = 1
+                tail_invoke load_builtin_wallpaper
+            elseif t1:32 == 3 then
+                frame save abi.lr, align 16
+                    addr @t0, pstate.comp
+                    a0:32 = mem32[t0 + pstate.CompositorState.theme]
+                    a1:32 = mem32[t0 + pstate.CompositorState.accent]
+                    invoke solid_accent_argb
+                    a0 := r0
+                    invoke load_solid_wallpaper
+                end
+                ret
+            elseif t1:32 == 4 then
+                a0:32 = mem32[t0 + pstate.CompositorState.wallpaper_solid_argb]
+                tail_invoke load_solid_wallpaper
+            elseif t1:32 == 5 then
+                frame save abi.lr, align 16
+                    addr @t0, pstate.comp
+                    a0 = mem64[t0 + pstate.CompositorState.custom_wp_vmo]
+                    a1 = mem64[t0 + pstate.CompositorState.custom_wp_bytes]
+                    if a0 ~= 0 then
+                        if a1 ~= 0 then
+                            a2 = 0              // take_ownership = 0 (keep retained VMO!)
+                            invoke load_custom_wallpaper
+                            if r0 ~= 0 then
+                                goto .custom_done
+                            end
+                        end
+                    end
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.wallpaper_loaded]
+                    if t1:32 == 0 then
+                        invoke load_wallpaper_for_theme
+                    end
+                .custom_done:
+                end
+                ret
+            end
+            tail_invoke load_wallpaper_for_theme
         end
 
     // cursor_meta_lookup(kind: u32) -> (ret0=name_ptr, ret1=name_len)

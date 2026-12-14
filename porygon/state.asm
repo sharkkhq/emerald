@@ -350,7 +350,7 @@ struct CompositorState, layout=c
     cursor_dirty:        u32        // +0x58C  1 when cursor moved, changed shape, or advanced anim frame
     // Milestone 3: Implicit pointer capture, wallpaper kind & cached overview blur
     capture_slot:        i32        // +0x590  implicit pointer-capture slot during button press (SLOT_NONE = -1)
-    wallpaper_kind:      u32        // +0x594  0=theme default, 1=builtin, 2=custom
+    wallpaper_kind:      u32        // +0x594  0=auto theme, 1=day, 2=night, 3=solid accent, 4=solid rgb, 5=custom VMO
     overview_blur_vmo:   u64        // +0x598  cached blurred wallpaper RW VmObj handle (lazy alloc)
     overview_blur_va:    u64        // +0x5A0  mapped cached blurred wallpaper VA
     overview_blur_bytes: u64        // +0x5A8  mapped cached blurred wallpaper byte size
@@ -405,11 +405,23 @@ struct CompositorState, layout=c
     hw_cursor_active:        u32    // +0x774  1 while HW cursor plane is active & owns cursor rendering
     hw_cursor_uploaded_kind: u32    // +0x778  last uploaded CURSOR_* kind (0xFFFFFFFF = none)
     hw_cursor_uploaded_w:    u32    // +0x77C  last uploaded cursor width (px; 0 = none)
+    // Milestone P1A: Retained custom wallpaper VMO, solid RGB, fit mode & dark dimming (APPEND-ONLY for VOPR!)
+    custom_wp_vmo:           u64    // +0x780  retained RO VmObj handle for custom wallpaper (0 = none)
+    custom_wp_bytes:         u64    // +0x788  byte length of custom_wp_vmo payload
+    wallpaper_solid_argb:    u32    // +0x790  explicit 0xFFRRGGBB when wallpaper_kind == 4
+    wallpaper_fit:           u8     // +0x794  proto.WP_FIT_* (0=Zoom, 1=Centered, 2=Spanned)
+    dim_wallpaper:           u8     // +0x795  0=off, 1=dim wallpaper in Dark style
+    _wp_pad:                 u8[2]  // +0x796  alignment tail
 end
-assert CompositorState.SIZE == 0x780
+assert CompositorState.SIZE == 0x798
 assert CompositorState.ALIGN == 8
 assert CompositorState.remote_h == 0x738
 assert CompositorState.hw_cursor_caps == 0x770
+assert CompositorState.custom_wp_vmo == 0x780
+assert CompositorState.custom_wp_bytes == 0x788
+assert CompositorState.wallpaper_solid_argb == 0x790
+assert CompositorState.wallpaper_fit == 0x794
+assert CompositorState.dim_wallpaper == 0x795
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
 assert CompositorState.nl_g_lut == 0x300
@@ -595,6 +607,14 @@ contract close_drag_handle
 end
 
 contract close_clip_sys_vmo
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract release_custom_wp_vmo
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
@@ -1445,6 +1465,31 @@ region text, align=16
             t1 = 0
             mem64[t0 + CompositorState.clip_sys_vmo] = t1
             mem32[t0 + CompositorState.clip_sys_len] = t1:32
+            if a1 == 0 then
+                ret
+            end
+            frame save abi.lr, align 16
+                a0 = sc.SYS_HANDLE_CLOSE
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+            end
+            ret
+        end
+
+    // release_custom_wp_vmo() — closes & zeroes retained custom wallpaper VmObj (if any)
+    align 4
+    release_custom_wp_vmo:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, comp
+            a1 = mem64[t0 + CompositorState.custom_wp_vmo]
+            t1 = 0
+            mem64[t0 + CompositorState.custom_wp_vmo] = t1
+            mem64[t0 + CompositorState.custom_wp_bytes] = t1
             if a1 == 0 then
                 ret
             end

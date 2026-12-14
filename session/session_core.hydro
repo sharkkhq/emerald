@@ -63,6 +63,11 @@ export struct DesktopConfig
     remote_port:         u32
     remote_dev_mode:     u32
     system_font:         [128]u8
+    wallpaper_spec_len:  u32
+    wallpaper_fit:       u8
+    dim_wallpaper:       u8
+    _wp_pad:             [2]u8
+    wallpaper_spec:      [128]u8
 end
 
 // ============================================================================
@@ -254,6 +259,139 @@ region text
         cfg.remote_port = 7070
         cfg.remote_dev_mode = 0
         cfg.system_font[0] = 0
+        cfg.wallpaper_spec_len = copy_str(&cfg.wallpaper_spec[0], 128, "default:auto", 12)
+        cfg.wallpaper_fit = proto.WP_FIT_ZOOM as u8
+        cfg.dim_wallpaper = 0
+        cfg._wp_pad[0] = 0
+        cfg._wp_pad[1] = 0
+    end
+
+    function hex_nibble(c: u8): u32
+        if c >= 48 and c <= 57 then return (c - 48) as u32 end
+        if c >= 65 and c <= 70 then return (c - 55) as u32 end
+        if c >= 97 and c <= 102 then return (c - 87) as u32 end
+        return 0xFFFFFFFF
+    end
+
+    function hex_char(n: u32): u8
+        local d: u32 = n & 0xF
+        if d < 10 then return (48 + d) as u8 end
+        return (55 + d) as u8
+    end
+
+    // Returns 0xFFRRGGBB if spec is "solid:#RRGGBB" (13 bytes), else 0.
+    export function parse_solid_hex(spec_ptr: *const u8, spec_len: u64): u32
+        if (spec_ptr as u64) == 0 or spec_len ~= 13 then
+            return 0
+        end
+        if not streq_ci(spec_ptr, 7, "solid:#", 7) then
+            return 0
+        end
+        local rgb: u32 = 0
+        for i in 7 ..< 13 do
+            local nib: u32 = hex_nibble(spec_ptr[i])
+            if nib == 0xFFFFFFFF then
+                return 0
+            end
+            rgb = (rgb << 4) | nib
+        end
+        return 0xFF000000 | rgb
+    end
+
+    function sanitize_wallpaper_spec(in_ptr: *const u8, in_len: u64, out_buf: *u8, out_cap: u64): u32
+        if (in_ptr as u64) == 0 or (out_buf as u64) == 0 or out_cap < 2 or in_len == 0 then
+            return 0
+        end
+        local end_p: u64 = in_len
+        while end_p > 0 and in_ptr[end_p - 1] == 0 do
+            end_p -= 1
+        end
+        if end_p == 0 or end_p >= out_cap or end_p > 127 then
+            return 0
+        end
+        for i in 0 ..< end_p do
+            local c: u8 = in_ptr[i]
+            if c < 32 or c == 127 or c == 34 or c == 92 then
+                return 0
+            end
+            if c == 46 and (i + 1) < end_p and in_ptr[i + 1] == 46 then
+                return 0
+            end
+        end
+        return copy_str(out_buf, out_cap, in_ptr, end_p)
+    end
+
+    export function set_wallpaper_spec(cfg: *DesktopConfig, spec_ptr: *const u8, spec_len: u64, fit_u8: u32)
+        if fit_u8 <= 2 then
+            cfg.wallpaper_fit = fit_u8 as u8
+        end
+        if (spec_ptr as u64) ~= 0 and spec_len > 0 then
+            local slen: u32 = sanitize_wallpaper_spec(spec_ptr, spec_len, &cfg.wallpaper_spec[0], 128)
+            if slen > 0 then
+                cfg.wallpaper_spec_len = slen
+            end
+        end
+    end
+
+    export function set_wallpaper_spec_from_aux(cfg: *DesktopConfig, aux: u32, fit_u8: u32)
+        if fit_u8 <= 2 then
+            cfg.wallpaper_fit = fit_u8 as u8
+        end
+        if aux == (proto.WP_AUX_FIT_ONLY as u32) then
+            return
+        end
+        if (aux & (proto.WP_AUX_SOLID_RGB_MASK as u32)) == (proto.WP_AUX_SOLID_RGB_MASK as u32) then
+            cfg.wallpaper_spec[0] = 115     // 's'
+            cfg.wallpaper_spec[1] = 111     // 'o'
+            cfg.wallpaper_spec[2] = 108     // 'l'
+            cfg.wallpaper_spec[3] = 105     // 'i'
+            cfg.wallpaper_spec[4] = 100     // 'd'
+            cfg.wallpaper_spec[5] = 58      // ':'
+            cfg.wallpaper_spec[6] = 35      // '#'
+            cfg.wallpaper_spec[7] = hex_char((aux >> 20) & 0xF)
+            cfg.wallpaper_spec[8] = hex_char((aux >> 16) & 0xF)
+            cfg.wallpaper_spec[9] = hex_char((aux >> 12) & 0xF)
+            cfg.wallpaper_spec[10] = hex_char((aux >> 8) & 0xF)
+            cfg.wallpaper_spec[11] = hex_char((aux >> 4) & 0xF)
+            cfg.wallpaper_spec[12] = hex_char(aux & 0xF)
+            cfg.wallpaper_spec[13] = 0
+            cfg.wallpaper_spec_len = 13
+        elseif aux == (proto.WP_AUX_DAY as u32) then
+            cfg.wallpaper_spec_len = copy_str(&cfg.wallpaper_spec[0], 128, "default:day", 11)
+        elseif aux == (proto.WP_AUX_NIGHT as u32) then
+            cfg.wallpaper_spec_len = copy_str(&cfg.wallpaper_spec[0], 128, "default:night", 13)
+        elseif aux == (proto.WP_AUX_SOLID_ACCENT as u32) then
+            cfg.wallpaper_spec_len = copy_str(&cfg.wallpaper_spec[0], 128, "default:solid", 13)
+        else
+            cfg.wallpaper_spec_len = copy_str(&cfg.wallpaper_spec[0], 128, "default:auto", 12)
+        end
+    end
+
+    // Classifies wallpaper_spec for send_wallpaper_to_porygon:
+    //   0..3        -> WP_AUX_AUTO / DAY / NIGHT / SOLID_ACCENT
+    //   0xFFRRGGBB  -> explicit solid color
+    //   0xFD000000  -> GFS file path
+    export function classify_wallpaper_spec(spec_ptr: *const u8, spec_len: u64): u32
+        if (spec_ptr as u64) == 0 or spec_len == 0 then
+            return proto.WP_AUX_AUTO as u32
+        end
+        if streq_ci(spec_ptr, spec_len, "default:auto", 12) then
+            return proto.WP_AUX_AUTO as u32
+        end
+        if streq_ci(spec_ptr, spec_len, "default:day", 11) then
+            return proto.WP_AUX_DAY as u32
+        end
+        if streq_ci(spec_ptr, spec_len, "default:night", 13) then
+            return proto.WP_AUX_NIGHT as u32
+        end
+        if streq_ci(spec_ptr, spec_len, "default:solid", 13) then
+            return proto.WP_AUX_SOLID_ACCENT as u32
+        end
+        local argb: u32 = parse_solid_hex(spec_ptr, spec_len)
+        if argb ~= 0 then
+            return argb
+        end
+        return 0xFD000000
     end
 
     // Sanitizes a GeodeFS font path: strips leading '/', trailing NUL/'/', rejects control chars
@@ -442,6 +580,19 @@ region text
                     elseif streq_ci(vp, vl, "colemak", 7) or streq_ci(vp, vl, "cm", 2) then
                         cfg.keymap_id = proto.KEYMAP_COLEMAK as u32
                     end
+                elseif streq(kp, kl, "wallpaper", 9) then
+                    local wlen: u32 = sanitize_wallpaper_spec(vp, vl, &cfg.wallpaper_spec[0], 128)
+                    if wlen > 0 then
+                        cfg.wallpaper_spec_len = wlen
+                    end
+                elseif streq(kp, kl, "wallpaper_fit", 13) then
+                    if streq_ci(vp, vl, "centered", 8) then
+                        cfg.wallpaper_fit = proto.WP_FIT_CENTERED as u8
+                    elseif streq_ci(vp, vl, "spanned", 7) then
+                        cfg.wallpaper_fit = proto.WP_FIT_SPANNED as u8
+                    elseif streq_ci(vp, vl, "zoom", 4) then
+                        cfg.wallpaper_fit = proto.WP_FIT_ZOOM as u8
+                    end
                 end
             when toml.TOML_KV_BOOL then
                 local kp: *const u8 = ev.key_ptr as *const u8
@@ -460,6 +611,8 @@ region text
                     cfg.natural_scroll = bv
                 elseif streq(kp, kl, "reduce_motion", 13) then
                     cfg.reduce_motion = bv
+                elseif streq(kp, kl, "dim_wallpaper", 13) then
+                    cfg.dim_wallpaper = bv as u8
                 elseif streq(kp, kl, "night_light", 11) then
                     if bv ~= 0 then cfg.night_light = 50 else cfg.night_light = 0 end
                 elseif streq(kp, kl, "remote_enabled", 14) or (in_remote_sec ~= 0 and streq(kp, kl, "enabled", 7)) then
@@ -537,6 +690,12 @@ region text
                     if ev.int_val >= 1024 and ev.int_val <= 65535 then
                         cfg.remote_port = ev.int_val as u32
                     end
+                elseif streq(kp, kl, "wallpaper_fit", 13) then
+                    if ev.int_val >= 0 and ev.int_val <= 2 then
+                        cfg.wallpaper_fit = ev.int_val as u8
+                    end
+                elseif streq(kp, kl, "dim_wallpaper", 13) then
+                    if ev.int_val ~= 0 then cfg.dim_wallpaper = 1 else cfg.dim_wallpaper = 0 end
                 end
             end
         end
@@ -646,12 +805,19 @@ region text
                 changed = 1
             end
         end
+        if (req.header.flags & (proto.PREF_FLAG_DIM_VALID as u16)) ~= 0 then
+            local dv: u8 = (req.header.flags & (proto.PREF_FLAG_DIM_WALLPAPER as u16)) as u8
+            if cfg.dim_wallpaper ~= dv then
+                cfg.dim_wallpaper = dv
+                changed = 1
+            end
+        end
         return changed
     end
 
     export function fill_prefs_req(cfg: *const DesktopConfig, req: *proto.PrefsRequest)
         req.header.kind = proto.SHELL_SET_PREFS as u16
-        req.header.flags = 0
+        req.header.flags = (proto.PREF_FLAG_DIM_VALID as u16) | ((cfg.dim_wallpaper as u16) & (proto.PREF_FLAG_DIM_WALLPAPER as u16))
         req.header.size = sizeof(proto.PrefsRequest) as u32
         req.header.serial = 0
         req.header.aux = 0
@@ -748,6 +914,23 @@ region text
                 pos = append_str(dst, cap, pos, "system_font_role = \"mono\"\n", 26)
             end
         end
+        pos = append_str(dst, cap, pos, "wallpaper = \"", 13)
+        if cfg.wallpaper_spec_len > 0 and cfg.wallpaper_spec_len < 128 then
+            pos = append_str(dst, cap, pos, &cfg.wallpaper_spec[0], cfg.wallpaper_spec_len as u64)
+        else
+            pos = append_str(dst, cap, pos, "default:auto", 12)
+        end
+        pos = append_str(dst, cap, pos, "\"\nwallpaper_fit = \"", 19)
+        if cfg.wallpaper_fit == (proto.WP_FIT_CENTERED as u8) then
+            pos = append_str(dst, cap, pos, "centered", 8)
+        elseif cfg.wallpaper_fit == (proto.WP_FIT_SPANNED as u8) then
+            pos = append_str(dst, cap, pos, "spanned", 7)
+        else
+            pos = append_str(dst, cap, pos, "zoom", 4)
+        end
+        pos = append_str(dst, cap, pos, "\"\ndim_wallpaper = ", 18)
+        pos = append_bool(dst, cap, pos, cfg.dim_wallpaper as u32)
+        pos = append_str(dst, cap, pos, "\n", 1)
         pos = append_str(dst, cap, pos, "\n[remote]\nremote_enabled = ", 27)
         pos = append_bool(dst, cap, pos, cfg.remote_enabled)
         pos = append_str(dst, cap, pos, "\nremote_port = ", 15)

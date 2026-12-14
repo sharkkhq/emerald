@@ -1478,9 +1478,9 @@ region text, exec, align=16
                 end
                 mem32[t0 + pstate.CompositorState.pointer_px_y] = a0:32
 
-                // 5. Probe updated EDID, reload wallpaper, relayout all surfaces, broadcast display info, log resize beacon & force full repaint
+                // 5. Probe updated EDID, reload active wallpaper, relayout all surfaces, broadcast display info, log resize beacon & force full repaint
                 invoke probe_display_edid
-                invoke comp.load_wallpaper_for_theme
+                invoke comp.reload_active_wallpaper
                 invoke relayout_all_surfaces
                 invoke broadcast_display_info
 
@@ -1822,14 +1822,34 @@ region text, exec, align=16
                             end
                         end
 
+                        a2 = 0              // reload_wp flag
                         t0 := i
                         t0 &= 1
                         if t0 ~= 0 then
                             addr @t1, pstate.comp
                             t0:32 = mem32[t1 + pstate.CompositorState.wallpaper_kind]
                             if t0:32 == 0 then
-                                invoke comp.load_wallpaper_for_theme
+                                a2 = 1
+                            elseif t0:32 == 3 then
+                                a2 = 1
+                            else
+                                t0 = mem8[t1 + pstate.CompositorState.dim_wallpaper]
+                                if t0 ~= 0 then
+                                    a2 = 1
+                                end
                             end
+                        end
+                        t0 := i
+                        t0 &= 4
+                        if t0 ~= 0 then
+                            addr @t1, pstate.comp
+                            t0:32 = mem32[t1 + pstate.CompositorState.wallpaper_kind]
+                            if t0:32 == 3 then
+                                a2 = 1
+                            end
+                        end
+                        if a2 ~= 0 then
+                            invoke comp.reload_active_wallpaper
                         end
                         t0 := i
                         t0 &= 4
@@ -1888,20 +1908,57 @@ region text, exec, align=16
                     end
 
                 when proto.SHELL_SET_WALLPAPER then
+                    addr @t0, rx_msg_buf
+                    a2 = mem16[t0 + proto.Header.flags]
+                    a2 &= 3
+                    if a2 >u 2 then
+                        a2 = 0
+                    end
+                    a1:32 = mem32[t0 + proto.Header.aux]
                     if rxh ~= 0 then
-                        addr @t0, rx_msg_buf
-                        a1:32 = mem32[t0 + proto.Header.aux]
+                        addr @t1, pstate.comp
+                        mem8[t1 + pstate.CompositorState.wallpaper_fit] = a2
                         a0 := rxh
+                        a2 = 1              // take_ownership = 1 (retains on success, closes on failure)
                         invoke comp.load_custom_wallpaper
                         rxh = 0
                     else
-                        addr @t0, pstate.comp
-                        t1 = 1
-                        mem32[t0 + pstate.CompositorState.wallpaper_kind] = t1:32
-                        addr @t0, rx_msg_buf
-                        a0:32 = mem32[t0 + proto.Header.aux]
-                        invoke comp.load_builtin_wallpaper
-                        invoke pstate.mark_full_repaint
+                        movi @t0, proto.WP_AUX_FIT_ONLY
+                        if a1:32 == t0:32 then
+                            addr @t1, pstate.comp
+                            mem8[t1 + pstate.CompositorState.wallpaper_fit] = a2
+                            invoke comp.reload_active_wallpaper
+                            invoke pstate.mark_full_repaint
+                        else
+                            addr @t1, pstate.comp
+                            mem8[t1 + pstate.CompositorState.wallpaper_fit] = a2
+                            invoke pstate.release_custom_wp_vmo
+                            addr @t0, rx_msg_buf
+                            a1:32 = mem32[t0 + proto.Header.aux]
+                            addr @t1, pstate.comp
+                            movi @t0, proto.WP_AUX_SOLID_RGB_MASK
+                            a0 := a1
+                            a0 &= t0
+                            if a0:32 == t0:32 then
+                                a0 = 4
+                                mem32[t1 + pstate.CompositorState.wallpaper_kind] = a0:32
+                                mem32[t1 + pstate.CompositorState.wallpaper_solid_argb] = a1:32
+                            elseif a1:32 == proto.WP_AUX_DAY then
+                                a0 = 1
+                                mem32[t1 + pstate.CompositorState.wallpaper_kind] = a0:32
+                            elseif a1:32 == proto.WP_AUX_NIGHT then
+                                a0 = 2
+                                mem32[t1 + pstate.CompositorState.wallpaper_kind] = a0:32
+                            elseif a1:32 == proto.WP_AUX_SOLID_ACCENT then
+                                a0 = 3
+                                mem32[t1 + pstate.CompositorState.wallpaper_kind] = a0:32
+                            else
+                                a0 = 0
+                                mem32[t1 + pstate.CompositorState.wallpaper_kind] = a0:32
+                            end
+                            invoke comp.reload_active_wallpaper
+                            invoke pstate.mark_full_repaint
+                        end
                     end
 
                 when proto.SHELL_SET_FONT then
@@ -2039,6 +2096,24 @@ region text, exec, align=16
                                 t0:32 = mem32[t1 + pstate.CompositorState.locked]
                                 a2 |= t0
                                 if a2:32 ~= 0 then
+                                    i |= 1
+                                end
+                            end
+                        end
+
+                        addr @a0, rx_msg_buf
+                        a1 = mem16[a0 + proto.Header.flags]
+                        t0 := a1
+                        t0 &= proto.PREF_FLAG_DIM_VALID
+                        if t0 ~= 0 then
+                            a1 &= proto.PREF_FLAG_DIM_WALLPAPER
+                            addr @t1, pstate.comp
+                            a2 = mem8[t1 + pstate.CompositorState.dim_wallpaper]
+                            if a2 ~= a1 then
+                                mem8[t1 + pstate.CompositorState.dim_wallpaper] = a1
+                                t0:32 = mem32[t1 + pstate.CompositorState.theme]
+                                if t0:32 == color.THEME_DARK then
+                                    invoke comp.reload_active_wallpaper
                                     i |= 1
                                 end
                             end
