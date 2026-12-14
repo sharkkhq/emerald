@@ -342,7 +342,7 @@ contract handle_shell_broker_channel
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1024
+    stack_max 8448
     stack_net 0
 end
 
@@ -696,6 +696,7 @@ region rodata, alloc, align=8
     str_user_ok:          byte "ok", 0
     str_user_err:         byte "err", 0
     str_spawn_shell:      byte "spawn_shell", 0
+    str_new_window:       byte "new_window", 0
     str_user_denied:      byte "denied", 0
     str_user_invalid:     byte "invalid", 0
     str_default_user:     byte "default", 0
@@ -3663,7 +3664,26 @@ region text, exec, align=16
                     hcnt = 8
                 end
 
-                // Strictly allowlist ONLY exact 11-byte "spawn_shell" with hcnt == 2!
+                // Strictly allowlist ONLY:
+                //   1) exact 10-byte "new_window" with hcnt == 0 (fire-and-forget fresh Terminal.app window)
+                //   2) exact 11-byte "spawn_shell" with hcnt == 2 (isolated shell.exe session)
+                if mlen == 10 then
+                    if hcnt == 0 then
+                        addr @a0, broker_rx_buf
+                        a1 = 10
+                        addr @a2, str_new_window
+                        a3 = 10
+                        invoke str.span_eq
+                        if r0 ~= 0 then
+                            addr @a0, str_terminal_app
+                            a1 = 26
+                            invoke launch_app_bundle
+                            goto .loop
+                        end
+                    end
+                    goto .reject
+                end
+
                 if mlen ~= 11 then
                     goto .reject
                 end
