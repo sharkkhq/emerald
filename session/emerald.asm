@@ -694,7 +694,7 @@ region rodata, alloc, align=8
     str_shot_pfx:       byte "Home/Pictures/Screenshot-", 0
     str_shot_ext:       byte ".png", 0
     str_shot_title:     byte "Screenshot Saved", 0
-    str_shot_body:      byte "Saved to Pictures & copied to clipboard", 0
+    str_shot_body:      byte "In Pictures and copied to clipboard", 0
     str_shot_icon:      byte "applets-screenshooter", 0
 
     emit deflate.rodata
@@ -6140,7 +6140,7 @@ region text, exec, align=16
                     mem32[t0 + proto.NotifyMessage.urgency] = t1:32
                     t1 = 16
                     mem16[t0 + proto.NotifyMessage.title_len] = t1
-                    t1 = 39
+                    t1 = 35
                     mem16[t0 + proto.NotifyMessage.body_len] = t1
                     t1 = 21
                     mem16[t0 + proto.NotifyMessage.icon_len] = t1
@@ -6154,7 +6154,7 @@ region text, exec, align=16
                     addr_stack @a0, frame.nmsg
                     a0 += proto.NotifyMessage.body
                     addr @a1, str_shot_body
-                    a2 = 39
+                    a2 = 35
                     invoke mem.copy
 
                     addr_stack @a0, frame.nmsg

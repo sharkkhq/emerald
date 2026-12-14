@@ -177,12 +177,12 @@ region rodata, align=8
     str_hint_enter:       byte "Enter password", 0
     str_hint_nopass:      byte "Press Enter or click Unlock", 0
     str_btn_unlock:       byte "Unlock", 0
-    str_btn_signing_in:   byte "Signing in...", 0
+    str_btn_signing_in:   byte "Unlocking…", 0
     str_btn_logout:       byte "Log Out", 0
     str_btn_shutdown:     byte "Shut Down", 0
     str_err_incorrect:    byte "Incorrect password", 0
-    str_err_cooldown:     byte "Please wait before retrying", 0
-    str_err_no_auth:      byte "Authentication unavailable", 0
+    str_err_cooldown:     byte "Please wait and try again", 0
+    str_err_no_auth:      byte "Unable to unlock right now", 0
     str_log_locked:       byte "[porygon] session locked\n", 0
     str_log_unlocked:     byte "[porygon] session unlocked\n", 0
 end
@@ -1503,7 +1503,7 @@ region text, align=16
                 t1 &= LOCK_FLAG_SUBMITTING
                 if t1 ~= 0 then
                     addr @a3, str_btn_signing_in
-                    movi @a4, (12 << 16) | 13
+                    movi @a4, (12 << 16) | 12
                 else
                     addr @a3, str_btn_unlock
                     movi @a4, (12 << 16) | 6
@@ -1672,7 +1672,7 @@ region text, align=16
                     a1 = mem64[t0 + pstate.CompositorState.lock_cooldown_until_ns]
                     if r0 <u a1 then
                         addr @a0, str_err_cooldown
-                        a1 = 27
+                        a1 = 25
                         invoke set_lock_error
                         goto .done
                     end

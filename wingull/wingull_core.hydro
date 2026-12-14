@@ -360,7 +360,7 @@ region text
         set_catalog_entry(&st.catalog[2], "Settings", "System", "/Applications/Settings.app", "preferences-system", 0)
         set_catalog_entry(&st.catalog[3], "Code", "Development", "/Applications/Code.app", "accessories-text-editor", 0)
         set_catalog_entry(&st.catalog[4], "Showcase", "Development", "/Applications/Showcase.app", "applications-development", 0)
-        set_catalog_entry(&st.catalog[5], "Multitasking", "System", "", "multitasking-view", 1)
+        set_catalog_entry(&st.catalog[5], "Multitasking View", "System", "", "multitasking-view", 1)
     end
 
     function cat_label_ptr(ci: u32): *const u8
@@ -918,7 +918,7 @@ region text
             out_n += 1
         end
         if out_n < MAX_CATALOG then
-            set_catalog_entry(&st.catalog[out_n], "Multitasking", "System", "", "multitasking-view", 1)
+            set_catalog_entry(&st.catalog[out_n], "Multitasking View", "System", "", "multitasking-view", 1)
             out_n += 1
         end
         if out_n > 0 then
@@ -2952,7 +2952,7 @@ region text
         ts.fg = pal.fg
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(nx + 32, q), ui.scale_px(ny0 + 14, q), ui.scale_px_min1(160, q), ui.scale_px_min1(34, q))
-        ui.draw_text(env, &r, &ts, "Wired Network", 13)
+        ui.draw_text(env, &r, &ts, "Network", 7)
 
         draw_switch(env.surface, pack_wh(nx + NET_W - 58, ny0 + 20), q, st.sw_q16[SW_NET], pal.track_off, accent500)
 
@@ -2983,7 +2983,7 @@ region text
         if st.net_offline == 0 then
             ui.draw_text(env, &r, &ts, "Connected", 9)
         else
-            ui.draw_text(env, &r, &ts, "Disconnected (Offline)", 22)
+            ui.draw_text(env, &r, &ts, "Disconnected", 12)
         end
 
         // Divider + Network Settings…
@@ -3244,7 +3244,7 @@ region text
         ts.fg = pal.fg
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(sbx + 30, q), ui.scale_px(sby, q), ui.scale_px_min1(sbw - 34, q), ui.scale_px_min1(sbh, q))
-        ui.draw_text(env, &r, &ts, "Shut Down…", 12)
+        ui.draw_text(env, &r, &ts, "Shut Down", 9)
 
         local rbx: i32 = qx + 156
         local rbw: i32 = (QUICK_W - 14) - 156
@@ -3259,7 +3259,7 @@ region text
         ts.fg = pal.fg
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(rbx + 26, q), ui.scale_px(sby, q), ui.scale_px_min1(rbw - 24, q), ui.scale_px_min1(sbh, q))
-        ui.draw_text(env, &r, &ts, "Restart…", 10)
+        ui.draw_text(env, &r, &ts, "Restart", 7)
 
         // Divider hairline + Row 6: Text Size (Default | Large | Larger)
         ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 236, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
@@ -3338,7 +3338,7 @@ region text
         ts.fg = pal.fg
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(lox + 30, q), ui.scale_px(lky, q), ui.scale_px_min1(low - 34, q), ui.scale_px_min1(lkh, q))
-        ui.draw_text(env, &r, &ts, "Log Out…", 10)
+        ui.draw_text(env, &r, &ts, "Log Out", 7)
 
         // Row 8 (when audio.exe is present): Volume mute toggle + '-' / progress bar / '+'
         if st.audio_present ~= 0 then
@@ -3430,8 +3430,8 @@ region text
             end
             ui.set_rect(&r, ui.scale_px(mx + 16, q), ui.scale_px(iy, q), ui.scale_px_min1(DMENU_W - 28, q), ui.scale_px_min1(30, q))
             match idx
-            when 0 then ui.draw_text(env, &r, &ts, "Change Wallpaper...", 19)
-            when 1 then ui.draw_text(env, &r, &ts, "Display Settings...", 19)
+            when 0 then ui.draw_text(env, &r, &ts, "Change Wallpaper…", 19)
+            when 1 then ui.draw_text(env, &r, &ts, "Display Settings…", 19)
             when 2 then ui.draw_text(env, &r, &ts, "Open Terminal", 13)
             else ui.draw_text(env, &r, &ts, "Open Files", 10)
             end
