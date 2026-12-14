@@ -273,6 +273,14 @@ contract update_cursor_animation_state
     stack_net 0
 end
 
+contract sync_hw_cursor
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
 contract ensure_cursor_rendered
     inputs    abi.arg0
     outputs   none
@@ -630,6 +638,7 @@ region bss, nobits, align=16
     cursor_cache_hx_px:    reserve i32[CURSOR_CACHE_SLOTS]
     cursor_cache_hy_px:    reserve i32[CURSOR_CACHE_SLOTS]
     cursor_cache_pixels:   reserve u32[CURSOR_CACHE_SLOTS * pstate.CURSOR_MAX_PX * pstate.CURSOR_MAX_PX]
+    hw_cursor_pack_buf:    reserve u32[64 * 64]
     anim_cur:              reserve u8[AnimCursorCache.SIZE]
     blur_scratch:         reserve u32[BLUR_SCRATCH_PX]
     corner_save_buf:      reserve u32[4 * BLUR_CORNER_MAX_PX * BLUR_CORNER_MAX_PX]
@@ -3150,6 +3159,208 @@ region text, align=16
             ret
         end
 
+    // sync_hw_cursor(force_upload: u32)
+    // Uploads active VEX cursor sprite (w<=64, h<=64) to hardware cursor plane via DEV_OP_DISPLAY_CURSOR_SET
+    // when eligible (hw_cursor_caps!=0, night_light==0, remote_h==0, locked==0, dpms_blanked==0, capture_clean==0),
+    // or seamlessly disables HW cursor and falls back to software cursor when ineligible or on error.
+    align 4
+    sync_hw_cursor:
+        do
+            let force @ abi.s0, cur_w @ abi.s1, cur_h @ abi.s2, srcp @ abi.s3, dstp @ abi.s4, row @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+
+            addr @t0, pstate.comp
+            t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_caps]
+            if t1:32 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(req: u8[devt.DispCursorSetReq.SIZE], stride_b: u64, row_b: u64, was_act: u64), align 16
+                force:32 := a0:32
+                addr @t0, pstate.comp
+
+                // Eligibility gate: active_cursor_ptr!=0, 1<=w,h<=64, night_light==0, remote_h==0, locked==0, dpms_blanked==0, capture_clean==0
+                a0 = 1
+                srcp = mem64[t0 + pstate.CompositorState.active_cursor_ptr]
+                if srcp == 0 then
+                    a0 = 0
+                end
+                cur_w:32 = mem32[t0 + pstate.CompositorState.cursor_w]
+                cur_h:32 = mem32[t0 + pstate.CompositorState.cursor_h]
+                if cur_w == 0 then
+                    a0 = 0
+                elseif cur_w >u 64 then
+                    a0 = 0
+                elseif cur_h == 0 then
+                    a0 = 0
+                elseif cur_h >u 64 then
+                    a0 = 0
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.night_light]
+                if t1:32 ~= 0 then
+                    a0 = 0
+                end
+                t1 = mem64[t0 + pstate.CompositorState.remote_h]
+                if t1 ~= 0 then
+                    a0 = 0
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                if t1:32 ~= 0 then
+                    a0 = 0
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.dpms_blanked]
+                if t1:32 ~= 0 then
+                    a0 = 0
+                end
+                t1:32 = mem32[t0 + pstate.CompositorState.capture_clean]
+                if t1:32 ~= 0 then
+                    a0 = 0
+                end
+
+                if a0 == 0 then
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                    if t1:32 ~= 0 then
+                        t1 = 0
+                        mem32[t0 + pstate.CompositorState.hw_cursor_active] = t1:32
+                        a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                        a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                        a2 = 0
+                        invoke pstate.hw_cursor_move
+                        addr @t0, pstate.comp
+                        t1 = 1
+                        mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                        mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    end
+                    goto .done
+                end
+
+                // Check whether sprite upload is required
+                a0 = 0
+                if force:32 ~= 0 then
+                    a0 = 1
+                else
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                    if t1:32 == 0 then
+                        a0 = 1
+                    else
+                        a1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_uploaded_kind]
+                        a2:32 = mem32[t0 + pstate.CompositorState.rendered_cursor_kind]
+                        if a1:32 ~= a2:32 then
+                            a0 = 1
+                        else
+                            a1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_uploaded_w]
+                            if a1:32 ~= cur_w:32 then
+                                a0 = 1
+                            end
+                        end
+                    end
+                end
+                if a0 == 0 then
+                    goto .done
+                end
+
+                // Pack cursor pixels tightly into hw_cursor_pack_buf when src_stride_px != cursor_w
+                a1:32 = mem32[t0 + pstate.CompositorState.cursor_active_stride]
+                if a1:32 == 0 then
+                    a1 = pstate.CURSOR_MAX_PX
+                end
+                if a1:32 == cur_w:32 then
+                    dstp := srcp
+                else
+                    a1 <<= 2
+                    mem64[stack + frame.stride_b] = a1
+                    a2 := cur_w
+                    a2 <<= 2
+                    mem64[stack + frame.row_b] = a2
+                    addr @dstp, hw_cursor_pack_buf
+                    row = 0
+                    while row <u cur_h do
+                        a0 := dstp
+                        a1 := srcp
+                        a2 = mem64[stack + frame.row_b]
+                        invoke mem.copy
+                        a2 = mem64[stack + frame.row_b]
+                        dstp += a2
+                        a1 = mem64[stack + frame.stride_b]
+                        srcp += a1
+                        row += 1
+                    end
+                    addr @dstp, hw_cursor_pack_buf
+                end
+
+                // Populate DispCursorSetReq (32 B) & submit DEV_OP_DISPLAY_CURSOR_SET
+                addr @t0, pstate.comp
+                addr_stack @a3, frame.req
+                t1 = 0
+                mem32[a3 + devt.DispCursorSetReq.output_idx] = t1:32
+                mem32[a3 + devt.DispCursorSetReq.width] = cur_w:32
+                mem32[a3 + devt.DispCursorSetReq.height] = cur_h:32
+                t1:32 = mem32[t0 + pstate.CompositorState.cursor_hot_x]
+                mem32[a3 + devt.DispCursorSetReq.hot_x] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.cursor_hot_y]
+                mem32[a3 + devt.DispCursorSetReq.hot_y] = t1:32
+                t1 = 1
+                mem32[a3 + devt.DispCursorSetReq.visible] = t1:32
+                mem64[a3 + devt.DispCursorSetReq.pixels_ptr] = dstp
+
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, pstate.HANDLE_DISPLAY
+                a2 = devt.DEV_OP_DISPLAY_CURSOR_SET
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                    if t1:32 ~= 0 then
+                        t1 = 0
+                        mem32[t0 + pstate.CompositorState.hw_cursor_active] = t1:32
+                        t1 = 1
+                        mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                        mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    end
+                    goto .done
+                end
+
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                mem64[stack + frame.was_act] = t1
+                t1 = 1
+                mem32[t0 + pstate.CompositorState.hw_cursor_active] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.rendered_cursor_kind]
+                mem32[t0 + pstate.CompositorState.hw_cursor_uploaded_kind] = t1:32
+                mem32[t0 + pstate.CompositorState.hw_cursor_uploaded_w] = cur_w:32
+
+                // Position hardware cursor immediately at live pointer coordinates
+                a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                a2 = 1
+                invoke pstate.hw_cursor_move
+
+                // On 0 -> 1 transition, clear any stale software cursor once!
+                t1 = mem64[stack + frame.was_act]
+                if t1 == 0 then
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_valid]
+                    if t1:32 ~= 0 then
+                        a0:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_x]
+                        a1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_y]
+                        a2:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_w]
+                        a3:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_h]
+                        t1 = 0
+                        mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
+                        invoke pstate.add_dirty_px
+                        addr @t0, pstate.comp
+                        t1 = 1
+                        mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    end
+                end
+            .done:
+            end
+            ret
+        end
+
     // ensure_cursor_rendered(kind: u32)
     // Supports all 24 upstream VEX cursors with dynamic DocumentInfo hotspots,
     // an 8-slot static sprite cache, and a dedicated pre-rasterized animated frame-strip VMO
@@ -3176,6 +3387,8 @@ region text, align=16
                 // Fast path: already active at current scale
                 if a0:32 == a1:32 then
                     if a2:32 == kind:32 then
+                        a0 = 0
+                        invoke sync_hw_cursor
                         invoke update_cursor_animation_state
                         goto .done
                     end
@@ -3663,17 +3876,23 @@ region text, align=16
                 mem32[t0 + pstate.CompositorState.rendered_cursor_kind] = kind:32
 
             .log_and_sync:
-                addr @t0, pstate.comp
-                t1 = 1
-                mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
-
-                // Log cursor switch beacon
+                // Log cursor switch beacon (always intact for E2E & diagnostics)
                 addr @a0, str_cur_log_pfx
                 invoke pstate.log_cstr
                 a0 := kind
                 invoke pstate.log_u64_dec
                 addr @a0, str_cur_nl
                 invoke pstate.log_cstr
+
+                // Upload sprite to hardware cursor plane if eligible; else mark software cursor dirty
+                a0 = 1
+                invoke sync_hw_cursor
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                if t1:32 == 0 then
+                    t1 = 1
+                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                end
 
                 // Arm/cancel one-shot animation timer strictly per static vs animated cursor
                 invoke update_cursor_animation_state
@@ -3844,19 +4063,28 @@ region text, align=16
                 addr @t0, pstate.comp
                 mem64[t0 + pstate.CompositorState.active_cursor_ptr] = a2
                 mem32[t0 + pstate.CompositorState.cursor_active_stride] = a0:32
-                t1 = 1
-                mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                if t1:32 ~= 0 then
+                    a0 = 1
+                    invoke sync_hw_cursor
+                end
+                addr @t0, pstate.comp
+                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                if t1:32 == 0 then
+                    t1 = 1
+                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
 
-                // Mark ONLY the cursor bounding rect damaged!
-                a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
-                a1 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
-                a0 -= a1
-                a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
-                a2 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
-                a1 -= a2
-                a2:32 = mem32[t0 + pstate.CompositorState.cursor_w]
-                a3:32 = mem32[t0 + pstate.CompositorState.cursor_h]
-                invoke pstate.add_dirty_px
+                    // Mark ONLY the cursor bounding rect damaged!
+                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                    a1 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
+                    a0 -= a1
+                    a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                    a2 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
+                    a1 -= a2
+                    a2:32 = mem32[t0 + pstate.CompositorState.cursor_w]
+                    a3:32 = mem32[t0 + pstate.CompositorState.cursor_h]
+                    invoke pstate.add_dirty_px
+                end
 
                 // Re-arm one-shot timer for exact next frame delay
                 a0 = mem64[stack + frame.rem_ms]
@@ -8319,6 +8547,11 @@ region text, align=16
                 if t1:32 ~= 0 then
                     goto .done
                 end
+                // Skip software cursor blit when hardware cursor plane is active
+                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                if t1:32 ~= 0 then
+                    goto .night_light
+                end
                 // 4. Composite active cached VEX vector cursor (hotspot-adjusted)
                 t1 = mem64[t0 + pstate.CompositorState.active_cursor_ptr]
                 if t1 ~= 0 then
@@ -8356,6 +8589,7 @@ region text, align=16
                     invoke surface.blit_retina
                 end
 
+            .night_light:
                 // 5. Night Light warmth filter (parallel horizontal bands when large, zero double-tinting)
                 addr @t0, pstate.comp
                 t1:32 = mem32[t0 + pstate.CompositorState.night_light]
@@ -9711,69 +9945,84 @@ region text, align=16
                 a0 := r0
                 invoke ensure_cursor_rendered
 
-                // Include previous & new cursor (only when cursor moved/changed!) and drag ghost rects if not doing full repaint
+                // Include previous & new cursor (only when SW cursor moved/changed!) and drag ghost rects if not doing full repaint
                 addr @t0, pstate.comp
                 t1:32 = mem32[t0 + pstate.CompositorState.full_repaint]
                 if t1:32 == 0 then
-                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
-                    a4 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
-                    a0 -= a4                                    // cur_x
-                    a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
-                    a4 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
-                    a1 -= a4                                    // cur_y
-
-                    a5 = 0
-                    t1:32 = mem32[t0 + pstate.CompositorState.cursor_dirty]
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
                     if t1:32 ~= 0 then
-                        a5 = 1
-                    else
-                        t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_valid]
-                        if t1:32 == 0 then
-                            a5 = 1
-                        else
-                            t1 = smem32[t0 + pstate.CompositorState.cursor_drawn_x]
-                            if a0 ~= t1 then
-                                a5 = 1
-                            else
-                                t1 = smem32[t0 + pstate.CompositorState.cursor_drawn_y]
-                                if a1 ~= t1 then
-                                    a5 = 1
-                                else
-                                    a2:32 = mem32[t0 + pstate.CompositorState.cursor_w]
-                                    t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_w]
-                                    if a2:32 ~= t1:32 then
-                                        a5 = 1
-                                    else
-                                        a3:32 = mem32[t0 + pstate.CompositorState.cursor_h]
-                                        t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_h]
-                                        if a3:32 ~= t1:32 then
-                                            a5 = 1
-                                        end
-                                    end
-                                end
-                            end
-                        end
-                    end
-
-                    if a5 ~= 0 then
+                        // HW cursor active: skip old/new cursor dirty rects (clear stale SW cursor once on 0->1 transition)
                         t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_valid]
                         if t1:32 ~= 0 then
                             a0:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_x]
                             a1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_y]
                             a2:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_w]
                             a3:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_h]
+                            t1 = 0
+                            mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
                             invoke pstate.add_dirty_px
                         end
-                        addr @t0, pstate.comp
+                    else
                         a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
                         a4 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
-                        a0 -= a4
+                        a0 -= a4                                    // cur_x
                         a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
                         a4 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
-                        a1 -= a4
-                        a2:32 = mem32[t0 + pstate.CompositorState.cursor_w]
-                        a3:32 = mem32[t0 + pstate.CompositorState.cursor_h]
-                        invoke pstate.add_dirty_px
+                        a1 -= a4                                    // cur_y
+
+                        a5 = 0
+                        t1:32 = mem32[t0 + pstate.CompositorState.cursor_dirty]
+                        if t1:32 ~= 0 then
+                            a5 = 1
+                        else
+                            t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_valid]
+                            if t1:32 == 0 then
+                                a5 = 1
+                            else
+                                t1 = smem32[t0 + pstate.CompositorState.cursor_drawn_x]
+                                if a0 ~= t1 then
+                                    a5 = 1
+                                else
+                                    t1 = smem32[t0 + pstate.CompositorState.cursor_drawn_y]
+                                    if a1 ~= t1 then
+                                        a5 = 1
+                                    else
+                                        a2:32 = mem32[t0 + pstate.CompositorState.cursor_w]
+                                        t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_w]
+                                        if a2:32 ~= t1:32 then
+                                            a5 = 1
+                                        else
+                                            a3:32 = mem32[t0 + pstate.CompositorState.cursor_h]
+                                            t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_h]
+                                            if a3:32 ~= t1:32 then
+                                                a5 = 1
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+
+                        if a5 ~= 0 then
+                            t1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_valid]
+                            if t1:32 ~= 0 then
+                                a0:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_x]
+                                a1:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_y]
+                                a2:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_w]
+                                a3:32 = mem32[t0 + pstate.CompositorState.cursor_drawn_h]
+                                invoke pstate.add_dirty_px
+                            end
+                            addr @t0, pstate.comp
+                            a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                            a4 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
+                            a0 -= a4
+                            a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                            a4 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
+                            a1 -= a4
+                            a2:32 = mem32[t0 + pstate.CompositorState.cursor_w]
+                            a3:32 = mem32[t0 + pstate.CompositorState.cursor_h]
+                            invoke pstate.add_dirty_px
+                        end
                     end
 
                     addr @t0, pstate.comp
@@ -9864,24 +10113,30 @@ region text, align=16
                     idx += 1
                 end
 
-                // Record hotspot-adjusted drawn cursor rect & drag ghost rect
+                // Record hotspot-adjusted drawn software cursor rect (only when SW cursor was blitted) & drag ghost rect
                 addr @t0, pstate.comp
-                a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
-                a1 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
-                a0 -= a1
-                mem32[t0 + pstate.CompositorState.cursor_drawn_x] = a0:32
+                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                if t1:32 == 0 then
+                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                    a1 = smem32[t0 + pstate.CompositorState.cursor_hot_x]
+                    a0 -= a1
+                    mem32[t0 + pstate.CompositorState.cursor_drawn_x] = a0:32
 
-                a0 = smem32[t0 + pstate.CompositorState.pointer_px_y]
-                a1 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
-                a0 -= a1
-                mem32[t0 + pstate.CompositorState.cursor_drawn_y] = a0:32
+                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                    a1 = smem32[t0 + pstate.CompositorState.cursor_hot_y]
+                    a0 -= a1
+                    mem32[t0 + pstate.CompositorState.cursor_drawn_y] = a0:32
 
-                t1:32 = mem32[t0 + pstate.CompositorState.cursor_w]
-                mem32[t0 + pstate.CompositorState.cursor_drawn_w] = t1:32
-                t1:32 = mem32[t0 + pstate.CompositorState.cursor_h]
-                mem32[t0 + pstate.CompositorState.cursor_drawn_h] = t1:32
-                t1 = 1
-                mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.cursor_w]
+                    mem32[t0 + pstate.CompositorState.cursor_drawn_w] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.cursor_h]
+                    mem32[t0 + pstate.CompositorState.cursor_drawn_h] = t1:32
+                    t1 = 1
+                    mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
+                else
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.cursor_drawn_valid] = t1:32
+                end
 
                 t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
                 if t1:32 == pstate.GRAB_DRAG then

@@ -1696,9 +1696,12 @@ region text, align=16
                     end
                     addr @t0, pstate.comp
                     mem32[t0 + pstate.CompositorState.hover_slot] = hit_s:32
-                    t1 = 1
-                    mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
-                    mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                    if t1:32 == 0 then
+                        t1 = 1
+                        mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
+                        mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    end
                     if hit_s >=s 0 then
                         a0 := hit_s
                         invoke pstate.slot_ptr
@@ -3542,23 +3545,43 @@ region text, align=16
                         t0 := r0
                         t1 := r1
                         addr @a2, pstate.comp
-                        a3 = smem32[a2 + pstate.CompositorState.pointer_px_x]
-                        if t0 ~= a3 then
-                            a3 = 1
-                            mem32[a2 + pstate.CompositorState.cursor_dirty] = a3:32
+                        a3:32 = mem32[a2 + pstate.CompositorState.hw_cursor_active]
+                        if a3:32 ~= 0 then
+                            mem32[a2 + pstate.CompositorState.pointer_px_x] = t0:32
+                            mem32[a2 + pstate.CompositorState.pointer_px_y] = t1:32
+                            mem64[stack + frame.pxx] = t0
+                            mem64[stack + frame.pxy] = t1
+                            a0 := t0
+                            a1 := t1
+                            a3:32 = mem32[a2 + pstate.CompositorState.dpms_blanked]
+                            if a3:32 == 0 then
+                                a2 = 1
+                            else
+                                a2 = 0
+                            end
+                            invoke pstate.hw_cursor_move
+                            addr @a2, pstate.comp
+                            t0 = mem64[stack + frame.pxx]
+                            t1 = mem64[stack + frame.pxy]
                         else
-                            a3 = smem32[a2 + pstate.CompositorState.pointer_px_y]
-                            if t1 ~= a3 then
+                            a3 = smem32[a2 + pstate.CompositorState.pointer_px_x]
+                            if t0 ~= a3 then
                                 a3 = 1
                                 mem32[a2 + pstate.CompositorState.cursor_dirty] = a3:32
+                            else
+                                a3 = smem32[a2 + pstate.CompositorState.pointer_px_y]
+                                if t1 ~= a3 then
+                                    a3 = 1
+                                    mem32[a2 + pstate.CompositorState.cursor_dirty] = a3:32
+                                end
                             end
+                            mem32[a2 + pstate.CompositorState.pointer_px_x] = t0:32
+                            mem32[a2 + pstate.CompositorState.pointer_px_y] = t1:32
+                            mem64[stack + frame.pxx] = t0
+                            mem64[stack + frame.pxy] = t1
+                            a3 = 1
+                            mem32[a2 + pstate.CompositorState.needs_compose] = a3:32
                         end
-                        mem32[a2 + pstate.CompositorState.pointer_px_x] = t0:32
-                        mem32[a2 + pstate.CompositorState.pointer_px_y] = t1:32
-                        mem64[stack + frame.pxx] = t0
-                        mem64[stack + frame.pxy] = t1
-                        a3 = 1
-                        mem32[a2 + pstate.CompositorState.needs_compose] = a3:32
 
                         // Fail-closed LOCKED mode: route pointer move exclusively to lock screen
                         a3:32 = mem32[a2 + pstate.CompositorState.locked]

@@ -192,7 +192,7 @@ contract handle_client_messages
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 1792
+    stack_max 8192
     stack_net 0
 end
 
@@ -485,7 +485,7 @@ region text, exec, align=16
                 t1 = mem64[t0 + pstate.CompositorState.scanout_backing_id]
                 mem64[outp + pstate.OutputSlot.scanout_backing_id] = t1
 
-                // 2. Query DEV_OP_DISPLAY_OUTPUTS for secondary outputs
+                // 2. Query DEV_OP_DISPLAY_OUTPUTS for hardware cursor capability & secondary outputs
                 a0 = sc.SYS_DEV_CONTROL
                 movi @a1, pstate.HANDLE_DISPLAY
                 a2 = devt.DEV_OP_DISPLAY_OUTPUTS
@@ -496,10 +496,25 @@ region text, exec, align=16
                 if r1 ~= err.OK then
                     goto .done
                 end
-                if r0 <=u 1 then
+                ocnt := r0
+                if ocnt >=u 1 then
+                    addr @infop, out_info_buf
+                    t0:32 = mem32[infop + devt.DisplayOutputInfo.flags]
+                    t0 &= devt.DISP_OUT_F_HW_CURSOR
+                    addr @t1, pstate.comp
+                    if t0 ~= 0 then
+                        a0 = 1
+                        mem32[t1 + pstate.CompositorState.hw_cursor_caps] = a0:32
+                        movi @a0, 0xFFFFFFFF
+                        mem32[t1 + pstate.CompositorState.hw_cursor_uploaded_kind] = a0:32
+                    else
+                        a0 = 0
+                        mem32[t1 + pstate.CompositorState.hw_cursor_caps] = a0:32
+                    end
+                end
+                if ocnt <=u 1 then
                     goto .done
                 end
-                ocnt := r0
                 if ocnt >u devt.DISP_MAX_OUTPUTS then
                     ocnt = devt.DISP_MAX_OUTPUTS
                 end
@@ -2318,6 +2333,8 @@ region text, exec, align=16
                                     mem32[t0 + pstate.CompositorState.remote_btn_mask] = t1:32
                                     mem32[t0 + pstate.CompositorState.remote_wait_idle_active] = t1:32
                                     rxh = 0             // consumed!
+                                    a0 = 0
+                                    invoke comp.sync_hw_cursor
                                 end
                             end
                         end
@@ -2442,6 +2459,8 @@ region text, exec, align=16
                 a4 = 0
                 a5 = 0
                 invoke usys.u_syscall5
+                a0 = 0
+                invoke comp.sync_hw_cursor
             end
             ret
         end
@@ -5516,8 +5535,19 @@ region text, exec, align=16
                     end
                     mem32[slotp + pstate.SurfaceSlot.cursor_kind] = a0:32
                     addr @t0, pstate.comp
-                    t1 = 1
-                    mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                    if t1:32 ~= 0 then
+                        invoke pstate.resolve_effective_cursor
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.rendered_cursor_kind]
+                        if r0:32 ~= t1:32 then
+                            a0 := r0
+                            invoke comp.ensure_cursor_rendered
+                        end
+                    else
+                        t1 = 1
+                        mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
+                    end
 
                 // ---- MSG_CLIPBOARD_SET (strictly focus-gated & blocked when locked!) ----
                 when proto.MSG_CLIPBOARD_SET then
@@ -5982,6 +6012,17 @@ region text, exec, align=16
                     invoke handle_shell_messages
                 elseif a0 == pstate.KEY_INPUT then
                     invoke inp.drain_hardware_input
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                    if t1:32 ~= 0 then
+                        invoke pstate.resolve_effective_cursor
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.rendered_cursor_kind]
+                        if r0:32 ~= t1:32 then
+                            a0 := r0
+                            invoke comp.ensure_cursor_rendered
+                        end
+                    end
                 elseif a0 == pstate.KEY_PRESENT then
                     if a1 == ipc.PORT_EV_BUF_RELEASE then
                         addr @t0, pstate.comp
@@ -6045,6 +6086,14 @@ region text, exec, align=16
                                 a4 = 0
                                 a5 = 0
                                 invoke usys.u_syscall5
+                                addr @t0, pstate.comp
+                                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                                if t1:32 ~= 0 then
+                                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                                    a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                                    a2 = 0
+                                    invoke pstate.hw_cursor_move
+                                end
                             end
                         end
                     end

@@ -400,10 +400,16 @@ struct CompositorState, layout=c
     remote_wait_idle_serial: u32    // +0x764  Header.serial of pending REMOTE_WAIT_IDLE_REQ
     remote_wait_idle_active: u32    // +0x768  1 when waiting for idle to reply
     _pad_remote:             u32    // +0x76C  8-byte alignment tail
+    // Milestone G2B: Hardware cursor plane (VirtIO-GPU cursorq / Intel pipe cursor)
+    hw_cursor_caps:          u32    // +0x770  1 when output 0 advertises devt.DISP_OUT_F_HW_CURSOR
+    hw_cursor_active:        u32    // +0x774  1 while HW cursor plane is active & owns cursor rendering
+    hw_cursor_uploaded_kind: u32    // +0x778  last uploaded CURSOR_* kind (0xFFFFFFFF = none)
+    hw_cursor_uploaded_w:    u32    // +0x77C  last uploaded cursor width (px; 0 = none)
 end
-assert CompositorState.SIZE == 0x770
+assert CompositorState.SIZE == 0x780
 assert CompositorState.ALIGN == 8
 assert CompositorState.remote_h == 0x738
+assert CompositorState.hw_cursor_caps == 0x770
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
 assert CompositorState.nl_g_lut == 0x300
@@ -454,6 +460,14 @@ assert DataOfferSlot.ALIGN == 8
 
 contract log_bytes
     inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 96
+    stack_net 0
+end
+
+contract hw_cursor_move
+    inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   none
     clobbers  abi.volatile_gp, flags
     stack_max 96
@@ -1187,6 +1201,35 @@ region text, align=16
             end
             a3 = 0
             tail_invoke window.send_raw
+        end
+
+    // hw_cursor_move(x: i32, y: i32, visible: u32)
+    // Zero-copy register-packed DEV_OP_DISPLAY_CURSOR_MOVE on output 0 (no-op if hw_cursor_caps == 0).
+    align 4
+    hw_cursor_move:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, comp
+            t1:32 = mem32[t0 + CompositorState.hw_cursor_caps]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, align 16
+                a0:32 := a0:32
+                a1:32 := a1:32
+                a1 <<= 32
+                a3 := a0
+                a3 |= a1
+                a4 := a2
+                a4 &= 1
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, HANDLE_DISPLAY
+                a2 = devt.DEV_OP_DISPLAY_CURSOR_MOVE
+                a5 = 0
+                invoke usys.u_syscall5
+            end
+            ret
         end
 
     // send_channel_bytes_move_rights(chan_h, bytes_ptr, bytes_len, move_handle, rights_mask) -> err

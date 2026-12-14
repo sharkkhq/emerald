@@ -357,6 +357,14 @@ region text, align=16
                 addr @t0, pstate.comp
                 t1 = 0
                 mem32[t0 + pstate.CompositorState.dpms_blanked] = t1:32
+                t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                if t1:32 ~= 0 then
+                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                    a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                    a2 = 1
+                    invoke pstate.hw_cursor_move
+                    addr @t0, pstate.comp
+                end
                 t1:32 = mem32[t0 + pstate.CompositorState.locked]
                 if t1:32 ~= 0 then
                     invoke arm_dpms_timer
@@ -771,6 +779,14 @@ region text, align=16
                     a4 = 0
                     a5 = 0
                     invoke usys.u_syscall5
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.hw_cursor_active]
+                    if t1:32 ~= 0 then
+                        a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                        a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                        a2 = 1
+                        invoke pstate.hw_cursor_move
+                    end
                 end
 
                 // 2. Keep cached blurred wallpaper VMO across unlock (tagged by overview_blur_valid)
