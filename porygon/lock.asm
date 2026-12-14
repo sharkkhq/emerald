@@ -821,11 +821,20 @@ region text, align=16
 
                                 a0 := slotp
                                 invoke pstate.send_configure
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                                if t0:32 ~= proto.ROLE_PANEL then
+                                    addr @t0, pstate.comp
+                                    mem32[t0 + pstate.CompositorState.active_app_slot] = top_s:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                                    mem32[t0 + pstate.CompositorState.active_app_surface_id] = t1:32
+                                end
                             end
                         end
                     end
                 end
                 invoke pstate.broadcast_window_list
+                a0 = 1
+                invoke pstate.broadcast_active_menu
 
                 // 4. Re-arm tickless idle lock timer if enabled
                 invoke arm_idle_timer

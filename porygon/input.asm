@@ -691,6 +691,12 @@ region text, align=16
 
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                                 if t0:32 ~= proto.ROLE_PANEL then
+                                    // Update authoritative active_app_slot (never wiped by ROLE_PANEL key-grab!)
+                                    addr @t0, pstate.comp
+                                    mem32[t0 + pstate.CompositorState.active_app_slot] = new_s:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                                    mem32[t0 + pstate.CompositorState.active_app_surface_id] = t1:32
+
                                     a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
                                     movi @t0, math.SCALE_ONE
                                     if a2:32 ~= t0:32 then
@@ -711,9 +717,18 @@ region text, align=16
                             end
                         end
                     end
+                else
+                    // Focus cleared to desktop / lock screen -> clear active_app_slot
+                    addr @t0, pstate.comp
+                    t1 = pstate.SLOT_NONE
+                    mem32[t0 + pstate.CompositorState.active_app_slot] = t1:32
+                    t1 = 0
+                    mem32[t0 + pstate.CompositorState.active_app_surface_id] = t1:32
                 end
 
                 invoke pstate.broadcast_window_list
+                a0 = 0
+                invoke pstate.broadcast_active_menu
             .done:
             end
             ret

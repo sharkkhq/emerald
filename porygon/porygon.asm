@@ -38,6 +38,7 @@ import "user/lib/gfx/font.asm" as font
 import "user/lib/gfx/jpeg.asm" as jpeg
 import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/client.asm" as window
+import "user/lib/emerald/menu.asm" as gmenu
 import "user/lib/emerald/runtime.asm" as rt
 import "user/emerald/porygon/state.asm" as pstate
 import "user/emerald/porygon/anim.asm" as anim
@@ -1578,10 +1579,7 @@ region text, exec, align=16
                         slotp := r0
                         t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
                         if t0:32 == 0 then
-                            t1 = 1
-                            mem32[slotp + pstate.SurfaceSlot.in_use] = t1:32
-                            mem64[slotp + pstate.SurfaceSlot.channel] = rxh
-                            // Bind new client ChannelEnd to Porygon's single Port
+                            // Bind new client ChannelEnd to Porygon's single Port FIRST (check ERR_QUOTA!)
                             a0 = sc.SYS_PORT_BIND
                             addr @t0, pstate.comp
                             a1 = mem64[t0 + pstate.CompositorState.port_h]
@@ -1591,7 +1589,28 @@ region text, exec, align=16
                             a4 += pstate.KEY_CLIENT_BASE
                             a5 = 0
                             invoke usys.u_syscall5
-                            rxh = 0
+                            if r1 == err.OK then
+                                t1 = 1
+                                mem32[slotp + pstate.SurfaceSlot.in_use] = t1:32
+                                mem64[slotp + pstate.SurfaceSlot.channel] = rxh
+                                addr @t0, pstate.comp
+                                a0:32 = mem32[t0 + pstate.CompositorState.next_client_group_id]
+                                a1 := a0
+                                a1 += 1
+                                mem32[t0 + pstate.CompositorState.next_client_group_id] = a1:32
+                                t0 := i
+                                t0 <<= 2
+                                addr @t1, pstate.surface_group
+                                mem32[t1 + t0] = a0:32
+                                a1 = 0
+                                addr @t1, pstate.surface_client_created
+                                mem32[t1 + t0] = a1:32
+                                addr @t1, pstate.surface_menu_len
+                                mem32[t1 + t0] = a1:32
+                                addr @t1, pstate.surface_menu_gen
+                                mem32[t1 + t0] = a1:32
+                                rxh = 0
+                            end
                             break
                         end
                         i += 1
@@ -1608,9 +1627,6 @@ region text, exec, align=16
                                 invoke anim.cancel_slot
                                 a0 := i
                                 invoke pstate.finalize_closing_surface
-                                t1 = 1
-                                mem32[slotp + pstate.SurfaceSlot.in_use] = t1:32
-                                mem64[slotp + pstate.SurfaceSlot.channel] = rxh
                                 a0 = sc.SYS_PORT_BIND
                                 addr @t0, pstate.comp
                                 a1 = mem64[t0 + pstate.CompositorState.port_h]
@@ -1620,7 +1636,28 @@ region text, exec, align=16
                                 a4 += pstate.KEY_CLIENT_BASE
                                 a5 = 0
                                 invoke usys.u_syscall5
-                                rxh = 0
+                                if r1 == err.OK then
+                                    t1 = 1
+                                    mem32[slotp + pstate.SurfaceSlot.in_use] = t1:32
+                                    mem64[slotp + pstate.SurfaceSlot.channel] = rxh
+                                    addr @t0, pstate.comp
+                                    a0:32 = mem32[t0 + pstate.CompositorState.next_client_group_id]
+                                    a1 := a0
+                                    a1 += 1
+                                    mem32[t0 + pstate.CompositorState.next_client_group_id] = a1:32
+                                    t0 := i
+                                    t0 <<= 2
+                                    addr @t1, pstate.surface_group
+                                    mem32[t1 + t0] = a0:32
+                                    a1 = 0
+                                    addr @t1, pstate.surface_client_created
+                                    mem32[t1 + t0] = a1:32
+                                    addr @t1, pstate.surface_menu_len
+                                    mem32[t1 + t0] = a1:32
+                                    addr @t1, pstate.surface_menu_gen
+                                    mem32[t1 + t0] = a1:32
+                                    rxh = 0
+                                end
                                 break
                             end
                             i += 1
@@ -2443,6 +2480,35 @@ region text, exec, align=16
                                     a0 = 0
                                     invoke comp.sync_hw_cursor
                                 end
+                            end
+                        end
+                    end
+
+                when proto.SHELL_MENU_ACTION then
+                    // Wingull -> Emerald -> Porygon: serial = action_id, aux = target_surface_id
+                    // Synchronously restore keyboard focus to target_slot BEFORE sending EVENT_MENU_ACTION
+                    // so Edit -> Cut/Copy/Paste clipboard requests are guaranteed to pass focused_slot check!
+                    addr @t0, pstate.comp
+                    t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                    if t1:32 == 0 then
+                        addr @t0, rx_msg_buf
+                        a0:32 = mem32[t0 + proto.Header.aux]
+                        invoke pstate.find_slot_by_id
+                        if r0 >=s 0 then
+                            i := r0
+                            a0 := i
+                            invoke pstate.slot_ptr
+                            slotp := r0
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                            if t0:32 ~= proto.ROLE_PANEL then
+                                a0 := i
+                                invoke inp.set_focus
+                                a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                a1 = proto.EVENT_MENU_ACTION
+                                addr @t0, rx_msg_buf
+                                a2:32 = mem32[t0 + proto.Header.serial]
+                                a3 = 0
+                                invoke pstate.send_header
                             end
                         end
                     end
@@ -4251,6 +4317,18 @@ region text, exec, align=16
                     if a1 == 0 then
                         a1 = proto.ROLE_WINDOW
                     end
+                    // Security invariant: client-created secondary windows (MSG_CREATE_WINDOW)
+                    // can NEVER impersonate ROLE_PANEL, grab global keyboard focus (FLAG_KEY_GRAB),
+                    // or attach a modal ROLE_DIALOG to another client group's window!
+                    t0 := sidx
+                    t0 <<= 2
+                    addr @t1, pstate.surface_client_created
+                    t1:32 = mem32[t1 + t0]
+                    if t1:32 ~= 0 then
+                        if a1 == proto.ROLE_PANEL then
+                            a1 = proto.ROLE_WINDOW
+                        end
+                    end
                     mem32[slotp + pstate.SurfaceSlot.role] = a1:32
                     a2:32 = mem32[a5 + proto.OpenRequest.anchor]
                     mem32[slotp + pstate.SurfaceSlot.anchor] = a2:32
@@ -4264,8 +4342,34 @@ region text, exec, align=16
                     end
                     mem32[slotp + pstate.SurfaceSlot.corner_radius] = a2:32
                     a2:32 = mem32[a5 + proto.OpenRequest.surface_flags]
+                    if t1:32 ~= 0 then
+                        t0 = proto.FLAG_KEY_GRAB
+                        t0 = ~t0
+                        a2 &= t0
+                    end
                     mem32[slotp + pstate.SurfaceSlot.surface_flags] = a2:32
                     a2:32 = mem32[a5 + proto.OpenRequest.parent_id]
+                    if t1:32 ~= 0 then
+                        if a2:32 ~= 0 then
+                            a0 := a2
+                            invoke pstate.find_slot_by_id
+                            if r0 >=s 0 then
+                                t0 := r0
+                                t0 <<= 2
+                                addr @t1, pstate.surface_group
+                                a0:32 = mem32[t1 + t0]
+                                t0 := sidx
+                                t0 <<= 2
+                                a3:32 = mem32[t1 + t0]
+                                if a0:32 ~= a3:32 then
+                                    a2 = 0
+                                end
+                            else
+                                a2 = 0
+                            end
+                            addr @a5, rx_msg_buf
+                        end
+                    end
                     mem32[slotp + pstate.SurfaceSlot.parent_id] = a2:32
 
                     a2:32 = mem32[a5 + proto.OpenRequest.min_width]
@@ -5301,6 +5405,12 @@ region text, exec, align=16
                         t0 = 0
                         mem8[a0 + a2] = t0
                         invoke pstate.broadcast_window_list
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.active_app_slot]
+                        if t1:32 == sidx:32 then
+                            a0 = 1
+                            invoke pstate.broadcast_active_menu
+                        end
                     end
 
                 // ---- MSG_BEGIN_MOVE (strictly validated against live press_serial!) ----
@@ -5940,6 +6050,245 @@ region text, exec, align=16
                         end
                     end
 
+                // ---- MSG_CREATE_WINDOW (Same-process multi-window via moved ChannelEnd) ----
+                when proto.MSG_CREATE_WINDOW then
+                    if rxh ~= 0 then
+                        // Zero-trust: verify moved handle is OBJ_CHANNEL_END with READ|WRITE|WAIT
+                        a0 = sc.SYS_HANDLE_INSPECT
+                        a1 := rxh
+                        a2 = 0
+                        a3 = 0
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        if r1 == err.OK then
+                            t0 := r0
+                            t0 &= 0xFFFF
+                            if t0 == typ.OBJ_CHANNEL_END then
+                                t0 := r0
+                                t0 >>= 16
+                                t1 = typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_WAIT
+                                t0 &= t1
+                                if t0 == t1 then
+                                    // Count free slots; keep 2 slots reserved for SHELL_ADD_CLIENT (panel respawn safety)
+                                    a2 = 0
+                                    a3 = 0
+                                    a4 = pstate.MAX_SURFACES
+                                    while a3 <u pstate.MAX_SURFACES do
+                                        a0 := a3
+                                        invoke pstate.slot_ptr
+                                        t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                                        if t0:32 == 0 then
+                                            a2 += 1
+                                            if a4 == pstate.MAX_SURFACES then
+                                                a4 := a3
+                                            end
+                                        end
+                                        a3 += 1
+                                    end
+                                    if a2 >u 2 then
+                                        if a4 <u pstate.MAX_SURFACES then
+                                            // Bind peer ChannelEnd to Porygon's Port FIRST (rollback cleanly on ERR_QUOTA)
+                                            a0 = sc.SYS_PORT_BIND
+                                            addr @t0, pstate.comp
+                                            a1 = mem64[t0 + pstate.CompositorState.port_h]
+                                            a2 := rxh
+                                            a3 = ipc.SIG_READABLE | ipc.SIG_PEER_CLOSED
+                                            a5 = 0
+                                            // preserve a4 (new slot index) across syscall via frame.old_vmo
+                                            mem64[stack + frame.old_vmo] = a4
+                                            a4 += pstate.KEY_CLIENT_BASE
+                                            invoke usys.u_syscall5
+                                            if r1 == err.OK then
+                                                a4 = mem64[stack + frame.old_vmo]
+                                                a0 := a4
+                                                invoke pstate.slot_ptr
+                                                t1 = 1
+                                                mem32[r0 + pstate.SurfaceSlot.in_use] = t1:32
+                                                mem64[r0 + pstate.SurfaceSlot.channel] = rxh
+                                                // Inherit caller's client_group_id & mark client_created = 1
+                                                t0 := sidx
+                                                t0 <<= 2
+                                                addr @t1, pstate.surface_group
+                                                a0:32 = mem32[t1 + t0]
+                                                t0 := a4
+                                                t0 <<= 2
+                                                mem32[t1 + t0] = a0:32
+                                                a1 = 1
+                                                addr @t1, pstate.surface_client_created
+                                                mem32[t1 + t0] = a1:32
+                                                a1 = 0
+                                                addr @t1, pstate.surface_menu_len
+                                                mem32[t1 + t0] = a1:32
+                                                addr @t1, pstate.surface_menu_gen
+                                                mem32[t1 + t0] = a1:32
+                                                rxh = 0
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+
+                // ---- MSG_SET_MENU (TOCTOU-proof copy-first global menu registration) ----
+                when proto.MSG_SET_MENU then
+                    a2:32 = mem32[a5 + proto.Header.aux]
+                    if a2 == 0 then
+                        // Clear this surface's custom menu
+                        t0 := sidx
+                        t0 <<= 2
+                        t1 = 0
+                        addr @a0, pstate.surface_menu_len
+                        mem32[a0 + t0] = t1:32
+                        addr @a0, pstate.surface_menu_gen
+                        mem32[a0 + t0] = t1:32
+                        addr @a0, pstate.comp
+                        a1 = smem32[a0 + pstate.CompositorState.active_app_slot]
+                        if a1 >=s 0 then
+                            if a1 <s pstate.MAX_SURFACES then
+                                addr @a3, pstate.surface_group
+                                t1:32 = mem32[a3 + t0]
+                                a1 <<= 2
+                                a2:32 = mem32[a3 + a1]
+                                if t1:32 == a2:32 then
+                                    a0 = 1
+                                    invoke pstate.broadcast_active_menu
+                                end
+                            end
+                        end
+                    else
+                        movi @t0, proto.GLOBAL_MENU_MAX_BYTES
+                        if a2 >=u proto.GlobalMenuHeader.SIZE then
+                            if a2 <=u t0 then
+                                mem64[stack + frame.old_vmo] = a2
+                                invoke pstate.ensure_menu_store
+                                if r0 ~= 0 then
+                                    // Compute destination private menu slot: menu_store_va + sidx * GLOBAL_MENU_MAX_BYTES
+                                    t0 := sidx
+                                    movi @t1, proto.GLOBAL_MENU_MAX_BYTES
+                                    t0 *= t1
+                                    r0 += t0
+                                    mem64[stack + frame.old_va] = r0
+                                    // Invalidate previous menu len before overwriting slot bytes
+                                    t0 := sidx
+                                    t0 <<= 2
+                                    t1 = 0
+                                    addr @a0, pstate.surface_menu_len
+                                    mem32[a0 + t0] = t1:32
+                                    addr @a0, pstate.surface_menu_gen
+                                    mem32[a0 + t0] = t1:32
+
+                                    a2 = mem64[stack + frame.old_vmo]
+                                    t1 = 0
+                                    mem64[stack + frame.dmg_cnt] = t1
+                                    if rxh == 0 then
+                                        // Inline fast path
+                                        t0 := a2
+                                        t0 += proto.Header.SIZE
+                                        if blen >=u t0 then
+                                            a0 = mem64[stack + frame.old_va]
+                                            addr @a1, rx_msg_buf
+                                            a1 += proto.Header.SIZE
+                                            invoke mem.copy
+                                            t1 = 1
+                                            mem64[stack + frame.dmg_cnt] = t1
+                                        end
+                                    else
+                                        // Large menu via moved RO VmObj: inspect, map RO, copy into private store, unmap immediately!
+                                        a0 = sc.SYS_HANDLE_INSPECT
+                                        a1 := rxh
+                                        a2 = 0
+                                        a3 = 0
+                                        a4 = 0
+                                        a5 = 0
+                                        invoke usys.u_syscall5
+                                        if r1 == err.OK then
+                                            t0 := r0
+                                            t0 &= 0xFFFF
+                                            if t0 == typ.OBJ_VMOBJ then
+                                                t0 := r0
+                                                t0 >>= 16
+                                                t1 = typ.RIGHT_READ | typ.RIGHT_MAP
+                                                t0 &= t1
+                                                if t0 == t1 then
+                                                    a4 = mem64[stack + frame.old_vmo]
+                                                    a4 += 4095
+                                                    a4 &= ~4095
+                                                    mem64[stack + frame.old_mb] = a4
+                                                    movi @a0, pstate.HANDLE_SELF_SPACE
+                                                    a1 = 0
+                                                    a2 := rxh
+                                                    a3 = 0
+                                                    a5 = mm.VM_PROT_READ
+                                                    invoke usys.u_sys_vm_map
+                                                    if r1 == err.OK then
+                                                        mem64[stack + frame.map_b] = r0
+                                                        a0 = mem64[stack + frame.old_va]
+                                                        a1 := r0
+                                                        a2 = mem64[stack + frame.old_vmo]
+                                                        invoke mem.copy
+                                                        a0 = sc.SYS_VM_UNMAP
+                                                        movi @a1, pstate.HANDLE_SELF_SPACE
+                                                        a2 = mem64[stack + frame.map_b]
+                                                        a3 = mem64[stack + frame.old_mb]
+                                                        a4 = 0
+                                                        a5 = 0
+                                                        invoke usys.u_syscall5
+                                                        t1 = 1
+                                                        mem64[stack + frame.dmg_cnt] = t1
+                                                    end
+                                                end
+                                            end
+                                        end
+                                    end
+
+                                    // Validate private immutable copy in menu_store (zero TOCTOU!)
+                                    t1 = mem64[stack + frame.dmg_cnt]
+                                    if t1 ~= 0 then
+                                        a0 = mem64[stack + frame.old_va]
+                                        a1 = mem64[stack + frame.old_vmo]
+                                        invoke gmenu.validate
+                                        if r0 ~= 0 then
+                                            addr @a0, pstate.comp
+                                            a1:32 = mem32[a0 + pstate.CompositorState.next_menu_gen]
+                                            a1 += 1
+                                            if a1 == 0 then
+                                                a1 = 1
+                                            end
+                                            mem32[a0 + pstate.CompositorState.next_menu_gen] = a1:32
+                                            t0 := sidx
+                                            t0 <<= 2
+                                            a2 = mem64[stack + frame.old_vmo]
+                                            addr @a3, pstate.surface_menu_len
+                                            mem32[a3 + t0] = a2:32
+                                            addr @a3, pstate.surface_menu_gen
+                                            mem32[a3 + t0] = a1:32
+                                        end
+                                    end
+
+                                    // If active_app_slot belongs to our client group, push live update to Wingull
+                                    addr @a0, pstate.comp
+                                    a1 = smem32[a0 + pstate.CompositorState.active_app_slot]
+                                    if a1 >=s 0 then
+                                        if a1 <s pstate.MAX_SURFACES then
+                                            t0 := sidx
+                                            t0 <<= 2
+                                            addr @a3, pstate.surface_group
+                                            t1:32 = mem32[a3 + t0]
+                                            a1 <<= 2
+                                            a2:32 = mem32[a3 + a1]
+                                            if t1:32 == a2:32 then
+                                                a0 = 1
+                                                invoke pstate.broadcast_active_menu
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+
                 // ---- MSG_CLOSE ----
                 when proto.MSG_CLOSE then
                     addr @a0, str_closed_pfx
@@ -6005,8 +6354,11 @@ region text, exec, align=16
             mem32[t0 + pstate.CompositorState.next_config_serial] = t1:32
             mem32[t0 + pstate.CompositorState.next_z_order] = t1:32
             mem32[t0 + pstate.CompositorState.next_press_serial] = t1:32
+            mem32[t0 + pstate.CompositorState.next_client_group_id] = t1:32
+            mem32[t0 + pstate.CompositorState.next_menu_gen] = t1:32
             t1 = pstate.SLOT_NONE
             mem32[t0 + pstate.CompositorState.focused_slot] = t1:32
+            mem32[t0 + pstate.CompositorState.active_app_slot] = t1:32
             mem32[t0 + pstate.CompositorState.hover_slot] = t1:32
             mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
             mem32[t0 + pstate.CompositorState.grab_slot] = t1:32
@@ -6269,6 +6621,7 @@ region text, exec, align=16
     emit font.text
     emit jpeg.text
     emit window.text
+    emit gmenu.text
     emit rt.text
     emit pstate.text
     emit anim.text

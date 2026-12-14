@@ -413,8 +413,18 @@ struct CompositorState, layout=c
     dim_wallpaper:           u8     // +0x795  0=off, 1=dim wallpaper in Dark style
     win_ctrl_side:           u8     // +0x796  0=Left (default), 1=Right
     win_ctrl_order:          u8     // +0x797  proto.WINCTRL_ORDER_* (0..5, default 0=CMM)
+    // Multi-window client groups & Global Menu state (APPEND-ONLY for VOPR!)
+    next_client_group_id:    u32    // +0x798  monotonic client process group id (>= 1)
+    active_app_slot:         i32    // +0x79C  last focused ROLE_WINDOW/ROLE_DIALOG (preserved during panel key-grab!)
+    active_app_surface_id:   u32    // +0x7A0  surface_id of active_app_slot (0 if none)
+    last_pushed_menu_surface: u32   // +0x7A4  dedup: last surface_id sent via SHELL_ACTIVE_MENU
+    last_pushed_menu_gen:    u32    // +0x7A8  dedup: last menu_gen sent via SHELL_ACTIVE_MENU
+    next_menu_gen:           u32    // +0x7AC  monotonic menu generation (>= 1)
+    menu_store_vmo:          u64    // +0x7B0  lazy RW VmObj holding validated per-surface GMNU copies
+    menu_store_va:           u64    // +0x7B8  mapped VA of menu_store_vmo
+    menu_store_bytes:        u64    // +0x7C0  byte size of menu_store_vmo
 end
-assert CompositorState.SIZE == 0x798
+assert CompositorState.SIZE == 0x7C8
 assert CompositorState.ALIGN == 8
 assert CompositorState.remote_h == 0x738
 assert CompositorState.hw_cursor_caps == 0x770
@@ -761,6 +771,30 @@ contract parallel_blur_backdrop
     stack_net 0
 end
 
+contract ensure_menu_store
+    inputs    none
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, abi.syscall_clobbers, flags
+    stack_max 128
+    stack_net 0
+end
+
+contract resolve_slot_menu
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.ret0, abi.t0, abi.t1, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract broadcast_active_menu
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, abi.syscall_clobbers, flags
+    stack_max 512
+    stack_net 0
+end
+
 // ============================================================================
 // Global State Regions (Emitted by porygon.asm)
 // ============================================================================
@@ -792,6 +826,12 @@ region bss, nobits, align=16
     lock_pressed_btn:     reserve u32[1]
     porygon_pool:         reserve u8[workers.WorkerPool.SIZE]
     worker_blur_scratch:  reserve u32[8 * WORKER_BLUR_SCRATCH_PX]
+    // Parallel per-surface metadata (keeps SurfaceSlot.SIZE == 432 for VOPR)
+    surface_group:          reserve u32[MAX_SURFACES]
+    surface_client_created: reserve u32[MAX_SURFACES]
+    surface_menu_len:       reserve u32[MAX_SURFACES]
+    surface_menu_gen:       reserve u32[MAX_SURFACES]
+    active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
 end
 
 // ============================================================================
@@ -2023,6 +2063,26 @@ region text, align=16
                 // Mark closing immediately so hit-test, window list, focus & events skip this slot
                 t1 = 1
                 mem32[slotp + SurfaceSlot.closing] = t1:32
+                // Clear parallel group/menu metadata for this surface slot
+                t0 := slot_i
+                t0 <<= 2
+                t1 = 0
+                addr @a0, surface_group
+                mem32[a0 + t0] = t1:32
+                addr @a0, surface_client_created
+                mem32[a0 + t0] = t1:32
+                addr @a0, surface_menu_len
+                mem32[a0 + t0] = t1:32
+                addr @a0, surface_menu_gen
+                mem32[a0 + t0] = t1:32
+                addr @a0, comp
+                t1:32 = mem32[a0 + CompositorState.active_app_slot]
+                if t1:32 == slot_i:32 then
+                    t1 = SLOT_NONE
+                    mem32[a0 + CompositorState.active_app_slot] = t1:32
+                    t1 = 0
+                    mem32[a0 + CompositorState.active_app_surface_id] = t1:32
+                end
                 a0 := slot_i
                 a1:32 = mem32[slotp + SurfaceSlot.surface_id]
                 invoke invalidate_offers_for_surface
@@ -2120,6 +2180,13 @@ region text, align=16
                         a0 := r0
                         invoke slot_ptr
                         slotp := r0
+                        t1:32 = mem32[slotp + SurfaceSlot.role]
+                        if t1:32 ~= proto.ROLE_PANEL then
+                            addr @t0, comp
+                            mem32[t0 + CompositorState.active_app_slot] = new_foc:32
+                            t1:32 = mem32[slotp + SurfaceSlot.surface_id]
+                            mem32[t0 + CompositorState.active_app_surface_id] = t1:32
+                        end
                         t1:32 = mem32[slotp + SurfaceSlot.states]
                         t1 |= proto.STATE_FOCUSED
                         mem32[slotp + SurfaceSlot.states] = t1:32
@@ -2142,6 +2209,8 @@ region text, align=16
                 end
 
                 invoke broadcast_window_list
+                a0 = 0
+                invoke broadcast_active_menu
             .done:
                 r0 := new_foc
             end
@@ -2468,6 +2537,407 @@ region text, align=16
                 invoke workers.parallel_for
 
             .done:
+            end
+            ret
+        end
+
+    // ensure_menu_store() -> ret0 = mapped VA (0 on OOM)
+    // Lazily allocates ONE shared RW VmObj (MAX_SURFACES * GLOBAL_MENU_MAX_BYTES = 1 MiB demand-paged)
+    // so per-surface menus consume 0 persistent handles & 0 extra VMAs.
+    align 4
+    ensure_menu_store:
+        do
+            let vh @ abi.s0, alen @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
+            addr @t0, comp
+            r0 = mem64[t0 + CompositorState.menu_store_va]
+            if r0 ~= 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, align 16
+                movi @alen, MAX_SURFACES * proto.GLOBAL_MENU_MAX_BYTES
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                a2 := alen
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    r0 = 0
+                    goto .ems_done
+                end
+                vh := r0
+
+                movi @a0, HANDLE_SELF_SPACE
+                a1 = 0
+                a2 := vh
+                a3 = 0
+                a4 := alen
+                a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := vh
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    r0 = 0
+                    goto .ems_done
+                end
+                addr @t0, comp
+                mem64[t0 + CompositorState.menu_store_vmo] = vh
+                mem64[t0 + CompositorState.menu_store_va] = r0
+                mem64[t0 + CompositorState.menu_store_bytes] = alen
+            .ems_done:
+            end
+            ret
+        end
+
+    // resolve_slot_menu(slot_idx) -> ret0 = slot_idx owning effective GMNU (or SLOT_NONE)
+    // Uses slot_idx's own menu if set; otherwise inherits from another live window in the same client_group_id.
+    align 4
+    resolve_slot_menu:
+        do
+            let sidx @ abi.s0, grp @ abi.s1, i @ abi.s2
+            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            if a0 >=u MAX_SURFACES then
+                r0 = SLOT_NONE
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
+                sidx := a0
+                t0 := sidx
+                t0 <<= 2
+                addr @t1, surface_menu_len
+                t1:32 = mem32[t1 + t0]
+                if t1:32 >u 0 then
+                    r0 := sidx
+                    goto .rsm_done
+                end
+                addr @t1, surface_group
+                grp:32 = mem32[t1 + t0]
+                if grp:32 == 0 then
+                    r0 = SLOT_NONE
+                    goto .rsm_done
+                end
+                i = 0
+                while i <u MAX_SURFACES do
+                    t0 := i
+                    t0 <<= 2
+                    addr @t1, surface_group
+                    t1:32 = mem32[t1 + t0]
+                    if t1:32 == grp:32 then
+                        addr @t1, surface_menu_len
+                        t1:32 = mem32[t1 + t0]
+                        if t1:32 >u 0 then
+                            a0 := i
+                            invoke slot_ptr
+                            t0:32 = mem32[r0 + SurfaceSlot.in_use]
+                            t1:32 = mem32[r0 + SurfaceSlot.closing]
+                            if t0:32 >=u 2 then
+                                if t1:32 == 0 then
+                                    r0 := i
+                                    goto .rsm_done
+                                end
+                            end
+                        end
+                    end
+                    i += 1
+                end
+                r0 = SLOT_NONE
+            .rsm_done:
+            end
+            ret
+        end
+
+    // broadcast_active_menu(force) — pushes SHELL_ACTIVE_MENU to Emerald -> Wingull for active_app_slot.
+    // Inline fast-path (<= GLOBAL_MENU_INLINE_MAX = 3840 B, 0 VmObjs); sealed RO VmObj for > 3840 B.
+    // Deduplicated by (target_surface_id, menu_gen) when force == 0.
+    align 4
+    broadcast_active_menu:
+        do
+            let force @ abi.s0, aslot @ abi.s1, slotp @ abi.s2, mslot @ abi.s3, mlen @ abi.s4, mgen @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(tsid: u32, vh: u64, va: u64, alen: u64, desc: u8[ipc.ChanMsgDesc.SIZE], grant: u8[st.HandleGrant.SIZE]), align 16
+                force := a0
+                slotp = 0
+                mslot = SLOT_NONE
+                mlen = 0
+                mgen = 0
+                addr_stack @t0, frame.tsid
+                t1 = 0
+                mem32[t0] = t1:32
+
+                addr @t0, comp
+                t1:32 = mem32[t0 + CompositorState.has_shell]
+                if t1:32 == 0 then
+                    goto .bam_done
+                end
+                t1:32 = mem32[t0 + CompositorState.locked]
+                if t1:32 ~= 0 then
+                    aslot = SLOT_NONE
+                else
+                    aslot = smem32[t0 + CompositorState.active_app_slot]
+                end
+
+                if aslot >=s 0 then
+                    if aslot <s MAX_SURFACES then
+                        a0 := aslot
+                        invoke slot_ptr
+                        slotp := r0
+                        t0:32 = mem32[slotp + SurfaceSlot.in_use]
+                        t1:32 = mem32[slotp + SurfaceSlot.closing]
+                        if t0:32 >=u 2 then
+                            if t1:32 == 0 then
+                                t0:32 = mem32[slotp + SurfaceSlot.role]
+                                if t0:32 ~= proto.ROLE_PANEL then
+                                    t1:32 = mem32[slotp + SurfaceSlot.surface_id]
+                                    addr_stack @t0, frame.tsid
+                                    mem32[t0] = t1:32
+                                    a0 := aslot
+                                    invoke resolve_slot_menu
+                                    mslot := r0
+                                    if mslot >=s 0 then
+                                        t0 := mslot
+                                        t0 <<= 2
+                                        addr @t1, surface_menu_len
+                                        mlen:32 = mem32[t1 + t0]
+                                        addr @t1, surface_menu_gen
+                                        mgen:32 = mem32[t1 + t0]
+                                    end
+                                else
+                                    slotp = 0
+                                end
+                            else
+                                slotp = 0
+                            end
+                        else
+                            slotp = 0
+                        end
+                    end
+                end
+
+                // Deduplicate unchanged active menu unless force != 0
+                addr_stack @a0, frame.tsid
+                a0:32 = mem32[a0]
+                if force == 0 then
+                    addr @t0, comp
+                    t1:32 = mem32[t0 + CompositorState.last_pushed_menu_surface]
+                    if t1:32 == a0:32 then
+                        t1:32 = mem32[t0 + CompositorState.last_pushed_menu_gen]
+                        if t1:32 == mgen:32 then
+                            goto .bam_done
+                        end
+                    end
+                end
+                addr @t0, comp
+                mem32[t0 + CompositorState.last_pushed_menu_surface] = a0:32
+                mem32[t0 + CompositorState.last_pushed_menu_gen] = mgen:32
+
+                // Build ActiveMenuHeader in active_menu_tx_buf
+                addr @a0, active_menu_tx_buf
+                a1 = proto.ActiveMenuHeader.SIZE
+                invoke mem.zero
+
+                addr @t0, active_menu_tx_buf
+                t1 = proto.SHELL_ACTIVE_MENU
+                mem16[t0 + proto.Header.kind] = t1
+                t1 = 0
+                mem16[t0 + proto.Header.flags] = t1
+                mem32[t0 + proto.Header.serial] = mgen:32
+                mem32[t0 + proto.Header.aux] = mlen:32
+                addr_stack @a1, frame.tsid
+                a1:32 = mem32[a1]
+                mem32[t0 + proto.ActiveMenuHeader.target_surface_id] = a1:32
+
+                if slotp ~= 0 then
+                    a2:32 = mem32[slotp + SurfaceSlot.title_len]
+                    if a2 >u 47 then
+                        a2 = 47
+                    end
+                    mem16[t0 + proto.ActiveMenuHeader.app_name_len] = a2
+                    if a2 >u 0 then
+                        a0 := t0
+                        a0 += proto.ActiveMenuHeader.app_name
+                        a1 := slotp
+                        a1 += SurfaceSlot.title
+                        invoke mem.copy
+                    end
+                    addr @t0, active_menu_tx_buf
+                    a2:32 = mem32[slotp + SurfaceSlot.app_id_len]
+                    if a2 >u 47 then
+                        a2 = 47
+                    end
+                    mem16[t0 + proto.ActiveMenuHeader.app_id_len] = a2
+                    if a2 >u 0 then
+                        a0 := t0
+                        a0 += proto.ActiveMenuHeader.app_id
+                        a1 := slotp
+                        a1 += SurfaceSlot.app_id
+                        invoke mem.copy
+                    end
+                end
+
+                // Check menu_store_va if mlen > 0
+                if mlen >u 0 then
+                    addr @t0, comp
+                    t1 = mem64[t0 + CompositorState.menu_store_va]
+                    if t1 == 0 then
+                        mlen = 0
+                        addr @t0, active_menu_tx_buf
+                        mem32[t0 + proto.Header.aux] = mlen:32
+                    end
+                end
+
+                // Fast path: 0 bytes or inline (<= GLOBAL_MENU_INLINE_MAX)
+                movi @t1, proto.GLOBAL_MENU_INLINE_MAX
+                if mlen <=u t1 then
+                    if mlen >u 0 then
+                        addr @a0, active_menu_tx_buf
+                        a0 += proto.ActiveMenuHeader.SIZE
+                        addr @t0, comp
+                        a1 = mem64[t0 + CompositorState.menu_store_va]
+                        t0 := mslot
+                        movi @t1, proto.GLOBAL_MENU_MAX_BYTES
+                        t0 *= t1
+                        a1 += t0
+                        a2 := mlen
+                        invoke mem.copy
+                    end
+                    addr @t0, active_menu_tx_buf
+                    t1 := mlen
+                    t1 += proto.ActiveMenuHeader.SIZE
+                    mem32[t0 + proto.Header.size] = t1:32
+                    movi @a0, HANDLE_SHELL
+                    a1 := t0
+                    a2 := t1
+                    a3 = 0
+                    invoke window.send_raw
+                    goto .bam_done
+                end
+
+                // Large menu (> 3840 B): create fresh sealed RO VmObj and move via GRANT_MOVE
+                t0 := mlen
+                t0 += 4095
+                t0 &= ~4095
+                addr_stack @t1, frame.alen
+                mem64[t1] = t0
+
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                a2 := t0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .bam_done
+                end
+                addr_stack @t1, frame.vh
+                mem64[t1] = r0
+
+                movi @a0, HANDLE_SELF_SPACE
+                a1 = 0
+                a2 := r0
+                a3 = 0
+                addr_stack @a4, frame.alen
+                a4 = mem64[a4]
+                a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    addr_stack @a1, frame.vh
+                    a1 = mem64[a1]
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    goto .bam_done
+                end
+                addr_stack @t1, frame.va
+                mem64[t1] = r0
+
+                a0 := r0
+                addr @t0, comp
+                a1 = mem64[t0 + CompositorState.menu_store_va]
+                t0 := mslot
+                movi @t1, proto.GLOBAL_MENU_MAX_BYTES
+                t0 *= t1
+                a1 += t0
+                a2 := mlen
+                invoke mem.copy
+
+                a0 = sc.SYS_VM_UNMAP
+                movi @a1, HANDLE_SELF_SPACE
+                addr_stack @a2, frame.va
+                a2 = mem64[a2]
+                addr_stack @a3, frame.alen
+                a3 = mem64[a3]
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+
+                a0 = sc.SYS_VMOBJ_SEAL_EXEC
+                addr_stack @a1, frame.vh
+                a1 = mem64[a1]
+                a2 = mm.VMO_SEAL_FLAG_READ_ONLY
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+
+                addr @t0, active_menu_tx_buf
+                t1 = proto.ActiveMenuHeader.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+
+                addr_stack @a0, frame.grant
+                addr_stack @t1, frame.vh
+                t1 = mem64[t1]
+                mem64[a0 + st.HandleGrant.src_handle] = t1
+                t1 = 0
+                mem32[a0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, typ.RIGHT_READ | typ.RIGHT_MAP | typ.RIGHT_INSPECT | typ.RIGHT_TRANSFER
+                mem32[a0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[a0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[a0 + st.HandleGrant.pad] = t1:32
+
+                addr_stack @a1, frame.desc
+                mem64[a1 + ipc.ChanMsgDesc.bytes_ptr] = t0
+                t1 = proto.ActiveMenuHeader.SIZE
+                mem32[a1 + ipc.ChanMsgDesc.bytes_len] = t1:32
+                mem64[a1 + ipc.ChanMsgDesc.handles_ptr] = a0
+                t1 = 1
+                mem32[a1 + ipc.ChanMsgDesc.handles_len] = t1:32
+                t1 = 0
+                mem32[a1 + ipc.ChanMsgDesc.flags] = t1:32
+                mem32[a1 + ipc.ChanMsgDesc.pad] = t1:32
+
+                a0 = sc.SYS_CHAN_SEND
+                movi @a1, HANDLE_SHELL
+                addr_stack @a2, frame.desc
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    addr_stack @a1, frame.vh
+                    a1 = mem64[a1]
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                end
+            .bam_done:
             end
             ret
         end
