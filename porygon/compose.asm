@@ -5436,9 +5436,9 @@ region text, align=16
                         t1 = mem64[stack + frame.rad_px]
                         mem32[a1 + effects.ShadowSpec.corner_radius] = t1:32
 
-                        // alpha = lerp_i32(46, 96, shadow_focus_q16), modulated by win_alpha / 255
-                        a0 = 46
-                        a1 = 96
+                        // alpha = lerp_i32(64, 108, shadow_focus_q16), modulated by win_alpha / 255
+                        a0 = 64
+                        a1 = 108
                         a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
                         invoke motion.lerp_i32
                         a1 = mem64[stack + frame.win_alpha]
@@ -5680,7 +5680,12 @@ region text, align=16
                             if t1:32 == color.THEME_DARK then
                                 movi @a0, 0xA6000000
                             else
-                                movi @a0, 0x6C000000
+                                a0 = 0x62
+                                a1 = 0x84
+                                a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
+                                invoke motion.lerp_i32
+                                a0 := r0
+                                a0 <<= 24
                             end
                             a1 = mem64[stack + frame.win_alpha]
                             if a1 <u 255 then
@@ -7018,7 +7023,7 @@ region text, align=16
                                                 mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
                                                 movi @t0, 0xECDDE3EC
                                                 mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                                                movi @t0, 0x6C000000
+                                                movi @t0, 0x80000000
                                                 mem32[a1 + surface.RoundedBoxSpec.border_color] = t0:32
                                             end
                                             t0 = 0
@@ -7617,7 +7622,7 @@ region text, align=16
                     addr_stack @t0, frame.box
                     mem32[t0 + surface.RoundedBoxSpec.fill_bottom] = r0:32
 
-                    movi @a0, 0x6C000000
+                    movi @a0, 0x80000000
                     a1 = mem64[stack + frame.at_alpha]
                     invoke color.scale_alpha
                     addr_stack @t0, frame.box

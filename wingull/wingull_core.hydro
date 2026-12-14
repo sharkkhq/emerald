@@ -2318,25 +2318,40 @@ region text
         return color.lerp_linear_rgb(light_c, dark_c, dt)
     end
 
-    function draw_button_pill_lerp(st: *const PanelState, s: *blit.BlitSurface, r: *const ui.Rect, rad: i32, hovered: bool, scale_q16: u32)
+    function button_zone_state(st: *const PanelState, zone: i32): u32
+        if st.pressed_zone == zone and st.hover_zone == zone then return 2 end
+        if st.hover_zone == zone then return 1 end
+        return 0
+    end
+
+    function draw_button_pill_lerp(st: *const PanelState, s: *blit.BlitSurface, r: *const ui.Rect, rad: i32, btn_state: u32, scale_q16: u32)
         local dt: u32 = theme_dark_q16(st)
         if dt == 0 or dt >= 65536 then
-            ui.draw_button_pill(s, r, rad, dt >= 65536, hovered, scale_q16)
+            ui.draw_button_pill_ex(s, r, rad, dt >= 65536, btn_state, scale_q16)
             return
         end
         if r.w <= 0 or r.h <= 0 then return end
-        local lt_top: u32 = 0xFFFAFAFA
-        local lt_bot: u32 = 0xFFEDEDED
-        local lt_bd: u32  = 0x64000000
+        local lt_top: u32 = 0xFFFFFFFF
+        local lt_bot: u32 = 0xFFECEDF1
+        local lt_bd: u32  = 0x78000000
         local lt_hi: u32  = 0xCCFFFFFF
         local dk_top: u32 = 0xFF454545
         local dk_bot: u32 = 0xFF3B3B3B
         local dk_bd: u32  = 0x8C000000
         local dk_hi: u32  = 0x14B0B0B0
-        if hovered then
-            lt_top = 0xFFF2F2F2
-            lt_bot = 0xFFE3E3E3
-            lt_bd  = 0x80000000
+        if btn_state == 2 then
+            lt_top = 0xFFD8DCE3
+            lt_bot = 0xFFD8DCE3
+            lt_bd  = 0x9E000000
+            lt_hi  = 0
+            dk_top = 0xFF292929
+            dk_bot = 0xFF292929
+            dk_bd  = 0xA4000000
+            dk_hi  = 0
+        elseif btn_state == 1 then
+            lt_top = 0xFFF3F4F7
+            lt_bot = 0xFFE1E4EA
+            lt_bd  = 0x9E000000
             dk_top = 0xFF4F4F4F
             dk_bot = 0xFF444444
             dk_bd  = 0xA4000000
@@ -2448,7 +2463,8 @@ region text
         s.clip_y1 = old_cy1
     end
 
-    function draw_switch(s: *blit.BlitSurface, xy_packed: u64, q: u32, knob_q16: u32, track_off: u32, accent500: u32)
+    function draw_switch(st: *const PanelState, s: *blit.BlitSurface, xy_packed: u64, knob_q16: u32, track_off: u32, accent500: u32)
+        local q: u32 = st.scale_q16
         local x_pt: i32 = ((xy_packed >> 32) & 0xFFFFFFFF) as i32
         local y_pt: i32 = (xy_packed & 0xFFFFFFFF) as i32
         local sw_c: u32 = track_off
@@ -2468,8 +2484,8 @@ region text
             radius_px = trad,
             scale_q16 = q,
             fill = sw_c,
-            border = 0x64000000,
-            inset = 0x38000000
+            border = lerp_theme_color(st, 0x78000000, 0x64000000),
+            inset = lerp_theme_color(st, 0x48000000, 0x38000000)
         }
         ui.draw_recessed_box(s, &r, &sw_st)
 
@@ -2487,11 +2503,14 @@ region text
             corner_radius = krad,
             offset_y = ui.scale_px_min1(1, q),
             spread = ui.scale_px_min1(2, q),
-            alpha = 48
+            alpha = motion.lerp_u32(92, 48, theme_dark_q16(st))
         }
         effects.draw_elevation_shadow(s, &ksh)
         ui.set_rect(&r, kx, ky, ksz, ksz)
-        ui.draw_card(s, &r, krad, 0xFFFAFAFA, 0x64000000, 0xCCFFFFFF)
+        ui.draw_card(s, &r, krad,
+            lerp_theme_color(st, 0xFFFFFFFF, 0xFFFAFAFA),
+            lerp_theme_color(st, 0x84000000, 0x64000000),
+            0xCCFFFFFF)
     end
 
     // ========================================================================
@@ -2519,7 +2538,15 @@ region text
         if st.launcher_view == 0 then
             ui.set_rect(&r, ui.scale_px(vx + 1, q), ui.scale_px(vy + 1, q), ui.scale_px_min1(29, q), ui.scale_px_min1(26, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(4, q), accent500)
+            if st.hover_zone == ZONE_VIEW_LIST then
+                ui.set_rect(&r, ui.scale_px(vx + 30, q), ui.scale_px(vy + 1, q), ui.scale_px_min1(29, q), ui.scale_px_min1(26, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(4, q), pal.hover_bg)
+            end
         else
+            if st.hover_zone == ZONE_VIEW_GRID then
+                ui.set_rect(&r, ui.scale_px(vx + 1, q), ui.scale_px(vy + 1, q), ui.scale_px_min1(29, q), ui.scale_px_min1(26, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(4, q), pal.hover_bg)
+            end
             ui.set_rect(&r, ui.scale_px(vx + 30, q), ui.scale_px(vy + 1, q), ui.scale_px_min1(29, q), ui.scale_px_min1(26, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(4, q), accent500)
         end
@@ -2583,7 +2610,7 @@ region text
 
             local clx: i32 = LAUNCHER_X + LAUNCHER_W - 36
             local cly: i32 = vy + 5
-            local cl_bg: u32 = pal.pill_bg
+            local cl_bg: u32 = lerp_theme_color(st, 0xFFE3E5EA, 0xFF3E3E3E)
             if st.hover_zone == ZONE_SEARCH_CLEAR then cl_bg = pal.hover_bg end
             ui.set_rect(&r, ui.scale_px(clx, q), ui.scale_px(cly, q), ui.scale_px_min1(18, q), ui.scale_px_min1(18, q))
             ui.fill_box(env.surface, &r, ui.scale_px_min1(9, q), cl_bg)
@@ -2740,8 +2767,9 @@ region text
                 local track_h: i32 = CAT_VIS_ROWS * 40 - 8
                 local track_y_px: i32 = ui.scale_px(track_y, q)
                 local track_h_px: i32 = ui.scale_px_min1(track_h, q)
+                local track_c: u32 = lerp_theme_color(st, 0x34000000, 0x1CB0B0B0)
                 ui.set_rect(&r, ui.scale_px(track_x, q), track_y_px, ui.scale_px_min1(4, q), track_h_px)
-                ui.fill_box(s, &r, ui.scale_px_min1(2, q), pal.divider)
+                ui.fill_box(s, &r, ui.scale_px_min1(2, q), track_c)
 
                 local sb_spec: motion.ScrollbarSpec = {
                     track_pos = track_y_px,
@@ -2755,7 +2783,7 @@ region text
                 }
                 local thumb_y_px: i32, thumb_h_px: i32 = motion.scrollbar_thumb(&sb_spec)
                 if thumb_h_px > 0 then
-                    local thumb_c: u32 = lerp_theme_color(st, 0x64000000, 0x2CB0B0B0)
+                    local thumb_c: u32 = lerp_theme_color(st, 0x82000000, 0x2CB0B0B0)
                     ui.set_rect(&r, ui.scale_px(track_x, q), thumb_y_px, ui.scale_px_min1(4, q), thumb_h_px)
                     ui.fill_box(s, &r, ui.scale_px_min1(2, q), thumb_c)
                 end
@@ -2816,7 +2844,7 @@ region text
         ui.draw_icon(env, &r, "go-next-symbolic", 16, pal.fg)
 
         ui.set_rect(&r, ui.scale_px(cx + 230, q), ui.scale_px(cy0 + 15, q), ui.scale_px_min1(56, q), ui.scale_px_min1(24, q))
-        draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(5, q), st.hover_zone == ZONE_CAL_TODAY, q)
+        draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(5, q), button_zone_state(st, ZONE_CAL_TODAY), q)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg
@@ -2954,7 +2982,7 @@ region text
         ui.set_rect(&r, ui.scale_px(nx + 32, q), ui.scale_px(ny0 + 14, q), ui.scale_px_min1(160, q), ui.scale_px_min1(34, q))
         ui.draw_text(env, &r, &ts, "Network", 7)
 
-        draw_switch(env.surface, pack_wh(nx + NET_W - 58, ny0 + 20), q, st.sw_q16[SW_NET], pal.track_off, accent500)
+        draw_switch(st, env.surface, pack_wh(nx + NET_W - 58, ny0 + 20), st.sw_q16[SW_NET], pal.track_off, accent500)
 
         // Connection info box (Pantheon recessed surface)
         local info_inset: u32 = lerp_theme_color(st, 0x38000000, 0x78000000)
@@ -3029,7 +3057,7 @@ region text
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(fx + 16, q), ui.scale_px(fy0 + 14, q), ui.scale_px_min1(180, q), ui.scale_px_min1(34, q))
         ui.draw_text(env, &r, &ts, "Do Not Disturb", 14)
-        draw_switch(env.surface, pack_wh(fx + NOTIF_W - 58, fy0 + 20), q, st.sw_q16[SW_DND], pal.track_off, accent500)
+        draw_switch(st, env.surface, pack_wh(fx + NOTIF_W - 58, fy0 + 20), st.sw_q16[SW_DND], pal.track_off, accent500)
 
         ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(fy0 + 52, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(1, q))
         ui.fill_box(env.surface, &r, 0, pal.divider)
@@ -3144,7 +3172,7 @@ region text
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 14, q), ui.scale_px_min1(160, q), ui.scale_px_min1(34, q))
         ui.draw_text(env, &r, &ts, "Dark Style", 10)
-        draw_switch(env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 20), q, st.sw_q16[SW_DARK], pal.track_off, accent500)
+        draw_switch(st, env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 20), st.sw_q16[SW_DARK], pal.track_off, accent500)
 
         // Row 2: Accent Color (8 Aqua swatches, y=112..134 -> E2E click at (806, 126))
         ts.face = font.FACE_SANS_MEDIUM as u32
@@ -3161,6 +3189,10 @@ region text
             local ac: u32 = color.accent_shade(ai, color.SHADE_500 as u32)
             local bd: u32 = pal.entry_border
             if ai == st.appear.accent then bd = sw_bd_act end
+            if st.hover_zone == (ZONE_ACCENT_BASE + (ai as i32)) then
+                ui.set_rect(&r, ui.scale_px(ax - 2, q), ui.scale_px(ay - 2, q), ui.scale_px_min1(26, q), ui.scale_px_min1(26, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(13, q), pal.hover_bg)
+            end
             ui.set_rect(&r, ui.scale_px(ax, q), ui.scale_px(ay, q), ui.scale_px_min1(22, q), ui.scale_px_min1(22, q))
             ui.draw_card(env.surface, &r, ui.scale_px_min1(11, q), ac, bd, 0)
             if ai == st.appear.accent then
@@ -3204,8 +3236,7 @@ region text
                 ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pal.entry_border, act_hi)
                 ts.fg = on_acc
             else
-                local is_hov: bool = (st.hover_zone == (ZONE_SCALE_BASE + si))
-                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), is_hov, q)
+                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_SCALE_BASE + si), q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, 4)
@@ -3220,7 +3251,7 @@ region text
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(qx + 38, q), ui.scale_px(qy0 + 162, q), ui.scale_px_min1(140, q), ui.scale_px_min1(24, q))
         ui.draw_text(env, &r, &ts, "Night Light", 11)
-        draw_switch(env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 163), q, st.sw_q16[SW_NIGHT], pal.track_off, accent500)
+        draw_switch(st, env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 163), st.sw_q16[SW_NIGHT], pal.track_off, accent500)
 
         // Divider hairline
         ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 191, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
@@ -3297,8 +3328,7 @@ region text
                 ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pal.entry_border, act_hi)
                 ts.fg = on_acc
             else
-                local is_hov: bool = (st.hover_zone == (ZONE_TEXT_SCALE_BASE + ti))
-                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), is_hov, q)
+                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_TEXT_SCALE_BASE + ti), q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, llen)
@@ -3348,7 +3378,7 @@ region text
             local vy: i32 = qy0 + 344
             // Mute toggle button (lx = 14..42)
             ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(vy, q), ui.scale_px_min1(28, q), ui.scale_px_min1(28, q))
-            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), st.hover_zone == ZONE_QUICK_AUDIO_MUTE, q)
+            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_QUICK_AUDIO_MUTE), q)
             ui.set_rect(&r, ui.scale_px(qx + 20, q), ui.scale_px(vy + 6, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
             if st.audio_muted ~= 0 or st.audio_vol == 0 then
                 ui.draw_icon(env, &r, "audio-volume-muted-symbolic", 27, pal.fg_muted)
@@ -3362,14 +3392,19 @@ region text
             ts.fg = pal.fg
             ts.flags = ui.TEXT_CENTER
             ui.set_rect(&r, ui.scale_px(qx + 46, q), ui.scale_px(vy, q), ui.scale_px_min1(24, q), ui.scale_px_min1(28, q))
-            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), st.hover_zone == ZONE_QUICK_AUDIO_DEC, q)
+            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_QUICK_AUDIO_DEC), q)
             ui.draw_text(env, &r, &ts, "-", 1)
 
             // Volume progress bar track (lx = 74..226, width 152 pt)
             local bar_x: i32 = qx + 74
             local bar_y: i32 = vy + 11
+            local track_bd: u32 = lerp_theme_color(st, 0x78000000, 0)
             ui.set_rect(&r, ui.scale_px(bar_x, q), ui.scale_px(bar_y, q), ui.scale_px_min1(152, q), ui.scale_px_min1(6, q))
-            ui.fill_box(env.surface, &r, ui.scale_px_min1(3, q), pal.track_off)
+            if track_bd ~= 0 then
+                ui.draw_card(env.surface, &r, ui.scale_px_min1(3, q), pal.track_off, track_bd, 0)
+            else
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(3, q), pal.track_off)
+            end
 
             local fill_w: i32 = (math.divide_unsigned_32(st.audio_vol * 152, 100)) as i32
             if fill_w > 152 then fill_w = 152 end
@@ -3383,12 +3418,30 @@ region text
             local knob_x: i32 = bar_x + fill_w - 6
             if knob_x < bar_x then knob_x = bar_x end
             if knob_x > (bar_x + 140) then knob_x = bar_x + 140 end
-            ui.set_rect(&r, ui.scale_px(knob_x, q), ui.scale_px(vy + 8, q), ui.scale_px_min1(12, q), ui.scale_px_min1(12, q))
-            ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), 0xFFFFFFFF, pal.entry_border, 0)
+            local kx_px: i32 = ui.scale_px(knob_x, q)
+            local ky_px: i32 = ui.scale_px(vy + 8, q)
+            local ksz_px: i32 = ui.scale_px_min1(12, q)
+            local krad_px: i32 = ui.scale_px_min1(6, q)
+            local vsh_a: u32 = motion.lerp_u32(88, 0, theme_dark_q16(st))
+            if vsh_a > 0 then
+                local vsh: effects.ShadowSpec = {
+                    x = kx_px,
+                    y = ky_px,
+                    width = ksz_px,
+                    height = ksz_px,
+                    corner_radius = krad_px,
+                    offset_y = ui.scale_px_min1(1, q),
+                    spread = ui.scale_px_min1(2, q),
+                    alpha = vsh_a
+                }
+                effects.draw_elevation_shadow(env.surface, &vsh)
+            end
+            ui.set_rect(&r, kx_px, ky_px, ksz_px, ksz_px)
+            ui.draw_card(env.surface, &r, krad_px, 0xFFFFFFFF, 0x8C000000, 0)
 
             // '+' step button (lx = 230..254)
             ui.set_rect(&r, ui.scale_px(qx + 230, q), ui.scale_px(vy, q), ui.scale_px_min1(24, q), ui.scale_px_min1(28, q))
-            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), st.hover_zone == ZONE_QUICK_AUDIO_INC, q)
+            draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_QUICK_AUDIO_INC), q)
             ui.draw_text(env, &r, &ts, "+", 1)
         end
     end

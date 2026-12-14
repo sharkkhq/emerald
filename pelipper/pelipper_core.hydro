@@ -1974,7 +1974,7 @@ region text
     // 1:1 elementary OS 8 Floating Frosted Capsule + Tooltip + Context Menu Renderer
     // ========================================================================
 
-    function render_tooltip_pill(st: *const DockState, env: *const ui.RenderEnv, cap_y: i32)
+    function render_tooltip_pill(st: *const DockState, env: *const ui.RenderEnv, cap_y: i32, dark_t: u32)
         if st.tip_item == ITEM_NONE or st.tip_anim_q16 == 0 then return end
         local lbl_ptr: *const u8 = "Multitasking View"
         local lbl_len: u32 = 17
@@ -2034,7 +2034,8 @@ region text
         local old_cy1: i32 = s.clip_y1
         if s.clip_y1 > tip_clip_y1 then s.clip_y1 = tip_clip_y1 end
 
-        local tip_sh_a: u32 = ui.scale_alpha_color(52 << 24, alpha_u8) >> 24
+        local tip_sh_base: u32 = motion.lerp_u32(84, 52, dark_t)
+        local tip_sh_a: u32 = ui.scale_alpha_color(tip_sh_base << 24, alpha_u8) >> 24
         if tip_sh_a > 0 then
             local sh: effects.ShadowSpec = {
                 x = rx,
@@ -2049,17 +2050,21 @@ region text
             effects.draw_elevation_shadow(s, &sh)
         end
 
+        local tip_bg: u32 = color.lerp_linear_rgb(0xF4F8F9FB, 0xEB1A1A1A, dark_t)
+        local tip_bd: u32 = color.lerp_linear_rgb(0x82000000, 0x20B0B0B0, dark_t)
+        local tip_hi: u32 = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
+        local tip_fg: u32 = color.lerp_linear_rgb(0xFF1E2025, 0xFFFFFFFF, dark_t)
         local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
         ui.draw_card(s, &r, ui.scale_px_min1(6, q),
-            ui.scale_alpha_color(0xEB1A1A1A, alpha_u8),
-            ui.scale_alpha_color(0x20B0B0B0, alpha_u8),
-            ui.scale_alpha_color(0x14B0B0B0, alpha_u8))
+            ui.scale_alpha_color(tip_bg, alpha_u8),
+            ui.scale_alpha_color(tip_bd, alpha_u8),
+            ui.scale_alpha_color(tip_hi, alpha_u8))
 
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_SEMIBOLD as u32,
             size_pt = 12,
             scale_q16 = tq,
-            fg = ui.scale_alpha_color(0xFFFFFFFF, alpha_u8),
+            fg = ui.scale_alpha_color(tip_fg, alpha_u8),
             flags = ui.TEXT_CENTER
         }
         ui.draw_text(env, &r, &ts, lbl_ptr, lbl_len as u64)
@@ -2212,16 +2217,17 @@ region text
         end
 
         // 2. Floating frosted translucent glass capsule (12-bit linear-light Light <-> Dark morph)
-        local cap_top: u32 = 0xAAFAFAFA
-        local cap_bot: u32 = 0x9EEAEAEA
-        local border_c: u32 = 0x6C000000
+        local cap_top: u32 = 0xB8F8F9FB
+        local cap_bot: u32 = 0xACE7E9EE
+        local border_c: u32 = 0x82000000
         local hi_c: u32 = 0xCCFFFFFF
-        local div_c: u32 = 0x4C000000
-        local dot_bg: u32 = 0x9C383838
-        local sh_alpha: u32 = 56
-        local ico_sh_alpha: u32 = 36
-        local icon_tint: u32 = 0xFF262626
-        local glow_base: u32 = 0x34FFFFFF
+        local div_c: u32 = 0x64000000
+        local dot_bg: u32 = 0xB0282C34
+        local sh_alpha: u32 = 84
+        local ico_sh_alpha: u32 = 48
+        local icon_tint: u32 = 0xFF1E2025
+        local glow_base: u32 = 0x2C000000
+        local press_glow: u32 = 0x42000000
         if dark_t >= Q16_ONE then
             cap_top = 0xB22C2C2C
             cap_bot = 0xAE1E1E1E
@@ -2233,17 +2239,19 @@ region text
             ico_sh_alpha = 54
             icon_tint = 0xFFF0F0F0
             glow_base = 0x24FFFFFF
+            press_glow = 0x24FFFFFF
         elseif dark_t > 0 then
-            cap_top = color.lerp_linear_rgb(0xAAFAFAFA, 0xB22C2C2C, dark_t)
-            cap_bot = color.lerp_linear_rgb(0x9EEAEAEA, 0xAE1E1E1E, dark_t)
-            border_c = color.lerp_linear_rgb(0x6C000000, 0xB8000000, dark_t)
+            cap_top = color.lerp_linear_rgb(0xB8F8F9FB, 0xB22C2C2C, dark_t)
+            cap_bot = color.lerp_linear_rgb(0xACE7E9EE, 0xAE1E1E1E, dark_t)
+            border_c = color.lerp_linear_rgb(0x82000000, 0xB8000000, dark_t)
             hi_c = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
-            div_c = color.lerp_linear_rgb(0x4C000000, 0x1CB0B0B0, dark_t)
-            dot_bg = color.lerp_linear_rgb(0x9C383838, 0x8CE4E4E4, dark_t)
-            sh_alpha = motion.lerp_u32(56, 84, dark_t)
-            ico_sh_alpha = motion.lerp_u32(36, 54, dark_t)
-            icon_tint = color.lerp_linear_rgb(0xFF262626, 0xFFF0F0F0, dark_t)
-            glow_base = color.lerp_linear_rgb(0x34FFFFFF, 0x24FFFFFF, dark_t)
+            div_c = color.lerp_linear_rgb(0x64000000, 0x1CB0B0B0, dark_t)
+            dot_bg = color.lerp_linear_rgb(0xB0282C34, 0x8CE4E4E4, dark_t)
+            sh_alpha = motion.lerp_u32(84, 84, dark_t)
+            ico_sh_alpha = motion.lerp_u32(48, 54, dark_t)
+            icon_tint = color.lerp_linear_rgb(0xFF1E2025, 0xFFF0F0F0, dark_t)
+            glow_base = color.lerp_linear_rgb(0x2C000000, 0x24FFFFFF, dark_t)
+            press_glow = color.lerp_linear_rgb(0x42000000, 0x24FFFFFF, dark_t)
         end
 
         local cap_x_px: i32 = ui.scale_px(DOCK_SIDE_MARGIN_PT as i32, q)
@@ -2305,9 +2313,15 @@ region text
             local ix_px: i32 = ui.scale_px(ico_x_pt, q)
             local hq: u32 = st.hover_q16[i]
 
-            if hq > 0 then
+            local is_pressed: bool = (st.pressed_item == (i as i32))
+            if hq > 0 or is_pressed then
                 local ga: u32 = ui.q16_to_u8(hq)
-                local glow_c: u32 = color.scale_alpha(glow_base, ga)
+                local gb: u32 = glow_base
+                if is_pressed then
+                    gb = press_glow
+                    if ga < 255 then ga = 255 end
+                end
+                local glow_c: u32 = color.scale_alpha(gb, ga)
                 ui.set_rect(&r, ui.scale_px(ix_pt + 1, q), glow_y_px, glow_w_px, glow_h_px)
                 ui.fill_box(s, &r, glow_rad_px, glow_c)
             end
@@ -2375,9 +2389,15 @@ region text
         local m_ix_px: i32 = ui.scale_px(m_ix_pt, q)
         local m_hq: u32 = st.hover_q16[12]
 
-        if m_hq > 0 then
+        local m_pressed: bool = (st.pressed_item == ITEM_MULTITASK)
+        if m_hq > 0 or m_pressed then
             local mga: u32 = ui.q16_to_u8(m_hq)
-            local mglow_c: u32 = color.scale_alpha(glow_base, mga)
+            local mgb: u32 = glow_base
+            if m_pressed then
+                mgb = press_glow
+                if mga < 255 then mga = 255 end
+            end
+            local mglow_c: u32 = color.scale_alpha(mgb, mga)
             ui.set_rect(&r, ui.scale_px(mx_pt + 1, q), glow_y_px, glow_w_px, glow_h_px)
             ui.fill_box(s, &r, glow_rad_px, mglow_c)
         end
@@ -2418,7 +2438,7 @@ region text
             end
         elseif st.tip_item ~= ITEM_NONE then
             if st.tip_anim_q16 > 0 then
-                render_tooltip_pill(st, env, cap_y)
+                render_tooltip_pill(st, env, cap_y, dark_t)
                 drew_overlay = true
             end
         end
