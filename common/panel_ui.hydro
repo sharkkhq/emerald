@@ -456,11 +456,10 @@ region text
         out.accent     = acc
         out.accent_bot = color.accent_shade(accent_idx, color.SHADE_700 as u32)
         out.accent_ink = color.contrast_ink(acc)
+        out.accent_text = accent_text(accent_idx, is_light == 0)
         if is_light ~= 0 then
-            out.accent_text = color.accent_shade(accent_idx, color.SHADE_700 as u32)
             out.accent_soft = color.scale_alpha(acc, 38)
         else
-            out.accent_text = color.accent_shade(accent_idx, color.SHADE_300 as u32)
             out.accent_soft = color.scale_alpha(acc, 54)
         end
     end

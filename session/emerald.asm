@@ -597,6 +597,7 @@ HANDLE_HTTP_CTL     = (1 << 16) | 11
 HANDLE_AUDIO_CTL    = (1 << 16) | 12
 HANDLE_VOLUMES_CTL  = (1 << 16) | 13
 HANDLE_NET_LISTEN   = (1 << 16) | 14
+HANDLE_GFS_APP_RO   = (1 << 16) | 15
 
 KEY_PORYGON_CTL     = 1
 KEY_WINGULL_CTL     = 2
@@ -693,7 +694,7 @@ struct SessionState, layout=c
     last_catalog_bytes: u32     // +0x244 byte size of entries in last_catalog_vmo
     last_menu_vmo:      u64     // +0x248 cached RO VmObj for SHELL_ACTIVE_MENU (> 3840 B), or 0
     last_menu_hdr_len:  u32     // +0x250 cached bytes in last_active_menu_buf (0 = none)
-    _pad_menu:          u32     // +0x254 alignment padding
+    has_gfs_app_ro:     u32     // +0x254 1 if Slot 15 HANDLE_GFS_APP_RO (/Applications [RO]) is present
 end
 assert SessionState.SIZE == 0x258
 assert SessionState.ALIGN == 8
@@ -1173,130 +1174,30 @@ region text, exec, align=16
         end
 
     // derive_app_storage_root(allow_apps_rw) -> ret0 = ChannelEnd (0 on fail), ret1 = err
-    // Security invariant: ONLY Files.app (ruby.files) receives /Applications [RW].
-    // All other storage_folder apps receive a derived namespace with /Applications [RO] and /System [RO]
-    // so no unprivileged app can modify app.toml manifests or overwrite other bundles!
+    // Security invariant: ONLY Files.app (ruby.files) derives from Slot 6 HANDLE_GFS_ROOT (/Applications [RW]).
+    // All other storage_folder apps derive from PID 1 overseer's pre-attenuated Slot 15 HANDLE_GFS_APP_RO
+    // (/Applications [RO] and /System [RO]) so no unprivileged app can modify app.toml or overwrite bundles!
     align 4
     derive_app_storage_root:
         do
-            let bcnt @ abi.s0, idx @ abi.s1, dst @ abi.s2, rw_r @ abi.s3, ro_r @ abi.s4
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
             if a0 ~= 0 then
                 movi @a0, HANDLE_GFS_ROOT
-                addr @a1, sst
-                a1 += SessionState.fs_port_h
-                a2 = 0
-                movi @a3, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
-                tail_invoke storage.derive_root
-            end
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(oinfo: u8[sproto.ObjectInfo.SIZE], binds: u8[7 * sproto.NamespaceBinding.SIZE], dptrs: u64[7], dlens: u64[7], drts: u64[7]), align 16
-                movi @rw_r, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
-                movi @ro_r, typ.RIGHT_READ | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT
-
-                addr_stack @t0, frame.dptrs
-                addr @t1, str_home_dir
-                mem64[t0 + 0] = t1
-                addr @t1, str_trash_dir
-                mem64[t0 + 8] = t1
-                addr @t1, str_settings_dir
-                mem64[t0 + 16] = t1
-                addr @t1, str_temp_dir
-                mem64[t0 + 24] = t1
-                addr @t1, str_volumes_dir
-                mem64[t0 + 32] = t1
-                addr @t1, str_apps_dir
-                mem64[t0 + 40] = t1
-                addr @t1, str_system_dir
-                mem64[t0 + 48] = t1
-
-                addr_stack @t0, frame.dlens
-                t1 = 4
-                mem64[t0 + 0] = t1
-                t1 = 5
-                mem64[t0 + 8] = t1
-                t1 = 8
-                mem64[t0 + 16] = t1
-                t1 = 4
-                mem64[t0 + 24] = t1
-                t1 = 7
-                mem64[t0 + 32] = t1
-                t1 = 12
-                mem64[t0 + 40] = t1
-                t1 = 6
-                mem64[t0 + 48] = t1
-
-                addr_stack @t0, frame.drts
-                mem64[t0 + 0] = rw_r
-                mem64[t0 + 8] = rw_r
-                mem64[t0 + 16] = rw_r
-                mem64[t0 + 24] = rw_r
-                mem64[t0 + 32] = rw_r
-                mem64[t0 + 40] = ro_r
-                mem64[t0 + 48] = ro_r
-
-                bcnt = 0
-                idx = 0
-                while idx <u 7 do
-                    t0 := idx
-                    t0 <<= 3
-                    addr_stack @a3, frame.dptrs
-                    a3 = mem64[a3 + t0]
-                    addr_stack @a4, frame.dlens
-                    a4 = mem64[a4 + t0]
+            else
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_gfs_app_ro]
+                if t1:32 ~= 0 then
+                    movi @a0, HANDLE_GFS_APP_RO
+                else
                     movi @a0, HANDLE_GFS_ROOT
-                    addr @a1, sst
-                    a1 += SessionState.fs_port_h
-                    a2 = 1
-                    addr_stack @a5, frame.oinfo
-                    invoke storage.open_path
-                    if r0 == err.OK then
-                        addr_stack @t0, frame.oinfo
-                        t1 = mem16[t0 + sproto.ObjectInfo.kind]
-                        if t1 == sproto.OBJECT_KIND_DIRECTORY then
-                            movi @dst, sproto.NamespaceBinding.SIZE
-                            dst *= bcnt
-                            addr_stack @t1, frame.binds
-                            dst += t1
-                            a0 := dst
-                            a1 = sproto.NamespaceBinding.SIZE
-                            invoke mem.zero
-                            addr_stack @t0, frame.oinfo
-                            t1 = mem64[t0 + sproto.ObjectInfo.object_id]
-                            mem64[dst + sproto.NamespaceBinding.target_object_id] = t1
-                            t0 := idx
-                            t0 <<= 3
-                            addr_stack @t1, frame.drts
-                            t1 = mem64[t1 + t0]
-                            mem32[dst + sproto.NamespaceBinding.rights] = t1:32
-                            addr_stack @a2, frame.dlens
-                            a2 = mem64[a2 + t0]
-                            mem16[dst + sproto.NamespaceBinding.name_bytes] = a2
-                            addr_stack @a1, frame.dptrs
-                            a1 = mem64[a1 + t0]
-                            a0 := dst
-                            a0 += sproto.NamespaceBinding.name
-                            invoke mem.copy
-                            bcnt += 1
-                        end
-                    end
-                    idx += 1
                 end
-
-                if bcnt == 0 then
-                    r0 = 0
-                    r1 = err.ERR_NOT_FOUND
-                    goto .dasr_done
-                end
-                movi @a0, HANDLE_GFS_ROOT
-                addr @a1, sst
-                a1 += SessionState.fs_port_h
-                addr_stack @a2, frame.binds
-                a3 := bcnt
-                invoke storage.derive_namespace
-            .dasr_done:
             end
-            ret
+            addr @a1, sst
+            a1 += SessionState.fs_port_h
+            a2 = 0
+            movi @a3, typ.RIGHT_READ | typ.RIGHT_WRITE | typ.RIGHT_ENUMERATE | typ.RIGHT_INSPECT | typ.RIGHT_FLUSH
+            tail_invoke storage.derive_root
         end
 
     // create_vmo_from_bytes(src_ptr, src_len, seal_exec) -> ret0 = vmo_h (0 on fail)
@@ -8119,6 +8020,23 @@ region text, exec, align=16
                             t1 = 1
                             mem32[t0 + SessionState.has_gfs] = t1:32
                         end
+                    end
+                end
+
+                // Slot 15: optional HANDLE_GFS_APP_RO (pre-attenuated /Applications [RO] namespace for general apps)
+                a0 = sc.SYS_HANDLE_INSPECT
+                movi @a1, HANDLE_GFS_APP_RO
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    r0 &= 0xFFFF
+                    if r0 == typ.OBJ_CHANNEL_END then
+                        addr @t0, sst
+                        t1 = 1
+                        mem32[t0 + SessionState.has_gfs_app_ro] = t1:32
                     end
                 end
 
