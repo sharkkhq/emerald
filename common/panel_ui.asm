@@ -178,6 +178,54 @@ assert PopoverPalette.track_off == 52
 assert PopoverPalette.hover_bg == 56
 assert PopoverPalette.shadow_alpha == 60
 
+struct ThemeSurfacePalette, layout=c
+    is_light: u32
+    win_bg_top: u32
+    win_bg_bot: u32
+    side_bg: u32
+    side_sep: u32
+    card_bg_top: u32
+    card_bg_bot: u32
+    card_border: u32
+    card_hi: u32
+    seg_bg: u32
+    hover_bg: u32
+    entry_bg: u32
+    entry_border: u32
+    divider: u32
+    fg_primary: u32
+    fg_secondary: u32
+    fg_dim: u32
+    accent: u32
+    accent_bot: u32
+    accent_ink: u32
+    accent_text: u32
+    accent_soft: u32
+end
+assert ThemeSurfacePalette.SIZE == 88
+assert ThemeSurfacePalette.is_light == 0
+assert ThemeSurfacePalette.win_bg_top == 4
+assert ThemeSurfacePalette.win_bg_bot == 8
+assert ThemeSurfacePalette.side_bg == 12
+assert ThemeSurfacePalette.side_sep == 16
+assert ThemeSurfacePalette.card_bg_top == 20
+assert ThemeSurfacePalette.card_bg_bot == 24
+assert ThemeSurfacePalette.card_border == 28
+assert ThemeSurfacePalette.card_hi == 32
+assert ThemeSurfacePalette.seg_bg == 36
+assert ThemeSurfacePalette.hover_bg == 40
+assert ThemeSurfacePalette.entry_bg == 44
+assert ThemeSurfacePalette.entry_border == 48
+assert ThemeSurfacePalette.divider == 52
+assert ThemeSurfacePalette.fg_primary == 56
+assert ThemeSurfacePalette.fg_secondary == 60
+assert ThemeSurfacePalette.fg_dim == 64
+assert ThemeSurfacePalette.accent == 68
+assert ThemeSurfacePalette.accent_bot == 72
+assert ThemeSurfacePalette.accent_ink == 76
+assert ThemeSurfacePalette.accent_text == 80
+assert ThemeSurfacePalette.accent_soft == 84
+
 // hydro: function scale_px(val: i32, scale_q16: u32): i32
 contract scale_px
     inputs    abi.arg0, abi.arg1
@@ -313,6 +361,13 @@ contract resolve_popover_palette
 end
 // hydro: function resolve_popover_palette_lerp(from_theme: u32, to_theme: u32, t_q16: u32, out: *PopoverPalette)
 contract resolve_popover_palette_lerp
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_net 0
+end
+// hydro: function derive_theme_palette(canvas_bg: u32, canvas_fg: u32, accent_idx: u32, out: *ThemeSurfacePalette)
+contract derive_theme_palette
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
@@ -1565,6 +1620,443 @@ resolve_popover_palette_lerp:
             t0 = mem64[stack + frame.l9]
             t0:32 := t0:32
             mem32[r_s0 + 60] = t0
+        .ret:
+        end
+        ret
+    end
+
+align 4
+derive_theme_palette:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l5: u64, l6: u64, l7: u64, l8: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, e0: u64), align 16
+            mem64[stack + frame.l0] = a0
+            mem64[stack + frame.l1] = a1
+            mem64[stack + frame.l2] = a2
+            r_s0 := a3
+            t0 = mem64[stack + frame.l0]
+            movi @t1, 4278190080
+            t0 |= t1
+            r_s1 := t0
+            t0 := r_s1
+            t0 >>= 16
+            t1 = 255
+            t0 &= t1
+            a0 := t0
+            invoke color.to_linear12
+            t0 := r0
+            mem64[stack + frame.l5] = t0
+            t0 := r_s1
+            t0 >>= 8
+            t1 = 255
+            t0 &= t1
+            a0 := t0
+            invoke color.to_linear12
+            t0 := r0
+            mem64[stack + frame.l6] = t0
+            t0 := r_s1
+            t1 = 255
+            t0 &= t1
+            a0 := t0
+            invoke color.to_linear12
+            t0 := r0
+            mem64[stack + frame.l7] = t0
+            t0 = 54
+            t1 = mem64[stack + frame.l5]
+            t0 *= t1
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = 183
+            t1 = mem64[stack + frame.l6]
+            t0 *= t1
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 += t1
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = 19
+            t1 = mem64[stack + frame.l7]
+            t0 *= t1
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 += t1
+            t0:32 := t0:32
+            t0 >>= 8
+            mem64[stack + frame.l8] = t0
+            r_s4 = 0
+            t0 = mem64[stack + frame.l8]
+            if t0 >=u 1150 then
+            r_s4 = 1
+            end
+            t0 := r_s4
+            mem32[r_s0] = t0
+            movi @a0, 4278848270
+            a1 := r_s1
+            a2 = 9830
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            r_s2 := t0
+            if r_s4 ~= 0 then
+            t0 = mem64[stack + frame.l8]
+            if t0 >u 3500 then
+            a0 := r_s1
+            a1 := r_s2
+            a2 = 2950
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 4] = t0
+            a0 := r_s1
+            a1 := r_s2
+            a2 = 4588
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 8] = t0
+            else
+            a0 := r_s1
+            a1 := r_s2
+            a2 = 1310
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 4] = t0
+            a0 := r_s1
+            a1 := r_s2
+            a2 = 2950
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 8] = t0
+            end
+            t0 = mem32[r_s0 + 4]
+            a0 := t0
+            a1 := r_s2
+            a2 = 3604
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 12] = t0
+            t0 = mem32[r_s0 + 12]
+            a0 := t0
+            a1 := r_s2
+            a2 = 10500
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 16] = t0
+            a0 := r_s1
+            movi @a1, 4294967295
+            a2 = 49151
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 20] = t0
+            a0 := r_s1
+            movi @a1, 4294967295
+            a2 = 36044
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 24] = t0
+            t0 = mem32[r_s0 + 8]
+            a0 := t0
+            a1 := r_s2
+            a2 = 11796
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 28] = t0
+            movi @t0, 2969567231
+            mem32[r_s0 + 32] = t0
+            t0 = mem32[r_s0 + 4]
+            a0 := t0
+            a1 := r_s2
+            a2 = 5243
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 36] = t0
+            t0 = mem32[r_s0 + 20]
+            a0 := t0
+            a1 := r_s2
+            a2 = 3932
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 40] = t0
+            movi @t0, 4294967295
+            mem32[r_s0 + 44] = t0
+            t0 = mem32[r_s0 + 8]
+            a0 := t0
+            a1 := r_s2
+            a2 = 13107
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 48] = t0
+            t0 = mem32[r_s0 + 24]
+            a0 := t0
+            a1 := r_s2
+            a2 = 6554
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 52] = t0
+            else
+            t0 = mem64[stack + frame.l8]
+            if t0 <u 25 then
+            t0 := r_s1
+            mem32[r_s0 + 12] = t0
+            a0 := r_s1
+            movi @a1, 4294967295
+            a2 = 983
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 4] = t0
+            a0 := r_s1
+            movi @a1, 4294967295
+            a2 = 655
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 8] = t0
+            else
+            a0 := r_s1
+            movi @a1, 4278519304
+            a2 = 16384
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 12] = t0
+            a0 := r_s1
+            movi @a1, 4294967295
+            a2 = 524
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 4] = t0
+            t0 := r_s1
+            mem32[r_s0 + 8] = t0
+            end
+            t0 = mem32[r_s0 + 4]
+            a0 := t0
+            movi @a1, 4294967295
+            a2 = 2621
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 16] = t0
+            t0 = mem32[r_s0 + 4]
+            a0 := t0
+            movi @a1, 4294967295
+            a2 = 1704
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 20] = t0
+            t0 = mem32[r_s0 + 4]
+            a0 := t0
+            movi @a1, 4294967295
+            a2 = 1245
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 24] = t0
+            t0 = mem32[r_s0 + 20]
+            a0 := t0
+            movi @a1, 4294967295
+            a2 = 3604
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 28] = t0
+            movi @t0, 385875967
+            mem32[r_s0 + 32] = t0
+            t0 = mem64[stack + frame.l8]
+            if t0 <u 25 then
+            t0 = mem32[r_s0 + 20]
+            a0 := t0
+            movi @a1, 4294967295
+            a2 = 2294
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 36] = t0
+            else
+            t0 = mem32[r_s0 + 8]
+            a0 := t0
+            movi @a1, 4278190080
+            a2 = 19660
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 36] = t0
+            end
+            t0 = mem32[r_s0 + 20]
+            a0 := t0
+            movi @a1, 4294967295
+            a2 = 1966
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 40] = t0
+            t0 = mem32[r_s0 + 8]
+            a0 := t0
+            movi @a1, 4278190080
+            a2 = 13107
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 44] = t0
+            t0 = mem32[r_s0 + 28]
+            mem32[r_s0 + 48] = t0
+            t0 = mem32[r_s0 + 20]
+            a0 := t0
+            movi @a1, 4294967295
+            a2 = 2400
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 52] = t0
+            end
+            t0 = mem64[stack + frame.l1]
+            movi @t1, 4278190080
+            t0 |= t1
+            r_s3 := t0
+            t0 := r_s3
+            t0 >>= 16
+            t1 = 255
+            t0 &= t1
+            a0 := t0
+            invoke color.to_linear12
+            t0 := r0
+            mem64[stack + frame.l12] = t0
+            t0 := r_s3
+            t0 >>= 8
+            t1 = 255
+            t0 &= t1
+            a0 := t0
+            invoke color.to_linear12
+            t0 := r0
+            mem64[stack + frame.l13] = t0
+            t0 := r_s3
+            t1 = 255
+            t0 &= t1
+            a0 := t0
+            invoke color.to_linear12
+            t0 := r0
+            mem64[stack + frame.l14] = t0
+            t0 = 54
+            t1 = mem64[stack + frame.l12]
+            t0 *= t1
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = 183
+            t1 = mem64[stack + frame.l13]
+            t0 *= t1
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 += t1
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = 19
+            t1 = mem64[stack + frame.l14]
+            t0 *= t1
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 += t1
+            t0:32 := t0:32
+            t0 >>= 8
+            mem64[stack + frame.l15] = t0
+            if r_s4 ~= 0 then
+            t0 = mem64[stack + frame.l15]
+            if t0 >u 450 then
+            a0 := r_s3
+            movi @a1, 4279506200
+            a2 = 22937
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 56] = t0
+            else
+            t0 := r_s3
+            mem32[r_s0 + 56] = t0
+            end
+            t0 = mem32[r_s0 + 56]
+            a0 := t0
+            t0 = mem32[r_s0 + 20]
+            a1 := t0
+            a2 = 21000
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 60] = t0
+            t0 = mem32[r_s0 + 56]
+            a0 := t0
+            t0 = mem32[r_s0 + 20]
+            a1 := t0
+            a2 = 33000
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 64] = t0
+            else
+            t0 = mem64[stack + frame.l15]
+            if t0 <u 2600 then
+            a0 := r_s3
+            movi @a1, 4294309882
+            a2 = 26214
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 56] = t0
+            else
+            t0 := r_s3
+            mem32[r_s0 + 56] = t0
+            end
+            t0 = mem32[r_s0 + 56]
+            a0 := t0
+            t0 = mem32[r_s0 + 20]
+            a1 := t0
+            a2 = 26000
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 60] = t0
+            t0 = mem32[r_s0 + 56]
+            a0 := t0
+            t0 = mem32[r_s0 + 20]
+            a1 := t0
+            a2 = 38000
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 64] = t0
+            end
+            a0 = mem64[stack + frame.l2]
+            t0 = 2
+            t0:32 := t0:32
+            a1 := t0
+            invoke color.accent_shade
+            t0 := r0
+            mem64[stack + frame.l16] = t0
+            t0 = mem64[stack + frame.l16]
+            mem32[r_s0 + 68] = t0
+            a0 = mem64[stack + frame.l2]
+            t0 = 3
+            t0:32 := t0:32
+            a1 := t0
+            invoke color.accent_shade
+            t0 := r0
+            mem32[r_s0 + 72] = t0
+            a0 = mem64[stack + frame.l16]
+            invoke color.contrast_ink
+            t0 := r0
+            mem32[r_s0 + 76] = t0
+            if r_s4 ~= 0 then
+            a0 = mem64[stack + frame.l2]
+            t0 = 3
+            t0:32 := t0:32
+            a1 := t0
+            invoke color.accent_shade
+            t0 := r0
+            mem32[r_s0 + 80] = t0
+            a0 = mem64[stack + frame.l16]
+            a1 = 38
+            invoke color.scale_alpha
+            t0 := r0
+            mem32[r_s0 + 84] = t0
+            else
+            a0 = mem64[stack + frame.l2]
+            t0 = 1
+            t0:32 := t0:32
+            a1 := t0
+            invoke color.accent_shade
+            t0 := r0
+            mem32[r_s0 + 80] = t0
+            a0 = mem64[stack + frame.l16]
+            a1 = 54
+            invoke color.scale_alpha
+            t0 := r0
+            mem32[r_s0 + 84] = t0
+            end
         .ret:
         end
         ret
@@ -4496,7 +4988,7 @@ draw_icon:
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_4073
+            addr.near @t0, _hstr_4711
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l25
@@ -4787,7 +5279,7 @@ draw_icon:
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_4319
+            addr.near @t0, _hstr_4957
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l35
@@ -4896,14 +5388,14 @@ draw_icon:
 end
 
 region rodata
-_hstr_4073:
+_hstr_4711:
     byte "application-default-icon", 0
-_hstr_4319:
+_hstr_4957:
     byte "application-default-icon", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=422c841dcd3f3912f40b39f06df6c5f2949eeb40a6deadd611cc2d8aa8c863bd target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=4d4c8df9c80a7eb47c30f0209377164ab29bfc992db65990eb116d72240c5993
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=e7f19893c95677fce975afdbc7f40fdeb2e9dad3ff08301b87014533238ba8f4
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0

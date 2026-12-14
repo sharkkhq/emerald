@@ -40,7 +40,8 @@ HID_KEY_RALT           = 0xE6
 HID_KEY_RMETA          = 0xE7
 
 HOT_CORNER_COOLDOWN_NS = 300000000          // 300 ms debounce cooldown
-RESIZE_HALO_PT         = 8                  // Invisible 8pt outer CSD resize halo
+RESIZE_HALO_PT         = 10                 // Invisible 10pt outer CSD resize halo
+RESIZE_CORNER_PT       = 16                 // 16pt L-shaped outer corner snap zone
 
 // ============================================================================
 // Machine-Checked Routine Contracts
@@ -1220,11 +1221,12 @@ region text, align=16
         end
 
     // find_modal_dialog_for_slot(parent_slot: i32) -> ret0 = dialog_slot or SLOT_NONE
+    // Returns the topmost (highest z_order) active ROLE_DIALOG whose parent_id matches parent_slot.
     align 4
     find_modal_dialog_for_slot:
         do
             let pslot @ abi.arg0, want_id @ abi.arg1, i @ abi.arg2, ptr @ abi.arg3
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            let best_z @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
             pslot = sext32(pslot)
             if pslot <s 0 then
                 r0 = pstate.SLOT_NONE
@@ -1245,6 +1247,8 @@ region text, align=16
                 ret
             end
 
+            r0 = pstate.SLOT_NONE
+            best_z = 0
             addr @ptr, pstate.surfaces
             i = 0
             while i <u pstate.MAX_SURFACES do
@@ -1256,8 +1260,14 @@ region text, align=16
                         if t0:32 == proto.ROLE_DIALOG then
                             t1:32 = mem32[ptr + pstate.SurfaceSlot.parent_id]
                             if t1:32 == want_id:32 then
-                                r0 := i
-                                ret
+                                t0:32 = mem32[ptr + pstate.SurfaceSlot.z_order]
+                                if r0 <s 0 then
+                                    r0 := i
+                                    best_z := t0
+                                elseif t0 >=u best_z then
+                                    r0 := i
+                                    best_z := t0
+                                end
                             end
                         end
                     end
@@ -1265,7 +1275,6 @@ region text, align=16
                 ptr += pstate.SurfaceSlot.SIZE
                 i += 1
             end
-            r0 = pstate.SLOT_NONE
             ret
         end
 
@@ -1751,8 +1760,9 @@ region text, align=16
         end
 
     // hit_test_resize_halo(lx_pt: i32, ly_pt: i32) -> (ret0=slot_idx or -1, ret1=edge_mask)
-    // Checks invisible 8pt outer ring [x-8, x+w+8) x [y-8, y+h+8) outside [x, x+w) x [y, y+h)
-    // on top-to-bottom visible non-maximized, non-tiled FLAG_RESIZABLE ROLE_WINDOWs on active_workspace.
+    // Checks invisible 10pt outer ring [x-10, x+w+10) x [y-10, y+h+10) outside [x, x+w) x [y, y+h)
+    // with 16pt L-shaped outer corner snap zones on top-to-bottom visible non-maximized,
+    // non-tiled FLAG_RESIZABLE ROLE_WINDOWs on active_workspace.
     align 4
     hit_test_resize_halo:
         do
@@ -1833,6 +1843,42 @@ region text, align=16
                                                                 end
                                                             end
                                                             if a4 ~= 0 then
+                                                                // L-shaped 16pt outer corner snap zones
+                                                                movi @t1, proto.EDGE_LEFT | proto.EDGE_RIGHT
+                                                                t0 := a4
+                                                                t0 &= t1
+                                                                if t0 ~= 0 then
+                                                                    movi @t1, proto.EDGE_TOP | proto.EDGE_BOTTOM
+                                                                    t0 := a4
+                                                                    t0 &= t1
+                                                                    if t0 == 0 then
+                                                                        t0 := a1
+                                                                        t0 += RESIZE_CORNER_PT
+                                                                        if ly <s t0 then
+                                                                            a4 |= proto.EDGE_TOP
+                                                                        else
+                                                                            t0 := a1
+                                                                            t0 += a3
+                                                                            t0 -= RESIZE_CORNER_PT
+                                                                            if ly >=s t0 then
+                                                                                a4 |= proto.EDGE_BOTTOM
+                                                                            end
+                                                                        end
+                                                                    end
+                                                                else
+                                                                    t0 := a0
+                                                                    t0 += RESIZE_CORNER_PT
+                                                                    if lx <s t0 then
+                                                                        a4 |= proto.EDGE_LEFT
+                                                                    else
+                                                                        t0 := a0
+                                                                        t0 += a2
+                                                                        t0 -= RESIZE_CORNER_PT
+                                                                        if lx >=s t0 then
+                                                                            a4 |= proto.EDGE_RIGHT
+                                                                        end
+                                                                    end
+                                                                end
                                                                 t0:32 = mem32[a5 + pstate.SurfaceSlot.z_order]
                                                                 if best_s <s 0 then
                                                                     best_s := i
