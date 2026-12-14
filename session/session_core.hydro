@@ -66,7 +66,8 @@ export struct DesktopConfig
     wallpaper_spec_len:  u32
     wallpaper_fit:       u8
     dim_wallpaper:       u8
-    _wp_pad:             [2]u8
+    win_ctrl_side:       u8
+    win_ctrl_order:      u8
     wallpaper_spec:      [128]u8
 end
 
@@ -262,8 +263,8 @@ region text
         cfg.wallpaper_spec_len = copy_str(&cfg.wallpaper_spec[0], 128, "default:auto", 12)
         cfg.wallpaper_fit = proto.WP_FIT_ZOOM as u8
         cfg.dim_wallpaper = 0
-        cfg._wp_pad[0] = 0
-        cfg._wp_pad[1] = 0
+        cfg.win_ctrl_side = 0
+        cfg.win_ctrl_order = 0
     end
 
     function hex_nibble(c: u8): u32
@@ -593,6 +594,26 @@ region text
                     elseif streq_ci(vp, vl, "zoom", 4) then
                         cfg.wallpaper_fit = proto.WP_FIT_ZOOM as u8
                     end
+                elseif streq(kp, kl, "window_buttons_side", 19) then
+                    if streq_ci(vp, vl, "right", 5) then
+                        cfg.win_ctrl_side = 1
+                    elseif streq_ci(vp, vl, "left", 4) then
+                        cfg.win_ctrl_side = 0
+                    end
+                elseif streq(kp, kl, "window_buttons_order", 20) then
+                    if streq_ci(vp, vl, "close,minimize,maximize", 23) then
+                        cfg.win_ctrl_order = proto.WINCTRL_ORDER_CMM as u8
+                    elseif streq_ci(vp, vl, "minimize,maximize,close", 23) then
+                        cfg.win_ctrl_order = proto.WINCTRL_ORDER_MMC as u8
+                    elseif streq_ci(vp, vl, "close,maximize,minimize", 23) then
+                        cfg.win_ctrl_order = proto.WINCTRL_ORDER_CXM as u8
+                    elseif streq_ci(vp, vl, "maximize,minimize,close", 23) then
+                        cfg.win_ctrl_order = proto.WINCTRL_ORDER_XMC as u8
+                    elseif streq_ci(vp, vl, "minimize,close,maximize", 23) then
+                        cfg.win_ctrl_order = proto.WINCTRL_ORDER_MCM as u8
+                    elseif streq_ci(vp, vl, "maximize,close,minimize", 23) then
+                        cfg.win_ctrl_order = proto.WINCTRL_ORDER_XCM as u8
+                    end
                 end
             when toml.TOML_KV_BOOL then
                 local kp: *const u8 = ev.key_ptr as *const u8
@@ -812,12 +833,38 @@ region text
                 changed = 1
             end
         end
+        if (req.header.flags & (proto.PREF_FLAG_WINCTRL_VALID as u16)) ~= 0 then
+            local wflags: u32 = req.header.flags as u32
+            local side: u8 = 0
+            if (wflags & (proto.PREF_FLAG_WINCTRL_RIGHT as u32)) ~= 0 then
+                side = 1
+            end
+            local order: u32 = (wflags & (proto.PREF_FLAG_WINCTRL_ORDER_MASK as u32)) >> proto.PREF_FLAG_WINCTRL_ORDER_SHIFT
+            if order > 5 then
+                order = 0
+            end
+            if cfg.win_ctrl_side ~= side or cfg.win_ctrl_order ~= (order as u8) then
+                cfg.win_ctrl_side = side
+                cfg.win_ctrl_order = order as u8
+                changed = 1
+            end
+        end
         return changed
     end
 
     export function fill_prefs_req(cfg: *const DesktopConfig, req: *proto.PrefsRequest)
         req.header.kind = proto.SHELL_SET_PREFS as u16
-        req.header.flags = (proto.PREF_FLAG_DIM_VALID as u16) | ((cfg.dim_wallpaper as u16) & (proto.PREF_FLAG_DIM_WALLPAPER as u16))
+        local pflags: u32 = (proto.PREF_FLAG_DIM_VALID as u32) | ((cfg.dim_wallpaper as u32) & (proto.PREF_FLAG_DIM_WALLPAPER as u32))
+        pflags = pflags | (proto.PREF_FLAG_WINCTRL_VALID as u32)
+        if (cfg.win_ctrl_side & 1) ~= 0 then
+            pflags = pflags | (proto.PREF_FLAG_WINCTRL_RIGHT as u32)
+        end
+        local worder: u32 = cfg.win_ctrl_order as u32
+        if worder > 5 then
+            worder = 0
+        end
+        pflags = pflags | (worder << proto.PREF_FLAG_WINCTRL_ORDER_SHIFT)
+        req.header.flags = pflags as u16
         req.header.size = sizeof(proto.PrefsRequest) as u32
         req.header.serial = 0
         req.header.aux = 0
@@ -930,7 +977,27 @@ region text
         end
         pos = append_str(dst, cap, pos, "\"\ndim_wallpaper = ", 18)
         pos = append_bool(dst, cap, pos, cfg.dim_wallpaper as u32)
-        pos = append_str(dst, cap, pos, "\n", 1)
+        pos = append_str(dst, cap, pos, "\nwindow_buttons_side = \"", 24)
+        if (cfg.win_ctrl_side & 1) ~= 0 then
+            pos = append_str(dst, cap, pos, "right", 5)
+        else
+            pos = append_str(dst, cap, pos, "left", 4)
+        end
+        pos = append_str(dst, cap, pos, "\"\nwindow_buttons_order = \"", 26)
+        if cfg.win_ctrl_order == (proto.WINCTRL_ORDER_MMC as u8) then
+            pos = append_str(dst, cap, pos, "minimize,maximize,close", 23)
+        elseif cfg.win_ctrl_order == (proto.WINCTRL_ORDER_CXM as u8) then
+            pos = append_str(dst, cap, pos, "close,maximize,minimize", 23)
+        elseif cfg.win_ctrl_order == (proto.WINCTRL_ORDER_XMC as u8) then
+            pos = append_str(dst, cap, pos, "maximize,minimize,close", 23)
+        elseif cfg.win_ctrl_order == (proto.WINCTRL_ORDER_MCM as u8) then
+            pos = append_str(dst, cap, pos, "minimize,close,maximize", 23)
+        elseif cfg.win_ctrl_order == (proto.WINCTRL_ORDER_XCM as u8) then
+            pos = append_str(dst, cap, pos, "maximize,close,minimize", 23)
+        else
+            pos = append_str(dst, cap, pos, "close,minimize,maximize", 23)
+        end
+        pos = append_str(dst, cap, pos, "\"\n", 2)
         pos = append_str(dst, cap, pos, "\n[remote]\nremote_enabled = ", 27)
         pos = append_bool(dst, cap, pos, cfg.remote_enabled)
         pos = append_str(dst, cap, pos, "\nremote_port = ", 15)

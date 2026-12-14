@@ -735,7 +735,7 @@ region bss, write, nobits, align=16
     chan_ends:      reserve u64[2]
     chan_desc:      reserve u8[ipc.ChanMsgDesc.SIZE]
     chan_grant:     reserve u8[st.HandleGrant.SIZE]
-    toml_out_buf:   reserve u8[1024]
+    toml_out_buf:   reserve u8[2048]
     screenshot_seq: reserve u64
 
     dir_entries_buf: reserve u8[3840]
@@ -3139,7 +3139,7 @@ region text, exec, align=16
                 // Format TOML text via core.format_desktop_toml
                 addr @a0, desktop_cfg
                 addr @a1, toml_out_buf
-                a2 = 1024
+                a2 = 2048
                 invoke core.format_desktop_toml
                 if r0 == 0 then
                     goto .done

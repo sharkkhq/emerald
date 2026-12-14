@@ -2119,6 +2119,38 @@ region text, exec, align=16
                             end
                         end
 
+                        addr @a0, rx_msg_buf
+                        a1 = mem16[a0 + proto.Header.flags]
+                        t0 := a1
+                        t0 &= proto.PREF_FLAG_WINCTRL_VALID
+                        if t0 ~= 0 then
+                            t0 := a1
+                            t0 &= proto.PREF_FLAG_WINCTRL_RIGHT
+                            if t0 ~= 0 then
+                                a2 = 1
+                            else
+                                a2 = 0
+                            end
+                            t0 := a1
+                            t0 &= proto.PREF_FLAG_WINCTRL_ORDER_MASK
+                            t0 >>= proto.PREF_FLAG_WINCTRL_ORDER_SHIFT
+                            if t0 >u 5 then
+                                t0 = 0
+                            end
+                            addr @t1, pstate.comp
+                            a1 = mem8[t1 + pstate.CompositorState.win_ctrl_side]
+                            a0 = mem8[t1 + pstate.CompositorState.win_ctrl_order]
+                            if a1 ~= a2 then
+                                mem8[t1 + pstate.CompositorState.win_ctrl_side] = a2
+                                mem8[t1 + pstate.CompositorState.win_ctrl_order] = t0
+                                i |= 2
+                            elseif a0 ~= t0 then
+                                mem8[t1 + pstate.CompositorState.win_ctrl_side] = a2
+                                mem8[t1 + pstate.CompositorState.win_ctrl_order] = t0
+                                i |= 2
+                            end
+                        end
+
                         t0 := i
                         t0 &= 1
                         if t0 ~= 0 then

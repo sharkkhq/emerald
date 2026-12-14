@@ -411,7 +411,8 @@ struct CompositorState, layout=c
     wallpaper_solid_argb:    u32    // +0x790  explicit 0xFFRRGGBB when wallpaper_kind == 4
     wallpaper_fit:           u8     // +0x794  proto.WP_FIT_* (0=Zoom, 1=Centered, 2=Spanned)
     dim_wallpaper:           u8     // +0x795  0=off, 1=dim wallpaper in Dark style
-    _wp_pad:                 u8[2]  // +0x796  alignment tail
+    win_ctrl_side:           u8     // +0x796  0=Left (default), 1=Right
+    win_ctrl_order:          u8     // +0x797  proto.WINCTRL_ORDER_* (0..5, default 0=CMM)
 end
 assert CompositorState.SIZE == 0x798
 assert CompositorState.ALIGN == 8
@@ -422,6 +423,8 @@ assert CompositorState.custom_wp_bytes == 0x788
 assert CompositorState.wallpaper_solid_argb == 0x790
 assert CompositorState.wallpaper_fit == 0x794
 assert CompositorState.dim_wallpaper == 0x795
+assert CompositorState.win_ctrl_side == 0x796
+assert CompositorState.win_ctrl_order == 0x797
 assert CompositorState.nl_cached_strength == 0x2F8
 assert CompositorState.resize_pending == 0x2FC
 assert CompositorState.nl_g_lut == 0x300
@@ -1720,6 +1723,17 @@ region text, align=16
                 a2:32 = mem32[a1 + CompositorState.text_scale]
                 a2 &= 3
                 a2 <<= proto.CFG_FLAG_TEXT_SCALE_SHIFT
+                t1 |= a2
+                a2 = mem8[a1 + CompositorState.win_ctrl_side]
+                a2 &= 1
+                if a2 ~= 0 then
+                    t1 |= proto.CFG_FLAG_WINCTRL_RIGHT
+                end
+                a2 = mem8[a1 + CompositorState.win_ctrl_order]
+                if a2 >u 5 then
+                    a2 = 0
+                end
+                a2 <<= proto.CFG_FLAG_WINCTRL_ORDER_SHIFT
                 t1 |= a2
                 mem32[t0 + proto.ConfigureEvent.flags] = t1:32
 
