@@ -9,6 +9,7 @@
 //   Slot 7:    HANDLE_SHELL_CTL (ChannelEnd to emerald.exe)
 
 import "l0/types.asm" as typ
+import "l0/mm_types.asm" as mm
 import "l0/ipc_types.asm" as ipc
 import "l0/dev_types.asm" as devt
 import "l0/syscalls.asm" as sc
@@ -125,8 +126,14 @@ struct HostState, layout=c
     expected_h:     u32         // +0x5C  expected logical height from latest MSG_OPEN (stale-configure guard)
     has_telemetry:  u32         // +0x60  1 if optional read-only Slot 9 HANDLE_TELEMETRY is valid
     _pad_telem:     u32         // +0x64  8-byte alignment tail
+    cat_vmo:        u64         // +0x68  mapped sealed RO AppCatalog VmObj handle (0 if empty)
+    cat_va:         u64         // +0x70  mapped RO VA of cat_vmo
+    cat_map_bytes:  u64         // +0x78  page-aligned mapped length of cat_vmo
+    menu_vmo:       u64         // +0x80  mapped sealed RO GlobalMenu VmObj handle (> 3840 B), or 0
+    menu_va:        u64         // +0x88  mapped RO VA of menu_vmo
+    menu_map_bytes: u64         // +0x90  page-aligned mapped length of menu_vmo
 end
-assert HostState.SIZE == 0x68
+assert HostState.SIZE == 0x98
 assert HostState.ALIGN == 8
 
 // ============================================================================
@@ -478,6 +485,48 @@ region text, exec, align=16
                         a3 = 0
                         invoke window.send_raw
                     end
+
+                when core.ACTION_MENU_ACTION then
+                    a0 = core.BAR_HEIGHT_PT
+                    a1 = 0
+                    invoke send_panel_open
+                    addr @t0, hst
+                    t0:32 = mem32[t0 + HostState.has_shell]
+                    if t0:32 ~= 0 then
+                        movi @a0, HANDLE_SHELL_CTL
+                        a1 = proto.SHELL_MENU_ACTION
+                        a2:32 = mem32[ap + core.Action.menu_action_id]
+                        a3:32 = mem32[ap + core.Action.target_surface_id]
+                        invoke window.send_header
+                    end
+
+                when core.ACTION_CLOSE_WINDOW then
+                    a0 = core.BAR_HEIGHT_PT
+                    a1 = 0
+                    invoke send_panel_open
+                    addr @t0, hst
+                    t0:32 = mem32[t0 + HostState.has_shell]
+                    if t0:32 ~= 0 then
+                        movi @a0, HANDLE_SHELL_CTL
+                        a1 = proto.SHELL_CLOSE_WINDOW
+                        a2 = 0
+                        a3:32 = mem32[ap + core.Action.target_surface_id]
+                        invoke window.send_header
+                    end
+
+                when core.ACTION_MINIMIZE_WINDOW then
+                    a0 = core.BAR_HEIGHT_PT
+                    a1 = 0
+                    invoke send_panel_open
+                    addr @t0, hst
+                    t0:32 = mem32[t0 + HostState.has_shell]
+                    if t0:32 ~= 0 then
+                        movi @a0, HANDLE_SHELL_CTL
+                        a1 = proto.SHELL_MINIMIZE_WINDOW
+                        a2 = 0
+                        a3:32 = mem32[ap + core.Action.target_surface_id]
+                        invoke window.send_header
+                    end
                 end
             end
             ret
@@ -755,6 +804,9 @@ region text, exec, align=16
                         addr @a0, pstate
                         addr @a1, rx_buf
                         invoke core.on_configure
+                        addr @a0, pstate
+                        addr @a1, font_svc
+                        invoke core.update_menu_bar_layout
 
                         addr @t0, rx_buf
                         addr @a0, pool
@@ -925,15 +977,18 @@ region text, exec, align=16
     align 4
     drain_shell_events:
         do
-            let blen @ abi.s0, kind @ abi.s1
+            let blen @ abi.s0, kind @ abi.s1, rxh @ abi.s2, ecnt @ abi.s3, cbytes @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
                 invoke usys.u_clock_monotonic
                 addr @t0, pstate
                 mem64[t0 + core.PanelState.last_mono_ns] = r0
             .loop:
+                addr @t0, rx_handle
+                t1 = 0
+                mem64[t0] = t1
                 movi @a0, HANDLE_SHELL_CTL
                 addr @a1, rx_buf
                 movi @a2, ipc.CHAN_MAX_MSG_BYTES
@@ -956,20 +1011,11 @@ region text, exec, align=16
                     goto .done
                 end
                 blen := r0
-
                 addr @t0, rx_handle
-                a1 = mem64[t0]
-                if a1 ~= 0 then
-                    a0 = sc.SYS_HANDLE_CLOSE
-                    a2 = 0
-                    a3 = 0
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
+                rxh = mem64[t0]
 
                 if blen <u proto.Header.SIZE then
-                    goto .loop
+                    goto .drop_h
                 end
                 addr @t0, rx_buf
                 kind = mem16[t0 + proto.Header.kind]
@@ -982,10 +1028,130 @@ region text, exec, align=16
                     end
                 when proto.SHELL_APP_CATALOG then
                     if blen >=u proto.AppCatalogHeader.SIZE then
+                        ecnt:32 = mem32[t0 + proto.AppCatalogHeader.entry_count]
+                        cbytes:32 = mem32[t0 + proto.Header.aux]
+                        addr @t1, hst
+                        a0 = mem64[t1 + HostState.cat_vmo]
+                        a1 = mem64[t1 + HostState.cat_va]
+                        a2 = mem64[t1 + HostState.cat_map_bytes]
+                        a3 = 0
+                        mem64[t1 + HostState.cat_vmo] = a3
+                        mem64[t1 + HostState.cat_va] = a3
+                        mem64[t1 + HostState.cat_map_bytes] = a3
+                        addr @t1, pstate
+                        mem64[t1 + core.PanelState.catalog_entries] = a3
+                        mem32[t1 + core.PanelState.catalog_count] = a3:32
+                        if a0 ~= 0 then
+                            invoke rt.free_vmo
+                        end
+
+                        if ecnt >u 0 then
+                            if rxh ~= 0 then
+                                t0 := ecnt
+                                movi @t1, proto.AppCatalogEntry.SIZE
+                                t0 *= t1
+                                if cbytes >=u t0 then
+                                    a4 := cbytes
+                                    a4 += 4095
+                                    a4 &= ~4095
+                                    cbytes := a4
+                                    movi @a0, proto.HANDLE_SELF_SPACE
+                                    a1 = 0
+                                    a2 := rxh
+                                    a3 = 0
+                                    a5 = mm.VM_PROT_READ
+                                    invoke usys.u_sys_vm_map
+                                    if r1 == err.OK then
+                                        addr @t1, hst
+                                        mem64[t1 + HostState.cat_vmo] = rxh
+                                        mem64[t1 + HostState.cat_va] = r0
+                                        mem64[t1 + HostState.cat_map_bytes] = cbytes
+                                        rxh = 0
+                                        addr @a0, pstate
+                                        a1 := r0
+                                        a2 := ecnt
+                                        invoke core.on_app_catalog
+                                        goto .drop_h
+                                    end
+                                end
+                            end
+                        end
+                        addr @a0, pstate
+                        a1 = 0
+                        a2 = 0
+                        invoke core.on_app_catalog
+                    end
+                when proto.SHELL_ACTIVE_MENU then
+                    if blen >=u proto.ActiveMenuHeader.SIZE then
+                        cbytes:32 = mem32[t0 + proto.Header.aux]
+                        addr @t1, hst
+                        a0 = mem64[t1 + HostState.menu_vmo]
+                        a1 = mem64[t1 + HostState.menu_va]
+                        a2 = mem64[t1 + HostState.menu_map_bytes]
+                        a3 = 0
+                        mem64[t1 + HostState.menu_vmo] = a3
+                        mem64[t1 + HostState.menu_va] = a3
+                        mem64[t1 + HostState.menu_map_bytes] = a3
+                        addr @t1, pstate
+                        mem64[t1 + core.PanelState.menu_data_ptr] = a3
+                        mem32[t1 + core.PanelState.menu_data_len] = a3:32
+                        if a0 ~= 0 then
+                            invoke rt.free_vmo
+                        end
+
+                        if cbytes >u 0 then
+                            if rxh ~= 0 then
+                                movi @t1, proto.GLOBAL_MENU_MAX_BYTES
+                                if cbytes <=u t1 then
+                                    a4 := cbytes
+                                    a4 += 4095
+                                    a4 &= ~4095
+                                    ecnt := a4
+                                    movi @a0, proto.HANDLE_SELF_SPACE
+                                    a1 = 0
+                                    a2 := rxh
+                                    a3 = 0
+                                    a5 = mm.VM_PROT_READ
+                                    invoke usys.u_sys_vm_map
+                                    if r1 == err.OK then
+                                        addr @t1, hst
+                                        mem64[t1 + HostState.menu_vmo] = rxh
+                                        mem64[t1 + HostState.menu_va] = r0
+                                        mem64[t1 + HostState.menu_map_bytes] = ecnt
+                                        rxh = 0
+                                        addr @a0, pstate
+                                        addr @a1, rx_buf
+                                        a2 := r0
+                                        a3 := cbytes
+                                        a4 = 0
+                                        addr @a5, font_svc
+                                        invoke core.on_active_menu
+                                        goto .drop_h
+                                    end
+                                end
+                            else
+                                t1 := cbytes
+                                t1 += proto.ActiveMenuHeader.SIZE
+                                if t1 <=u blen then
+                                    addr @a0, pstate
+                                    addr @a1, rx_buf
+                                    addr @a2, rx_buf
+                                    a2 += proto.ActiveMenuHeader.SIZE
+                                    a3 := cbytes
+                                    a4 = 1
+                                    addr @a5, font_svc
+                                    invoke core.on_active_menu
+                                    goto .drop_h
+                                end
+                            end
+                        end
                         addr @a0, pstate
                         addr @a1, rx_buf
-                        a2 := blen
-                        invoke core.on_app_catalog
+                        a2 = 0
+                        a3 = 0
+                        a4 = 0
+                        addr @a5, font_svc
+                        invoke core.on_active_menu
                     end
                 when proto.SHELL_SET_PREFS then
                     if blen >=u proto.PrefsRequest.SIZE then
@@ -993,6 +1159,9 @@ region text, exec, align=16
                         addr @a1, rx_buf
                         a2 := blen
                         invoke core.on_prefs
+                        addr @a0, pstate
+                        addr @a1, font_svc
+                        invoke core.update_menu_bar_layout
                     end
                 when proto.SHELL_SET_KEYMAP then
                     addr @a0, pstate
@@ -1044,6 +1213,16 @@ region text, exec, align=16
                         addr @a0, act_buf
                         invoke dispatch_action
                     end
+                end
+            .drop_h:
+                if rxh ~= 0 then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := rxh
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
                 end
                 goto .loop
             .done:
@@ -1277,6 +1456,23 @@ region text, exec, align=16
                     end
                 end
                 ev_i += 1
+            end
+
+            // Flush on-demand O(1) /Applications/ catalog refresh when user opens Apps or Ω panel
+            addr @t0, pstate
+            t1:32 = mem32[t0 + core.PanelState.want_catalog_refresh]
+            if t1:32 ~= 0 then
+                a0 = 0
+                mem32[t0 + core.PanelState.want_catalog_refresh] = a0:32
+                addr @t0, hst
+                t1:32 = mem32[t0 + HostState.has_shell]
+                if t1:32 ~= 0 then
+                    movi @a0, HANDLE_SHELL_CTL
+                    a1 = proto.SHELL_REFRESH_CATALOG
+                    a2 = 0
+                    a3 = 0
+                    invoke window.send_header
+                end
             end
 
             addr @t0, hst

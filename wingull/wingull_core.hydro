@@ -31,6 +31,7 @@ import "user/emerald/common/panel_ui.hydro" as ui
 
 export const BAR_HEIGHT_PT: u32      = 28
 export const LAUNCHER_HEIGHT_PT: u32 = 446
+export const MENU_CANVAS_H_PT: u32   = 446    // Fixed canvas while Omega/Launcher/AppMenu open -> 0 VMO churn on scrub!
 export const CALENDAR_HEIGHT_PT: u32 = 402
 export const NETWORK_HEIGHT_PT: u32  = 238
 export const NOTIF_HEIGHT_PT: u32    = 328
@@ -44,6 +45,9 @@ export const POPOVER_NETWORK: u32      = 3
 export const POPOVER_NOTIF: u32        = 4
 export const POPOVER_QUICK: u32        = 5
 export const POPOVER_DESKTOP_MENU: u32 = 6
+export const POPOVER_OMEGA: u32        = 7
+export const POPOVER_APP_MENU: u32     = 8
+export const POPOVER_ABOUT: u32        = 9
 
 export const ACTION_NONE: u32            = 0
 export const ACTION_LAUNCH_APP: u32      = 1
@@ -58,8 +62,11 @@ export const ACTION_LOCK_SESSION: u32    = 9
 export const ACTION_LOG_OUT: u32         = 10
 export const ACTION_CYCLE_KEYMAP: u32    = 11
 export const ACTION_SET_AUDIO: u32       = 12
+export const ACTION_MENU_ACTION: u32     = 13
+export const ACTION_CLOSE_WINDOW: u32    = 14
+export const ACTION_MINIMIZE_WINDOW: u32 = 15
 
-// Interactive hit zones
+// Interactive hit zones (disjoint ranges; uncapped catalog & global menu items!)
 const ZONE_NONE: i32             = 0
 const ZONE_BAR_APPS: i32         = 1
 const ZONE_BAR_CLOCK: i32        = 2
@@ -67,13 +74,12 @@ const ZONE_BAR_NET: i32          = 3
 const ZONE_BAR_NOTIF: i32        = 4
 const ZONE_BAR_QUICK: i32        = 5
 const ZONE_BAR_KEYMAP: i32       = 6
+const ZONE_BAR_OMEGA: i32        = 7
 
 const ZONE_VIEW_GRID: i32        = 10
 const ZONE_VIEW_LIST: i32        = 11
 const ZONE_SEARCH_CLEAR: i32     = 12
 const ZONE_CAT_BASE: i32         = 20    // 20..25 (6 categories)
-const ZONE_PAGE_BASE: i32        = 30    // 30..32 (up to 3 pages)
-const ZONE_APP_BASE: i32         = 100   // 100..123 (up to 24 catalog apps)
 
 const ZONE_CAL_PREV: i32         = 140
 const ZONE_CAL_NEXT: i32         = 141
@@ -103,6 +109,33 @@ const ZONE_QUICK_AUDIO_BAR: i32  = 249
 const ZONE_QUICK_AUDIO_INC: i32  = 255
 
 const ZONE_DMENU_BASE: i32       = 250   // 250..253 (4 desktop context items)
+const ZONE_OMEGA_BASE: i32       = 400   // 400..408 (9 Omega primary panel items)
+const ZONE_ABOUT_CLOSE: i32      = 450   // About Ruby card close pill
+const ZONE_BAR_MENU_BASE: i32    = 600   // 600..623 (top-level global menu headers)
+const ZONE_PAGE_BASE: i32        = 5000  // 5000..9999 (dynamic launcher pagination)
+const ZONE_APP_BASE: i32         = 10000 // 10000..19999 (uncapped launcher catalog apps)
+const ZONE_MENU_ITEM_BASE: i32   = 20000 // 20000+ (uncapped global menu dropdown items)
+
+const OMEGA_X: i32               = 6
+const OMEGA_Y: i32               = 32
+const OMEGA_W: i32               = 232
+const OMEGA_H: i32               = 278
+const OMEGA_ITEM_COUNT: u32      = 9
+
+const ABOUT_W: i32               = 292
+const ABOUT_H: i32               = 188
+const ABOUT_Y: i32               = 42
+
+const MAX_BAR_MENUS: u32         = 24
+const MENU_ROW_H: i32            = 26
+const MENU_SEP_H: i32            = 9
+const MENU_PAD_Y: i32            = 6
+const DEF_ACT_MINIMIZE: u32      = 0x7F000001
+const DEF_ACT_CLOSE: u32         = 0x7F000002
+const DEF_ACT_OPEN_APPS: u32     = 0x7F000003
+const DEF_ACT_OVERVIEW: u32      = 0x7F000004
+const DEF_ACT_SETTINGS: u32      = 0x7F000005
+const DEF_ACT_LOCK: u32          = 0x7F000006
 
 const LAUNCHER_X: i32         = 8
 const LAUNCHER_Y: i32         = 34
@@ -135,7 +168,6 @@ const TOAST_DURATION_NS: u64  = 4000000000
 const DMENU_W: i32            = 208
 const DMENU_H: i32            = 148
 
-const MAX_CATALOG: u32        = 24
 const MAX_NOTIFS: u32         = 8
 const SEARCH_CAP: u32         = 28
 const CAT_COUNT: u32          = 6
@@ -169,18 +201,6 @@ const SW_COUNT: u32           = 4
 // ============================================================================
 // Public Structs
 // ============================================================================
-
-export struct CatalogApp
-    name_len:    u16
-    cat_len:     u16
-    path_len:    u16
-    icon_len:    u16
-    is_overview: u32
-    name:        [32]u8
-    category:    [24]u8
-    path:        [48]u8
-    icon:        [40]u8
-end
 
 export struct NotifItem
     urgency:   u32
@@ -247,6 +267,23 @@ export struct PanelState
     dmenu_y:            i32
     catalog_count:      u32
     notif_count:        u32
+    want_catalog_refresh: u32
+    _pad_cat:           u32
+    catalog_entries:    *const proto.AppCatalogEntry   // mapped sealed RO VmObj from Emerald (uncapped!)
+    // Global Menu Bar (macOS-style active app menu + Omega primary panel)
+    active_surface_id:  u32
+    active_app_name_len: u32
+    active_app_id_len:  u32
+    menu_data_len:      u32
+    menu_data_ptr:      *const u8                      // points to menu_inline_buf or mapped RO VmObj
+    open_menu_idx:      i32                            // 0..bar_menu_count-1 when POPOVER_APP_MENU open
+    menu_sel_item:      i32                            // keyboard-selected item index in open menu/omega
+    bar_menu_count:     u32
+    bar_menu_x:         [24]i32
+    bar_menu_w:         [24]i32
+    active_app_name:    [48]u8
+    active_app_id:      [48]u8
+    menu_inline_buf:    [3840]u8
     toast_active:       u32
     toast_closing:      u32
     dirty:              u32
@@ -273,7 +310,6 @@ export struct PanelState
     cat_scroller:       motion.SmoothScroller
     clock_buf:          [24]u8
     search_buf:         [32]u8
-    catalog:            [24]CatalogApp
     notifs:             [8]NotifItem
 end
 
@@ -291,6 +327,8 @@ export struct Action
     text_scale:  u32
     audio_vol:   u32
     audio_muted: u32
+    menu_action_id: u32
+    target_surface_id: u32
     path:        [64]u8
 end
 
@@ -339,28 +377,312 @@ region text
         act.text_scale = 0xFFFFFFFF
         act.audio_vol = 0
         act.audio_muted = 0
+        act.menu_action_id = 0
+        act.target_surface_id = 0
     end
 
     // ========================================================================
-    // Dynamic App Catalog & Filtering Helpers
+    // Dynamic App Catalog & Filtering Helpers (Uncapped RO VmObj from Emerald)
     // ========================================================================
 
-    function set_catalog_entry(app: *CatalogApp, name: *const u8, cat: *const u8, path: *const u8, ico: *const u8, is_ov: u32)
-        app.name_len = ui.copy_bytes(&app.name[0], 32, name, ui.cstr_len(name, 31)) as u16
-        app.cat_len = ui.copy_bytes(&app.category[0], 24, cat, ui.cstr_len(cat, 23)) as u16
-        app.path_len = ui.copy_bytes(&app.path[0], 48, path, ui.cstr_len(path, 47)) as u16
-        app.icon_len = ui.copy_bytes(&app.icon[0], 40, ico, ui.cstr_len(ico, 39)) as u16
-        app.is_overview = is_ov
+    function has_catalog_app(st: *const PanelState, path_ptr: *const u8, path_len: u32): bool
+        if (st.catalog_entries as u64) == 0 or st.catalog_count == 0 then
+            return false
+        end
+        local s: u32 = 0
+        while s < path_len and path_ptr[s] == 47 do s += 1 end
+        local plen: u32 = path_len - s
+        for i in 0 ..< st.catalog_count do
+            local ent: *const proto.AppCatalogEntry = &st.catalog_entries[i]
+            local es: u32 = 0
+            local elen: u32 = ent.path_len as u32
+            while es < elen and ent.path[es] == 47 do es += 1 end
+            if ui.streq_ci(&ent.path[es], elen - es, &path_ptr[s], plen) then
+                return true
+            end
+        end
+        return false
     end
 
-    function init_default_catalog(st: *PanelState)
-        st.catalog_count = 6
-        set_catalog_entry(&st.catalog[0], "Terminal", "System", "/Applications/Terminal.app", "utilities-terminal", 0)
-        set_catalog_entry(&st.catalog[1], "Files", "System", "/Applications/Files.app", "system-file-manager", 0)
-        set_catalog_entry(&st.catalog[2], "Settings", "System", "/Applications/Settings.app", "preferences-system", 0)
-        set_catalog_entry(&st.catalog[3], "Code", "Development", "/Applications/Code.app", "accessories-text-editor", 0)
-        set_catalog_entry(&st.catalog[4], "Showcase", "Development", "/Applications/Showcase.app", "applications-development", 0)
-        set_catalog_entry(&st.catalog[5], "Multitasking View", "System", "", "multitasking-view", 1)
+    // ========================================================================
+    // Global Menu Bar Helpers ("GMNU" v1 + Sensible OS Defaults)
+    // ========================================================================
+
+    function has_valid_gmnu(st: *const PanelState): bool
+        if (st.menu_data_ptr as u64) == 0 or st.menu_data_len < (sizeof(proto.GlobalMenuHeader) as u32) then
+            return false
+        end
+        local hdr: *const proto.GlobalMenuHeader = st.menu_data_ptr as *const proto.GlobalMenuHeader
+        if hdr.magic ~= (proto.GLOBAL_MENU_MAGIC as u32) or hdr.version ~= (proto.GLOBAL_MENU_VERSION as u16) then
+            return false
+        end
+        if hdr.total_bytes ~= st.menu_data_len or hdr.menu_count == 0 then
+            return false
+        end
+        return true
+    end
+
+    function gmenu_section_count(st: *const PanelState): u32
+        if has_valid_gmnu(st) then
+            local hdr: *const proto.GlobalMenuHeader = st.menu_data_ptr as *const proto.GlobalMenuHeader
+            return hdr.menu_count as u32
+        end
+        if st.active_surface_id ~= 0 then
+            return 2        // Sensible OS default: [<AppName>] [Window]
+        end
+        return 1            // Desktop default: [Emerald]
+    end
+
+    function gmenu_section_title(st: *const PanelState, sec_idx: u32, out_len: *u32, out_flags: *u32): *const u8
+        if has_valid_gmnu(st) then
+            local hdr: *const proto.GlobalMenuHeader = st.menu_data_ptr as *const proto.GlobalMenuHeader
+            if sec_idx < (hdr.menu_count as u32) then
+                local secs: *const proto.GlobalMenuSection = (((st.menu_data_ptr as u64) + (hdr.sections_off as u64)) as *const proto.GlobalMenuSection)
+                local sp: *const u8 = (((st.menu_data_ptr as u64) + (hdr.strings_off as u64)) as *const u8)
+                out_len[0] = secs[sec_idx].title_len as u32
+                out_flags[0] = secs[sec_idx].flags as u32
+                return &sp[secs[sec_idx].title_off]
+            end
+        end
+        if st.active_surface_id ~= 0 then
+            if sec_idx == 0 then
+                out_flags[0] = proto.MENU_SEC_APP_TITLE as u32
+                if st.active_app_name_len > 0 then
+                    out_len[0] = st.active_app_name_len
+                    return &st.active_app_name[0]
+                end
+                out_len[0] = 11
+                return "Application"
+            end
+            out_flags[0] = 0
+            out_len[0] = 6
+            return "Window"
+        end
+        out_flags[0] = proto.MENU_SEC_APP_TITLE as u32
+        out_len[0] = 7
+        return "Emerald"
+    end
+
+    function gmenu_item_count(st: *const PanelState, sec_idx: u32): u32
+        if has_valid_gmnu(st) then
+            local hdr: *const proto.GlobalMenuHeader = st.menu_data_ptr as *const proto.GlobalMenuHeader
+            if sec_idx < (hdr.menu_count as u32) then
+                local secs: *const proto.GlobalMenuSection = (((st.menu_data_ptr as u64) + (hdr.sections_off as u64)) as *const proto.GlobalMenuSection)
+                return secs[sec_idx].item_count as u32
+            end
+            return 0
+        end
+        if st.active_surface_id ~= 0 then
+            if sec_idx == 0 then return 3 end   // Minimize, sep, Quit
+            return 2                            // Minimize, Close Window
+        end
+        return 5                                // Applications..., Multitasking View, sep, System Settings..., Lock Screen
+    end
+
+    struct MenuItemView
+        action_id: u32
+        label_len: u32
+        sc_len:    u32
+        flags:     u32
+        label:     *const u8
+        sc:        *const u8
+    end
+
+    function gmenu_item_info(st: *const PanelState, sec_idx: u32, item_idx: u32, out: *MenuItemView)
+        out.action_id = 0
+        out.label_len = 0
+        out.sc_len = 0
+        out.flags = 0
+        out.label = ""
+        out.sc = ""
+        if has_valid_gmnu(st) then
+            local hdr: *const proto.GlobalMenuHeader = st.menu_data_ptr as *const proto.GlobalMenuHeader
+            if sec_idx < (hdr.menu_count as u32) then
+                local secs: *const proto.GlobalMenuSection = (((st.menu_data_ptr as u64) + (hdr.sections_off as u64)) as *const proto.GlobalMenuSection)
+                if item_idx < (secs[sec_idx].item_count as u32) then
+                    local gi: u32 = (secs[sec_idx].first_item as u32) + item_idx
+                    if gi < (hdr.item_count as u32) then
+                        local items: *const proto.GlobalMenuItem = (((st.menu_data_ptr as u64) + (hdr.items_off as u64)) as *const proto.GlobalMenuItem)
+                        local sp: *const u8 = (((st.menu_data_ptr as u64) + (hdr.strings_off as u64)) as *const u8)
+                        out.action_id = items[gi].action_id
+                        out.label_len = items[gi].label_len as u32
+                        out.sc = &sp[items[gi].shortcut_off]
+                        out.sc_len = items[gi].shortcut_len as u32
+                        out.flags = items[gi].flags
+                        out.label = &sp[items[gi].label_off]
+                    end
+                end
+            end
+            return
+        end
+        if st.active_surface_id ~= 0 then
+            if sec_idx == 0 then
+                match item_idx
+                when 0 then
+                    out.action_id = DEF_ACT_MINIMIZE
+                    out.label = "Minimize Window"
+                    out.label_len = 15
+                    out.sc = "Ctrl+M"
+                    out.sc_len = 6
+                    out.flags = proto.MENU_ITEM_ENABLED as u32
+                when 1 then
+                    out.flags = proto.MENU_ITEM_SEPARATOR as u32
+                else
+                    out.action_id = DEF_ACT_CLOSE
+                    out.label = "Quit Application"
+                    out.label_len = 16
+                    out.sc = "Ctrl+Q"
+                    out.sc_len = 6
+                    out.flags = (proto.MENU_ITEM_ENABLED | proto.MENU_ITEM_DESTRUCTIVE) as u32
+                end
+            else
+                match item_idx
+                when 0 then
+                    out.action_id = DEF_ACT_MINIMIZE
+                    out.label = "Minimize"
+                    out.label_len = 8
+                    out.sc = "Ctrl+M"
+                    out.sc_len = 6
+                    out.flags = proto.MENU_ITEM_ENABLED as u32
+                else
+                    out.action_id = DEF_ACT_CLOSE
+                    out.label = "Close Window"
+                    out.label_len = 12
+                    out.sc = "Ctrl+W"
+                    out.sc_len = 6
+                    out.flags = proto.MENU_ITEM_ENABLED as u32
+                end
+            end
+            return
+        end
+        // Desktop (Emerald) default menu
+        match item_idx
+        when 0 then
+            out.action_id = DEF_ACT_OPEN_APPS
+            out.label = "Applications..."
+            out.label_len = 15
+            out.flags = proto.MENU_ITEM_ENABLED as u32
+        when 1 then
+            out.action_id = DEF_ACT_OVERVIEW
+            out.label = "Multitasking View"
+            out.label_len = 17
+            out.sc = "Super+S"
+            out.sc_len = 7
+            out.flags = proto.MENU_ITEM_ENABLED as u32
+        when 2 then
+            out.flags = proto.MENU_ITEM_SEPARATOR as u32
+        when 3 then
+            out.action_id = DEF_ACT_SETTINGS
+            out.label = "System Settings..."
+            out.label_len = 18
+            if has_catalog_app(st, "/Applications/Settings.app", 26) then
+                out.flags = proto.MENU_ITEM_ENABLED as u32
+            else
+                out.flags = 0
+            end
+        else
+            out.action_id = DEF_ACT_LOCK
+            out.label = "Lock Screen"
+            out.label_len = 11
+            out.sc = "Super+L"
+            out.sc_len = 7
+            out.flags = proto.MENU_ITEM_ENABLED as u32
+        end
+    end
+
+    function measure_text_px(fsvc: *const font.Service, face: u32, size_pt: u32, scale_q16: u32, text: *const u8, len: u64): i32
+        if (fsvc as u64) == 0 or len == 0 then
+            return ((len as i32) * 7)
+        end
+        local ppem: u32 = ((size_pt as u64) * (scale_q16 as u64) >> 10) as u32
+        local dp: font.DrawParams = {
+            face = face,
+            ppem_q6 = ppem,
+            x_q6 = 0,
+            base_y = 0,
+            fg_argb = 0xFFFFFFFF,
+            flags = 0,
+            cell_w = 0,
+            _pad = 0
+        }
+        return (font.measure_text(fsvc, &dp, text, len) + 32) >> 6
+    end
+
+    export function update_menu_bar_layout(st: *PanelState, fsvc: *const font.Service)
+        local n: u32 = gmenu_section_count(st)
+        if n > MAX_BAR_MENUS then n = MAX_BAR_MENUS end
+        local limit_x: i32 = (st.width_pt >> 1) - 86
+        if limit_x < 120 then limit_x = 120 end
+        local cur_x: i32 = 72
+        local vis: u32 = 0
+        local tq: u32 = ui.text_scale_q16(65536, st.text_scale)
+        for i in 0 ..< n do
+            local tlen: u32 = 0
+            local tfl: u32 = 0
+            local tptr: *const u8 = gmenu_section_title(st, i, &tlen, &tfl)
+            local tw_pt: i32 = ((tlen as i32) * 8)
+            if (fsvc as u64) ~= 0 and tlen > 0 then
+                local fface: u32 = font.FACE_SANS_MEDIUM as u32
+                if (tfl & (proto.MENU_SEC_APP_TITLE as u32)) ~= 0 or i == 0 then
+                    fface = font.FACE_SANS_BOLD as u32
+                end
+                local mpx: i32 = measure_text_px(fsvc, fface, 13, tq, tptr, tlen as u64)
+                if mpx > 0 then
+                    tw_pt = mpx
+                end
+            end
+            local w_pt: i32 = tw_pt + 16
+            if w_pt < 28 then w_pt = 28 end
+            if w_pt > 160 then w_pt = 160 end
+            if cur_x + w_pt > limit_x then
+                if vis == 0 and limit_x > (cur_x + 32) then
+                    w_pt = limit_x - cur_x
+                else
+                    break
+                end
+            end
+            st.bar_menu_x[vis] = cur_x
+            st.bar_menu_w[vis] = w_pt
+            cur_x += w_pt + 2
+            vis += 1
+        end
+        st.bar_menu_count = vis
+        if st.popover == POPOVER_APP_MENU and (st.open_menu_idx < 0 or (st.open_menu_idx as u32) >= vis) then
+            st.open_menu_idx = 0
+        end
+    end
+
+    function app_menu_bounds_pt(st: *const PanelState, sec_idx: u32, out: *ui.Rect): bool
+        local icnt: u32 = gmenu_item_count(st, sec_idx)
+        if icnt == 0 then return false end
+        local total_h: i32 = MENU_PAD_Y * 2
+        local max_chars: i32 = 18
+        local mv: MenuItemView
+        for ii in 0 ..< icnt do
+            gmenu_item_info(st, sec_idx, ii, &mv)
+            if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) ~= 0 then
+                total_h += MENU_SEP_H
+            else
+                total_h += MENU_ROW_H
+                local row_c: i32 = (mv.label_len as i32) + (mv.sc_len as i32) + 5
+                if row_c > max_chars then max_chars = row_c end
+            end
+        end
+        local max_h: i32 = (MENU_CANVAS_H_PT as i32) - 44
+        if total_h > max_h then total_h = max_h end
+        local cw: i32 = max_chars * 7 + 36
+        if cw < 196 then cw = 196 end
+        if cw > 320 then cw = 320 end
+        local cx: i32 = 72
+        if sec_idx < st.bar_menu_count then
+            cx = st.bar_menu_x[sec_idx]
+        end
+        if cx + cw > (st.width_pt - 6) then
+            cx = st.width_pt - cw - 6
+        end
+        if cx < 6 then cx = 6 end
+        ui.set_rect(out, cx, 32, cw, total_h)
+        return true
     end
 
     function cat_label_ptr(ci: u32): *const u8
@@ -384,21 +706,22 @@ region text
     end
 
     function app_matches_filter(st: *const PanelState, idx: u32): bool
-        if idx >= st.catalog_count then return false end
+        if (st.catalog_entries as u64) == 0 or idx >= st.catalog_count then return false end
+        local ent: *const proto.AppCatalogEntry = &st.catalog_entries[idx]
         if st.launcher_view == 1 and st.launcher_cat > 0 and st.search_len == 0 then
             local cp: *const u8 = cat_label_ptr(st.launcher_cat)
             local cl: u32 = cat_label_len(st.launcher_cat)
-            if not ui.streq_ci(&st.catalog[idx].category[0], st.catalog[idx].cat_len as u32, cp, cl) then
+            if not ui.streq_ci(&ent.category[0], ent.category_len as u32, cp, cl) then
                 return false
             end
         end
         if st.search_len == 0 then
             return true
         end
-        if ui.contains_ci(&st.catalog[idx].name[0], st.catalog[idx].name_len as u32, &st.search_buf[0], st.search_len) then
+        if ui.contains_ci(&ent.name[0], ent.name_len as u32, &st.search_buf[0], st.search_len) then
             return true
         end
-        if ui.contains_ci(&st.catalog[idx].category[0], st.catalog[idx].cat_len as u32, &st.search_buf[0], st.search_len) then
+        if ui.contains_ci(&ent.category[0], ent.category_len as u32, &st.search_buf[0], st.search_len) then
             return true
         end
         return false
@@ -813,7 +1136,18 @@ region text
             st.sw_target_q16[si] = iv
             st.sw_start_ns[si] = 0
         end
-        init_default_catalog(st)
+        st.catalog_entries = 0 as *const proto.AppCatalogEntry
+        st.catalog_count = 0
+        st.want_catalog_refresh = 0
+        st.active_surface_id = 0
+        st.active_app_name_len = 0
+        st.active_app_id_len = 0
+        st.menu_data_ptr = 0 as *const u8
+        st.menu_data_len = 0
+        st.open_menu_idx = -1
+        st.menu_sel_item = -1
+        st.bar_menu_count = 0
+        update_menu_bar_layout(st, 0 as *const font.Service)
         reset_cat_scroll(st)
         format_clock_fallback(st, 0)
         st.clock_minute = 0
@@ -894,40 +1228,38 @@ region text
         end
     end
 
-    export function on_app_catalog(st: *PanelState, msg_ptr: *const u8, msg_len: u32)
-        if msg_len < (sizeof(proto.AppCatalogHeader) as u32) then
-            return
-        end
-        local hdr: *const proto.AppCatalogHeader = msg_ptr as *const proto.AppCatalogHeader
-        local cnt: u32 = hdr.entry_count
-        if cnt == 0 then return end
-        if cnt > MAX_CATALOG then cnt = MAX_CATALOG end
+    // Uncapped RO VmObj AppCatalog update from Emerald (zero hardcoded apps!)
+    export function on_app_catalog(st: *PanelState, entries: *const proto.AppCatalogEntry, entry_count: u32)
+        st.catalog_entries = entries
+        st.catalog_count = entry_count
+        st.selected_idx = 0
+        st.launcher_page = 0
+        reset_cat_scroll(st)
+        st.dirty = 1
+    end
 
-        local base_off: u32 = sizeof(proto.AppCatalogHeader) as u32
-        local stride: u32 = sizeof(proto.AppCatalogEntry) as u32
-        local out_n: u32 = 0
-        for i in 0 ..< cnt do
-            local off: u32 = base_off + i * stride
-            if off + stride > msg_len then break end
-            local ent: *const proto.AppCatalogEntry = (((msg_ptr as u64) + (off as u64)) as *const proto.AppCatalogEntry)
-            st.catalog[out_n].name_len = ui.copy_bytes(&st.catalog[out_n].name[0], 32, &ent.name[0], ent.name_len as u32) as u16
-            st.catalog[out_n].cat_len = ui.copy_bytes(&st.catalog[out_n].category[0], 24, &ent.category[0], ent.category_len as u32) as u16
-            st.catalog[out_n].path_len = ui.copy_bytes(&st.catalog[out_n].path[0], 48, &ent.path[0], ent.path_len as u32) as u16
-            st.catalog[out_n].icon_len = ui.copy_bytes(&st.catalog[out_n].icon[0], 40, &ent.icon[0], ent.icon_len as u32) as u16
-            st.catalog[out_n].is_overview = 0
-            out_n += 1
+    // Authoritative active-app global menu update from Porygon -> Emerald -> Wingull
+    export function on_active_menu(st: *PanelState, hdr: *const proto.ActiveMenuHeader, gmnu_ptr: *const u8, gmnu_len: u32, is_inline: u32, fsvc: *const font.Service)
+        st.active_surface_id = hdr.target_surface_id
+        st.active_app_name_len = ui.copy_bytes(&st.active_app_name[0], 48, &hdr.app_name[0], hdr.app_name_len as u32)
+        st.active_app_id_len = ui.copy_bytes(&st.active_app_id[0], 48, &hdr.app_id[0], hdr.app_id_len as u32)
+        if gmnu_len > 0 and (gmnu_ptr as u64) ~= 0 then
+            if is_inline ~= 0 and gmnu_len <= (proto.GLOBAL_MENU_INLINE_MAX as u32) then
+                for i in 0 ..< gmnu_len do
+                    st.menu_inline_buf[i] = gmnu_ptr[i]
+                end
+                st.menu_data_ptr = &st.menu_inline_buf[0]
+                st.menu_data_len = gmnu_len
+            else
+                st.menu_data_ptr = gmnu_ptr
+                st.menu_data_len = gmnu_len
+            end
+        else
+            st.menu_data_ptr = 0 as *const u8
+            st.menu_data_len = 0
         end
-        if out_n < MAX_CATALOG then
-            set_catalog_entry(&st.catalog[out_n], "Multitasking View", "System", "", "multitasking-view", 1)
-            out_n += 1
-        end
-        if out_n > 0 then
-            st.catalog_count = out_n
-            st.selected_idx = 0
-            st.launcher_page = 0
-            reset_cat_scroll(st)
-            st.dirty = 1
-        end
+        update_menu_bar_layout(st, fsvc)
+        st.dirty = 1
     end
 
     export function on_prefs(st: *PanelState, msg_ptr: *const u8, msg_len: u32)
@@ -1385,6 +1717,17 @@ region text
         when POPOVER_DESKTOP_MENU then
             ui.set_rect(out, st.dmenu_x, st.dmenu_y, DMENU_W, DMENU_H)
             return true
+        when POPOVER_OMEGA then
+            ui.set_rect(out, OMEGA_X, OMEGA_Y, OMEGA_W, OMEGA_H)
+            return true
+        when POPOVER_APP_MENU then
+            if st.open_menu_idx >= 0 then
+                return app_menu_bounds_pt(st, st.open_menu_idx as u32, out)
+            end
+            return false
+        when POPOVER_ABOUT then
+            ui.set_rect(out, (st.width_pt - ABOUT_W) >> 1, ABOUT_Y, ABOUT_W, ABOUT_H)
+            return true
         else
             return false
         end
@@ -1399,8 +1742,21 @@ region text
     end
 
     function hit_test_top_bar(st: *const PanelState, x: i32): i32
-        if x >= 0 and x < 132 then
+        // Far-left: [Ω] Primary System Panel (x = 4..34)
+        if x >= 0 and x < 35 then
+            return ZONE_BAR_OMEGA
+        end
+        // Immediately right of Ω: [3x3 rounded-square Apps Grid] (x = 35..68)
+        if x >= 35 and x < 68 then
             return ZONE_BAR_APPS
+        end
+        // Global Menu Bar strip: [Bold AppName] [File] [Edit] [View] [Window] [Help] ...
+        for mi in 0 ..< st.bar_menu_count do
+            local mx: i32 = st.bar_menu_x[mi]
+            local mw: i32 = st.bar_menu_w[mi]
+            if x >= mx and x < (mx + mw) then
+                return ZONE_BAR_MENU_BASE + (mi as i32)
+            end
         end
         local rx_pt: i32 = st.width_pt - 96
         if x >= (rx_pt + 50) and x < (rx_pt + 80) then
@@ -1474,7 +1830,7 @@ region text
                 end
                 if vis > GRID_PER_PAGE and ly >= 362 and ly < 386 then
                     local pages: u32 = math.divide_unsigned_64((vis + GRID_PER_PAGE - 1) as u64, GRID_PER_PAGE as u64) as u32
-                    if pages > 3 then pages = 3 end
+                    if pages > 24 then pages = 24 end
                     local px0: i32 = (LAUNCHER_W - (pages as i32) * 20) >> 1
                     for pi in 0 ..< pages do
                         local dx: i32 = px0 + (pi as i32) * 20
@@ -1648,6 +2004,57 @@ region text
             if ly >= 78 and ly < 110 then return ZONE_DMENU_BASE + 2 end
             if ly >= 110 and ly < 142 then return ZONE_DMENU_BASE + 3 end
             return ZONE_NONE
+
+        when POPOVER_OMEGA then
+            if x < OMEGA_X or x >= (OMEGA_X + OMEGA_W) or y < OMEGA_Y or y >= (OMEGA_Y + OMEGA_H) then
+                return ZONE_NONE
+            end
+            local ly: i32 = y - OMEGA_Y
+            // 9 items separated into 5 groups: [0] | [1,2] | [3,4] | [5,6] | [7,8]
+            if ly >= 6 and ly < 32 then return ZONE_OMEGA_BASE + 0 end
+            if ly >= 41 and ly < 67 then return ZONE_OMEGA_BASE + 1 end
+            if ly >= 67 and ly < 93 then return ZONE_OMEGA_BASE + 2 end
+            if ly >= 102 and ly < 128 then return ZONE_OMEGA_BASE + 3 end
+            if ly >= 128 and ly < 154 then return ZONE_OMEGA_BASE + 4 end
+            if ly >= 163 and ly < 189 then return ZONE_OMEGA_BASE + 5 end
+            if ly >= 189 and ly < 215 then return ZONE_OMEGA_BASE + 6 end
+            if ly >= 224 and ly < 250 then return ZONE_OMEGA_BASE + 7 end
+            if ly >= 250 and ly < 276 then return ZONE_OMEGA_BASE + 8 end
+            return ZONE_NONE
+
+        when POPOVER_APP_MENU then
+            if st.open_menu_idx < 0 then return ZONE_NONE end
+            local br: ui.Rect
+            if not app_menu_bounds_pt(st, st.open_menu_idx as u32, &br) then return ZONE_NONE end
+            if x < br.x or x >= (br.x + br.w) or y < br.y or y >= (br.y + br.h) then
+                return ZONE_NONE
+            end
+            local ly: i32 = y - br.y
+            local cur_y: i32 = MENU_PAD_Y
+            local icnt: u32 = gmenu_item_count(st, st.open_menu_idx as u32)
+            local mv: MenuItemView
+            for ii in 0 ..< icnt do
+                gmenu_item_info(st, st.open_menu_idx as u32, ii, &mv)
+                if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) ~= 0 then
+                    cur_y += MENU_SEP_H
+                else
+                    if ly >= cur_y and ly < (cur_y + MENU_ROW_H) then
+                        if (mv.flags & (proto.MENU_ITEM_ENABLED as u32)) ~= 0 then
+                            return ZONE_MENU_ITEM_BASE + (ii as i32)
+                        end
+                        return ZONE_NONE
+                    end
+                    cur_y += MENU_ROW_H
+                end
+            end
+            return ZONE_NONE
+
+        when POPOVER_ABOUT then
+            local ax: i32 = (st.width_pt - ABOUT_W) >> 1
+            if x >= (ax + ABOUT_W - 88) and x < (ax + ABOUT_W - 16) and y >= (ABOUT_Y + ABOUT_H - 42) and y < (ABOUT_Y + ABOUT_H - 14) then
+                return ZONE_ABOUT_CLOSE
+            end
+            return ZONE_NONE
         end
 
         return ZONE_NONE
@@ -1729,8 +2136,21 @@ region text
             st.search_buf[0] = 0
             st.selected_idx = 0
             st.launcher_page = 0
+            st.want_catalog_refresh = 1
             reset_cat_scroll(st)
-            act.panel_h = LAUNCHER_HEIGHT_PT
+            act.panel_h = MENU_CANVAS_H_PT
+            act.key_grab = 1
+        when POPOVER_OMEGA then
+            st.menu_sel_item = -1
+            st.want_catalog_refresh = 1
+            act.panel_h = MENU_CANVAS_H_PT
+            act.key_grab = 1
+        when POPOVER_APP_MENU then
+            st.menu_sel_item = -1
+            act.panel_h = MENU_CANVAS_H_PT
+            act.key_grab = 1
+        when POPOVER_ABOUT then
+            act.panel_h = MENU_CANVAS_H_PT
             act.key_grab = 1
         when POPOVER_CALENDAR then
             act.panel_h = CALENDAR_HEIGHT_PT
@@ -1783,7 +2203,11 @@ region text
     end
 
     function zone_to_popover(z: i32): u32
+        if z >= ZONE_BAR_MENU_BASE and z < (ZONE_BAR_MENU_BASE + (MAX_BAR_MENUS as i32)) then
+            return POPOVER_APP_MENU
+        end
         match z
+        when ZONE_BAR_OMEGA then return POPOVER_OMEGA
         when ZONE_BAR_APPS then return POPOVER_LAUNCHER
         when ZONE_BAR_CLOCK then return POPOVER_CALENDAR
         when ZONE_BAR_NET then return POPOVER_NETWORK
@@ -1794,20 +2218,138 @@ region text
     end
 
     function trigger_app_launch(st: *PanelState, idx: u32, out_act: *Action): u32
-        if idx >= st.catalog_count then return ACTION_NONE end
+        if (st.catalog_entries as u64) == 0 or idx >= st.catalog_count then return ACTION_NONE end
         close_popover_immediate(st)
         st.dirty = 1
-        if st.catalog[idx].is_overview ~= 0 then
+        local ent: *const proto.AppCatalogEntry = &st.catalog_entries[idx]
+        out_act.kind = ACTION_LAUNCH_APP
+        out_act.panel_h = BAR_HEIGHT_PT
+        out_act.key_grab = 0
+        out_act.path_len = ui.copy_bytes(&out_act.path[0], 64, &ent.path[0], ent.path_len as u32)
+        return out_act.kind
+    end
+
+    function trigger_omega_item(st: *PanelState, idx: u32, out_act: *Action): u32
+        match idx
+        when 0 then
+            // About Ruby
+            set_popover(st, POPOVER_ABOUT, out_act)
+            return out_act.kind
+        when 1 then
+            // System Settings...
+            if has_catalog_app(st, "/Applications/Settings.app", 26) then
+                return trigger_path_launch(st, "/Applications/Settings.app", 26, out_act)
+            end
+            return ACTION_NONE
+        when 2 then
+            // Applications...
+            set_popover(st, POPOVER_LAUNCHER, out_act)
+            return out_act.kind
+        when 3 then
+            // Multitasking View
+            close_popover_immediate(st)
+            st.dirty = 1
             out_act.kind = ACTION_TOGGLE_OVERVIEW
             out_act.panel_h = BAR_HEIGHT_PT
             out_act.key_grab = 0
-        else
-            out_act.kind = ACTION_LAUNCH_APP
+            return ACTION_TOGGLE_OVERVIEW
+        when 4 then
+            // Close Active Window
+            if st.active_surface_id ~= 0 then
+                close_popover_immediate(st)
+                st.dirty = 1
+                out_act.kind = ACTION_CLOSE_WINDOW
+                out_act.target_surface_id = st.active_surface_id
+                out_act.panel_h = BAR_HEIGHT_PT
+                out_act.key_grab = 0
+                return ACTION_CLOSE_WINDOW
+            end
+            return ACTION_NONE
+        when 5 then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_LOCK_SESSION
             out_act.panel_h = BAR_HEIGHT_PT
             out_act.key_grab = 0
-            out_act.path_len = ui.copy_bytes(&out_act.path[0], 64, &st.catalog[idx].path[0], st.catalog[idx].path_len as u32)
+            return ACTION_LOCK_SESSION
+        when 6 then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_LOG_OUT
+            out_act.panel_h = BAR_HEIGHT_PT
+            out_act.key_grab = 0
+            return ACTION_LOG_OUT
+        when 7 then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_REBOOT
+            out_act.panel_h = BAR_HEIGHT_PT
+            out_act.key_grab = 0
+            return ACTION_REBOOT
+        when 8 then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_POWER_OFF
+            out_act.panel_h = BAR_HEIGHT_PT
+            out_act.key_grab = 0
+            return ACTION_POWER_OFF
+        else
+            return ACTION_NONE
         end
-        return out_act.kind
+    end
+
+    function trigger_app_menu_item(st: *PanelState, sec_idx: u32, item_idx: u32, out_act: *Action): u32
+        local mv: MenuItemView
+        gmenu_item_info(st, sec_idx, item_idx, &mv)
+        local act_id: u32 = mv.action_id
+        if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) ~= 0 or (mv.flags & (proto.MENU_ITEM_ENABLED as u32)) == 0 then
+            return ACTION_NONE
+        end
+        if act_id == DEF_ACT_OPEN_APPS then
+            set_popover(st, POPOVER_LAUNCHER, out_act)
+            return out_act.kind
+        elseif act_id == DEF_ACT_OVERVIEW then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_TOGGLE_OVERVIEW
+            out_act.panel_h = BAR_HEIGHT_PT
+            out_act.key_grab = 0
+            return ACTION_TOGGLE_OVERVIEW
+        elseif act_id == DEF_ACT_SETTINGS then
+            return trigger_path_launch(st, "/Applications/Settings.app", 26, out_act)
+        elseif act_id == DEF_ACT_LOCK then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_LOCK_SESSION
+            out_act.panel_h = BAR_HEIGHT_PT
+            out_act.key_grab = 0
+            return ACTION_LOCK_SESSION
+        elseif act_id == DEF_ACT_MINIMIZE then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_MINIMIZE_WINDOW
+            out_act.target_surface_id = st.active_surface_id
+            out_act.panel_h = BAR_HEIGHT_PT
+            out_act.key_grab = 0
+            return ACTION_MINIMIZE_WINDOW
+        elseif act_id == DEF_ACT_CLOSE then
+            close_popover_immediate(st)
+            st.dirty = 1
+            out_act.kind = ACTION_CLOSE_WINDOW
+            out_act.target_surface_id = st.active_surface_id
+            out_act.panel_h = BAR_HEIGHT_PT
+            out_act.key_grab = 0
+            return ACTION_CLOSE_WINDOW
+        end
+        // Real GMNU action -> close dropdown & dispatch SHELL_MENU_ACTION(action_id, target_surface_id)
+        close_popover_immediate(st)
+        st.dirty = 1
+        out_act.kind = ACTION_MENU_ACTION
+        out_act.menu_action_id = act_id
+        out_act.target_surface_id = st.active_surface_id
+        out_act.panel_h = BAR_HEIGHT_PT
+        out_act.key_grab = 0
+        return ACTION_MENU_ACTION
     end
 
     function trigger_path_launch(st: *PanelState, path: *const u8, plen: u32, out_act: *Action): u32
@@ -1884,10 +2426,24 @@ region text
             if st.popover == POPOVER_QUICK and st.pressed_zone == ZONE_QUICK_AUDIO_BAR then
                 return apply_audio_bar_x(st, x, out_act)
             end
-            // Elementary/macOS Hover-Scrubbing across top-bar triggers
-            if st.popover ~= POPOVER_NONE and st.popover ~= POPOVER_DESKTOP_MENU and y >= 0 and y < (BAR_HEIGHT_PT as i32) then
+            // Elementary/macOS Hover-Scrubbing across ALL top-bar triggers (Omega, 3x3 Apps, Global Menus, Clock, Status)
+            if st.popover ~= POPOVER_NONE and st.popover ~= POPOVER_DESKTOP_MENU and st.popover ~= POPOVER_ABOUT and y >= 0 and y < (BAR_HEIGHT_PT as i32) then
                 local want_pop: u32 = zone_to_popover(hz)
-                if want_pop ~= POPOVER_NONE and want_pop ~= st.popover then
+                if want_pop == POPOVER_APP_MENU then
+                    local want_mi: i32 = hz - ZONE_BAR_MENU_BASE
+                    if st.popover ~= POPOVER_APP_MENU or st.open_menu_idx ~= want_mi then
+                        st.open_menu_idx = want_mi
+                        st.menu_sel_item = -1
+                        if st.popover ~= POPOVER_APP_MENU then
+                            set_popover(st, POPOVER_APP_MENU, out_act)
+                        else
+                            st.dirty = 1
+                        end
+                        st.scrubbed_bar = 1
+                        st.hover_zone = hz
+                        return out_act.kind
+                    end
+                elseif want_pop ~= POPOVER_NONE and want_pop ~= st.popover then
                     set_popover(st, want_pop, out_act)
                     st.scrubbed_bar = 1
                     st.hover_zone = hz
@@ -1901,11 +2457,15 @@ region text
                     st.scrubbed_bar = 0
                 end
                 st.hover_zone = hz
-                if st.popover == POPOVER_LAUNCHER and hz >= ZONE_APP_BASE and hz < (ZONE_APP_BASE + (MAX_CATALOG as i32)) then
+                if st.popover == POPOVER_LAUNCHER and hz >= ZONE_APP_BASE and hz < (ZONE_APP_BASE + (st.catalog_count as i32)) then
                     local fi: i32 = filtered_index_of_app(st, (hz - ZONE_APP_BASE) as u32)
                     if fi >= 0 then
                         st.selected_idx = fi
                     end
+                elseif st.popover == POPOVER_APP_MENU and hz >= ZONE_MENU_ITEM_BASE then
+                    st.menu_sel_item = hz - ZONE_MENU_ITEM_BASE
+                elseif st.popover == POPOVER_OMEGA and hz >= ZONE_OMEGA_BASE and hz < (ZONE_OMEGA_BASE + (OMEGA_ITEM_COUNT as i32)) then
+                    st.menu_sel_item = hz - ZONE_OMEGA_BASE
                 end
                 st.dirty = 1
             end
@@ -1913,7 +2473,7 @@ region text
         end
 
         if kind == proto.POINTER_DOWN and button == 2 then
-            if hz >= ZONE_APP_BASE and hz < (ZONE_APP_BASE + (MAX_CATALOG as i32)) then
+            if hz >= ZONE_APP_BASE and hz < (ZONE_APP_BASE + (st.catalog_count as i32)) then
                 st.pressed_zone = hz
             end
             return ACTION_NONE
@@ -1922,11 +2482,11 @@ region text
         if kind == proto.POINTER_UP and button == 2 then
             local pz: i32 = st.pressed_zone
             st.pressed_zone = ZONE_NONE
-            if pz >= ZONE_APP_BASE and pz < (ZONE_APP_BASE + (MAX_CATALOG as i32)) and pz == hz then
+            if pz >= ZONE_APP_BASE and pz < (ZONE_APP_BASE + (st.catalog_count as i32)) and pz == hz then
                 local idx: u32 = (pz - ZONE_APP_BASE) as u32
-                if idx < st.catalog_count and st.catalog[idx].is_overview == 0 and st.catalog[idx].path_len > 0 then
+                if (st.catalog_entries as u64) ~= 0 and idx < st.catalog_count and st.catalog_entries[idx].path_len > 0 then
                     out_act.kind = ACTION_PIN_APP
-                    out_act.path_len = ui.copy_bytes(&out_act.path[0], 64, &st.catalog[idx].path[0], st.catalog[idx].path_len as u32)
+                    out_act.path_len = ui.copy_bytes(&out_act.path[0], 64, &st.catalog_entries[idx].path[0], st.catalog_entries[idx].path_len as u32)
                     return ACTION_PIN_APP
                 end
             end
@@ -1975,6 +2535,26 @@ region text
             // Top-bar triggers
             local bar_pop: u32 = zone_to_popover(pz)
             if bar_pop ~= POPOVER_NONE then
+                if bar_pop == POPOVER_APP_MENU then
+                    local mi: i32 = pz - ZONE_BAR_MENU_BASE
+                    if st.scrubbed_bar ~= 0 and st.popover == POPOVER_APP_MENU and st.open_menu_idx == mi then
+                        st.scrubbed_bar = 0
+                        return ACTION_NONE
+                    end
+                    st.scrubbed_bar = 0
+                    if st.bar_press_pop == POPOVER_APP_MENU and st.popover == POPOVER_APP_MENU and st.open_menu_idx == mi then
+                        set_popover(st, POPOVER_NONE, out_act)
+                    else
+                        st.open_menu_idx = mi
+                        st.menu_sel_item = -1
+                        if st.popover ~= POPOVER_APP_MENU then
+                            set_popover(st, POPOVER_APP_MENU, out_act)
+                        else
+                            st.dirty = 1
+                        end
+                    end
+                    return out_act.kind
+                end
                 if st.scrubbed_bar ~= 0 and st.popover == bar_pop then
                     st.scrubbed_bar = 0
                     return ACTION_NONE
@@ -2148,13 +2728,23 @@ region text
                 st.dirty = 1
                 return ACTION_NONE
             end
-            if pz >= ZONE_PAGE_BASE and pz < (ZONE_PAGE_BASE + 3) then
+            if pz == ZONE_ABOUT_CLOSE then
+                set_popover(st, POPOVER_NONE, out_act)
+                return out_act.kind
+            end
+            if pz >= ZONE_OMEGA_BASE and pz < (ZONE_OMEGA_BASE + (OMEGA_ITEM_COUNT as i32)) then
+                return trigger_omega_item(st, (pz - ZONE_OMEGA_BASE) as u32, out_act)
+            end
+            if pz >= ZONE_MENU_ITEM_BASE and st.popover == POPOVER_APP_MENU and st.open_menu_idx >= 0 then
+                return trigger_app_menu_item(st, st.open_menu_idx as u32, (pz - ZONE_MENU_ITEM_BASE) as u32, out_act)
+            end
+            if pz >= ZONE_PAGE_BASE and pz < (ZONE_PAGE_BASE + 24) then
                 st.launcher_page = (pz - ZONE_PAGE_BASE) as u32
                 st.selected_idx = (st.launcher_page * GRID_PER_PAGE) as i32
                 st.dirty = 1
                 return ACTION_NONE
             end
-            if pz >= ZONE_APP_BASE and pz < (ZONE_APP_BASE + (MAX_CATALOG as i32)) then
+            if pz >= ZONE_APP_BASE and pz < (ZONE_APP_BASE + (st.catalog_count as i32)) then
                 return trigger_app_launch(st, (pz - ZONE_APP_BASE) as u32, out_act)
             end
             if pz >= ZONE_CAL_DAY_BASE and pz < (ZONE_CAL_DAY_BASE + 31) then
@@ -2218,6 +2808,86 @@ region text
             if st.popover ~= POPOVER_NONE then
                 set_popover(st, POPOVER_NONE, out_act)
                 return out_act.kind
+            end
+            return ACTION_NONE
+        end
+
+        if st.popover == POPOVER_OMEGA then
+            match hid_code
+            when HID_DOWN, HID_UP then
+                local sel: i32 = st.menu_sel_item
+                if hid_code == HID_DOWN then
+                    sel += 1
+                    if sel >= (OMEGA_ITEM_COUNT as i32) then sel = 0 end
+                else
+                    sel -= 1
+                    if sel < 0 then sel = (OMEGA_ITEM_COUNT as i32) - 1 end
+                end
+                st.menu_sel_item = sel
+                st.dirty = 1
+                return ACTION_NONE
+            when HID_RIGHT then
+                if st.bar_menu_count > 0 then
+                    st.open_menu_idx = 0
+                    st.menu_sel_item = -1
+                    set_popover(st, POPOVER_APP_MENU, out_act)
+                    return out_act.kind
+                end
+                return ACTION_NONE
+            when HID_ENTER then
+                if st.menu_sel_item >= 0 and st.menu_sel_item < (OMEGA_ITEM_COUNT as i32) then
+                    return trigger_omega_item(st, st.menu_sel_item as u32, out_act)
+                end
+                return ACTION_NONE
+            end
+            return ACTION_NONE
+        end
+
+        if st.popover == POPOVER_APP_MENU and st.open_menu_idx >= 0 then
+            local sec: u32 = st.open_menu_idx as u32
+            local icnt: u32 = gmenu_item_count(st, sec)
+            match hid_code
+            when HID_LEFT then
+                if st.open_menu_idx > 0 then
+                    st.open_menu_idx -= 1
+                    st.menu_sel_item = -1
+                    st.dirty = 1
+                else
+                    set_popover(st, POPOVER_OMEGA, out_act)
+                    return out_act.kind
+                end
+                return ACTION_NONE
+            when HID_RIGHT then
+                if ((st.open_menu_idx + 1) as u32) < st.bar_menu_count then
+                    st.open_menu_idx += 1
+                    st.menu_sel_item = -1
+                    st.dirty = 1
+                end
+                return ACTION_NONE
+            when HID_DOWN, HID_UP then
+                if icnt > 0 then
+                    local dir: i32 = 1
+                    if hid_code == HID_UP then dir = -1 end
+                    local cur: i32 = st.menu_sel_item
+                    local mv: MenuItemView
+                    for tries in 0 ..< icnt do
+                        cur += dir
+                        if cur >= (icnt as i32) then cur = 0 end
+                        if cur < 0 then cur = (icnt as i32) - 1 end
+                        gmenu_item_info(st, sec, cur as u32, &mv)
+                        if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) == 0 and (mv.flags & (proto.MENU_ITEM_ENABLED as u32)) ~= 0 then
+                            st.menu_sel_item = cur
+                            st.dirty = 1
+                            break
+                        end
+                    end
+                end
+                return ACTION_NONE
+            when HID_ENTER then
+                if st.menu_sel_item >= 0 and (st.menu_sel_item as u32) < icnt then
+                    return trigger_app_menu_item(st, sec, st.menu_sel_item as u32, out_act)
+                end
+                return ACTION_NONE
             end
             return ACTION_NONE
         end
@@ -2648,17 +3318,30 @@ region text
                             ui.set_rect(&r, ui.scale_px(tx, q), ui.scale_px(ty, q), ui.scale_px_min1(104, q), ui.scale_px_min1(96, q))
                             ui.draw_card(env.surface, &r, ui.scale_px_min1(8, q), pal.hover_bg, 0x64000000 | (accent500 & 0x00FFFFFF), 0)
                         end
+                        local ent: *const proto.AppCatalogEntry = &st.catalog_entries[i]
                         ui.set_rect(&r, ui.scale_px(tx + 26, q), ui.scale_px(ty + 6, q), ui.scale_px_min1(52, q), ui.scale_px_min1(52, q))
-                        ui.draw_icon(env, &r, &st.catalog[i].icon[0], st.catalog[i].icon_len as u64, pal.fg)
+                        ui.draw_icon(env, &r, &ent.icon[0], ent.icon_len as u64, pal.fg)
                         ui.set_rect(&r, ui.scale_px(tx + 2, q), ui.scale_px(ty + 62, q), ui.scale_px_min1(100, q), ui.scale_px_min1(30, q))
-                        ui.draw_text_wrapped2(env, &r, &ts, &st.catalog[i].name[0], st.catalog[i].name_len as u64)
+                        ui.draw_text_wrapped2(env, &r, &ts, &ent.name[0], ent.name_len as u64)
                     end
                     vis += 1
                 end
             end
+            if vis == 0 then
+                ts.face = font.FACE_SANS_REGULAR as u32
+                ts.size_pt = 13
+                ts.fg = pal.fg_muted
+                ts.flags = ui.TEXT_CENTER
+                ui.set_rect(&r, ui.scale_px(LAUNCHER_X, q), ui.scale_px(ly0 + 185, q), ui.scale_px_min1(LAUNCHER_W, q), ui.scale_px_min1(24, q))
+                if st.catalog_count == 0 then
+                    ui.draw_text(env, &r, &ts, "No Applications Installed", 25)
+                else
+                    ui.draw_text(env, &r, &ts, "No Matching Applications", 24)
+                end
+            end
             if vis > GRID_PER_PAGE then
                 local pages: u32 = math.divide_unsigned_64((vis + GRID_PER_PAGE - 1) as u64, GRID_PER_PAGE as u64) as u32
-                if pages > 3 then pages = 3 end
+                if pages > 24 then pages = 24 end
                 local px0: i32 = LAUNCHER_X + ((LAUNCHER_W - (pages as i32) * 20) >> 1)
                 for pi in 0 ..< pages do
                     local dc: u32 = pal.pill_bg
@@ -2736,22 +3419,23 @@ region text
                             ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 140, q), ry_px, ui.scale_px_min1(row_w, q), ui.scale_px_min1(36, q))
                             ui.fill_box(s, &r, ui.scale_px_min1(6, q), pal.hover_bg)
                         end
+                        local ent: *const proto.AppCatalogEntry = &st.catalog_entries[i]
                         ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 148, q), ry_px + ui.scale_px(4, q), ui.scale_px_min1(28, q), ui.scale_px_min1(28, q))
-                        ui.draw_icon(env, &r, &st.catalog[i].icon[0], st.catalog[i].icon_len as u64, pal.fg)
+                        ui.draw_icon(env, &r, &ent.icon[0], ent.icon_len as u64, pal.fg)
 
                         ts.face = font.FACE_SANS_SEMIBOLD as u32
                         ts.size_pt = 13
                         ts.fg = pal.fg
                         ts.flags = 0
                         ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(1, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(19, q))
-                        ui.draw_text(env, &r, &ts, &st.catalog[i].name[0], st.catalog[i].name_len as u64)
+                        ui.draw_text(env, &r, &ts, &ent.name[0], ent.name_len as u64)
 
                         ts.face = font.FACE_SANS_REGULAR as u32
                         ts.size_pt = 11
                         ts.fg = pal.fg_muted
                         ts.flags = 0
                         ui.set_rect(&r, ui.scale_px(LAUNCHER_X + 186, q), ry_px + ui.scale_px(19, q), ui.scale_px_min1(row_w - 52, q), ui.scale_px_min1(18, q))
-                        ui.draw_text(env, &r, &ts, &st.catalog[i].category[0], st.catalog[i].cat_len as u64)
+                        ui.draw_text(env, &r, &ts, &ent.category[0], ent.category_len as u64)
                         drawn += 1
                     end
                     vis += 1
@@ -3498,6 +4182,286 @@ region text
     // Main Panel Render Entrypoint
     // ========================================================================
 
+    // Procedural 3x3 rounded-square Apps Grid icon (16x AA SDF, crisp at all Retina scales)
+    function draw_apps_grid_icon(s: *blit.BlitSurface, x_pt: i32, y_pt: i32, q: u32, with_shadow: bool)
+        local r: ui.Rect
+        local rad_px: i32 = ui.scale_px_min1(1, q)
+        local sz_px: i32 = ui.scale_px_min1(3, q)
+        local sh_dy: i32 = ui.scale_px_min1(1, q)
+        for row in 0 ..< 3 do
+            for col in 0 ..< 3 do
+                local cx_pt: i32 = x_pt + (col as i32) * 5
+                local cy_pt: i32 = y_pt + (row as i32) * 5
+                local px: i32 = ui.scale_px(cx_pt, q)
+                local py: i32 = ui.scale_px(cy_pt, q)
+                if with_shadow then
+                    ui.set_rect(&r, px, py + sh_dy, sz_px, sz_px)
+                    ui.fill_box(s, &r, rad_px, 0x80000000)
+                end
+                ui.set_rect(&r, px, py, sz_px, sz_px)
+                ui.fill_box(s, &r, rad_px, 0xFFFFFFFF)
+            end
+        end
+    end
+
+    // Helper: draw right-aligned text cleanly inside a pixel rect
+    function draw_text_right(env: *const ui.RenderEnv, r: *const ui.Rect, ts: *const ui.TextStyle, text: *const u8, len: u64)
+        if len == 0 then return end
+        local tw_px: i32 = measure_text_px(env.fonts, ts.face, ts.size_pt, ts.scale_q16, text, len)
+        local rx: i32 = r.x + r.w - tw_px
+        if rx < r.x then rx = r.x end
+        local rr: ui.Rect = { x = rx, y = r.y, w = r.x + r.w - rx, h = r.h }
+        ui.draw_text(env, &rr, ts, text, len)
+    end
+
+    // ---- macOS-style Omega (Ω) Primary System Panel ----
+    function render_omega_card(st: *const PanelState, env: *const ui.RenderEnv, slide_pt: i32)
+        local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
+        local pal: ui.PopoverPalette
+        resolve_live_palette(st, &pal)
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
+        local on_acc: u32 = color.contrast_ink(accent500)
+        local cy0: i32 = OMEGA_Y + slide_pt
+
+        draw_popover_card(st, env, OMEGA_X, cy0, pack_wh(OMEGA_W, OMEGA_H), 0)
+
+        local r: ui.Rect
+        local ts: ui.TextStyle = {
+            face = font.FACE_SANS_MEDIUM as u32,
+            size_pt = 13,
+            scale_q16 = tq,
+            fg = pal.fg,
+            flags = 0
+        }
+        local sc_ts: ui.TextStyle = {
+            face = font.FACE_SANS_REGULAR as u32,
+            size_pt = 11,
+            scale_q16 = tq,
+            fg = pal.fg_muted,
+            flags = 0
+        }
+
+        local row_y: [9]i32
+        row_y[0] = 6; row_y[1] = 41; row_y[2] = 67; row_y[3] = 102; row_y[4] = 128
+        row_y[5] = 163; row_y[6] = 189; row_y[7] = 224; row_y[8] = 250
+        local sep_y: [4]i32
+        sep_y[0] = 36; sep_y[1] = 97; sep_y[2] = 158; sep_y[3] = 219
+        for si in 0 ..< 4 do
+            ui.set_rect(&r, ui.scale_px(OMEGA_X + 10, q), ui.scale_px(cy0 + sep_y[si], q), ui.scale_px_min1(OMEGA_W - 20, q), ui.scale_px_min1(1, q))
+            ui.fill_box(env.surface, &r, 0, pal.divider)
+        end
+
+        local has_settings: bool = has_catalog_app(st, "/Applications/Settings.app", 26)
+        local close_lbl: [64]u8
+        local close_len: u32 = 12
+        ui.copy_bytes(&close_lbl[0], 64, "Close Window", 12)
+        if st.active_surface_id ~= 0 and st.active_app_name_len > 0 then
+            ui.copy_bytes(&close_lbl[0], 64, "Close ", 6)
+            local n2: u32 = ui.copy_bytes(&close_lbl[6], 58, &st.active_app_name[0], st.active_app_name_len)
+            close_len = 6 + n2
+        end
+
+        for i in 0 ..< OMEGA_ITEM_COUNT do
+            local ry: i32 = cy0 + row_y[i]
+            local enabled: bool = true
+            local destructive: bool = (i == 8)
+            if i == 1 and not has_settings then enabled = false end
+            if i == 4 and st.active_surface_id == 0 then enabled = false end
+            local is_hov: bool = enabled and (st.hover_zone == (ZONE_OMEGA_BASE + (i as i32)) or st.menu_sel_item == (i as i32))
+            if is_hov then
+                local hc: u32 = accent500
+                if destructive then hc = 0xFFC6262E end
+                ui.set_rect(&r, ui.scale_px(OMEGA_X + 6, q), ui.scale_px(ry, q), ui.scale_px_min1(OMEGA_W - 12, q), ui.scale_px_min1(26, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), hc)
+            end
+
+            if not enabled then
+                ts.fg = pal.fg_dim
+                sc_ts.fg = pal.fg_dim
+            elseif is_hov then
+                ts.fg = on_acc
+                if destructive then ts.fg = 0xFFFFFFFF end
+                sc_ts.fg = 0xD0FFFFFF
+            elseif destructive then
+                ts.fg = 0xFFE04848
+                sc_ts.fg = pal.fg_muted
+            else
+                ts.fg = pal.fg
+                sc_ts.fg = pal.fg_muted
+            end
+
+            ui.set_rect(&r, ui.scale_px(OMEGA_X + 14, q), ui.scale_px(ry, q), ui.scale_px_min1(OMEGA_W - 28, q), ui.scale_px_min1(26, q))
+            match i
+            when 0 then ui.draw_text(env, &r, &ts, "About Ruby", 10)
+            when 1 then ui.draw_text(env, &r, &ts, "System Settings...", 18)
+            when 2 then ui.draw_text(env, &r, &ts, "Applications...", 15)
+            when 3 then
+                ui.draw_text(env, &r, &ts, "Multitasking View", 17)
+                draw_text_right(env, &r, &sc_ts, "Super+S", 7)
+            when 4 then
+                ui.draw_text(env, &r, &ts, &close_lbl[0], close_len as u64)
+            when 5 then
+                ui.draw_text(env, &r, &ts, "Lock Screen", 11)
+                draw_text_right(env, &r, &sc_ts, "Super+L", 7)
+            when 6 then ui.draw_text(env, &r, &ts, "Log Out...", 10)
+            when 7 then ui.draw_text(env, &r, &ts, "Restart...", 10)
+            else        ui.draw_text(env, &r, &ts, "Shut Down...", 12)
+            end
+        end
+    end
+
+    // ---- macOS-style Global App Menu Dropdown ----
+    function render_app_menu_card(st: *const PanelState, env: *const ui.RenderEnv, slide_pt: i32)
+        if st.open_menu_idx < 0 then return end
+        local sec: u32 = st.open_menu_idx as u32
+        local br: ui.Rect
+        if not app_menu_bounds_pt(st, sec, &br) then return end
+        local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
+        local pal: ui.PopoverPalette
+        resolve_live_palette(st, &pal)
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
+        local on_acc: u32 = color.contrast_ink(accent500)
+        local cy0: i32 = br.y + slide_pt
+
+        draw_popover_card(st, env, br.x, cy0, pack_wh(br.w, br.h), 0)
+
+        local icnt: u32 = gmenu_item_count(st, sec)
+        local any_checked: bool = false
+        local mv: MenuItemView
+        for ii in 0 ..< icnt do
+            gmenu_item_info(st, sec, ii, &mv)
+            if (mv.flags & (proto.MENU_ITEM_CHECKED as u32)) ~= 0 then
+                any_checked = true
+                break
+            end
+        end
+
+        local r: ui.Rect
+        local ts: ui.TextStyle = {
+            face = font.FACE_SANS_MEDIUM as u32,
+            size_pt = 13,
+            scale_q16 = tq,
+            fg = pal.fg,
+            flags = 0
+        }
+        local sc_ts: ui.TextStyle = {
+            face = font.FACE_SANS_REGULAR as u32,
+            size_pt = 11,
+            scale_q16 = tq,
+            fg = pal.fg_muted,
+            flags = 0
+        }
+
+        local cur_y: i32 = cy0 + MENU_PAD_Y
+        local max_y: i32 = cy0 + br.h - MENU_PAD_Y
+        local lbl_pad_x: i32 = 14
+        if any_checked then lbl_pad_x = 26 end
+        local chk_utf8: [3]u8
+        chk_utf8[0] = 0xE2; chk_utf8[1] = 0x9C; chk_utf8[2] = 0x93    // U+2713 '✓'
+
+        for ii in 0 ..< icnt do
+            gmenu_item_info(st, sec, ii, &mv)
+            if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) ~= 0 then
+                if cur_y + MENU_SEP_H <= max_y then
+                    ui.set_rect(&r, ui.scale_px(br.x + 10, q), ui.scale_px(cur_y + 4, q), ui.scale_px_min1(br.w - 20, q), ui.scale_px_min1(1, q))
+                    ui.fill_box(env.surface, &r, 0, pal.divider)
+                end
+                cur_y += MENU_SEP_H
+            else
+                if cur_y + MENU_ROW_H > max_y then break end
+                local enabled: bool = ((mv.flags & (proto.MENU_ITEM_ENABLED as u32)) ~= 0)
+                local checked: bool = ((mv.flags & (proto.MENU_ITEM_CHECKED as u32)) ~= 0)
+                local destructive: bool = ((mv.flags & (proto.MENU_ITEM_DESTRUCTIVE as u32)) ~= 0)
+                local is_hov: bool = enabled and (st.hover_zone == (ZONE_MENU_ITEM_BASE + (ii as i32)) or st.menu_sel_item == (ii as i32))
+                if is_hov then
+                    local hc: u32 = accent500
+                    if destructive then hc = 0xFFC6262E end
+                    ui.set_rect(&r, ui.scale_px(br.x + 6, q), ui.scale_px(cur_y, q), ui.scale_px_min1(br.w - 12, q), ui.scale_px_min1(MENU_ROW_H, q))
+                    ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), hc)
+                end
+
+                if not enabled then
+                    ts.fg = pal.fg_dim
+                    sc_ts.fg = pal.fg_dim
+                elseif is_hov then
+                    ts.fg = on_acc
+                    if destructive then ts.fg = 0xFFFFFFFF end
+                    sc_ts.fg = 0xD0FFFFFF
+                elseif destructive then
+                    ts.fg = 0xFFE04848
+                    sc_ts.fg = pal.fg_muted
+                else
+                    ts.fg = pal.fg
+                    sc_ts.fg = pal.fg_muted
+                end
+
+                if checked then
+                    ui.set_rect(&r, ui.scale_px(br.x + 10, q), ui.scale_px(cur_y, q), ui.scale_px_min1(14, q), ui.scale_px_min1(MENU_ROW_H, q))
+                    ui.draw_text(env, &r, &ts, &chk_utf8[0], 3)
+                end
+                ui.set_rect(&r, ui.scale_px(br.x + lbl_pad_x, q), ui.scale_px(cur_y, q), ui.scale_px_min1(br.w - lbl_pad_x - 14, q), ui.scale_px_min1(MENU_ROW_H, q))
+                ui.draw_text(env, &r, &ts, mv.label, mv.label_len as u64)
+                if mv.sc_len > 0 then
+                    ui.set_rect(&r, ui.scale_px(br.x + 14, q), ui.scale_px(cur_y, q), ui.scale_px_min1(br.w - 28, q), ui.scale_px_min1(MENU_ROW_H, q))
+                    draw_text_right(env, &r, &sc_ts, mv.sc, mv.sc_len as u64)
+                end
+                cur_y += MENU_ROW_H
+            end
+        end
+    end
+
+    // ---- About Ruby Card (from Ω -> About Ruby) ----
+    function render_about_card(st: *const PanelState, env: *const ui.RenderEnv, slide_pt: i32)
+        local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
+        local pal: ui.PopoverPalette
+        resolve_live_palette(st, &pal)
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
+        local on_acc: u32 = color.contrast_ink(accent500)
+        local ax: i32 = (st.width_pt - ABOUT_W) >> 1
+        local ay: i32 = ABOUT_Y + slide_pt
+
+        draw_popover_card(st, env, ax, ay, pack_wh(ABOUT_W, ABOUT_H), 0)
+
+        local r: ui.Rect
+        local omega_utf8: [2]u8
+        omega_utf8[0] = 0xCE; omega_utf8[1] = 0xA9
+        local ts: ui.TextStyle = {
+            face = font.FACE_SANS_BOLD as u32,
+            size_pt = 28,
+            scale_q16 = tq,
+            fg = accent500,
+            flags = ui.TEXT_CENTER
+        }
+        ui.set_rect(&r, ui.scale_px(ax, q), ui.scale_px(ay + 18, q), ui.scale_px_min1(ABOUT_W, q), ui.scale_px_min1(36, q))
+        ui.draw_text(env, &r, &ts, &omega_utf8[0], 2)
+
+        ts.size_pt = 16
+        ts.fg = pal.fg
+        ui.set_rect(&r, ui.scale_px(ax, q), ui.scale_px(ay + 58, q), ui.scale_px_min1(ABOUT_W, q), ui.scale_px_min1(22, q))
+        ui.draw_text(env, &r, &ts, "Ruby OS", 7)
+
+        ts.face = font.FACE_SANS_REGULAR as u32
+        ts.size_pt = 12
+        ts.fg = pal.fg_muted
+        ui.set_rect(&r, ui.scale_px(ax + 16, q), ui.scale_px(ay + 84, q), ui.scale_px_min1(ABOUT_W - 32, q), ui.scale_px_min1(18, q))
+        ui.draw_text(env, &r, &ts, "Emerald Desktop & Porygon Compositor", 36)
+        ui.set_rect(&r, ui.scale_px(ax + 16, q), ui.scale_px(ay + 104, q), ui.scale_px_min1(ABOUT_W - 32, q), ui.scale_px_min1(18, q))
+        ui.draw_text(env, &r, &ts, "Bare-Metal Capability OS (Kyogre + Hydro)", 41)
+
+        // Close button
+        local btn_c: u32 = accent500
+        if st.hover_zone == ZONE_ABOUT_CLOSE then btn_c = color.scale_alpha(accent500, 224) end
+        ui.set_rect(&r, ui.scale_px(ax + ABOUT_W - 88, q), ui.scale_px(ay + ABOUT_H - 42, q), ui.scale_px_min1(72, q), ui.scale_px_min1(28, q))
+        ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), btn_c)
+        ts.face = font.FACE_SANS_SEMIBOLD as u32
+        ts.size_pt = 12
+        ts.fg = on_acc
+        ui.draw_text(env, &r, &ts, "Close", 5)
+    end
+
     export function render(st: *const PanelState, env: *const ui.RenderEnv)
         local s: *blit.BlitSurface = env.surface
         local q: u32 = st.scale_q16
@@ -3538,16 +4502,56 @@ region text
             end
         end
 
-        // 3. Left: "Applications" button
-        if st.popover == POPOVER_LAUNCHER or st.hover_zone == ZONE_BAR_APPS then
-            local pill_c: u32 = 0x14B0B0B0
-            if st.popover == POPOVER_LAUNCHER then pill_c = 0x24B0B0B0 end
-            ui.set_rect(&r, ui.scale_px(4, q), ui.scale_px(3, q), ui.scale_px_min1(124, q), ui.scale_px_min1(22, q))
+        // 3a. Far-Left: Capital Omega (Ω) Primary System Panel Trigger (x = 4..34)
+        if st.popover == POPOVER_OMEGA or st.hover_zone == ZONE_BAR_OMEGA then
+            local pill_c: u32 = 0x18B0B0B0
+            if st.popover == POPOVER_OMEGA then pill_c = 0x2CB0B0B0 end
+            ui.set_rect(&r, ui.scale_px(4, q), ui.scale_px(3, q), ui.scale_px_min1(30, q), ui.scale_px_min1(22, q))
             ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
-        ts.flags = shadow_bit
-        ui.set_rect(&r, ui.scale_px(14, q), 0, ui.scale_px_min1(118, q), bar_h_px)
-        ui.draw_text(env, &r, &ts, "Applications", 12)
+        local omega_utf8: [2]u8
+        omega_utf8[0] = 0xCE; omega_utf8[1] = 0xA9        // U+03A9 'Ω'
+        ts.face = font.FACE_SANS_BOLD as u32
+        ts.size_pt = 14
+        ts.flags = shadow_bit | ui.TEXT_CENTER
+        ui.set_rect(&r, ui.scale_px(4, q), 0, ui.scale_px_min1(30, q), bar_h_px)
+        ui.draw_text(env, &r, &ts, &omega_utf8[0], 2)
+
+        // 3b. Apps Grid Icon (3x3 slightly rounded squares) immediately right of Ω (x = 36..66)
+        if st.popover == POPOVER_LAUNCHER or st.hover_zone == ZONE_BAR_APPS then
+            local pill_c: u32 = 0x18B0B0B0
+            if st.popover == POPOVER_LAUNCHER then pill_c = 0x2CB0B0B0 end
+            ui.set_rect(&r, ui.scale_px(36, q), ui.scale_px(3, q), ui.scale_px_min1(30, q), ui.scale_px_min1(22, q))
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+        end
+        draw_apps_grid_icon(s, 45, 7, q, shadow_bit ~= 0)
+
+        // 3c. Global Menu Bar Strip: [Bold AppName] [File] [Edit] [View] [Window] [Help] ...
+        ts.size_pt = 13
+        for mi in 0 ..< st.bar_menu_count do
+            local mx: i32 = st.bar_menu_x[mi]
+            local mw: i32 = st.bar_menu_w[mi]
+            local is_open: bool = (st.popover == POPOVER_APP_MENU and st.open_menu_idx == (mi as i32))
+            local is_hov: bool = (st.hover_zone == (ZONE_BAR_MENU_BASE + (mi as i32)))
+            if is_open or is_hov then
+                local pill_c: u32 = 0x18B0B0B0
+                if is_open then pill_c = 0x2CB0B0B0 end
+                ui.set_rect(&r, ui.scale_px(mx, q), ui.scale_px(3, q), ui.scale_px_min1(mw, q), ui.scale_px_min1(22, q))
+                ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            end
+            local tlen: u32 = 0
+            local tfl: u32 = 0
+            local tptr: *const u8 = gmenu_section_title(st, mi, &tlen, &tfl)
+            if (tfl & (proto.MENU_SEC_APP_TITLE as u32)) ~= 0 or mi == 0 then
+                ts.face = font.FACE_SANS_BOLD as u32
+            else
+                ts.face = font.FACE_SANS_MEDIUM as u32
+            end
+            ts.flags = shadow_bit | ui.TEXT_CENTER
+            ui.set_rect(&r, ui.scale_px(mx, q), 0, ui.scale_px_min1(mw, q), bar_h_px)
+            ui.draw_text(env, &r, &ts, tptr, tlen as u64)
+        end
+        ts.face = font.FACE_SANS_SEMIBOLD as u32
 
         // 4. Center: Live wall-clock RTC ("Dec 9  HH:MM")
         local cx_pt: i32 = st.width_pt >> 1
@@ -3707,6 +4711,9 @@ region text
                 if s.clip_y0 < bar_h_px then s.clip_y0 = bar_h_px end
                 match active_pop
                 when POPOVER_LAUNCHER then render_launcher_card(st, env, slide_pt)
+                when POPOVER_OMEGA then render_omega_card(st, env, slide_pt)
+                when POPOVER_APP_MENU then render_app_menu_card(st, env, slide_pt)
+                when POPOVER_ABOUT then render_about_card(st, env, slide_pt)
                 when POPOVER_CALENDAR then render_calendar_card(st, env, slide_pt)
                 when POPOVER_NETWORK then render_network_card(st, env, slide_pt)
                 when POPOVER_NOTIF then render_notif_card(st, env, slide_pt)
