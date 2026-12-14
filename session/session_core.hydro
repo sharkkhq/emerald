@@ -69,6 +69,9 @@ export struct DesktopConfig
     win_ctrl_side:       u8
     win_ctrl_order:      u8
     wallpaper_spec:      [128]u8
+    dock_pins_set:       u32        // 0 = first-boot defaults, 1 = persisted in /Settings/desktop.toml
+    dock_pins_len:       u32        // byte length of NUL-separated normalized paths in dock_pins
+    dock_pins:           [2048]u8
 end
 
 // ============================================================================
@@ -265,6 +268,169 @@ region text
         cfg.dim_wallpaper = 0
         cfg.win_ctrl_side = 0
         cfg.win_ctrl_order = 0
+        cfg.dock_pins_set = 0
+        cfg.dock_pins_len = 0
+        cfg.dock_pins[0] = 0
+    end
+
+    function find_line_start(src: *const u8, pos: u64): u64
+        local p: u64 = pos
+        while p > 0 and src[p - 1] ~= 10 do
+            p -= 1
+        end
+        return p
+    end
+
+    function line_is_dock_pins_key(src: *const u8, len: u64, line_start: u64): bool
+        local p: u64 = line_start
+        while p < len and (src[p] == 32 or src[p] == 9) do
+            p += 1
+        end
+        if p + 9 > len then
+            return false
+        end
+        if not streq(&src[p], 9, "dock_pins", 9) then
+            return false
+        end
+        p += 9
+        while p < len and (src[p] == 32 or src[p] == 9) do
+            p += 1
+        end
+        return p < len and src[p] == 61    // '='
+    end
+
+    function append_dock_pin_norm(cfg: *DesktopConfig, raw_ptr: *const u8, raw_len: u64)
+        local rel: [64]u8
+        local base: [48]u8
+        local r: u64 = normalize_app_path(raw_ptr, raw_len, &rel[0], 64, &base[0], 48)
+        local rlen: u64 = r & 0xFFFFFFFF
+        if rlen == 0 or rlen >= 48 then
+            return
+        end
+        // Deduplicate
+        local pos: u64 = 0
+        local tot: u64 = cfg.dock_pins_len as u64
+        while pos < tot do
+            local s0: u64 = pos
+            while pos < tot and cfg.dock_pins[pos] ~= 0 do
+                pos += 1
+            end
+            local slen: u64 = pos - s0
+            if pos < tot and cfg.dock_pins[pos] == 0 then
+                pos += 1
+            end
+            if slen > 0 and streq_ci(&cfg.dock_pins[s0], slen, &rel[0], rlen) then
+                return
+            end
+        end
+        if tot + rlen + 1 > 2048 then
+            return
+        end
+        for i in 0 ..< rlen do
+            cfg.dock_pins[tot + i] = rel[i]
+        end
+        cfg.dock_pins[tot + rlen] = 0
+        cfg.dock_pins_len = (tot + rlen + 1) as u32
+    end
+
+    function parse_dock_pins_array(src: *const u8, len: u64, start_pos: u64, cfg: *DesktopConfig): u64
+        local p: u64 = start_pos
+        if p >= len or src[p] ~= 91 then    // '['
+            return skip_to_eol(src, len, p)
+        end
+        cfg.dock_pins_set = 1
+        cfg.dock_pins_len = 0
+        cfg.dock_pins[0] = 0
+        p += 1
+        while p < len do
+            local c: u8 = src[p]
+            if c == 93 then                 // ']'
+                p += 1
+                return skip_to_eol(src, len, p)
+            elseif c == 34 or c == 39 then  // '"' or '\''
+                local q: u8 = c
+                p += 1
+                local s0: u64 = p
+                while p < len and src[p] ~= q and src[p] ~= 10 do
+                    p += 1
+                end
+                local slen: u64 = p - s0
+                if p < len and src[p] == q then
+                    p += 1
+                end
+                if slen > 0 then
+                    append_dock_pin_norm(cfg, &src[s0], slen)
+                end
+            else
+                p += 1
+            end
+        end
+        return p
+    end
+
+    export function set_dock_pins_from_wire(cfg: *DesktopConfig, payload_ptr: *const u8, payload_len: u64): u32
+        cfg.dock_pins_set = 1
+        cfg.dock_pins_len = 0
+        cfg.dock_pins[0] = 0
+        if (payload_ptr as u64) == 0 or payload_len == 0 then
+            return 0
+        end
+        local pos: u64 = 0
+        local cnt: u32 = 0
+        while pos < payload_len do
+            local s0: u64 = pos
+            while pos < payload_len and payload_ptr[pos] ~= 0 do
+                pos += 1
+            end
+            local slen: u64 = pos - s0
+            if pos < payload_len and payload_ptr[pos] == 0 then
+                pos += 1
+            end
+            if slen > 0 then
+                append_dock_pin_norm(cfg, &payload_ptr[s0], slen)
+                cnt += 1
+            end
+        end
+        return cnt
+    end
+
+    export function is_path_pinned(cfg: *const DesktopConfig, path_ptr: *const u8, path_len: u64): u32
+        if (path_ptr as u64) == 0 or path_len == 0 then
+            return 0
+        end
+        local s: u64 = 0
+        while s < path_len and path_ptr[s] == 47 do
+            s += 1
+        end
+        local plen: u64 = path_len - s
+        if plen == 0 then
+            return 0
+        end
+        if cfg.dock_pins_set ~= 0 then
+            local pos: u64 = 0
+            local tot: u64 = cfg.dock_pins_len as u64
+            while pos < tot do
+                local s0: u64 = pos
+                while pos < tot and cfg.dock_pins[pos] ~= 0 do
+                    pos += 1
+                end
+                local slen: u64 = pos - s0
+                if pos < tot and cfg.dock_pins[pos] == 0 then
+                    pos += 1
+                end
+                if slen > 0 and streq_ci(&cfg.dock_pins[s0], slen, &path_ptr[s], plen) then
+                    return 1
+                end
+            end
+            return 0
+        end
+        // First-boot preferred defaults (intersected strictly with what actually exists in /Applications!)
+        if streq_ci(&path_ptr[s], plen, "Applications/Terminal.app", 25) then return 1 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Files.app", 22) then return 1 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Settings.app", 25) then return 1 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Code.app", 21) then return 1 end
+        if streq_ci(&path_ptr[s], plen, "Applications/Showcase.app", 25) then return 1 end
+        return 0
     end
 
     function hex_nibble(c: u8): u32
@@ -518,7 +684,12 @@ region text
                 break
             when toml.TOML_ERR then
                 if p.pos >= len then break end
-                p.pos = skip_to_eol(src, len, p.pos)
+                local ls: u64 = find_line_start(src, p.pos)
+                if line_is_dock_pins_key(src, len, ls) then
+                    p.pos = parse_dock_pins_array(src, len, p.pos, cfg)
+                else
+                    p.pos = skip_to_eol(src, len, p.pos)
+                end
             when toml.TOML_TABLE then
                 local tp: *const u8 = ev.key_ptr as *const u8
                 local tl: u64 = ev.key_len
@@ -998,6 +1169,32 @@ region text
             pos = append_str(dst, cap, pos, "close,minimize,maximize", 23)
         end
         pos = append_str(dst, cap, pos, "\"\n", 2)
+        if cfg.dock_pins_set ~= 0 then
+            pos = append_str(dst, cap, pos, "dock_pins = [", 13)
+            local dp: u64 = 0
+            local tot: u64 = cfg.dock_pins_len as u64
+            local first: u32 = 1
+            while dp < tot do
+                local s0: u64 = dp
+                while dp < tot and cfg.dock_pins[dp] ~= 0 do
+                    dp += 1
+                end
+                local slen: u64 = dp - s0
+                if dp < tot and cfg.dock_pins[dp] == 0 then
+                    dp += 1
+                end
+                if slen > 0 then
+                    if first == 0 then
+                        pos = append_str(dst, cap, pos, ", ", 2)
+                    end
+                    first = 0
+                    pos = append_str(dst, cap, pos, "\"", 1)
+                    pos = append_str(dst, cap, pos, &cfg.dock_pins[s0], slen)
+                    pos = append_str(dst, cap, pos, "\"", 1)
+                end
+            end
+            pos = append_str(dst, cap, pos, "]\n", 2)
+        end
         pos = append_str(dst, cap, pos, "\n[remote]\nremote_enabled = ", 27)
         pos = append_bool(dst, cap, pos, cfg.remote_enabled)
         pos = append_str(dst, cap, pos, "\nremote_port = ", 15)
@@ -1178,54 +1375,17 @@ region text
         return 0
     end
 
-    export function fill_catalog_entry(ent: *proto.AppCatalogEntry, man: *const AppManifest, path_ptr: *const u8, path_len: u64)
+    export function fill_catalog_entry(ent: *proto.AppCatalogEntry, man: *const AppManifest, path_ptr: *const u8, path_len: u64, cfg: *const DesktopConfig)
         ent.name_len = copy_str(&ent.name[0], 32, &man.name[0], man.name_len as u64) as u16
         ent.category_len = copy_str(&ent.category[0], 24, &man.category[0], man.category_len as u64) as u16
         ent.path_len = copy_str(&ent.path[0], 48, path_ptr, path_len) as u16
         ent.icon_len = copy_str(&ent.icon[0], 40, &man.icon[0], man.icon_len as u64) as u16
-    end
-
-    function cstr_len(s: *const u8, max_n: u64): u64
-        local i: u64 = 0
-        while i < max_n and s[i] ~= 0 do
-            i += 1
+        ent.app_id_len = copy_str(&ent.app_id[0], 44, &man.identifier[0], man.id_len as u64) as u16
+        if (cfg as u64) ~= 0 and is_path_pinned(cfg, path_ptr, path_len) ~= 0 then
+            ent.flags = proto.CATALOG_FLAG_PINNED as u16
+        else
+            ent.flags = 0
         end
-        return i
-    end
-
-    function write_static_entry(ent: *proto.AppCatalogEntry, name: *const u8, cat: *const u8, path: *const u8, ico: *const u8)
-        ent.name_len = copy_str(&ent.name[0], 32, name, cstr_len(name, 31)) as u16
-        ent.category_len = copy_str(&ent.category[0], 24, cat, cstr_len(cat, 23)) as u16
-        ent.path_len = copy_str(&ent.path[0], 48, path, cstr_len(path, 47)) as u16
-        ent.icon_len = copy_str(&ent.icon[0], 40, ico, cstr_len(ico, 39)) as u16
-    end
-
-    export function build_fallback_catalog(dst: *u8, cap: u64): u32
-        local hdr_sz: u64 = sizeof(proto.AppCatalogHeader) as u64
-        local ent_sz: u64 = sizeof(proto.AppCatalogEntry) as u64
-        local total: u64 = hdr_sz + 8 * ent_sz
-        if cap < total then
-            return 0
-        end
-        local hdr: *proto.AppCatalogHeader = dst as *proto.AppCatalogHeader
-        hdr.header.kind = proto.SHELL_APP_CATALOG as u16
-        hdr.header.flags = 0
-        hdr.header.size = total as u32
-        hdr.header.serial = 0
-        hdr.header.aux = 0
-        hdr.entry_count = 8
-        hdr._pad = 0
-
-        local base: u64 = (dst as u64) + hdr_sz
-        write_static_entry(base as *proto.AppCatalogEntry, "Terminal", "System", "Applications/Terminal.app", "utilities-terminal")
-        write_static_entry((base + ent_sz) as *proto.AppCatalogEntry, "Files", "System", "Applications/Files.app", "system-file-manager")
-        write_static_entry((base + ent_sz * 2) as *proto.AppCatalogEntry, "Settings", "System", "Applications/Settings.app", "preferences-system")
-        write_static_entry((base + ent_sz * 3) as *proto.AppCatalogEntry, "Code", "Development", "Applications/Code.app", "accessories-text-editor")
-        write_static_entry((base + ent_sz * 4) as *proto.AppCatalogEntry, "Showcase", "Development", "Applications/Showcase.app", "applications-development")
-        write_static_entry((base + ent_sz * 5) as *proto.AppCatalogEntry, "Calculator", "Accessories", "Applications/Calculator.app", "accessories-calculator")
-        write_static_entry((base + ent_sz * 6) as *proto.AppCatalogEntry, "System Monitor", "System", "Applications/Monitor.app", "utilities-system-monitor")
-        write_static_entry((base + ent_sz * 7) as *proto.AppCatalogEntry, "Image Viewer", "Graphics", "Applications/ImageViewer.app", "multimedia-photo-viewer")
-        return total as u32
     end
 
     // ========================================================================

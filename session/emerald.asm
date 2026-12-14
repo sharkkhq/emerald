@@ -270,7 +270,23 @@ contract discover_and_push_app_catalog
     inputs    none
     outputs   abi.ret0
     clobbers  abi.volatile_gp, flags
-    stack_max 7936
+    stack_max 8192
+    stack_net 0
+end
+
+contract maybe_refresh_app_catalog
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 8704
+    stack_net 0
+end
+
+contract push_dock_pins_to_pelipper
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
     stack_net 0
 end
 
@@ -660,8 +676,18 @@ struct SessionState, layout=c
     remote_proc_h:     u64      // +0x210 remote.exe Proc handle (bound for SIG_PROC_TERMINATED)
     remote_dev_boot:   u32      // +0x218 1 if booted with --remote-dev / boot.toml remote_dev
     _pad_remote:       u32      // +0x21C alignment padding
+    // Dynamic /Applications/ real-time change tracking, uncapped catalog VMO & active menu cache
+    apps_dir_oid:       u64     // +0x220 GFS ObjectId of /Applications directory
+    apps_dir_ver:       u64     // +0x228 cached ObjectInfo.content_version of /Applications
+    apps_dir_children:  u64     // +0x230 cached ObjectInfo.direct_child_count of /Applications
+    last_catalog_vmo:   u64     // +0x238 sealed RO VmObj of AppCatalogEntry[last_catalog_count]
+    last_catalog_count: u32     // +0x240 count of entries in last_catalog_vmo
+    last_catalog_bytes: u32     // +0x244 byte size of entries in last_catalog_vmo
+    last_menu_vmo:      u64     // +0x248 cached RO VmObj for SHELL_ACTIVE_MENU (> 3840 B), or 0
+    last_menu_hdr_len:  u32     // +0x250 cached bytes in last_active_menu_buf (0 = none)
+    _pad_menu:          u32     // +0x254 alignment padding
 end
-assert SessionState.SIZE == 0x220
+assert SessionState.SIZE == 0x258
 assert SessionState.ALIGN == 8
 assert SessionState.display_info == 0xE8
 
@@ -768,12 +794,14 @@ region bss, write, nobits, align=16
     chan_ends:      reserve u64[2]
     chan_desc:      reserve u8[ipc.ChanMsgDesc.SIZE]
     chan_grant:     reserve u8[st.HandleGrant.SIZE]
-    toml_out_buf:   reserve u8[2048]
+    toml_out_buf:   reserve u8[4096]
     screenshot_seq: reserve u64
 
     dir_entries_buf: reserve u8[3840]
     catalog_buf:    reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     app_scan_path:  reserve u8[256]
+    last_active_menu_buf: reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    dock_pins_tx_buf:     reserve u8[proto.DockPinsHeader.SIZE + 2048]
 
     rel_path_buf:   reserve u8[128]
     base_name_buf:  reserve u8[128]
@@ -2812,6 +2840,10 @@ region text, exec, align=16
     // via Storage Protocol v1 (arbitrary-length names & unlimited pages), parses app.toml via std/toml.asm,
     // builds SHELL_APP_CATALOG (up to 24 entries), falls back to built-in core entries if diskless,
     // and pushes to both Wingull and Pelipper.
+    // discover_and_push_app_catalog() -> ret0 = 1 if Onboarding.app exists in /Applications/, else 0
+    // Scans real /Applications/ on GeodeFS (or real *.app entries in HANDLE_INITRD when diskless),
+    // builds an uncapped sealed RO VmObj of AppCatalogEntry[N], caches it for panel respawn, and
+    // pushes SHELL_APP_CATALOG to Wingull & Pelipper. Zero hardcoded fake fallback apps!
     align 4
     discover_and_push_app_catalog:
         do
@@ -2819,15 +2851,158 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(bva: u64, btot: u64, bmlen: u64, plen: u64, nlen: u64, nptr: u64, next_off: u64, ekind: u64, eoid: u64, cursor: u8[sproto.DirectoryCursor.SIZE], dir_info: u8[sproto.ObjectInfo.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(bva: u64, btot: u64, bmlen: u64, plen: u64, nlen: u64, nptr: u64, next_off: u64, ekind: u64, eoid: u64, cat_vmo: u64, cat_va: u64, cat_cap_bytes: u64, cat_max_ent: u64, cursor: u8[sproto.DirectoryCursor.SIZE], dir_info: u8[sproto.ObjectInfo.SIZE]), align 16
                 apps_id = 0
                 dcnt = 0
                 ecnt = 0
                 has_onb = 0
+                t0 = 0
+                mem64[stack + frame.cat_vmo] = t0
+                mem64[stack + frame.cat_va] = t0
+                movi @t0, 65536
+                mem64[stack + frame.cat_cap_bytes] = t0
+                // 65536 / 200 = 327 entries (demand-paged: 10 apps touches only 1 4 KiB page)
+                movi @t0, 327
+                mem64[stack + frame.cat_max_ent] = t0
+
+                // Allocate RW VmObj for uncapped catalog entries
+                a0 = sc.SYS_VMOBJ_CREATE
+                movi @a1, HANDLE_SELF_JOB
+                a2 = mem64[stack + frame.cat_cap_bytes]
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .finish_catalog
+                end
+                mem64[stack + frame.cat_vmo] = r0
+
+                movi @a0, HANDLE_SELF_SPACE
+                a1 = 0
+                a2 := r0
+                a3 = 0
+                a4 = mem64[stack + frame.cat_cap_bytes]
+                a5 = mm.VM_PROT_READ | mm.VM_PROT_WRITE
+                invoke usys.u_sys_vm_map
+                if r1 ~= err.OK then
+                    a0 = mem64[stack + frame.cat_vmo]
+                    invoke close_if_nonzero
+                    t0 = 0
+                    mem64[stack + frame.cat_vmo] = t0
+                    goto .finish_catalog
+                end
+                mem64[stack + frame.cat_va] = r0
 
                 addr @t0, sst
                 t1:32 = mem32[t0 + SessionState.has_gfs]
                 if t1:32 == 0 then
+                    // Diskless boot: scan real *.app GRD1 entries actually packed inside HANDLE_INITRD!
+                    a0 = mem64[t0 + SessionState.initrd_va]
+                    a1 = mem64[t0 + SessionState.initrd_bytes]
+                    if a0 == 0 then
+                        goto .finish_catalog
+                    end
+                    if a1 <u st.Grd1Header.SIZE then
+                        goto .finish_catalog
+                    end
+                    dcnt:32 = mem32[a0 + st.Grd1Header.entry_count]
+                    off = 0
+                    while off <u dcnt do
+                        t0 = mem64[stack + frame.cat_max_ent]
+                        if ecnt >=u t0 then
+                            break
+                        end
+                        addr @t0, sst
+                        a2 = mem64[t0 + SessionState.initrd_va]
+                        a3 = mem64[t0 + SessionState.initrd_bytes]
+                        t0 := off
+                        t1 = st.Grd1Entry.SIZE
+                        t0 *= t1
+                        t0 += st.Grd1Header.SIZE
+                        t1 := t0
+                        t1 += st.Grd1Entry.SIZE
+                        if t1 >u a3 then
+                            break
+                        end
+                        a2 += t0
+                        mem64[stack + frame.nptr] = a2
+                        // Compute NUL-terminated name len (0..31)
+                        a1 = 0
+                        while a1 <u 31 do
+                            t0 = mem8[a2 + a1]
+                            if t0 == 0 then
+                                break
+                            end
+                            a1 += 1
+                        end
+                        mem64[stack + frame.nlen] = a1
+                        a0 := a2
+                        invoke core.is_app_bundle_name
+                        if r0 ~= 0 then
+                            a0 = mem64[stack + frame.nptr]
+                            a1 = mem64[stack + frame.nlen]
+                            invoke core.is_onboarding_app_name
+                            if r0 ~= 0 then
+                                has_onb = 1
+                            end
+                            // Extract inner GRD1 .app slice & parse its real app.toml
+                            a2 = mem64[stack + frame.nptr]
+                            a4 = mem64[a2 + st.Grd1Entry.data_off]
+                            a5 = mem64[a2 + st.Grd1Entry.data_size]
+                            addr @t0, sst
+                            a0 = mem64[t0 + SessionState.initrd_va]
+                            a1 = mem64[t0 + SessionState.initrd_bytes]
+                            if a4 <=u a1 then
+                                t0 := a1
+                                t0 -= a4
+                                if a5 <=u t0 then
+                                    a0 += a4
+                                    a1 := a5
+                                    addr @a2, str_app_toml
+                                    a3 = 8
+                                    addr @a4, grd_out_ptr
+                                    addr @a5, grd_out_len
+                                    invoke grd1.find
+                                    if r0 ~= 0 then
+                                        addr @t0, grd_out_ptr
+                                        a0 = mem64[t0]
+                                        addr @t0, grd_out_len
+                                        a1 = mem64[t0]
+                                        addr @a2, manifest_buf
+                                        invoke core.parse_app_manifest
+                                        if r0 ~= 0 then
+                                            // Build "Applications/<name>"
+                                            addr @a0, app_scan_path
+                                            addr @a1, str_apps_pfx
+                                            a2 = 13
+                                            invoke mem.copy
+                                            addr @a0, app_scan_path
+                                            a0 += 13
+                                            a1 = mem64[stack + frame.nptr]
+                                            a2 = mem64[stack + frame.nlen]
+                                            t1 := a2
+                                            t1 += 13
+                                            mem64[stack + frame.plen] = t1
+                                            invoke mem.copy
+                                            a0 := ecnt
+                                            movi @t0, proto.AppCatalogEntry.SIZE
+                                            a0 *= t0
+                                            t0 = mem64[stack + frame.cat_va]
+                                            a0 += t0
+                                            addr @a1, manifest_buf
+                                            addr @a2, app_scan_path
+                                            a3 = mem64[stack + frame.plen]
+                                            addr @a4, desktop_cfg
+                                            invoke core.fill_catalog_entry
+                                            ecnt += 1
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                        off += 1
+                    end
                     goto .finish_catalog
                 end
 
@@ -2844,6 +3019,11 @@ region text, exec, align=16
                 addr_stack @a5, frame.dir_info
                 invoke storage.open_path
                 if r0 ~= err.OK then
+                    addr @t0, sst
+                    t1 = 0
+                    mem64[t0 + SessionState.apps_dir_oid] = t1
+                    mem64[t0 + SessionState.apps_dir_ver] = t1
+                    mem64[t0 + SessionState.apps_dir_children] = t1
                     goto .finish_catalog
                 end
                 addr_stack @t0, frame.dir_info
@@ -2852,6 +3032,13 @@ region text, exec, align=16
                     goto .finish_catalog
                 end
                 apps_id = mem64[t0 + sproto.ObjectInfo.object_id]
+                // Cache /Applications/ directory version & child count for O(1) change detection!
+                addr @a0, sst
+                mem64[a0 + SessionState.apps_dir_oid] = apps_id
+                a1 = mem64[t0 + sproto.ObjectInfo.content_version]
+                mem64[a0 + SessionState.apps_dir_ver] = a1
+                a1 = mem64[t0 + sproto.ObjectInfo.direct_child_count]
+                mem64[a0 + SessionState.apps_dir_children] = a1
 
                 addr_stack @t0, frame.cursor
                 t1 = 0
@@ -2859,7 +3046,8 @@ region text, exec, align=16
                 mem64[t0 + sproto.DirectoryCursor.secondary] = t1
 
             .list_page:
-                if ecnt >=u 24 then
+                t0 = mem64[stack + frame.cat_max_ent]
+                if ecnt >=u t0 then
                     goto .finish_catalog
                 end
 
@@ -2880,7 +3068,8 @@ region text, exec, align=16
                 dcnt := r0                  // bytes_written in this page
                 off = 0
                 while off <u dcnt do
-                    if ecnt >=u 24 then
+                    t0 = mem64[stack + frame.cat_max_ent]
+                    if ecnt >=u t0 then
                         goto .finish_catalog
                     end
                     t0 := dcnt
@@ -2969,12 +3158,12 @@ region text, exec, align=16
                             a0 := ecnt
                             movi @t0, proto.AppCatalogEntry.SIZE
                             a0 *= t0
-                            addr @t0, catalog_buf
+                            t0 = mem64[stack + frame.cat_va]
                             a0 += t0
-                            a0 += proto.AppCatalogHeader.SIZE
                             addr @a1, manifest_buf
                             addr @a2, app_scan_path
                             a3 = mem64[stack + frame.plen]
+                            addr @a4, desktop_cfg
                             invoke core.fill_catalog_entry
                             ecnt += 1
                         end
@@ -3026,16 +3215,15 @@ region text, exec, align=16
                         addr @a2, manifest_buf
                         invoke core.parse_app_manifest
                         if r0 ~= 0 then
-                            // Populate catalog_buf entry at index ecnt
                             a0 := ecnt
                             movi @t0, proto.AppCatalogEntry.SIZE
                             a0 *= t0
-                            addr @t0, catalog_buf
+                            t0 = mem64[stack + frame.cat_va]
                             a0 += t0
-                            a0 += proto.AppCatalogHeader.SIZE
                             addr @a1, manifest_buf
                             addr @a2, app_scan_path
                             a3 = mem64[stack + frame.plen]
+                            addr @a4, desktop_cfg
                             invoke core.fill_catalog_entry
                             ecnt += 1
                         end
@@ -3060,49 +3248,191 @@ region text, exec, align=16
                 end
 
             .finish_catalog:
-                if ecnt == 0 then
-                    addr @a0, catalog_buf
-                    movi @a1, ipc.CHAN_MAX_MSG_BYTES
-                    invoke core.build_fallback_catalog
-                    dcnt := r0                  // reuse dcnt for total_bytes
-                else
-                    dcnt := ecnt
-                    movi @t0, proto.AppCatalogEntry.SIZE
-                    dcnt *= t0
-                    dcnt += proto.AppCatalogHeader.SIZE
-                    addr @t0, catalog_buf
-                    t1 = proto.SHELL_APP_CATALOG
-                    mem16[t0 + proto.Header.kind] = t1
-                    t1 = 0
-                    mem16[t0 + proto.Header.flags] = t1
-                    mem32[t0 + proto.Header.size] = dcnt:32
-                    t1 = 0
-                    mem32[t0 + proto.Header.serial] = t1:32
-                    mem32[t0 + proto.Header.aux] = t1:32
-                    mem32[t0 + proto.AppCatalogHeader.entry_count] = ecnt:32
-                    mem32[t0 + proto.AppCatalogHeader._pad] = t1:32
+                // Unmap RW catalog builder VA
+                a2 = mem64[stack + frame.cat_va]
+                if a2 ~= 0 then
+                    a0 = sc.SYS_VM_UNMAP
+                    movi @a1, HANDLE_SELF_SPACE
+                    a3 = mem64[stack + frame.cat_cap_bytes]
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
+                    t0 = 0
+                    mem64[stack + frame.cat_va] = t0
                 end
 
-                if dcnt >=u proto.AppCatalogHeader.SIZE then
-                    addr @t0, sst
-                    a0 = mem64[t0 + SessionState.wingull_ctl]
+                // Replace cached sst.last_catalog_vmo
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.last_catalog_vmo]
+                t1 = 0
+                mem64[t0 + SessionState.last_catalog_vmo] = t1
+                mem32[t0 + SessionState.last_catalog_count] = t1:32
+                mem32[t0 + SessionState.last_catalog_bytes] = t1:32
+                invoke close_if_nonzero
+
+                dcnt := ecnt
+                movi @t0, proto.AppCatalogEntry.SIZE
+                dcnt *= t0
+
+                a0 = mem64[stack + frame.cat_vmo]
+                if ecnt >u 0 then
                     if a0 ~= 0 then
-                        addr @a1, catalog_buf
-                        a2 := dcnt
+                        // Seal RO and cache in sst.last_catalog_vmo
+                        a1 := a0
+                        a0 = sc.SYS_VMOBJ_SEAL_EXEC
+                        a2 = mm.VMO_SEAL_FLAG_READ_ONLY
                         a3 = 0
-                        invoke window.send_raw
+                        a4 = 0
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        a0 = mem64[stack + frame.cat_vmo]
+                        addr @t0, sst
+                        mem64[t0 + SessionState.last_catalog_vmo] = a0
+                        mem32[t0 + SessionState.last_catalog_count] = ecnt:32
+                        mem32[t0 + SessionState.last_catalog_bytes] = dcnt:32
                     end
-                    addr @t0, sst
-                    a0 = mem64[t0 + SessionState.pelipper_ctl]
-                    if a0 ~= 0 then
-                        addr @a1, catalog_buf
-                        a2 := dcnt
-                        a3 = 0
-                        invoke window.send_raw
-                    end
+                else
+                    invoke close_if_nonzero
+                    dcnt = 0
                 end
+
+                // Build AppCatalogHeader (24 B) + send duplicated sealed RO VmObj (or 0 if 0 apps!)
+                addr @t0, catalog_buf
+                t1 = proto.SHELL_APP_CATALOG
+                mem16[t0 + proto.Header.kind] = t1
+                t1 = 0
+                mem16[t0 + proto.Header.flags] = t1
+                t1 = proto.AppCatalogHeader.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                t1 = 0
+                mem32[t0 + proto.Header.serial] = t1:32
+                mem32[t0 + proto.Header.aux] = dcnt:32
+                mem32[t0 + proto.AppCatalogHeader.entry_count] = ecnt:32
+                t1 = 0
+                mem32[t0 + proto.AppCatalogHeader._pad] = t1:32
+
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.wingull_ctl]
+                if a0 ~= 0 then
+                    addr @a1, catalog_buf
+                    a2 = proto.AppCatalogHeader.SIZE
+                    a3 = mem64[t0 + SessionState.last_catalog_vmo]
+                    invoke window.send_raw
+                end
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.pelipper_ctl]
+                if a0 ~= 0 then
+                    addr @a1, catalog_buf
+                    a2 = proto.AppCatalogHeader.SIZE
+                    a3 = mem64[t0 + SessionState.last_catalog_vmo]
+                    invoke window.send_raw
+                end
+
+                // If persisted dock_pins exist in /Settings/desktop.toml, push exact order to Pelipper
+                invoke push_dock_pins_to_pelipper
 
                 r0 := has_onb
+            end
+            ret
+        end
+
+    // push_dock_pins_to_pelipper() — sends persisted dock_pins order (flags=0, non-persist) to Pelipper
+    align 4
+    push_dock_pins_to_pelipper:
+        do
+            let plen @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, sst
+            a0 = mem64[t0 + SessionState.pelipper_ctl]
+            if a0 == 0 then
+                ret
+            end
+            addr @t0, desktop_cfg
+            t1:32 = mem32[t0 + core.DesktopConfig.dock_pins_set]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, align 16
+                addr @t0, desktop_cfg
+                plen:32 = mem32[t0 + core.DesktopConfig.dock_pins_len]
+                if plen >u 2048 then
+                    plen = 2048
+                end
+                addr @t1, dock_pins_tx_buf
+                a0 = proto.SHELL_SET_DOCK_PINS
+                mem16[t1 + proto.Header.kind] = a0
+                a0 = 0
+                mem16[t1 + proto.Header.flags] = a0
+                a0 := plen
+                a0 += proto.DockPinsHeader.SIZE
+                mem32[t1 + proto.Header.size] = a0:32
+                a0 = 0
+                mem32[t1 + proto.Header.serial] = a0:32
+                mem32[t1 + proto.Header.aux] = plen:32
+                mem32[t1 + proto.DockPinsHeader.pin_count] = a0:32
+                mem32[t1 + proto.DockPinsHeader.flags] = a0:32
+                if plen >u 0 then
+                    a0 := t1
+                    a0 += proto.DockPinsHeader.SIZE
+                    a1 := t0
+                    a1 += core.DesktopConfig.dock_pins
+                    a2 := plen
+                    invoke mem.copy
+                end
+                addr @t0, sst
+                a0 = mem64[t0 + SessionState.pelipper_ctl]
+                addr @a1, dock_pins_tx_buf
+                a2 := plen
+                a2 += proto.DockPinsHeader.SIZE
+                a3 = 0
+                invoke window.send_raw
+            end
+            ret
+        end
+
+    // maybe_refresh_app_catalog(force) — O(1) zero-polling /Applications/ change detector!
+    // When force == 0, issues a single storage.get_object_info(apps_dir_oid) and skips rescan if
+    // (content_version, direct_child_count) are unchanged.
+    align 4
+    maybe_refresh_app_catalog:
+        do
+            let force @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, sst
+            t1:32 = mem32[t0 + SessionState.has_gfs]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, locals(dir_info: u8[sproto.ObjectInfo.SIZE]), align 16
+                force := a0
+                if force == 0 then
+                    addr @t0, sst
+                    a2 = mem64[t0 + SessionState.apps_dir_oid]
+                    if a2 ~= 0 then
+                        movi @a0, HANDLE_GFS_ROOT
+                        addr @a1, sst
+                        a1 += SessionState.fs_port_h
+                        addr_stack @a3, frame.dir_info
+                        invoke storage.get_object_info
+                        if r0 == err.OK then
+                            addr_stack @t0, frame.dir_info
+                            addr @t1, sst
+                            a0 = mem64[t0 + sproto.ObjectInfo.content_version]
+                            a1 = mem64[t1 + SessionState.apps_dir_ver]
+                            if a0 == a1 then
+                                a0 = mem64[t0 + sproto.ObjectInfo.direct_child_count]
+                                a1 = mem64[t1 + SessionState.apps_dir_children]
+                                if a0 == a1 then
+                                    goto .mrac_done
+                                end
+                            end
+                        end
+                    end
+                end
+                invoke discover_and_push_app_catalog
+            .mrac_done:
             end
             ret
         end
@@ -3172,7 +3502,7 @@ region text, exec, align=16
                 // Format TOML text via core.format_desktop_toml
                 addr @a0, desktop_cfg
                 addr @a1, toml_out_buf
-                a2 = 2048
+                a2 = 4096
                 invoke core.format_desktop_toml
                 if r0 == 0 then
                     goto .done
@@ -4600,19 +4930,13 @@ region text, exec, align=16
                 mem64[stack + frame.bundle_ch] = r0
 
             .spawn_setup:
-                // 6. Create fresh isolated child Job (32..128 MiB quota, 64 max handles — 128 for console_stream)
-                movi @a0, 33554432
+                // 6. Create fresh isolated child Job (64..192 MiB quota for multi-window headroom, 128 max handles)
+                movi @a0, 67108864
                 a1 = 3
-                movi @a2, 134217728
+                movi @a2, 201326592
                 invoke scale_quota
                 a0 := r0
-                a1 = 64
-                addr @t0, manifest_buf
-                t1:32 = mem32[t0 + core.AppManifest.permissions]
-                t1 &= core.PERM_CONSOLE_STREAM
-                if t1 ~= 0 then
-                    a1 = 128
-                end
+                a1 = 128
                 invoke create_bounded_job
                 if r0 == 0 then
                     goto .fail
@@ -6868,6 +7192,35 @@ region text, exec, align=16
                         end
                         i += 1
                     end
+                    // Zero-polling O(1) /Applications/ version check on window list/focus transitions
+                    a0 = 0
+                    invoke maybe_refresh_app_catalog
+                when proto.SHELL_ACTIVE_MENU then
+                    if blen >=u proto.ActiveMenuHeader.SIZE then
+                        movi @t0, ipc.CHAN_MAX_MSG_BYTES
+                        if blen <=u t0 then
+                            // Cache active menu header/inline bytes & optional RO VmObj for Wingull crash-respawn
+                            addr @a0, last_active_menu_buf
+                            addr @a1, rx_msg_buf
+                            a2 := blen
+                            invoke mem.copy
+                            addr @t0, sst
+                            a0 = mem64[t0 + SessionState.last_menu_vmo]
+                            mem64[t0 + SessionState.last_menu_vmo] = rxh
+                            mem32[t0 + SessionState.last_menu_hdr_len] = blen:32
+                            rxh = 0
+                            invoke close_if_nonzero
+                            // Forward to Wingull (window.send_raw dups attenuated RO handle if last_menu_vmo != 0)
+                            addr @t0, sst
+                            a0 = mem64[t0 + SessionState.wingull_ctl]
+                            if a0 ~= 0 then
+                                addr @a1, last_active_menu_buf
+                                a2 := blen
+                                a3 = mem64[t0 + SessionState.last_menu_vmo]
+                                invoke window.send_raw
+                            end
+                        end
+                    end
                 when proto.SHELL_DISPLAY_INFO then
                     if blen >=u proto.DisplayInfoMsg.SIZE then
                         addr @a0, sst
@@ -7131,6 +7484,10 @@ region text, exec, align=16
                         a0 += proto.LaunchRequest.path
                         a1:32 = mem32[t0 + proto.LaunchRequest.path_len]
                         invoke launch_app_bundle
+                        if r0 == 0 then
+                            a0 = 1
+                            invoke maybe_refresh_app_catalog
+                        end
                     end
 
                 when proto.SHELL_LAUNCH_APP_ARGS then
@@ -7245,6 +7602,54 @@ region text, exec, align=16
                             a2 := blen
                             a3 = 0
                             invoke window.send_raw
+                        end
+                    end
+
+                when proto.SHELL_MENU_ACTION then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
+                    if blen >=u proto.Header.SIZE then
+                        addr @t0, sst
+                        a0 = mem64[t0 + SessionState.porygon_ctl]
+                        if a0 ~= 0 then
+                            addr @a1, rx_msg_buf
+                            a2 := blen
+                            a3 = 0
+                            invoke window.send_raw
+                        end
+                    end
+
+                when proto.SHELL_REFRESH_CATALOG then
+                    // Allowed from trusted shell (Wingull/Pelipper) or any settings/storage-capable app (Files.app)
+                    if blen >=u proto.Header.SIZE then
+                        addr @t0, rx_msg_buf
+                        a0:32 = mem32[t0 + proto.Header.aux]
+                        invoke maybe_refresh_app_catalog
+                    end
+
+                when proto.SHELL_SET_DOCK_PINS then
+                    if sidx >=s 0 then
+                        goto .drop_h
+                    end
+                    if blen >=u proto.DockPinsHeader.SIZE then
+                        addr @t0, rx_msg_buf
+                        a1:32 = mem32[t0 + proto.Header.aux]
+                        a2 := a1
+                        a2 += proto.DockPinsHeader.SIZE
+                        if a2 <=u blen then
+                            a3:32 = mem32[t0 + proto.DockPinsHeader.flags]
+                            mem64[stack + frame.fp_len] = a3
+                            addr @a0, desktop_cfg
+                            a1 := t0
+                            a1 += proto.DockPinsHeader.SIZE
+                            a2:32 = mem32[t0 + proto.Header.aux]
+                            invoke core.set_dock_pins_from_wire
+                            a3 = mem64[stack + frame.fp_len]
+                            a3 &= proto.DOCK_PINS_FLAG_PERSIST
+                            if a3 ~= 0 then
+                                invoke persist_desktop_toml
+                            end
                         end
                     end
 
@@ -8366,6 +8771,19 @@ region text, exec, align=16
                             addr @a1, last_window_list_buf
                             a3 = 0
                             invoke window.send_raw
+                        end
+                    end
+                    // Replay cached SHELL_ACTIVE_MENU when Wingull respawns
+                    if is_pel == 0 then
+                        addr @t0, sst
+                        a2:32 = mem32[t0 + SessionState.last_menu_hdr_len]
+                        if a2 >=u proto.ActiveMenuHeader.SIZE then
+                            a0 = mem64[t0 + SessionState.wingull_ctl]
+                            if a0 ~= 0 then
+                                addr @a1, last_active_menu_buf
+                                a3 = mem64[t0 + SessionState.last_menu_vmo]
+                                invoke window.send_raw
+                            end
                         end
                     end
                 end

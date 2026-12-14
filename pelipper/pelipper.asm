@@ -9,6 +9,7 @@
 //   Slot 7:    HANDLE_SHELL_CTL (ChannelEnd to emerald.exe)
 
 import "l0/types.asm" as typ
+import "l0/mm_types.asm" as mm
 import "l0/ipc_types.asm" as ipc
 import "l0/syscalls.asm" as sc
 import "l0/errors.asm" as err
@@ -85,6 +86,14 @@ contract arm_anim_timer_if_needed
     stack_net 0
 end
 
+contract flush_pending_shell_sync
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
 HANDLE_SHELL_CTL = (1 << 16) | 7
 
 KEY_WINDOW       = 1
@@ -113,8 +122,11 @@ struct HostState, layout=c
     cur_font_mlen:    u64         // +0x50  page-aligned mapped length of cur_font_vmo
     expected_w:       u32         // +0x58  expected logical width from latest MSG_OPEN (stale-configure guard)
     expected_h:       u32         // +0x5C  expected logical height from latest MSG_OPEN (stale-configure guard)
+    cat_vmo:          u64         // +0x60  mapped sealed RO AppCatalog VmObj handle (0 if empty)
+    cat_va:           u64         // +0x68  mapped RO VA of cat_vmo
+    cat_map_bytes:    u64         // +0x70  page-aligned mapped length of cat_vmo
 end
-assert HostState.SIZE == 0x60
+assert HostState.SIZE == 0x78
 assert HostState.ALIGN == 8
 
 // ============================================================================
@@ -151,6 +163,7 @@ region bss, write, nobits, align=16
     open_req:     reserve u8[proto.OpenRequest.SIZE]
     rx_buf:       reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     rx_handle:    reserve u64
+    pins_tx_buf:  reserve u8[proto.DockPinsHeader.SIZE + 2048]
     port_evs:     reserve u8[8 * ipc.PortEvent.SIZE]
     font_cache:   reserve u8[FONT_CACHE_CAP]
     vec_scratch:  reserve u8[VEC_SCRATCH_CAP]
@@ -381,8 +394,8 @@ region text, exec, align=16
                     if t0:32 ~= 0 then
                         ccnt:32 = mem32[ap + core.Action.close_count]
                         if ccnt:32 >u 0 then
-                            if ccnt:32 >u 4 then
-                                ccnt = 4
+                            if ccnt:32 >u core.MAX_CLOSE_IDS then
+                                ccnt = core.MAX_CLOSE_IDS
                             end
                             ci = 0
                             while ci <u ccnt do
@@ -891,15 +904,79 @@ region text, exec, align=16
         end
 
     // drain_shell_events()
+    // flush_pending_shell_sync() — persists explicit user pin changes & fires debounced O(1) catalog checks
+    align 4
+    flush_pending_shell_sync:
+        do
+            let plen @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, hst
+            t1:32 = mem32[t0 + HostState.has_shell]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, align 16
+                addr @t0, dstate
+                t1:32 = mem32[t0 + core.DockState.pins_dirty_save]
+                if t1:32 ~= 0 then
+                    a0 = 0
+                    mem32[t0 + core.DockState.pins_dirty_save] = a0:32
+                    addr @a0, dstate
+                    addr @a1, pins_tx_buf
+                    a1 += proto.DockPinsHeader.SIZE
+                    a2 = 2048
+                    invoke core.format_dock_pins
+                    plen := r0
+                    addr @t0, pins_tx_buf
+                    t1 = proto.SHELL_SET_DOCK_PINS
+                    mem16[t0 + proto.Header.kind] = t1
+                    t1 = 0
+                    mem16[t0 + proto.Header.flags] = t1
+                    t1 := plen
+                    t1 += proto.DockPinsHeader.SIZE
+                    mem32[t0 + proto.Header.size] = t1:32
+                    a0 = 0
+                    mem32[t0 + proto.Header.serial] = a0:32
+                    mem32[t0 + proto.Header.aux] = plen:32
+                    mem32[t0 + proto.DockPinsHeader.pin_count] = a0:32
+                    a0 = proto.DOCK_PINS_FLAG_PERSIST
+                    mem32[t0 + proto.DockPinsHeader.flags] = a0:32
+                    movi @a0, HANDLE_SHELL_CTL
+                    a1 := t0
+                    a2 := t1
+                    a3 = 0
+                    invoke window.send_raw
+                end
+
+                addr @t0, dstate
+                t1:32 = mem32[t0 + core.DockState.want_catalog_refresh]
+                if t1:32 ~= 0 then
+                    a0 = 0
+                    mem32[t0 + core.DockState.want_catalog_refresh] = a0:32
+                    movi @a0, HANDLE_SHELL_CTL
+                    a1 = proto.SHELL_REFRESH_CATALOG
+                    a2 = 0
+                    a3 = 0
+                    invoke window.send_header
+                end
+            end
+            ret
+        end
+
+    // drain_shell_events() — handles SHELL_WINDOW_LIST, SHELL_APP_CATALOG (RO VmObj), SHELL_SET_DOCK_PINS, SHELL_SET_PREFS, SHELL_DOCK_SHORTCUT & SHELL_PIN_APP
     align 4
     drain_shell_events:
         do
-            let blen @ abi.s0, kind @ abi.s1
+            let blen @ abi.s0, kind @ abi.s1, rxh @ abi.s2, ecnt @ abi.s3, cbytes @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
             .loop:
+                addr @t0, rx_handle
+                t1 = 0
+                mem64[t0] = t1
                 movi @a0, HANDLE_SHELL_CTL
                 addr @a1, rx_buf
                 movi @a2, ipc.CHAN_MAX_MSG_BYTES
@@ -922,20 +999,11 @@ region text, exec, align=16
                     goto .done
                 end
                 blen := r0
-
                 addr @t0, rx_handle
-                a1 = mem64[t0]
-                if a1 ~= 0 then
-                    a0 = sc.SYS_HANDLE_CLOSE
-                    a2 = 0
-                    a3 = 0
-                    a4 = 0
-                    a5 = 0
-                    invoke usys.u_syscall5
-                end
+                rxh = mem64[t0]
 
                 if blen <u proto.Header.SIZE then
-                    goto .loop
+                    goto .drop_h
                 end
 
                 invoke usys.u_clock_monotonic
@@ -960,10 +1028,87 @@ region text, exec, align=16
                     end
                 when proto.SHELL_APP_CATALOG then
                     if blen >=u proto.AppCatalogHeader.SIZE then
+                        ecnt:32 = mem32[t0 + proto.AppCatalogHeader.entry_count]
+                        cbytes:32 = mem32[t0 + proto.Header.aux]
+                        // Unmap & close previous catalog RO VmObj cleanly
+                        addr @t1, hst
+                        a0 = mem64[t1 + HostState.cat_vmo]
+                        a1 = mem64[t1 + HostState.cat_va]
+                        a2 = mem64[t1 + HostState.cat_map_bytes]
+                        a3 = 0
+                        mem64[t1 + HostState.cat_vmo] = a3
+                        mem64[t1 + HostState.cat_va] = a3
+                        mem64[t1 + HostState.cat_map_bytes] = a3
+                        addr @t1, dstate
+                        mem64[t1 + core.DockState.catalog_entries] = a3
+                        mem32[t1 + core.DockState.catalog_count] = a3:32
+                        if a0 ~= 0 then
+                            invoke rt.free_vmo
+                        end
+
+                        if ecnt >u 0 then
+                            if rxh ~= 0 then
+                                t0 := ecnt
+                                movi @t1, proto.AppCatalogEntry.SIZE
+                                t0 *= t1
+                                if cbytes >=u t0 then
+                                    a4 := cbytes
+                                    a4 += 4095
+                                    a4 &= ~4095
+                                    cbytes := a4
+                                    movi @a0, proto.HANDLE_SELF_SPACE
+                                    a1 = 0
+                                    a2 := rxh
+                                    a3 = 0
+                                    a5 = mm.VM_PROT_READ
+                                    invoke usys.u_sys_vm_map
+                                    if r1 == err.OK then
+                                        addr @t1, hst
+                                        mem64[t1 + HostState.cat_vmo] = rxh
+                                        mem64[t1 + HostState.cat_va] = r0
+                                        mem64[t1 + HostState.cat_map_bytes] = cbytes
+                                        rxh = 0
+                                        addr @a0, dstate
+                                        a1 := r0
+                                        a2 := ecnt
+                                        addr @a3, act_buf
+                                        invoke core.on_app_catalog
+                                        if r0 ~= core.ACTION_NONE then
+                                            addr @a0, act_buf
+                                            invoke dispatch_action
+                                        end
+                                        goto .drop_h
+                                    end
+                                end
+                            end
+                        end
+                        // Empty /Applications/ catalog -> prune all nonexistent pins live!
                         addr @a0, dstate
-                        addr @a1, rx_buf
-                        a2 := blen
+                        a1 = 0
+                        a2 = 0
+                        addr @a3, act_buf
                         invoke core.on_app_catalog
+                        if r0 ~= core.ACTION_NONE then
+                            addr @a0, act_buf
+                            invoke dispatch_action
+                        end
+                    end
+                when proto.SHELL_SET_DOCK_PINS then
+                    if blen >=u proto.DockPinsHeader.SIZE then
+                        a2:32 = mem32[t0 + proto.Header.aux]
+                        t1 := a2
+                        t1 += proto.DockPinsHeader.SIZE
+                        if t1 <=u blen then
+                            addr @a0, dstate
+                            addr @a1, rx_buf
+                            a1 += proto.DockPinsHeader.SIZE
+                            addr @a3, act_buf
+                            invoke core.on_dock_pins
+                            if r0 ~= core.ACTION_NONE then
+                                addr @a0, act_buf
+                                invoke dispatch_action
+                            end
+                        end
                     end
                 when proto.SHELL_SET_PREFS then
                     if blen >=u proto.PrefsRequest.SIZE then
@@ -1003,6 +1148,16 @@ region text, exec, align=16
                             invoke dispatch_action
                         end
                     end
+                end
+            .drop_h:
+                if rxh ~= 0 then
+                    a0 = sc.SYS_HANDLE_CLOSE
+                    a1 := rxh
+                    a2 = 0
+                    a3 = 0
+                    a4 = 0
+                    a5 = 0
+                    invoke usys.u_syscall5
                 end
                 goto .loop
             .done:
@@ -1171,6 +1326,8 @@ region text, exec, align=16
                 end
                 ev_i += 1
             end
+
+            invoke flush_pending_shell_sync
 
             addr @t0, hst
             t1:32 = mem32[t0 + HostState.wait_configure]

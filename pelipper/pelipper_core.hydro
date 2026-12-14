@@ -31,9 +31,8 @@ export const DOCK_RADIUS_PT: u32       = 14
 export const DOCK_ICON_DEFAULT_PT: i32 = 48
 export const DOCK_ICON_MIN_PT: i32     = 36
 export const DOCK_ICON_MAX_PT: i32     = 64
-export const MAX_PINS: u32             = 12
-const MAX_CATALOG: u32                 = 24
-const MAX_CLOSE_IDS: u32               = 4
+export const MAX_PINS: u32             = 64
+export const MAX_CLOSE_IDS: u32        = 32
 
 const PAD_X_PT: i32                    = 14
 const DIVIDER_W_PT: i32                = 16
@@ -52,7 +51,8 @@ export const ACTION_MINIMIZE_WINDOW: u32 = 7
 
 const ITEM_NONE: i32                = -1
 const ITEM_MULTITASK: i32           = 100
-const HOVER_SLOTS: u32              = 13       // 12 pins + slot 12 = Multitasking View
+const HOVER_SLOTS: u32              = 65       // MAX_PINS (64) pins + slot 64 = Multitasking View
+const CATALOG_REFRESH_DEBOUNCE_NS: u64 = 500000000 // 500 ms debounce on dock pointer-enter O(1) check
 
 // Animation timings & fixed-point thresholds (0% idle CPU settle)
 const Q16_ONE: u32                  = 65536
@@ -90,21 +90,11 @@ export struct PinItem
     is_transient: u32            // 1 = dynamically appended running unpinned app
     window_count: u32            // count of open windows matching this dock slot
     is_minimized: u32            // 1 if matched window is currently minimized
-    win_ids:      [4]u32         // up to 4 matching surface_ids for Close All Windows
-    app_id:       [32]u8
+    win_ids:      [32]u32        // matching surface_ids for Close All Windows (full multi-window coverage)
+    app_id:       [44]u8
     title:        [32]u8
-    icon:         [32]u8
+    icon:         [40]u8
     path:         [64]u8
-end
-
-export struct CatalogMini
-    name_len: u32
-    icon_len: u32
-    path_len: u32
-    _pad:     u32
-    name:     [32]u8
-    icon:     [32]u8
-    path:     [48]u8
 end
 
 export struct DockState
@@ -131,6 +121,12 @@ export struct DockState
     catalog_count:       u32
     dirty:               u32
     pending_vis_sync:    u32    // 1 when visible changed and MSG_SET_PANEL_ZONE must be sent even if resizing
+    pins_initialized:    u32    // 1 once initial pins have been populated from real SHELL_APP_CATALOG
+    pins_dirty_save:     u32    // 1 after explicit user pin/unpin/reorder (flushed via SHELL_SET_DOCK_PINS)
+    want_catalog_refresh: u32   // 1 when dock interaction requests O(1) SHELL_REFRESH_CATALOG
+    _pad_cat:            u32
+    catalog_entries:     *const proto.AppCatalogEntry   // mapped sealed RO VmObj from Emerald (uncapped!)
+    last_refresh_ns:     u64
 
     // Monotonic clock & tick state
     now_ns:              u64
@@ -146,8 +142,8 @@ export struct DockState
     tip_start_ns:        u64
     tip_dur_ns:          u64
 
-    // Per-slot hover lift (12 pins + Multitasking View slot 12) & 180 ms launch hop
-    hover_q16:           [13]u32
+    // Per-slot hover lift (MAX_PINS pins + Multitasking View slot MAX_PINS) & 180 ms launch hop
+    hover_q16:           [65]u32
     bounce_item:         i32
     bounce_q16:          u32
     _pad1:               u32
@@ -166,8 +162,7 @@ export struct DockState
     // Desktop theme & accent linear-light morph (160 ms, shared motion.AppearanceMorph)
     appear:              motion.AppearanceMorph
 
-    pins:                [12]PinItem
-    catalog:             [24]CatalogMini
+    pins:                [64]PinItem
 end
 
 export struct Action
@@ -178,7 +173,7 @@ export struct Action
     height_pt:   u32
     path_len:    u32
     close_count: u32
-    close_ids:   [4]u32
+    close_ids:   [32]u32
     path:        [64]u8
 end
 
@@ -238,7 +233,7 @@ region text
     end
 
     function set_pin_app_id(item: *PinItem, s: *const u8, n: u32)
-        item.app_id_len = ui.copy_bytes(&item.app_id[0], 32, s, n)
+        item.app_id_len = ui.copy_bytes(&item.app_id[0], 44, s, n)
     end
 
     function set_pin_title(item: *PinItem, s: *const u8, n: u32)
@@ -246,7 +241,7 @@ region text
     end
 
     function set_pin_icon(item: *PinItem, s: *const u8, n: u32)
-        item.icon_len = ui.copy_bytes(&item.icon[0], 32, s, n)
+        item.icon_len = ui.copy_bytes(&item.icon[0], 40, s, n)
     end
 
     function set_pin_path(item: *PinItem, s: *const u8, n: u32)
@@ -370,7 +365,7 @@ region text
     end
 
     function slot_index_for_item(item: i32): i32
-        if item == ITEM_MULTITASK then return 12 end
+        if item == ITEM_MULTITASK then return MAX_PINS as i32 end
         if item >= 0 and item < (MAX_PINS as i32) then return item end
         return -1
     end
@@ -674,8 +669,10 @@ region text
             local idx: u32 = st.ctx_item as u32
             if op == CTX_OP_KEEP then
                 move_pin_to_pinned_end(st, idx)
+                st.pins_dirty_save = 1
             elseif op == CTX_OP_UNPIN then
                 unpin_item(st, idx)
+                st.pins_dirty_save = 1
             end
         end
     end
@@ -1044,8 +1041,14 @@ region text
         st.drag_start_x = 0
         st.drag_start_y = 0
         st.dragging = 0
-        st.pin_count = 5
+        st.pin_count = 0
         st.catalog_count = 0
+        st.catalog_entries = 0 as *const proto.AppCatalogEntry
+        st.pins_initialized = 0
+        st.pins_dirty_save = 0
+        st.want_catalog_refresh = 0
+        st._pad_cat = 0
+        st.last_refresh_ns = 0
         st.dirty = 1
         st.pending_vis_sync = 0
 
@@ -1096,36 +1099,7 @@ region text
             st.pins[i].path_len = 0
         end
 
-        // 0: Terminal
-        set_pin_app_id(&st.pins[0], "ruby.terminal", 13)
-        set_pin_title(&st.pins[0], "Terminal", 8)
-        set_pin_icon(&st.pins[0], "utilities-terminal", 18)
-        set_pin_path(&st.pins[0], "/Applications/Terminal.app", 26)
-
-        // 1: Files
-        set_pin_app_id(&st.pins[1], "ruby.files", 10)
-        set_pin_title(&st.pins[1], "Files", 5)
-        set_pin_icon(&st.pins[1], "system-file-manager", 19)
-        set_pin_path(&st.pins[1], "/Applications/Files.app", 23)
-
-        // 2: Settings (Klink)
-        set_pin_app_id(&st.pins[2], "ruby.settings", 13)
-        set_pin_title(&st.pins[2], "Settings", 8)
-        set_pin_icon(&st.pins[2], "preferences-system", 18)
-        set_pin_path(&st.pins[2], "/Applications/Settings.app", 26)
-
-        // 3: Code
-        set_pin_app_id(&st.pins[3], "ruby.code", 9)
-        set_pin_title(&st.pins[3], "Code", 4)
-        set_pin_icon(&st.pins[3], "accessories-text-editor", 23)
-        set_pin_path(&st.pins[3], "/Applications/Code.app", 22)
-
-        // 4: Showcase
-        set_pin_app_id(&st.pins[4], "ruby.showcase", 13)
-        set_pin_title(&st.pins[4], "Showcase", 8)
-        set_pin_icon(&st.pins[4], "applications-development", 24)
-        set_pin_path(&st.pins[4], "/Applications/Showcase.app", 26)
-
+        // Zero hardcoded apps — real pins arrive dynamically from Emerald's SHELL_APP_CATALOG!
         st.width_pt = desired_width_pt(st) as i32
     end
 
@@ -1180,43 +1154,38 @@ region text
         set_pin_icon(dst, "application-default-icon", 24)
         dst.path_len = 0
 
-        // Search cached AppCatalog by exact/prefix name or app_id suffix match
+        if (st.catalog_entries as u64) == 0 or st.catalog_count == 0 then
+            return
+        end
+
+        // Match against real live AppCatalog entries (exact app_id first, then title/path)
         for ci in 0 ..< st.catalog_count do
+            local ent: *const proto.AppCatalogEntry = &st.catalog_entries[ci]
             local hit: bool = false
-            if ui.starts_with_ci(&ws.title[0], ws.title_len as u32, &st.catalog[ci].name[0], st.catalog[ci].name_len) then
+            if ws.app_id_len > 0 and ent.app_id_len > 0 and ui.streq_ci(&ws.app_id[0], ws.app_id_len as u32, &ent.app_id[0], ent.app_id_len as u32) then
                 hit = true
-            elseif ui.contains_ci(&ws.app_id[0], ws.app_id_len as u32, &st.catalog[ci].name[0], st.catalog[ci].name_len) then
+            elseif ent.name_len > 0 and ui.starts_with_ci(&ws.title[0], ws.title_len as u32, &ent.name[0], ent.name_len as u32) then
                 hit = true
-            elseif ui.contains_ci(&st.catalog[ci].path[0], st.catalog[ci].path_len, &ws.title[0], ws.title_len as u32) then
+            elseif ent.name_len > 0 and ui.contains_ci(&ws.app_id[0], ws.app_id_len as u32, &ent.name[0], ent.name_len as u32) then
+                hit = true
+            elseif ws.title_len > 0 and ui.contains_ci(&ent.path[0], ent.path_len as u32, &ws.title[0], ws.title_len as u32) then
                 hit = true
             end
             if hit then
-                if st.catalog[ci].name_len > 0 then
-                    set_pin_title(dst, &st.catalog[ci].name[0], st.catalog[ci].name_len)
+                if ent.name_len > 0 then
+                    set_pin_title(dst, &ent.name[0], ent.name_len as u32)
                 end
-                if st.catalog[ci].icon_len > 0 then
-                    set_pin_icon(dst, &st.catalog[ci].icon[0], st.catalog[ci].icon_len)
+                if ent.icon_len > 0 then
+                    set_pin_icon(dst, &ent.icon[0], ent.icon_len as u32)
                 end
-                if st.catalog[ci].path_len > 0 then
-                    set_pin_path(dst, &st.catalog[ci].path[0], st.catalog[ci].path_len)
+                if ent.path_len > 0 then
+                    set_pin_path(dst, &ent.path[0], ent.path_len as u32)
+                end
+                if ent.app_id_len > 0 then
+                    set_pin_app_id(dst, &ent.app_id[0], ent.app_id_len as u32)
                 end
                 return
             end
-        end
-
-        // Built-in icon fallbacks for common unpinned system apps if catalog hasn't arrived yet
-        if ui.contains_ci(&ws.app_id[0], ws.app_id_len as u32, "calculator", 10) or ui.starts_with_ci(&ws.title[0], ws.title_len as u32, "Calculator", 10) then
-            set_pin_icon(dst, "accessories-calculator", 22)
-            set_pin_path(dst, "/Applications/Calculator.app", 28)
-        elseif ui.contains_ci(&ws.app_id[0], ws.app_id_len as u32, "monitor", 7) or ui.starts_with_ci(&ws.title[0], ws.title_len as u32, "System Monitor", 14) then
-            set_pin_icon(dst, "utilities-system-monitor", 24)
-            set_pin_path(dst, "/Applications/Monitor.app", 25)
-        elseif ui.contains_ci(&ws.app_id[0], ws.app_id_len as u32, "viewer", 6) or ui.starts_with_ci(&ws.title[0], ws.title_len as u32, "Image", 5) then
-            set_pin_icon(dst, "image-viewer", 12)
-            set_pin_path(dst, "/Applications/ImageViewer.app", 29)
-        elseif ui.contains_ci(&ws.app_id[0], ws.app_id_len as u32, "onboarding", 10) or ui.starts_with_ci(&ws.title[0], ws.title_len as u32, "Welcome", 7) then
-            set_pin_icon(dst, "preferences-desktop-wallpaper", 29)
-            set_pin_path(dst, "/Applications/Onboarding.app", 28)
         end
     end
 
@@ -1256,10 +1225,10 @@ region text
         end
 
         local prev_pin_count: u32 = st.pin_count
-        local prev_run: [12]u8
-        local prev_cnt: [12]u8
-        local prev_tr: [12]u8
-        local prev_hash: [12]u32
+        local prev_run: [64]u8
+        local prev_cnt: [64]u8
+        local prev_tr: [64]u8
+        local prev_hash: [64]u32
         for pi in 0 ..< prev_pin_count do
             prev_run[pi] = st.pins[pi].run_state as u8
             prev_cnt[pi] = st.pins[pi].window_count as u8
@@ -1493,41 +1462,213 @@ region text
         return out_act.kind
     end
 
-    export function on_app_catalog(st: *DockState, msg_ptr: *const u8, msg_len: u32)
-        if msg_len < (sizeof(proto.AppCatalogHeader) as u32) then
+    function find_catalog_by_path(st: *const DockState, path_ptr: *const u8, path_len: u32): i32
+        if (st.catalog_entries as u64) == 0 or st.catalog_count == 0 or path_len == 0 then
+            return -1
+        end
+        for ci in 0 ..< st.catalog_count do
+            local ent: *const proto.AppCatalogEntry = &st.catalog_entries[ci]
+            if ent.path_len > 0 and streq_path_ci(&ent.path[0], ent.path_len as u32, path_ptr, path_len) then
+                return ci as i32
+            end
+        end
+        return -1
+    end
+
+    function populate_pin_from_catalog(dst: *PinItem, ent: *const proto.AppCatalogEntry)
+        if ent.name_len > 0 then
+            set_pin_title(dst, &ent.name[0], ent.name_len as u32)
+        end
+        if ent.icon_len > 0 then
+            set_pin_icon(dst, &ent.icon[0], ent.icon_len as u32)
+        else
+            set_pin_icon(dst, "application-default-icon", 24)
+        end
+        if ent.path_len > 0 then
+            set_pin_path(dst, &ent.path[0], ent.path_len as u32)
+        end
+        if ent.app_id_len > 0 then
+            set_pin_app_id(dst, &ent.app_id[0], ent.app_id_len as u32)
+        end
+    end
+
+    function insert_pin_from_catalog(st: *DockState, ent: *const proto.AppCatalogEntry)
+        // If already present as transient, promote to pinned end; if already pinned, refresh only
+        for i in 0 ..< st.pin_count do
+            if streq_path_ci(&st.pins[i].path[0], st.pins[i].path_len, &ent.path[0], ent.path_len as u32) then
+                populate_pin_from_catalog(&st.pins[i], ent)
+                if st.pins[i].is_transient ~= 0 then
+                    move_pin_to_pinned_end(st, i)
+                end
+                return
+            end
+        end
+        if st.pin_count >= MAX_PINS then
             return
         end
-        local hdr: *const proto.AppCatalogHeader = msg_ptr as *const proto.AppCatalogHeader
-        local cnt: u32 = hdr.entry_count
-        if cnt > MAX_CATALOG then cnt = MAX_CATALOG end
-        local base_off: u32 = sizeof(proto.AppCatalogHeader) as u32
-        local stride: u32 = sizeof(proto.AppCatalogEntry) as u32
-        local out_c: u32 = 0
-        for i in 0 ..< cnt do
-            local off: u32 = base_off + i * stride
-            if off + stride > msg_len then break end
-            local ent: *const proto.AppCatalogEntry = (((msg_ptr as u64) + (off as u64)) as *const proto.AppCatalogEntry)
-            st.catalog[out_c].name_len = ui.copy_bytes(&st.catalog[out_c].name[0], 32, &ent.name[0], ent.name_len as u32)
-            st.catalog[out_c].icon_len = ui.copy_bytes(&st.catalog[out_c].icon[0], 32, &ent.icon[0], ent.icon_len as u32)
-            st.catalog[out_c].path_len = ui.copy_bytes(&st.catalog[out_c].path[0], 48, &ent.path[0], ent.path_len as u32)
-            st.catalog[out_c]._pad = 0
-            out_c += 1
+        local pc: u32 = pinned_count(st)
+        local j: u32 = st.pin_count
+        while j > pc do
+            copy_pin(&st.pins[j], &st.pins[j - 1])
+            st.hover_q16[j] = st.hover_q16[j - 1]
+            j -= 1
+        end
+        st.hover_q16[pc] = 0
+        st.pins[pc].run_state = 0
+        st.pins[pc].surface_id = 0
+        st.pins[pc].is_custom = 0
+        st.pins[pc].is_transient = 0
+        st.pins[pc].window_count = 0
+        st.pins[pc].is_minimized = 0
+        for wi in 0 ..< MAX_CLOSE_IDS do
+            st.pins[pc].win_ids[wi] = 0
+        end
+        st.pins[pc].app_id_len = 0
+        st.pins[pc].title_len = 0
+        st.pins[pc].icon_len = 0
+        st.pins[pc].path_len = 0
+        populate_pin_from_catalog(&st.pins[pc], ent)
+        st.pin_count += 1
+    end
 
-            for pi in 0 ..< st.pin_count do
-                local name_hit: bool = (ent.name_len > 0 and ui.streq_ci(&ent.name[0], ent.name_len as u32, &st.pins[pi].title[0], st.pins[pi].title_len))
-                if name_hit or ui.starts_with_ci(&st.pins[pi].title[0], st.pins[pi].title_len, &ent.name[0], ent.name_len as u32) then
-                    if ent.icon_len > 0 then
-                        set_pin_icon(&st.pins[pi], &ent.icon[0], ent.icon_len as u32)
-                        st.dirty = 1
-                    end
-                    if ent.path_len > 0 and st.pins[pi].path_len == 0 then
-                        set_pin_path(&st.pins[pi], &ent.path[0], ent.path_len as u32)
-                    end
-                    break
+    // Live /Applications/ catalog update (uncapped RO VmObj pointer from Emerald).
+    // Prunes nonexistent pins immediately (demoting running apps to transient) and updates metadata live!
+    // NEVER sets pins_dirty_save here so boot ordering races cannot overwrite /Settings/desktop.toml.
+    export function on_app_catalog(st: *DockState, entries: *const proto.AppCatalogEntry, entry_count: u32, out_act: *Action): u32
+        clear_action(out_act)
+        st.catalog_entries = entries
+        st.catalog_count = entry_count
+        local prev_w: i32 = st.width_pt
+        local prev_cnt: u32 = st.pin_count
+        local changed: bool = false
+
+        // 1. Refresh existing pins & prune any pinned app that no longer exists in /Applications/!
+        local pi: u32 = 0
+        while pi < st.pin_count do
+            local ci: i32 = find_catalog_by_path(st, &st.pins[pi].path[0], st.pins[pi].path_len)
+            if ci >= 0 then
+                local ent: *const proto.AppCatalogEntry = &entries[ci as u32]
+                local old_h: u32 = pin_identity_hash(&st.pins[pi])
+                populate_pin_from_catalog(&st.pins[pi], ent)
+                if pin_identity_hash(&st.pins[pi]) ~= old_h then
+                    changed = true
+                end
+                pi += 1
+            elseif st.pins[pi].is_transient == 0 then
+                // Nonexistent pinned app -> demote to transient if still running, else delete immediately!
+                unpin_item(st, pi)
+                changed = true
+                // Note: unpin_item either shifts pi to end (transient) or deletes pi; keep pi to inspect shifted slot
+                if pi < st.pin_count and st.pins[pi].is_transient ~= 0 then
+                    pi += 1
+                end
+            else
+                pi += 1
+            end
+        end
+
+        // 2. On first catalog arrival, populate initial pins strictly from real catalog entries marked PINNED
+        if st.pins_initialized == 0 then
+            st.pins_initialized = 1
+            for ci in 0 ..< entry_count do
+                local ent: *const proto.AppCatalogEntry = &entries[ci]
+                if (ent.flags & (proto.CATALOG_FLAG_PINNED as u16)) ~= 0 then
+                    insert_pin_from_catalog(st, ent)
+                    changed = true
                 end
             end
         end
-        st.catalog_count = out_c
+
+        local new_w: i32 = desired_width_pt(st) as i32
+        st.width_pt = new_w
+        sanitize_item_indices(st)
+        if changed or new_w ~= prev_w or st.pin_count ~= prev_cnt then
+            st.dirty = 1
+            if new_w ~= prev_w or st.pin_count ~= prev_cnt then
+                out_act.kind = ACTION_RESIZE_DOCK
+                out_act.width_pt = new_w as u32
+                out_act.height_pt = desired_height_pt(st)
+                return ACTION_RESIZE_DOCK
+            end
+        end
+        return ACTION_NONE
+    end
+
+    // Applies persisted pin order from Emerald (SHELL_SET_DOCK_PINS, flags=0), intersected strictly
+    // with the live /Applications/ catalog so deleted apps never reappear!
+    export function on_dock_pins(st: *DockState, payload_ptr: *const u8, payload_len: u32, out_act: *Action): u32
+        clear_action(out_act)
+        if (st.catalog_entries as u64) == 0 or st.catalog_count == 0 then
+            return ACTION_NONE
+        end
+        local prev_w: i32 = st.width_pt
+        local prev_cnt: u32 = st.pin_count
+
+        // Temporarily demote all existing pins to transient (preserving running windows)
+        local i: u32 = 0
+        while i < st.pin_count do
+            if st.pins[i].is_transient == 0 then
+                if st.pins[i].window_count > 0 then
+                    st.pins[i].is_transient = 1
+                    i += 1
+                else
+                    remove_pin_at(st, i)
+                end
+            else
+                i += 1
+            end
+        end
+
+        // Re-insert each persisted path in exact saved order if it exists in live catalog!
+        local pos: u32 = 0
+        while pos < payload_len do
+            local s0: u32 = pos
+            while pos < payload_len and payload_ptr[pos] ~= 0 do
+                pos += 1
+            end
+            local slen: u32 = pos - s0
+            if pos < payload_len and payload_ptr[pos] == 0 then
+                pos += 1
+            end
+            if slen > 0 then
+                local ci: i32 = find_catalog_by_path(st, &payload_ptr[s0], slen)
+                if ci >= 0 then
+                    insert_pin_from_catalog(st, &st.catalog_entries[ci as u32])
+                end
+            end
+        end
+
+        st.pins_initialized = 1
+        local new_w: i32 = desired_width_pt(st) as i32
+        st.width_pt = new_w
+        sanitize_item_indices(st)
+        st.dirty = 1
+        if new_w ~= prev_w or st.pin_count ~= prev_cnt then
+            out_act.kind = ACTION_RESIZE_DOCK
+            out_act.width_pt = new_w as u32
+            out_act.height_pt = desired_height_pt(st)
+            return ACTION_RESIZE_DOCK
+        end
+        return ACTION_NONE
+    end
+
+    // Formats all current non-transient pins as NUL-separated paths for SHELL_SET_DOCK_PINS.
+    export function format_dock_pins(st: *const DockState, dst: *u8, cap: u32): u32
+        local pos: u32 = 0
+        for i in 0 ..< st.pin_count do
+            if st.pins[i].is_transient == 0 and st.pins[i].path_len > 0 then
+                local plen: u32 = st.pins[i].path_len
+                if pos + plen + 1 > cap then
+                    break
+                end
+                for k in 0 ..< plen do
+                    dst[pos + k] = st.pins[i].path[k]
+                end
+                dst[pos + plen] = 0
+                pos += plen + 1
+            end
+        end
+        return pos
     end
 
     export function on_dock_shortcut(st: *DockState, slot_idx: u32, out_act: *Action): u32
@@ -1556,6 +1697,7 @@ region text
             if streq_path_ci(&st.pins[i].path[0], st.pins[i].path_len, path_ptr, path_len) then
                 if st.pins[i].is_transient ~= 0 then
                     move_pin_to_pinned_end(st, i)
+                    st.pins_dirty_save = 1
                     st.dirty = 1
                     out_act.kind = ACTION_RESIZE_DOCK
                     out_act.width_pt = st.width_pt as u32
@@ -1564,6 +1706,12 @@ region text
                 end
                 return ACTION_NONE
             end
+        end
+        // Reject pinning nonexistent apps when catalog is loaded
+        local cat_idx: i32 = find_catalog_by_path(st, path_ptr, path_len)
+        if st.pins_initialized ~= 0 and cat_idx < 0 then
+            st.want_catalog_refresh = 1
+            return ACTION_NONE
         end
         if st.pin_count >= MAX_PINS then
             return ACTION_NONE
@@ -1619,42 +1767,28 @@ region text
             set_pin_title(&st.pins[ins], "App", 3)
         end
 
-        // Populate canonical app_id so launched windows group with this pin instead of spawning a transient duplicate
+        // Populate real app name, icon, path & app_id from live AppCatalog (zero hardcoded app hacks!)
         st.pins[ins].app_id_len = 0
-        if stem_len > 0 then
-            if ui.streq_ci(&path_ptr[start], stem_len, "ImageViewer", 11) then
-                set_pin_app_id(&st.pins[ins], "ruby.viewer", 11)
-            else
-                local aid_buf: [32]u8
-                aid_buf[0] = 114    // 'r'
-                aid_buf[1] = 117    // 'u'
-                aid_buf[2] = 98     // 'b'
-                aid_buf[3] = 121    // 'y'
-                aid_buf[4] = 46     // '.'
-                local ap: u32 = 5
-                for si in 0 ..< stem_len do
-                    if ap >= 31 then break end
-                    aid_buf[ap] = ui.to_lower(path_ptr[start + si])
-                    ap += 1
-                end
-                set_pin_app_id(&st.pins[ins], &aid_buf[0], ap)
+        if cat_idx >= 0 then
+            populate_pin_from_catalog(&st.pins[ins], &st.catalog_entries[cat_idx as u32])
+        elseif stem_len > 0 then
+            local aid_buf: [44]u8
+            aid_buf[0] = 114    // 'r'
+            aid_buf[1] = 117    // 'u'
+            aid_buf[2] = 98     // 'b'
+            aid_buf[3] = 121    // 'y'
+            aid_buf[4] = 46     // '.'
+            local ap: u32 = 5
+            for si in 0 ..< stem_len do
+                if ap >= 43 then break end
+                aid_buf[ap] = ui.to_lower(path_ptr[start + si])
+                ap += 1
             end
-        end
-
-        // Resolve real app name & icon from cached AppCatalog (leading-'/' normalized)
-        for ci in 0 ..< st.catalog_count do
-            if streq_path_ci(&st.catalog[ci].path[0], st.catalog[ci].path_len, path_ptr, path_len) then
-                if st.catalog[ci].name_len > 0 then
-                    set_pin_title(&st.pins[ins], &st.catalog[ci].name[0], st.catalog[ci].name_len)
-                end
-                if st.catalog[ci].icon_len > 0 then
-                    set_pin_icon(&st.pins[ins], &st.catalog[ci].icon[0], st.catalog[ci].icon_len)
-                end
-                break
-            end
+            set_pin_app_id(&st.pins[ins], &aid_buf[0], ap)
         end
 
         st.pin_count += 1
+        st.pins_dirty_save = 1
         local ins_i: i32 = ins as i32
         st.hover_item = remap_idx_insert(st.hover_item, ins_i)
         st.pressed_item = remap_idx_insert(st.pressed_item, ins_i)
@@ -1732,6 +1866,7 @@ region text
                 local cy: i32 = capsule_y_pt(st)
                 if y < (cy - 32) then
                     unpin_item(st, st.drag_item as u32)
+                    st.pins_dirty_save = 1
                     did_unpin = true
                 end
             end
@@ -1818,6 +1953,12 @@ region text
         local hi: i32 = hit_test_dock(st, x, y)
         match kind
         when proto.POINTER_MOVE, proto.POINTER_ENTER then
+            if kind == (proto.POINTER_ENTER as u32) then
+                if st.last_refresh_ns == 0 or st.now_ns >= (st.last_refresh_ns + CATALOG_REFRESH_DEBOUNCE_NS) then
+                    st.last_refresh_ns = st.now_ns
+                    st.want_catalog_refresh = 1
+                end
+            end
             if st.drag_item >= 0 and (st.drag_item as u32) < st.pin_count then
                 local dx: i32 = x - st.drag_start_x
                 if dx < 0 then dx = -dx end
@@ -1851,6 +1992,7 @@ region text
                         if target ~= st.drag_item and target >= 0 and (target as u32) < pc then
                             move_pin(st, st.drag_item as u32, target as u32)
                             st.drag_item = target
+                            st.pins_dirty_save = 1
                             st.dirty = 1
                         end
                     end
@@ -1923,6 +2065,7 @@ region text
                     local cy: i32 = capsule_y_pt(st)
                     if y < (cy - 32) and di < st.pin_count then
                         unpin_item(st, di)
+                        st.pins_dirty_save = 1
                         st.dirty = 1
                         out_act.kind = ACTION_RESIZE_DOCK
                         out_act.width_pt = st.width_pt as u32
@@ -2387,7 +2530,7 @@ region text
         local mx_pt: i32 = item_x_pt(st, ITEM_MULTITASK)
         local m_ix_pt: i32 = mx_pt + ((iw - ico_pt) >> 1)
         local m_ix_px: i32 = ui.scale_px(m_ix_pt, q)
-        local m_hq: u32 = st.hover_q16[12]
+        local m_hq: u32 = st.hover_q16[MAX_PINS]
 
         local m_pressed: bool = (st.pressed_item == ITEM_MULTITASK)
         if m_hq > 0 or m_pressed then
