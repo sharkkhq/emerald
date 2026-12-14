@@ -128,8 +128,24 @@ assert RecessedStyle.fill == 8
 assert RecessedStyle.border == 12
 assert RecessedStyle.inset == 16
 
+struct CardStyle, layout=c
+    radius_px: u32 // hydro: i32
+    fill_top: u32
+    fill_bottom: u32
+    border: u32
+    highlight: u32
+end
+assert CardStyle.SIZE == 20
+assert CardStyle.radius_px == 0
+assert CardStyle.fill_top == 4
+assert CardStyle.fill_bottom == 8
+assert CardStyle.border == 12
+assert CardStyle.highlight == 16
+
 struct PopoverPalette, layout=c
     bg: u32
+    bg_top: u32
+    bg_bottom: u32
     border: u32
     highlight: u32
     fg: u32
@@ -144,21 +160,23 @@ struct PopoverPalette, layout=c
     hover_bg: u32
     shadow_alpha: u32
 end
-assert PopoverPalette.SIZE == 56
+assert PopoverPalette.SIZE == 64
 assert PopoverPalette.bg == 0
-assert PopoverPalette.border == 4
-assert PopoverPalette.highlight == 8
-assert PopoverPalette.fg == 12
-assert PopoverPalette.fg_muted == 16
-assert PopoverPalette.fg_dim == 20
-assert PopoverPalette.divider == 24
-assert PopoverPalette.pill_bg == 28
-assert PopoverPalette.card_bg == 32
-assert PopoverPalette.entry_bg == 36
-assert PopoverPalette.entry_border == 40
-assert PopoverPalette.track_off == 44
-assert PopoverPalette.hover_bg == 48
-assert PopoverPalette.shadow_alpha == 52
+assert PopoverPalette.bg_top == 4
+assert PopoverPalette.bg_bottom == 8
+assert PopoverPalette.border == 12
+assert PopoverPalette.highlight == 16
+assert PopoverPalette.fg == 20
+assert PopoverPalette.fg_muted == 24
+assert PopoverPalette.fg_dim == 28
+assert PopoverPalette.divider == 32
+assert PopoverPalette.pill_bg == 36
+assert PopoverPalette.card_bg == 40
+assert PopoverPalette.entry_bg == 44
+assert PopoverPalette.entry_border == 48
+assert PopoverPalette.track_off == 52
+assert PopoverPalette.hover_bg == 56
+assert PopoverPalette.shadow_alpha == 60
 
 // hydro: function scale_px(val: i32, scale_q16: u32): i32
 contract scale_px
@@ -310,6 +328,13 @@ end
 // hydro: function fill_box(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32)
 contract fill_box
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_net 0
+end
+// hydro: function draw_card_grad(s: *blit.BlitSurface, r: *const Rect, style: *const CardStyle)
+contract draw_card_grad
+    inputs    abi.arg0, abi.arg1, abi.arg2
     outputs   none
     clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
     stack_net 0
@@ -1237,63 +1262,71 @@ resolve_popover_palette:
             t0 = 1
             t0:32 := t0:32
             if r_s1 == t0 then
-            movi @t0, 4231016496
+            movi @t0, 4231345463
             mem32[r_s0] = t0
+            movi @t0, 4231345463
+            mem32[r_s0 + 4] = t0
+            movi @t0, 4230687533
+            mem32[r_s0 + 8] = t0
             movi @t0, 3087007744
-            mem32[r_s0 + 4] = t0
+            mem32[r_s0 + 12] = t0
             movi @t0, 347123888
-            mem32[r_s0 + 8] = t0
+            mem32[r_s0 + 16] = t0
             movi @t0, 4294111986
-            mem32[r_s0 + 12] = t0
+            mem32[r_s0 + 20] = t0
             movi @t0, 4289111718
-            mem32[r_s0 + 16] = t0
+            mem32[r_s0 + 24] = t0
             movi @t0, 687010546
-            mem32[r_s0 + 20] = t0
+            mem32[r_s0 + 28] = t0
             movi @t0, 481341616
-            mem32[r_s0 + 24] = t0
+            mem32[r_s0 + 32] = t0
             movi @t0, 4282269246
-            mem32[r_s0 + 28] = t0
+            mem32[r_s0 + 36] = t0
             movi @t0, 4280624421
-            mem32[r_s0 + 32] = t0
+            mem32[r_s0 + 40] = t0
             movi @t0, 4280163870
-            mem32[r_s0 + 36] = t0
+            mem32[r_s0 + 44] = t0
             movi @t0, 2348810240
-            mem32[r_s0 + 40] = t0
+            mem32[r_s0 + 48] = t0
             movi @t0, 4283058762
-            mem32[r_s0 + 44] = t0
+            mem32[r_s0 + 52] = t0
             movi @t0, 347123888
-            mem32[r_s0 + 48] = t0
+            mem32[r_s0 + 56] = t0
             t0 = 96
-            mem32[r_s0 + 52] = t0
+            mem32[r_s0 + 60] = t0
             else
-            movi @t0, 4244175355
+            movi @t0, 4244504319
             mem32[r_s0] = t0
-            movi @t0, 2181038080
+            movi @t0, 4244504319
             mem32[r_s0 + 4] = t0
-            movi @t0, 3439329279
+            movi @t0, 4243583478
             mem32[r_s0 + 8] = t0
-            movi @t0, 4280164389
+            movi @t0, 2181038080
             mem32[r_s0 + 12] = t0
-            movi @t0, 4283717729
+            movi @t0, 3439329279
             mem32[r_s0 + 16] = t0
-            movi @t0, 4287402396
+            movi @t0, 4280164389
             mem32[r_s0 + 20] = t0
-            movi @t0, 1677721600
+            movi @t0, 4283717729
             mem32[r_s0 + 24] = t0
-            movi @t0, 4293388782
+            movi @t0, 4287402396
             mem32[r_s0 + 28] = t0
-            movi @t0, 4293717746
+            movi @t0, 1677721600
             mem32[r_s0 + 32] = t0
-            movi @t0, 4294967295
+            movi @t0, 4293388782
             mem32[r_s0 + 36] = t0
-            movi @t0, 2013265920
+            movi @t0, 4293717746
             mem32[r_s0 + 40] = t0
-            movi @t0, 4291152337
+            movi @t0, 4294967295
             mem32[r_s0 + 44] = t0
-            movi @t0, 1040187392
+            movi @t0, 2013265920
             mem32[r_s0 + 48] = t0
-            t0 = 104
+            movi @t0, 4291152337
             mem32[r_s0 + 52] = t0
+            movi @t0, 1040187392
+            mem32[r_s0 + 56] = t0
+            t0 = 104
+            mem32[r_s0 + 60] = t0
             end
         .ret:
         end
@@ -1307,7 +1340,7 @@ resolve_popover_palette_lerp:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l4: u8[56], l5: u8[56], l7: u64, l8: u64, l9: u64, e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l4: u8[64], l5: u8[64], l7: u64, l8: u64, l9: u64, e0: u64, e1: u64), align 16
             r_s3 := a0
             r_s4 := a1
             r_s2 := a2
@@ -1480,10 +1513,30 @@ resolve_popover_palette_lerp:
             mem32[r_s0 + 48] = t0
             addr_stack @t0, frame.l4
             t0 = mem32[t0 + 52]
+            a0 := t0
+            addr_stack @t0, frame.l5
+            t0 = mem32[t0 + 52]
+            a1 := t0
+            a2 := r_s1
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 52] = t0
+            addr_stack @t0, frame.l4
+            t0 = mem32[t0 + 56]
+            a0 := t0
+            addr_stack @t0, frame.l5
+            t0 = mem32[t0 + 56]
+            a1 := t0
+            a2 := r_s1
+            invoke color.lerp_linear_rgb
+            t0 := r0
+            mem32[r_s0 + 56] = t0
+            addr_stack @t0, frame.l4
+            t0 = mem32[t0 + 60]
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
             addr_stack @t0, frame.l5
-            t0 = mem32[t0 + 52]
+            t0 = mem32[t0 + 60]
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
             t0 = mem64[stack + frame.l7]
@@ -1511,7 +1564,7 @@ resolve_popover_palette_lerp:
             end
             t0 = mem64[stack + frame.l9]
             t0:32 := t0:32
-            mem32[r_s0 + 52] = t0
+            mem32[r_s0 + 60] = t0
         .ret:
         end
         ret
@@ -1817,19 +1870,16 @@ fill_box:
     end
 
 align 4
-draw_card:
+draw_card_grad:
     do
         let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
-        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l5: u64, l6: u8[40], e0: u64), align 16
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(l3: u8[40], e0: u64), align 16
             r_s2 := a0
             r_s0 := a1
-            r_s3 := a2
-            r_s1 := a3
-            r_s4 := a4
-            mem64[stack + frame.l5] = a5
+            r_s1 := a2
             t0 = smem32[r_s0 + 8]
             if t0 <=s 0 then
                 goto .L50
@@ -1841,7 +1891,7 @@ draw_card:
             .L50:
             goto .ret
             .L49:
-            addr_stack @t0, frame.l6
+            addr_stack @t0, frame.l3
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
@@ -1865,30 +1915,75 @@ draw_card:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-            t0 := r_s3
+            t0 = smem32[r_s1]
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-            t0 := r_s1
+            t0 = mem32[r_s1 + 4]
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-            t0 := r_s1
+            t0 = mem32[r_s1 + 8]
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
-            t0 := r_s4
+            t0 = mem32[r_s1 + 12]
             t1 = mem64[stack + frame.e0]
             t1 += 32
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l5]
+            t0 = mem32[r_s1 + 16]
             t1 = mem64[stack + frame.e0]
             t1 += 36
             mem32[t1] = t0
             a0 := r_s2
-            addr_stack @t0, frame.l6
+            addr_stack @t0, frame.l3
             a1 := t0
             invoke surf.draw_bordered_box
+        .ret:
+        end
+        ret
+    end
+
+align 4
+draw_card:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l5: u64, l6: u8[24], e0: u64), align 16
+            r_s1 := a0
+            r_s2 := a1
+            r_s3 := a2
+            r_s0 := a3
+            r_s4 := a4
+            mem64[stack + frame.l5] = a5
+            addr_stack @t0, frame.l6
+            mem64[stack + frame.e0] = t0
+            t0 := r_s3
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            t0 := r_s0
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
+            t0 := r_s0
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            t0 := r_s4
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+            t0 = mem64[stack + frame.l5]
+            t1 = mem64[stack + frame.e0]
+            t1 += 16
+            mem32[t1] = t0
+            a0 := r_s1
+            a1 := r_s2
+            addr_stack @t0, frame.l6
+            a2 := t0
+            invoke draw_card_grad
         .ret:
         end
         ret
@@ -4401,7 +4496,7 @@ draw_icon:
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_3983
+            addr.near @t0, _hstr_4073
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l25
@@ -4692,7 +4787,7 @@ draw_icon:
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_4229
+            addr.near @t0, _hstr_4319
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l35
@@ -4801,14 +4896,14 @@ draw_icon:
 end
 
 region rodata
-_hstr_3983:
+_hstr_4073:
     byte "application-default-icon", 0
-_hstr_4229:
+_hstr_4319:
     byte "application-default-icon", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=422c841dcd3f3912f40b39f06df6c5f2949eeb40a6deadd611cc2d8aa8c863bd target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=e21e556d112264541fd4a20aa51e8f77a1cb857954a186e9272be678ff1cd560
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=4d4c8df9c80a7eb47c30f0209377164ab29bfc992db65990eb116d72240c5993
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0

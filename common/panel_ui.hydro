@@ -84,8 +84,18 @@ export struct RecessedStyle
     inset:     u32
 end
 
+export struct CardStyle
+    radius_px:   i32
+    fill_top:    u32
+    fill_bottom: u32
+    border:      u32
+    highlight:   u32
+end
+
 export struct PopoverPalette
     bg:           u32
+    bg_top:       u32
+    bg_bottom:    u32
     border:       u32
     highlight:    u32
     fg:           u32
@@ -262,7 +272,9 @@ region text
 
     export function resolve_popover_palette(theme: u32, accent500: u32, out: *PopoverPalette)
         if theme == (color.THEME_DARK as u32) then
-            out.bg           = 0xFC303030
+            out.bg           = 0xFC353537
+            out.bg_top       = 0xFC353537
+            out.bg_bottom    = 0xFC2B2B2D
             out.border       = 0xB8000000
             out.highlight    = 0x14B0B0B0
             out.fg           = 0xFFF2F2F2
@@ -277,7 +289,9 @@ region text
             out.hover_bg     = 0x14B0B0B0
             out.shadow_alpha = 96
         else
-            out.bg           = 0xFCF8F9FB
+            out.bg           = 0xFCFDFEFF
+            out.bg_top       = 0xFCFDFEFF
+            out.bg_bottom    = 0xFCEFF1F6
             out.border       = 0x82000000
             out.highlight    = 0xCCFFFFFF
             out.fg           = 0xFF1E2025
@@ -310,6 +324,8 @@ region text
         local tu: u32 = t_q16
         if tu > 65535 then tu = 65535 end
         out.bg           = color.lerp_linear_rgb(a.bg, b.bg, tu)
+        out.bg_top       = color.lerp_linear_rgb(a.bg_top, b.bg_top, tu)
+        out.bg_bottom    = color.lerp_linear_rgb(a.bg_bottom, b.bg_bottom, tu)
         out.border       = color.lerp_linear_rgb(a.border, b.border, tu)
         out.highlight    = color.lerp_linear_rgb(a.highlight, b.highlight, tu)
         out.fg           = color.lerp_linear_rgb(a.fg, b.fg, tu)
@@ -392,21 +408,32 @@ region text
         surf.draw_rounded_box(s, &spec)
     end
 
-    export function draw_card(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32, border_c: u32, hi_c: u32)
+    export function draw_card_grad(s: *blit.BlitSurface, r: *const Rect, style: *const CardStyle)
         if r.w <= 0 or r.h <= 0 then return end
         local spec: surf.RoundedBoxSpec = {
             x = r.x,
             y = r.y,
             width = r.w,
             height = r.h,
-            radius_px = rad,
-            fill_top = fill_c,
-            fill_bottom = fill_c,
-            border_color = border_c,
-            highlight_color = hi_c,
+            radius_px = style.radius_px,
+            fill_top = style.fill_top,
+            fill_bottom = style.fill_bottom,
+            border_color = style.border,
+            highlight_color = style.highlight,
             ..0
         }
         surf.draw_bordered_box(s, &spec)
+    end
+
+    export function draw_card(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32, border_c: u32, hi_c: u32)
+        local style: CardStyle = {
+            radius_px = rad,
+            fill_top = fill_c,
+            fill_bottom = fill_c,
+            border = border_c,
+            highlight = hi_c
+        }
+        draw_card_grad(s, r, &style)
     end
 
     export function draw_button_pill_ex(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, state: u32, scale_q16: u32)

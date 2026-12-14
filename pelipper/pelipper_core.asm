@@ -10605,7 +10605,7 @@ render_ctx_menu:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l6: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u8[56], l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l28: u64, l29: u64, l30: u8[32], l31: u8[16], l32: u8[24], l33: u64, l34: u64, l35: u8[32], e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l6: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u8[64], l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l29: u64, l30: u64, l31: u8[32], l32: u8[16], l33: u8[24], l34: u8[24], l35: u64, l36: u64, l37: u8[32], e0: u64, e1: u64, e2: u64, e3: u64), align 16
             r_s1 := a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
@@ -10700,49 +10700,56 @@ render_ctx_menu:
             a3 := t0
             invoke ui.resolve_popover_palette_lerp
             addr_stack @t0, frame.l13
-            t0 = mem32[t0]
+            t0 = mem32[t0 + 4]
             a0 := t0
             a1 := r_s4
             invoke ui.scale_alpha_color
             t0 := r0
             mem64[stack + frame.l14] = t0
             addr_stack @t0, frame.l13
-            t0 = mem32[t0 + 4]
+            t0 = mem32[t0 + 8]
             a0 := t0
             a1 := r_s4
             invoke ui.scale_alpha_color
             t0 := r0
             mem64[stack + frame.l15] = t0
             addr_stack @t0, frame.l13
-            t0 = mem32[t0 + 8]
+            t0 = mem32[t0 + 12]
             a0 := t0
             a1 := r_s4
             invoke ui.scale_alpha_color
             t0 := r0
             mem64[stack + frame.l16] = t0
             addr_stack @t0, frame.l13
-            t0 = mem32[t0 + 12]
+            t0 = mem32[t0 + 16]
             a0 := t0
             a1 := r_s4
             invoke ui.scale_alpha_color
             t0 := r0
             mem64[stack + frame.l17] = t0
             addr_stack @t0, frame.l13
-            t0 = mem32[t0 + 24]
+            t0 = mem32[t0 + 20]
             a0 := t0
             a1 := r_s4
             invoke ui.scale_alpha_color
             t0 := r0
             mem64[stack + frame.l18] = t0
             addr_stack @t0, frame.l13
-            t0 = mem32[t0 + 48]
+            t0 = mem32[t0 + 32]
             a0 := t0
             a1 := r_s4
             invoke ui.scale_alpha_color
             t0 := r0
             mem64[stack + frame.l19] = t0
             addr_stack @t0, frame.l13
-            t0 = mem32[t0 + 52]
+            t0 = mem32[t0 + 56]
+            a0 := t0
+            a1 := r_s4
+            invoke ui.scale_alpha_color
+            t0 := r0
+            mem64[stack + frame.l20] = t0
+            addr_stack @t0, frame.l13
+            t0 = mem32[t0 + 60]
             t0 <<= 24
             t0:32 := t0:32
             mem64[stack + frame.e0] = t0
@@ -10752,7 +10759,7 @@ render_ctx_menu:
             invoke ui.scale_alpha_color
             t0 := r0
             t0 >>= 24
-            mem64[stack + frame.l20] = t0
+            mem64[stack + frame.l21] = t0
             a0 = 2
             a1 := r_s0
             invoke ui.scale_px
@@ -10766,35 +10773,35 @@ render_ctx_menu:
             a1 = mem64[stack + frame.e1]
             invoke motion.lerp_i32
             t0 := r0
-            mem64[stack + frame.l21] = t0
+            mem64[stack + frame.l22] = t0
             a0 := r_s3
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            mem64[stack + frame.l22] = t0
+            mem64[stack + frame.l23] = t0
             a0 = mem64[stack + frame.l8]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l23] = t0
+            mem64[stack + frame.l24] = t0
             a0 = 192
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
-            mem64[stack + frame.l24] = t0
+            mem64[stack + frame.l25] = t0
             a0 = mem64[stack + frame.l9]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
-            mem64[stack + frame.l25] = t0
+            mem64[stack + frame.l26] = t0
             a0 = 10
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
-            mem64[stack + frame.l26] = t0
+            mem64[stack + frame.l27] = t0
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0]
             r_s2 := t0
@@ -10802,13 +10809,13 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            mem64[stack + frame.l28] = t0
-            t0 = mem64[stack + frame.l28]
+            mem64[stack + frame.l29] = t0
+            t0 = mem64[stack + frame.l29]
             if t0 <s 0 then
             t0 = 0
-            mem64[stack + frame.l28] = t0
+            mem64[stack + frame.l29] = t0
             end
-            t0 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l29]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s2 + 12]
             t0 = sext32(t0)
@@ -10817,32 +10824,32 @@ render_ctx_menu:
             if t0 >s t1 then
             t0 = mem32[r_s2 + 12]
             t0 = sext32(t0)
-            mem64[stack + frame.l28] = t0
+            mem64[stack + frame.l29] = t0
             end
             t0 = smem32[r_s2 + 36]
-            mem64[stack + frame.l29] = t0
+            mem64[stack + frame.l30] = t0
             t0 = smem32[r_s2 + 36]
-            t1 = mem64[stack + frame.l28]
+            t1 = mem64[stack + frame.l29]
             if t0 >s t1 then
-            t0 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l29]
             mem32[r_s2 + 36] = t0
             end
-            t0 = mem64[stack + frame.l20]
+            t0 = mem64[stack + frame.l21]
             if t0 >u 0 then
-            addr_stack @t0, frame.l30
+            addr_stack @t0, frame.l31
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l22]
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
             t0 = mem64[stack + frame.l23]
             t1 = mem64[stack + frame.e0]
-            t1 += 4
             mem32[t1] = t0
             t0 = mem64[stack + frame.l24]
             t1 = mem64[stack + frame.e0]
-            t1 += 8
+            t1 += 4
             mem32[t1] = t0
             t0 = mem64[stack + frame.l25]
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            t0 = mem64[stack + frame.l26]
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
@@ -10860,37 +10867,37 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 20
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l26]
+            t0 = mem64[stack + frame.l27]
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l20]
+            t0 = mem64[stack + frame.l21]
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
             a0 := r_s2
-            addr_stack @t0, frame.l30
+            addr_stack @t0, frame.l31
             a1 := t0
             invoke effects.draw_elevation_shadow
             end
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l22]
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
             t0 = mem64[stack + frame.l23]
             t1 = mem64[stack + frame.e0]
-            t1 += 4
             mem32[t1] = t0
             t0 = mem64[stack + frame.l24]
             t1 = mem64[stack + frame.e0]
-            t1 += 8
+            t1 += 4
             mem32[t1] = t0
             t0 = mem64[stack + frame.l25]
             t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            t0 = mem64[stack + frame.l26]
+            t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-            addr_stack @t0, frame.l32
+            addr_stack @t0, frame.l33
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
@@ -10904,7 +10911,7 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
@@ -10912,34 +10919,43 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-            t0 := r_s2
+            addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l31
-            mem64[stack + frame.e1] = t0
             a0 = 7
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
-            mem64[stack + frame.e2] = t0
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
             t0 = mem64[stack + frame.l14]
-            mem64[stack + frame.e3] = t0
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
             t0 = mem64[stack + frame.l15]
-            mem64[stack + frame.e4] = t0
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
             t0 = mem64[stack + frame.l16]
-            a5 := t0
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            a3 = mem64[stack + frame.e3]
-            a4 = mem64[stack + frame.e4]
-            invoke ui.draw_card
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+            t0 = mem64[stack + frame.l17]
+            t1 = mem64[stack + frame.e0]
+            t1 += 16
+            mem32[t1] = t0
+            a0 := r_s2
+            addr_stack @t0, frame.l32
+            a1 := t0
+            addr_stack @t0, frame.l34
+            a2 := t0
+            invoke ui.draw_card_grad
             a0 := r_s1
             t0 = smem32[r_s1 + 52]
             a1 := t0
             invoke item_x_pt
             t0 := r0
-            mem64[stack + frame.l33] = t0
-            t0 = mem64[stack + frame.l33]
+            mem64[stack + frame.l35] = t0
+            t0 = mem64[stack + frame.l35]
             mem64[stack + frame.e0] = t0
             a0 := r_s1
             invoke item_w_pt
@@ -10949,8 +10965,8 @@ render_ctx_menu:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l34] = t0
-            t0 = mem64[stack + frame.l34]
+            mem64[stack + frame.l36] = t0
+            t0 = mem64[stack + frame.l36]
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 12
@@ -10961,9 +10977,9 @@ render_ctx_menu:
             t0 := r_s3
             t0 += 12
             t0 = sext32(t0)
-            mem64[stack + frame.l34] = t0
+            mem64[stack + frame.l36] = t0
             end
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l36]
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 192
@@ -10978,18 +10994,18 @@ render_ctx_menu:
             t0 = sext32(t0)
             t0 -= 12
             t0 = sext32(t0)
-            mem64[stack + frame.l34] = t0
+            mem64[stack + frame.l36] = t0
             end
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l37
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l34]
+            a0 = mem64[stack + frame.l36]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l23]
-            t1 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l24]
+            t1 = mem64[stack + frame.l26]
             t0 += t1
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
@@ -11006,11 +11022,11 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l14]
+            t0 = mem64[stack + frame.l15]
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.e0]
             t1 += 20
             mem32[t1] = t0
@@ -11019,12 +11035,12 @@ render_ctx_menu:
             t1 += 24
             mem32[t1] = t0
             a0 := r_s2
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l37
             a1 := t0
             invoke ui.draw_caret
             t0 = smem32[r_s1 + 56]
             if t0 == 0 then
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 6
@@ -11041,7 +11057,7 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -11065,27 +11081,27 @@ render_ctx_menu:
             invoke ui.set_rect
             t0 := r_s2
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e1] = t0
             a0 = 5
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l20]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-            addr_stack @t0, frame.l32
+            addr_stack @t0, frame.l33
             t0 += 12
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 14
@@ -11102,7 +11118,7 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -11125,17 +11141,17 @@ render_ctx_menu:
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
             a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l31
-            a1 := t0
             addr_stack @t0, frame.l32
+            a1 := t0
+            addr_stack @t0, frame.l33
             a2 := t0
-            addr.near @t0, _hstr_10433
+            addr.near @t0, _hstr_10453
             a3 := t0
             a4 = 10
             invoke ui.draw_text
             t0 = smem32[r_s1 + 56]
             if t0 == 1 then
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 6
@@ -11152,7 +11168,7 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -11176,27 +11192,27 @@ render_ctx_menu:
             invoke ui.set_rect
             t0 := r_s2
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e1] = t0
             a0 = 5
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l20]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-            addr_stack @t0, frame.l32
+            addr_stack @t0, frame.l33
             t0 += 12
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 14
@@ -11213,7 +11229,7 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -11240,21 +11256,21 @@ render_ctx_menu:
             t0 &= t1
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l31
-            a1 := t0
             addr_stack @t0, frame.l32
+            a1 := t0
+            addr_stack @t0, frame.l33
             a2 := t0
-            addr.near @t0, _hstr_10542
+            addr.near @t0, _hstr_10562
             a3 := t0
             a4 = 12
             invoke ui.draw_text
             else
             a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l31
-            a1 := t0
             addr_stack @t0, frame.l32
+            a1 := t0
+            addr_stack @t0, frame.l33
             a2 := t0
-            addr.near @t0, _hstr_10554
+            addr.near @t0, _hstr_10574
             a3 := t0
             a4 = 16
             invoke ui.draw_text
@@ -11263,7 +11279,7 @@ render_ctx_menu:
             invoke ctx_menu_has_close
             t0 := r0
             if t0 ~= 0 then
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 10
@@ -11280,7 +11296,7 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -11303,14 +11319,14 @@ render_ctx_menu:
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
             a0 := r_s2
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             a1 := t0
             a2 = 0
-            a3 = mem64[stack + frame.l18]
+            a3 = mem64[stack + frame.l19]
             invoke ui.fill_box
             t0 = smem32[r_s1 + 56]
             if t0 == 2 then
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 6
@@ -11327,7 +11343,7 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -11351,27 +11367,27 @@ render_ctx_menu:
             invoke ui.set_rect
             t0 := r_s2
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e1] = t0
             a0 = 5
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l20]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-            addr_stack @t0, frame.l32
+            addr_stack @t0, frame.l33
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l12]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 := r_s3
             t0 += 14
@@ -11388,7 +11404,7 @@ render_ctx_menu:
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -11415,27 +11431,27 @@ render_ctx_menu:
             t0 &= t1
             if t0 ~= 0 then
             a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l31
-            a1 := t0
             addr_stack @t0, frame.l32
+            a1 := t0
+            addr_stack @t0, frame.l33
             a2 := t0
-            addr.near @t0, _hstr_10711
+            addr.near @t0, _hstr_10731
             a3 := t0
             a4 = 17
             invoke ui.draw_text
             else
             a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l31
-            a1 := t0
             addr_stack @t0, frame.l32
+            a1 := t0
+            addr_stack @t0, frame.l33
             a2 := t0
-            addr.near @t0, _hstr_10723
+            addr.near @t0, _hstr_10743
             a3 := t0
             a4 = 12
             invoke ui.draw_text
             end
             end
-            t0 = mem64[stack + frame.l29]
+            t0 = mem64[stack + frame.l30]
             mem32[r_s2 + 36] = t0
         .ret:
         end
@@ -11532,9 +11548,9 @@ render:
             a0 = mem64[stack + frame.e0]
             invoke mem_zero
             end
-            movi @t0, 3103324667
+            movi @t0, 3304782845
             mem64[stack + frame.l16] = t0
-            movi @t0, 2900879854
+            movi @t0, 3035032048
             mem64[stack + frame.l17] = t0
             movi @t0, 2181038080
             mem64[stack + frame.l18] = t0
@@ -11582,13 +11598,13 @@ render:
             else
             t0 = mem64[stack + frame.l13]
             if t0 >u 0 then
-            movi @a0, 3103324667
+            movi @a0, 3304782845
             movi @a1, 2989239340
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             mem64[stack + frame.l16] = t0
-            movi @a0, 2900879854
+            movi @a0, 3035032048
             movi @a1, 2921209374
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
@@ -12622,7 +12638,7 @@ render:
             a0 = mem64[stack + frame.l1]
             addr_stack @t0, frame.l35
             a1 := t0
-            addr.near @t0, _hstr_11932
+            addr.near @t0, _hstr_11952
             a2 := t0
             a3 = 17
             a4 = mem64[stack + frame.l24]
@@ -12801,28 +12817,28 @@ _hstr_7706:
     byte "App", 0
 _hstr_9369:
     byte "Multitasking View", 0
-_hstr_10433:
+_hstr_10453:
     byte "New Window", 0
-_hstr_10542:
+_hstr_10562:
     byte "Keep in Dock", 0
-_hstr_10554:
+_hstr_10574:
     byte "Remove from Dock", 0
-_hstr_10711:
+_hstr_10731:
     byte "Close All Windows", 0
-_hstr_10723:
+_hstr_10743:
     byte "Close Window", 0
-_hstr_11932:
+_hstr_11952:
     byte "multitasking-view", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=422c841dcd3f3912f40b39f06df6c5f2949eeb40a6deadd611cc2d8aa8c863bd target=portable
-// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=0eab280f60daed5bf7508fefefcde5d5d5d00827c0fd894d1f830477b5c71de9
+// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=8878f43f56d669af6a581b1b8c1dcefdd7feda0e8e58ee402acaedfb568879da
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=e21e556d112264541fd4a20aa51e8f77a1cb857954a186e9272be678ff1cd560
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=4d4c8df9c80a7eb47c30f0209377164ab29bfc992db65990eb116d72240c5993
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=6a65c61121ea30a5c502e86d7f939a1082e551185ac5ab4d42f0857407250797
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=2eb9bb42c428fee5727a0d53a4617cf72f134d6226c847fdc27272ac9fb88d21
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539

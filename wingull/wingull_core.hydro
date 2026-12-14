@@ -22,6 +22,7 @@ import "user/lib/gfx/motion.asm" as motion
 import "user/lib/gfx/surface.asm" as surf
 import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/lib/gfx/font.asm" as font
+import "src/l0_abi/dev_types.asm" as devt
 import "user/lib/emerald/protocol.asm" as proto
 import "user/emerald/common/panel_ui.hydro" as ui
 
@@ -29,14 +30,15 @@ import "user/emerald/common/panel_ui.hydro" as ui
 // Constants & Geometry (Logical Points)
 // ============================================================================
 
-export const BAR_HEIGHT_PT: u32      = 28
-export const LAUNCHER_HEIGHT_PT: u32 = 446
-export const MENU_CANVAS_H_PT: u32   = 446    // Fixed canvas while Omega/Launcher/AppMenu open -> 0 VMO churn on scrub!
-export const CALENDAR_HEIGHT_PT: u32 = 402
-export const NETWORK_HEIGHT_PT: u32  = 238
-export const NOTIF_HEIGHT_PT: u32    = 328
-export const QUICK_HEIGHT_PT: u32    = 436
-export const TOAST_HEIGHT_PT: u32    = 124
+export const BAR_HEIGHT_PT: u32       = 28
+export const LAUNCHER_HEIGHT_PT: u32  = 446
+export const MENU_CANVAS_H_PT: u32    = 446    // Fixed canvas while Omega/Launcher/AppMenu open -> 0 VMO churn on scrub!
+export const CALENDAR_HEIGHT_PT: u32  = 402
+export const NETWORK_HEIGHT_PT: u32   = 238
+export const NOTIF_HEIGHT_PT: u32     = 328
+export const QUICK_HEIGHT_PT: u32     = 390
+export const RESOURCES_HEIGHT_PT: u32 = 408
+export const TOAST_HEIGHT_PT: u32     = 124
 
 export const POPOVER_NONE: u32         = 0
 export const POPOVER_LAUNCHER: u32     = 1
@@ -48,6 +50,7 @@ export const POPOVER_DESKTOP_MENU: u32 = 6
 export const POPOVER_OMEGA: u32        = 7
 export const POPOVER_APP_MENU: u32     = 8
 export const POPOVER_ABOUT: u32        = 9
+export const POPOVER_RESOURCES: u32    = 10
 
 export const ACTION_NONE: u32            = 0
 export const ACTION_LAUNCH_APP: u32      = 1
@@ -75,6 +78,7 @@ const ZONE_BAR_NOTIF: i32        = 4
 const ZONE_BAR_QUICK: i32        = 5
 const ZONE_BAR_KEYMAP: i32       = 6
 const ZONE_BAR_OMEGA: i32        = 7
+const ZONE_BAR_RESOURCES: i32    = 8
 
 const ZONE_VIEW_GRID: i32        = 10
 const ZONE_VIEW_LIST: i32        = 11
@@ -98,15 +102,13 @@ const ZONE_QUICK_DARK: i32       = 210
 const ZONE_ACCENT_BASE: i32      = 220   // 220..227 (8 Aqua accents)
 const ZONE_SCALE_BASE: i32       = 230   // 230..233 (100%, 125%, 150%, 200%)
 const ZONE_QUICK_NIGHT: i32      = 235
-const ZONE_QUICK_SHUTDOWN: i32   = 240
-const ZONE_QUICK_REBOOT: i32     = 241
+const ZONE_QUICK_SETTINGS: i32   = 240
 const ZONE_TEXT_SCALE_BASE: i32  = 242   // 242..244 (Default, Large, Larger)
-const ZONE_QUICK_LOCK: i32       = 245
-const ZONE_QUICK_LOGOUT: i32     = 246
 const ZONE_QUICK_AUDIO_MUTE: i32 = 247
 const ZONE_QUICK_AUDIO_DEC: i32  = 248
 const ZONE_QUICK_AUDIO_BAR: i32  = 249
 const ZONE_QUICK_AUDIO_INC: i32  = 255
+const ZONE_RES_MONITOR: i32      = 260
 
 const ZONE_DMENU_BASE: i32       = 250   // 250..253 (4 desktop context items)
 const ZONE_OMEGA_BASE: i32       = 400   // 400..408 (9 Omega primary panel items)
@@ -157,8 +159,16 @@ const NOTIF_H: i32            = 270
 const NOTIF_Y: i32            = 34
 
 const QUICK_W: i32            = 268
-const QUICK_H: i32            = 340
+const QUICK_H: i32            = 292
 const QUICK_Y: i32            = 32
+
+const RES_W: i32              = 312
+const RES_H: i32              = 358
+const RES_Y: i32              = 32
+const RES_HIST_LEN: u32       = 24
+const RES_MAX_CPUS: u32       = 32
+const RES_TOP_PROCS: u32      = 3
+const RES_PREV_PROCS: u32     = 64
 
 const TOAST_W: i32            = 300
 const TOAST_H: i32            = 70
@@ -211,6 +221,15 @@ export struct NotifItem
     title:     [48]u8
     body:      [96]u8
     icon:      [40]u8
+end
+
+export struct TopProcInfo
+    pid:      u64
+    mem_mib:  u32
+    cpu_pct:  u32
+    name_len: u32
+    _pad:     u32
+    name:     [32]u8
 end
 
 export struct PanelState
@@ -311,6 +330,31 @@ export struct PanelState
     clock_buf:          [24]u8
     search_buf:         [32]u8
     notifs:             [8]NotifItem
+    // Live System Resources (POPOVER_RESOURCES) — sampled ONLY while popover is open (0% idle CPU!)
+    want_telem_poll:    u32
+    has_telemetry:      u32
+    res_samples:        u32
+    res_cpu_count:      u32
+    res_cpu_pct:        u32
+    res_mem_used_mib:   u32
+    res_mem_total_mib:  u32
+    res_mem_pct:        u32
+    res_proc_count:     u32
+    res_thread_count:   u32
+    res_runnable:       u32
+    res_top_count:      u32
+    res_hist_idx:       u32
+    res_hist_count:     u32
+    res_prev_proc_cnt:  u32
+    _pad_res:           u32
+    res_uptime_sec:     u64
+    res_prev_uptime_ns: u64
+    res_cpu_hist:       [24]u8
+    res_core_pct:       [32]u8
+    res_prev_cpu_busy:  [32]u64
+    res_prev_proc_pid:  [64]u64
+    res_prev_proc_cpu:  [64]u64
+    res_top_procs:      [3]TopProcInfo
 end
 
 export struct Action
@@ -1055,6 +1099,16 @@ region text
                 min_delay = toast_rem
             end
         end
+        // 0% Idle CPU discipline: 250ms initial delta, then 1 Hz ONLY while POPOVER_RESOURCES is open!
+        if st.popover == POPOVER_RESOURCES then
+            local res_delay: u64 = 1000000000
+            if st.res_samples <= 1 then
+                res_delay = 250000000
+            end
+            if res_delay < min_delay then
+                min_delay = res_delay
+            end
+        end
         return min_delay
     end
 
@@ -1147,6 +1201,23 @@ region text
         st.open_menu_idx = -1
         st.menu_sel_item = -1
         st.bar_menu_count = 0
+        st.want_telem_poll = 0
+        st.has_telemetry = 0
+        st.res_samples = 0
+        st.res_cpu_count = 0
+        st.res_cpu_pct = 0
+        st.res_mem_used_mib = 0
+        st.res_mem_total_mib = 0
+        st.res_mem_pct = 0
+        st.res_proc_count = 0
+        st.res_thread_count = 0
+        st.res_runnable = 0
+        st.res_top_count = 0
+        st.res_hist_idx = 0
+        st.res_hist_count = 0
+        st.res_prev_proc_cnt = 0
+        st.res_uptime_sec = 0
+        st.res_prev_uptime_ns = 0
         update_menu_bar_layout(st, 0 as *const font.Service)
         reset_cat_scroll(st)
         format_clock_fallback(st, 0)
@@ -1350,6 +1421,153 @@ region text
             st.battery_pct = p
             st.dirty = 1
         end
+    end
+
+    export function on_telemetry_sample(
+        st: *PanelState,
+        sys: *const devt.SysTelemetry,
+        cpus: *const devt.CpuTelemetry,
+        cpu_cnt: u32,
+        procs: *const devt.ProcTelemetry,
+        proc_cnt: u32
+    )
+        if (sys as u64) == 0 then return end
+        st.has_telemetry = 1
+        st.res_uptime_sec = math.divide_unsigned_64(sys.uptime_ns, 1000000000)
+        st.res_proc_count = sys.proc_count
+        st.res_thread_count = sys.thread_count
+        st.res_runnable = sys.runnable_threads
+
+        // Physical memory (4 KiB pages -> MiB = pages >> 8)
+        local tot_pg: u64 = sys.mem_total_pages
+        local free_pg: u64 = sys.mem_free_pages
+        if free_pg > tot_pg then free_pg = tot_pg end
+        local used_pg: u64 = tot_pg - free_pg
+        st.res_mem_total_mib = (tot_pg >> 8) as u32
+        st.res_mem_used_mib = (used_pg >> 8) as u32
+        if tot_pg > 0 then
+            local mp: u32 = math.divide_unsigned_64(used_pg * 100, tot_pg) as u32
+            if mp > 100 then mp = 100 end
+            st.res_mem_pct = mp
+        else
+            st.res_mem_pct = 0
+        end
+
+        // Per-core & overall CPU% deltas
+        local ncpu: u32 = cpu_cnt
+        if ncpu == 0 then ncpu = sys.cpu_count end
+        if ncpu > RES_MAX_CPUS then ncpu = RES_MAX_CPUS end
+        st.res_cpu_count = ncpu
+
+        local dt_ns: u64 = 0
+        if st.res_samples > 0 and sys.uptime_ns > st.res_prev_uptime_ns then
+            dt_ns = sys.uptime_ns - st.res_prev_uptime_ns
+        end
+
+        if (cpus as u64) ~= 0 and cpu_cnt > 0 then
+            local c_used: u32 = cpu_cnt
+            if c_used > RES_MAX_CPUS then c_used = RES_MAX_CPUS end
+            if dt_ns >= 10000000 then
+                local sum_pct: u64 = 0
+                for ci in 0 ..< c_used do
+                    local cur_b: u64 = cpus[ci].busy_ns
+                    local prev_b: u64 = st.res_prev_cpu_busy[ci]
+                    local db: u64 = 0
+                    if cur_b > prev_b then db = cur_b - prev_b end
+                    local cp: u64 = math.divide_unsigned_64(db * 100, dt_ns)
+                    if cp > 100 then cp = 100 end
+                    st.res_core_pct[ci] = cp as u8
+                    sum_pct += cp
+                    st.res_prev_cpu_busy[ci] = cur_b
+                end
+                local avg_pct: u32 = math.divide_unsigned_64(sum_pct, c_used as u64) as u32
+                if avg_pct > 100 then avg_pct = 100 end
+                st.res_cpu_pct = avg_pct
+                st.res_cpu_hist[st.res_hist_idx] = avg_pct as u8
+                st.res_hist_idx += 1
+                if st.res_hist_idx >= RES_HIST_LEN then st.res_hist_idx = 0 end
+                if st.res_hist_count < RES_HIST_LEN then st.res_hist_count += 1 end
+            else
+                for ci in 0 ..< c_used do
+                    st.res_prev_cpu_busy[ci] = cpus[ci].busy_ns
+                end
+            end
+        end
+
+        // Top 3 processes sorted by live Δcpu_ns (if >0), fallback mem_bytes
+        if (procs as u64) ~= 0 and proc_cnt > 0 then
+            local p_used: u32 = proc_cnt
+            if p_used > RES_PREV_PROCS then p_used = RES_PREV_PROCS end
+            local top_score: [3]u64
+            local top_idx: [3]i32
+            local top_cpu: [3]u32
+            for k in 0 ..< (3 as u32) do
+                top_score[k] = 0
+                top_idx[k] = -1
+                top_cpu[k] = 0
+            end
+
+            for pi in 0 ..< p_used do
+                local pid: u64 = procs[pi].pid
+                local p_cpu_pct: u32 = 0
+                if dt_ns >= 10000000 then
+                    for prev_i in 0 ..< st.res_prev_proc_cnt do
+                        if st.res_prev_proc_pid[prev_i] == pid then
+                            if procs[pi].cpu_ns > st.res_prev_proc_cpu[prev_i] then
+                                local dcpu: u64 = procs[pi].cpu_ns - st.res_prev_proc_cpu[prev_i]
+                                local pp: u64 = math.divide_unsigned_64(dcpu * 100, dt_ns)
+                                if pp > 100 then pp = 100 end
+                                p_cpu_pct = pp as u32
+                            end
+                            break
+                        end
+                    end
+                end
+                local score: u64 = procs[pi].mem_bytes
+                if p_cpu_pct > 0 then
+                    score = ((p_cpu_pct as u64) << 40) | (procs[pi].mem_bytes & 0xFFFFFFFFFF)
+                end
+                if top_idx[0] < 0 or score > top_score[0] then
+                    top_score[2] = top_score[1]; top_idx[2] = top_idx[1]; top_cpu[2] = top_cpu[1]
+                    top_score[1] = top_score[0]; top_idx[1] = top_idx[0]; top_cpu[1] = top_cpu[0]
+                    top_score[0] = score; top_idx[0] = pi as i32; top_cpu[0] = p_cpu_pct
+                elseif top_idx[1] < 0 or score > top_score[1] then
+                    top_score[2] = top_score[1]; top_idx[2] = top_idx[1]; top_cpu[2] = top_cpu[1]
+                    top_score[1] = score; top_idx[1] = pi as i32; top_cpu[1] = p_cpu_pct
+                elseif top_idx[2] < 0 or score > top_score[2] then
+                    top_score[2] = score; top_idx[2] = pi as i32; top_cpu[2] = p_cpu_pct
+                end
+            end
+
+            local tcnt: u32 = 0
+            for k in 0 ..< RES_TOP_PROCS do
+                if top_idx[k] >= 0 then
+                    local pi: u32 = top_idx[k] as u32
+                    st.res_top_procs[tcnt].pid = procs[pi].pid
+                    st.res_top_procs[tcnt].mem_mib = ((procs[pi].mem_bytes + 524288) >> 20) as u32
+                    st.res_top_procs[tcnt].cpu_pct = top_cpu[k]
+                    local nlen: u32 = ui.cstr_len(&procs[pi].name[0], 32)
+                    st.res_top_procs[tcnt].name_len = ui.copy_bytes(&st.res_top_procs[tcnt].name[0], 32, &procs[pi].name[0], nlen)
+                    tcnt += 1
+                end
+            end
+            st.res_top_count = tcnt
+
+            for pi in 0 ..< p_used do
+                st.res_prev_proc_pid[pi] = procs[pi].pid
+                st.res_prev_proc_cpu[pi] = procs[pi].cpu_ns
+            end
+            st.res_prev_proc_cnt = p_used
+        else
+            st.res_top_count = 0
+            st.res_prev_proc_cnt = 0
+        end
+
+        st.res_prev_uptime_ns = sys.uptime_ns
+        if st.res_samples < 0xFFFFFFFF then
+            st.res_samples += 1
+        end
+        st.dirty = 1
     end
 
     export function on_notify(st: *PanelState, msg_ptr: *const u8, msg_len: u32, mono_ns: u64, out_act: *Action): u32
@@ -1692,6 +1910,12 @@ region text
         return qx
     end
 
+    function res_card_x(st: *const PanelState): i32
+        local rx: i32 = st.width_pt - RES_W - 72
+        if rx < 8 then rx = 8 end
+        return rx
+    end
+
     function toast_card_x(st: *const PanelState): i32
         local tx: i32 = st.width_pt - TOAST_W - 8
         if tx < 8 then tx = 8 end
@@ -1714,8 +1938,11 @@ region text
             return true
         when POPOVER_QUICK then
             local qh: i32 = QUICK_H
-            if st.audio_present ~= 0 then qh = QUICK_H + 40 end
+            if st.audio_present ~= 0 then qh = QUICK_H + 44 end
             ui.set_rect(out, quick_card_x(st), QUICK_Y, QUICK_W, qh)
+            return true
+        when POPOVER_RESOURCES then
+            ui.set_rect(out, res_card_x(st), RES_Y, RES_W, RES_H)
             return true
         when POPOVER_DESKTOP_MENU then
             ui.set_rect(out, st.dmenu_x, st.dmenu_y, DMENU_W, DMENU_H)
@@ -1771,7 +1998,10 @@ region text
         if x >= (rx_pt - 8) and x < (rx_pt + 22) then
             return ZONE_BAR_NET
         end
-        if x >= (rx_pt - 40) and x < (rx_pt - 8) then
+        if x >= (rx_pt - 38) and x < (rx_pt - 8) then
+            return ZONE_BAR_RESOURCES
+        end
+        if x >= (rx_pt - 70) and x < (rx_pt - 38) then
             return ZONE_BAR_KEYMAP
         end
         local cx: i32 = st.width_pt >> 1
@@ -1925,10 +2155,17 @@ region text
             return ZONE_NONE
 
         when POPOVER_QUICK then
-            // Exact coordinates preserved for test_emerald_e2e.py
+            // Display & Appearance card hit-boxes (QUICK_Y = 32, QUICK_W = 268, qx = width_pt - 276 = 748 at 1024w):
+            //   Row 1 Dark Style:       ly  14.. 50  (screen y  46.. 82)  lx  14..254
+            //   Row 2 Accent Color 0..7:ly  76..106  (screen y 108..138)  lx  16+i*30 .. 40+i*30
+            //   Row 3 Display Scale 0..3:ly 130..162 (screen y 162..194)  lx  16+i*60 .. 72+i*60
+            //   Row 4 Night Light:      ly 166..200  (screen y 198..232)  lx  14..254
+            //   Row 5 Text Size 0..2:   ly 222..252  (screen y 254..284)  lx  16+i*80 .. 92+i*80
+            //   Row 6 Volume (if audio):ly 260..288  (screen y 292..320)  mute 14..42, '-' 46..70, bar 74..226, '+' 230..254
+            //   Footer Display Settings:ly 259..287  (screen y 291..319)  [or ly 302..330 / y 334..362 with audio]
             local qx: i32 = quick_card_x(st)
             local qh: i32 = QUICK_H
-            if st.audio_present ~= 0 then qh = QUICK_H + 40 end
+            if st.audio_present ~= 0 then qh = QUICK_H + 44 end
             if x < qx or x >= (qx + QUICK_W) or y < QUICK_Y or y >= (QUICK_Y + qh) then
                 return ZONE_NONE
             end
@@ -1946,7 +2183,7 @@ region text
                     end
                 end
             end
-            if ly >= 128 and ly < 158 then
+            if ly >= 130 and ly < 162 then
                 for si in 0 ..< (4 as i32) do
                     local sx: i32 = 16 + si * 60
                     if lx >= sx and lx < (sx + 56) then
@@ -1954,18 +2191,10 @@ region text
                     end
                 end
             end
-            if ly >= 160 and ly < 188 and lx >= 14 and lx < (QUICK_W - 14) then
+            if ly >= 166 and ly < 200 and lx >= 14 and lx < (QUICK_W - 14) then
                 return ZONE_QUICK_NIGHT
             end
-            if ly >= 196 and ly < 236 then
-                if lx >= 14 and lx < 148 then
-                    return ZONE_QUICK_SHUTDOWN
-                end
-                if lx >= 156 and lx < (QUICK_W - 14) then
-                    return ZONE_QUICK_REBOOT
-                end
-            end
-            if ly >= 256 and ly < 284 then
+            if ly >= 222 and ly < 252 then
                 for ti in 0 ..< (3 as i32) do
                     local tx: i32 = 16 + ti * 80
                     if lx >= tx and lx < (tx + 76) then
@@ -1973,15 +2202,7 @@ region text
                     end
                 end
             end
-            if ly >= 296 and ly < 334 then
-                if lx >= 14 and lx < 130 then
-                    return ZONE_QUICK_LOCK
-                end
-                if lx >= 138 and lx < (QUICK_W - 14) then
-                    return ZONE_QUICK_LOGOUT
-                end
-            end
-            if st.audio_present ~= 0 and ly >= 344 and ly < 372 then
+            if st.audio_present ~= 0 and ly >= 260 and ly < 288 then
                 if lx >= 14 and lx < 42 then
                     return ZONE_QUICK_AUDIO_MUTE
                 end
@@ -1993,6 +2214,27 @@ region text
                 end
                 if lx >= 230 and lx < 254 then
                     return ZONE_QUICK_AUDIO_INC
+                end
+            end
+            local foot_y0: i32 = 259
+            if st.audio_present ~= 0 then foot_y0 = 302 end
+            if ly >= foot_y0 and ly < (foot_y0 + 28) and lx >= 14 and lx < (QUICK_W - 14) then
+                if has_catalog_app(st, "/Applications/Settings.app", 26) then
+                    return ZONE_QUICK_SETTINGS
+                end
+            end
+            return ZONE_NONE
+
+        when POPOVER_RESOURCES then
+            local rx: i32 = res_card_x(st)
+            if x < rx or x >= (rx + RES_W) or y < RES_Y or y >= (RES_Y + RES_H) then
+                return ZONE_NONE
+            end
+            local lx: i32 = x - rx
+            local ly: i32 = y - RES_Y
+            if ly >= 323 and ly < 353 and lx >= 14 and lx < (RES_W - 14) then
+                if has_catalog_app(st, "/Applications/Monitor.app", 25) then
+                    return ZONE_RES_MONITOR
                 end
             end
             return ZONE_NONE
@@ -2167,6 +2409,10 @@ region text
         when POPOVER_QUICK then
             act.panel_h = QUICK_HEIGHT_PT
             act.key_grab = 1
+        when POPOVER_RESOURCES then
+            st.want_telem_poll = 1
+            act.panel_h = RESOURCES_HEIGHT_PT
+            act.key_grab = 1
         else
             act.panel_h = BAR_HEIGHT_PT
             act.key_grab = 0
@@ -2216,6 +2462,7 @@ region text
         when ZONE_BAR_NET then return POPOVER_NETWORK
         when ZONE_BAR_NOTIF then return POPOVER_NOTIF
         when ZONE_BAR_QUICK then return POPOVER_QUICK
+        when ZONE_BAR_RESOURCES then return POPOVER_RESOURCES
         else return POPOVER_NONE
         end
     end
@@ -2664,34 +2911,16 @@ region text
                 out_act.kind = ACTION_SET_PREFS
                 out_act.night_light = st.night_light
                 return ACTION_SET_PREFS
-            when ZONE_QUICK_SHUTDOWN then
-                close_popover_immediate(st)
-                st.dirty = 1
-                out_act.kind = ACTION_POWER_OFF
-                out_act.panel_h = BAR_HEIGHT_PT
-                out_act.key_grab = 0
-                return out_act.kind
-            when ZONE_QUICK_REBOOT then
-                close_popover_immediate(st)
-                st.dirty = 1
-                out_act.kind = ACTION_REBOOT
-                out_act.panel_h = BAR_HEIGHT_PT
-                out_act.key_grab = 0
-                return out_act.kind
-            when ZONE_QUICK_LOCK then
-                close_popover_immediate(st)
-                st.dirty = 1
-                out_act.kind = ACTION_LOCK_SESSION
-                out_act.panel_h = BAR_HEIGHT_PT
-                out_act.key_grab = 0
-                return out_act.kind
-            when ZONE_QUICK_LOGOUT then
-                close_popover_immediate(st)
-                st.dirty = 1
-                out_act.kind = ACTION_LOG_OUT
-                out_act.panel_h = BAR_HEIGHT_PT
-                out_act.key_grab = 0
-                return out_act.kind
+            when ZONE_QUICK_SETTINGS then
+                if has_catalog_app(st, "/Applications/Settings.app", 26) then
+                    return trigger_path_launch(st, "/Applications/Settings.app", 26, out_act)
+                end
+                return ACTION_NONE
+            when ZONE_RES_MONITOR then
+                if has_catalog_app(st, "/Applications/Monitor.app", 25) then
+                    return trigger_path_launch(st, "/Applications/Monitor.app", 25, out_act)
+                end
+                return ACTION_NONE
             when ZONE_QUICK_AUDIO_MUTE then
                 if st.audio_muted ~= 0 then st.audio_muted = 0 else st.audio_muted = 1 end
                 st.dirty = 1
@@ -3103,7 +3332,14 @@ region text
         effects.draw_elevation_shadow(s, &sh)
 
         local r: ui.Rect = { x = x_px, y = y_px, w = w_px, h = h_px }
-        ui.draw_card(s, &r, rad_px, pal.bg, pal.border, pal.highlight)
+        local cs: ui.CardStyle = {
+            radius_px = rad_px,
+            fill_top = pal.bg_top,
+            fill_bottom = pal.bg_bottom,
+            border = pal.border,
+            highlight = pal.highlight
+        }
+        ui.draw_card_grad(s, &r, &cs)
 
         if caret_x_pt > 0 then
             local cx_pt: i32 = caret_x_pt
@@ -3122,7 +3358,7 @@ region text
                     base_y = y_px,
                     height = caret_h,
                     dir = ui.CARET_UP,
-                    fill = pal.bg,
+                    fill = pal.bg_top,
                     border = pal.border,
                     scale_q16 = q
                 }
@@ -3833,8 +4069,16 @@ region text
     end
 
     // ========================================================================
-    // Popover 5: Quick Settings & Session Indicator (Preserves E2E Coords!)
+    // Popover 5: Display & Appearance (Power/Session owned by [Ω]!)
     // ========================================================================
+    // Hit-box coordinates (QUICK_Y = 32, QUICK_W = 268, qx = width_pt - 276 = 748 at 1024w):
+    //   Row 1 Dark Style:        ly  14.. 50 (y  46.. 82)
+    //   Row 2 Accent Color 0..7: ly  76..106 (y 108..138)
+    //   Row 3 Display Scale 0..3:ly 130..162 (y 162..194)
+    //   Row 4 Night Light:       ly 166..200 (y 198..232)
+    //   Row 5 Text Size 0..2:    ly 222..252 (y 254..284)
+    //   Row 6 Volume (optional): ly 260..288 (y 292..320)
+    //   Footer Display Settings: ly 259..287 (y 291..319) [with audio: ly 302..330 (y 334..362)]
 
     function render_quick_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
         local q: u32 = st.scale_q16
@@ -3849,10 +4093,10 @@ region text
         local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         local qh: i32 = QUICK_H
-        if st.audio_present ~= 0 then qh = QUICK_H + 40 end
+        if st.audio_present ~= 0 then qh = QUICK_H + 44 end
         draw_popover_card(st, env, qx, qy0, pack_wh(QUICK_W, qh), (st.width_pt - 96) + 64)
 
-        // Row 1: Dark Style toggle (y=46..82 -> E2E click at (966, 62))
+        // Row 1: Dark Style toggle (ly 14..50 -> y 46..82)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 13
         ts.fg = pal.fg
@@ -3861,7 +4105,7 @@ region text
         ui.draw_text(env, &r, &ts, "Dark Style", 10)
         draw_switch(st, env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 20), st.sw_q16[SW_DARK], pal.track_off, accent500)
 
-        // Row 2: Accent Color (8 Aqua swatches, y=112..134 -> E2E click at (806, 126))
+        // Row 2: Accent Color (8 Aqua swatches, ly 56..106 -> dots at ly 80..102)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg_muted
@@ -3888,12 +4132,12 @@ region text
             end
         end
 
-        // Row 3: Display Scale segmented pills (100% | 125% | 150% | 200%)
+        // Row 3: Display Scale segmented pills (100% | 125% | 150% | 200%, ly 112..162)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 109, q), ui.scale_px_min1(160, q), ui.scale_px_min1(19, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 112, q), ui.scale_px_min1(160, q), ui.scale_px_min1(18, q))
         ui.draw_text(env, &r, &ts, "Display Scale", 13)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 11
@@ -3901,7 +4145,7 @@ region text
         local on_acc: u32 = color.contrast_ink(accent500)
         for si in 0 ..< (4 as i32) do
             local sx: i32 = qx + 16 + si * 60
-            local sy: i32 = qy0 + 130
+            local sy: i32 = qy0 + 132
             local active: bool = false
             local lbl: *const u8 = "100%"
             match si
@@ -3929,65 +4173,23 @@ region text
             ui.draw_text(env, &r, &ts, lbl, 4)
         end
 
-        // Row 4: Night Light toggle
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 166, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        // Row 4: Night Light toggle (ly 168..200)
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 174, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
         ui.draw_icon(env, &r, "weather-clear-night-symbolic", 28, pal.fg_muted)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 12
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 38, q), ui.scale_px(qy0 + 162, q), ui.scale_px_min1(140, q), ui.scale_px_min1(24, q))
+        ui.set_rect(&r, ui.scale_px(qx + 38, q), ui.scale_px(qy0 + 170, q), ui.scale_px_min1(140, q), ui.scale_px_min1(24, q))
         ui.draw_text(env, &r, &ts, "Night Light", 11)
-        draw_switch(st, env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 163), st.sw_q16[SW_NIGHT], pal.track_off, accent500)
+        draw_switch(st, env.surface, pack_wh(qx + QUICK_W - 58, qy0 + 171), st.sw_q16[SW_NIGHT], pal.track_off, accent500)
 
-        // Divider hairline
-        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 191, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
-        ui.fill_box(env.surface, &r, 0, pal.divider)
-
-        // Row 5: Power actions — Shut Down… (left, x=762..896 -> E2E click at (848, 244)) + Restart… (right)
-        local sbx: i32 = qx + 14
-        local sby: i32 = qy0 + 198
-        local sbw: i32 = 134
-        local sbh: i32 = 34
-        local red_fg: u32 = lerp_theme_color(st, ui.accent_text(color.ACCENT_RED as u32, false), ui.accent_text(color.ACCENT_RED as u32, true))
-        if st.hover_zone == ZONE_QUICK_SHUTDOWN then
-            local rhov: u32 = lerp_theme_color(st, 0x2E000000 | (red_fg & 0x00FFFFFF), 0x22000000 | (red_fg & 0x00FFFFFF))
-            ui.set_rect(&r, ui.scale_px(sbx, q), ui.scale_px(sby, q), ui.scale_px_min1(sbw, q), ui.scale_px_min1(sbh, q))
-            ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), rhov)
-        end
-        ui.set_rect(&r, ui.scale_px(sbx + 8, q), ui.scale_px(sby + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
-        ui.draw_icon(env, &r, "system-shutdown-symbolic", 24, red_fg)
-        ts.face = font.FACE_SANS_SEMIBOLD as u32
-        ts.size_pt = 12
-        ts.fg = pal.fg
-        ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(sbx + 30, q), ui.scale_px(sby, q), ui.scale_px_min1(sbw - 34, q), ui.scale_px_min1(sbh, q))
-        ui.draw_text(env, &r, &ts, "Shut Down", 9)
-
-        local rbx: i32 = qx + 156
-        local rbw: i32 = (QUICK_W - 14) - 156
-        if st.hover_zone == ZONE_QUICK_REBOOT then
-            ui.set_rect(&r, ui.scale_px(rbx, q), ui.scale_px(sby, q), ui.scale_px_min1(rbw, q), ui.scale_px_min1(sbh, q))
-            ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
-        end
-        ui.set_rect(&r, ui.scale_px(rbx + 6, q), ui.scale_px(sby + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
-        ui.draw_icon(env, &r, "system-reboot-symbolic", 22, pal.fg_muted)
-        ts.face = font.FACE_SANS_SEMIBOLD as u32
-        ts.size_pt = 12
-        ts.fg = pal.fg
-        ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(rbx + 26, q), ui.scale_px(sby, q), ui.scale_px_min1(rbw - 24, q), ui.scale_px_min1(sbh, q))
-        ui.draw_text(env, &r, &ts, "Restart", 7)
-
-        // Divider hairline + Row 6: Text Size (Default | Large | Larger)
-        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 236, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
-        ui.fill_box(env.surface, &r, 0, pal.divider)
-
+        // Row 5: Text Size (Default | Large | Larger, ly 204..252)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 11
         ts.fg = pal.fg_muted
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 239, q), ui.scale_px_min1(160, q), ui.scale_px_min1(19, q))
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ui.scale_px(qy0 + 204, q), ui.scale_px_min1(160, q), ui.scale_px_min1(18, q))
         ui.draw_text(env, &r, &ts, "Text Size", 9)
 
         ts.face = font.FACE_SANS_SEMIBOLD as u32
@@ -3995,7 +4197,7 @@ region text
         ts.flags = ui.TEXT_CENTER
         for ti in 0 ..< (3 as i32) do
             local tx: i32 = qx + 16 + ti * 80
-            local ty: i32 = qy0 + 258
+            local ty: i32 = qy0 + 224
             local active: bool = (st.text_scale == (ti as u32))
             local lbl: *const u8 = "Default"
             local llen: u64 = 7
@@ -4021,48 +4223,13 @@ region text
             ui.draw_text(env, &r, &ts, lbl, llen)
         end
 
-        // Divider hairline + Row 7: Session actions — Lock (left) + Log Out… (right)
-        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 291, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
-        ui.fill_box(env.surface, &r, 0, pal.divider)
-
-        local lkx: i32 = qx + 14
-        local lky: i32 = qy0 + 298
-        local lkw: i32 = 116
-        local lkh: i32 = 34
-        if st.hover_zone == ZONE_QUICK_LOCK then
-            ui.set_rect(&r, ui.scale_px(lkx, q), ui.scale_px(lky, q), ui.scale_px_min1(lkw, q), ui.scale_px_min1(lkh, q))
-            ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
-        end
-        ui.set_rect(&r, ui.scale_px(lkx + 8, q), ui.scale_px(lky + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
-        ui.draw_icon(env, &r, "system-lock-screen-symbolic", 27, pal.fg_muted)
-        ts.face = font.FACE_SANS_SEMIBOLD as u32
-        ts.size_pt = 12
-        ts.fg = pal.fg
-        ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(lkx + 30, q), ui.scale_px(lky, q), ui.scale_px_min1(lkw - 34, q), ui.scale_px_min1(lkh, q))
-        ui.draw_text(env, &r, &ts, "Lock", 4)
-
-        local lox: i32 = qx + 138
-        local low: i32 = (QUICK_W - 14) - 138
-        if st.hover_zone == ZONE_QUICK_LOGOUT then
-            ui.set_rect(&r, ui.scale_px(lox, q), ui.scale_px(lky, q), ui.scale_px_min1(low, q), ui.scale_px_min1(lkh, q))
-            ui.fill_box(env.surface, &r, ui.scale_px_min1(6, q), pal.hover_bg)
-        end
-        ui.set_rect(&r, ui.scale_px(lox + 8, q), ui.scale_px(lky + 9, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
-        ui.draw_icon(env, &r, "system-log-out-symbolic", 23, pal.fg_muted)
-        ts.face = font.FACE_SANS_SEMIBOLD as u32
-        ts.size_pt = 12
-        ts.fg = pal.fg
-        ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(lox + 30, q), ui.scale_px(lky, q), ui.scale_px_min1(low - 34, q), ui.scale_px_min1(lkh, q))
-        ui.draw_text(env, &r, &ts, "Log Out", 7)
-
-        // Row 8 (when audio.exe is present): Volume mute toggle + '-' / progress bar / '+'
+        // Row 6 (when audio.exe is present): Volume mute toggle + '-' / progress bar / '+' (ly 260..288)
+        local foot_div_y: i32 = 254
         if st.audio_present ~= 0 then
-            ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 338, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
+            ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 254, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
             ui.fill_box(env.surface, &r, 0, pal.divider)
 
-            local vy: i32 = qy0 + 344
+            local vy: i32 = qy0 + 260
             // Mute toggle button (lx = 14..42)
             ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(vy, q), ui.scale_px_min1(28, q), ui.scale_px_min1(28, q))
             draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_QUICK_AUDIO_MUTE), q)
@@ -4130,7 +4297,34 @@ region text
             ui.set_rect(&r, ui.scale_px(qx + 230, q), ui.scale_px(vy, q), ui.scale_px_min1(24, q), ui.scale_px_min1(28, q))
             draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_QUICK_AUDIO_INC), q)
             ui.draw_text(env, &r, &ts, "+", 1)
+
+            foot_div_y = 296
         end
+
+        // Footer divider + Display Settings… row (disabled if Settings.app not in catalog)
+        ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + foot_div_y, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
+        ui.fill_box(env.surface, &r, 0, pal.divider)
+
+        local has_settings: bool = has_catalog_app(st, "/Applications/Settings.app", 26)
+        local fy: i32 = qy0 + foot_div_y + 5
+        if has_settings and st.hover_zone == ZONE_QUICK_SETTINGS then
+            ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(fy, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(28, q))
+            ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), pal.hover_bg)
+        end
+        local f_ico_c: u32 = pal.fg_muted
+        local f_txt_c: u32 = pal.fg
+        if not has_settings then
+            f_ico_c = pal.fg_dim
+            f_txt_c = pal.fg_dim
+        end
+        ui.set_rect(&r, ui.scale_px(qx + 22, q), ui.scale_px(fy + 6, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        ui.draw_icon(env, &r, "preferences-desktop-display-symbolic", 36, f_ico_c)
+        ts.face = font.FACE_SANS_MEDIUM as u32
+        ts.size_pt = 12
+        ts.fg = f_txt_c
+        ts.flags = 0
+        ui.set_rect(&r, ui.scale_px(qx + 44, q), ui.scale_px(fy, q), ui.scale_px_min1(QUICK_W - 60, q), ui.scale_px_min1(28, q))
+        ui.draw_text(env, &r, &ts, "Display Settings…", 19)
     end
 
     // ========================================================================
@@ -4465,6 +4659,317 @@ region text
         ui.draw_text(env, &r, &ts, "Close", 5)
     end
 
+    // ---- Procedural Dual-Bar System Resources Gauge Icon (16x16pt, Retina-crisp) ----
+    function draw_resources_gauge_icon(s: *blit.BlitSurface, x_pt: i32, y_pt: i32, q: u32, with_shadow: bool)
+        local r: ui.Rect
+        local rad_px: i32 = ui.scale_px_min1(1, q)
+        local sh_dy: i32 = ui.scale_px_min1(1, q)
+        // Three clean vertical meter bars (CPU / Load / RAM visual silhouette, 16x16 box)
+        local bx: [3]i32
+        local by: [3]i32
+        local bh: [3]i32
+        bx[0] = x_pt + 2;  by[0] = y_pt + 7; bh[0] = 7
+        bx[1] = x_pt + 7;  by[1] = y_pt + 2; bh[1] = 12
+        bx[2] = x_pt + 12; by[2] = y_pt + 5; bh[2] = 9
+        local bw_px: i32 = ui.scale_px_min1(3, q)
+        for bi in 0 ..< 3 do
+            local px: i32 = ui.scale_px(bx[bi], q)
+            local py: i32 = ui.scale_px(by[bi], q)
+            local ph: i32 = ui.scale_px_min1(bh[bi], q)
+            if with_shadow then
+                ui.set_rect(&r, px, py + sh_dy, bw_px, ph)
+                ui.fill_box(s, &r, rad_px, 0x80000000)
+            end
+            ui.set_rect(&r, px, py, bw_px, ph)
+            ui.fill_box(s, &r, rad_px, 0xFFFFFFFF)
+        end
+    end
+
+    function append_str(dst: *u8, pos: u32, cap: u32, src: *const u8, slen: u32): u32
+        local p: u32 = pos
+        for i in 0 ..< slen do
+            if p + 1 >= cap then break end
+            dst[p] = src[i]
+            p += 1
+        end
+        dst[p] = 0
+        return p
+    end
+
+    function resource_load_color(pct: u32, accent500: u32): u32
+        if pct >= 85 then return 0xFFE04848 end
+        if pct >= 60 then return 0xFFD9820B end
+        return accent500
+    end
+
+    // ---- Popover 10: Live System Resources (iStat Menus Style!) ----
+    function render_resources_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
+        local q: u32 = st.scale_q16
+        local tq: u32 = ui.text_scale_q16(q, st.text_scale)
+        local rx: i32 = res_card_x(st)
+        local ry0: i32 = RES_Y + y_off_pt
+        local accent500: u32 = live_accent_shade(st, color.SHADE_500 as u32)
+        local accent_fg: u32 = live_accent_text(st)
+        local pal: ui.PopoverPalette
+        resolve_live_palette(st, &pal)
+        local card_inset: u32 = lerp_theme_color(st, 0x38000000, 0x78000000)
+
+        local r: ui.Rect
+        local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
+        local buf: [64]u8
+
+        draw_popover_card(st, env, rx, ry0, pack_wh(RES_W, RES_H), (st.width_pt - 96) - 22)
+
+        // 1. Header: "System Resources" bold + right-aligned live uptime
+        ts.face = font.FACE_SANS_BOLD as u32
+        ts.size_pt = 13
+        ts.fg = pal.fg
+        ts.flags = 0
+        ui.set_rect(&r, ui.scale_px(rx + 16, q), ui.scale_px(ry0 + 12, q), ui.scale_px_min1(160, q), ui.scale_px_min1(22, q))
+        ui.draw_text(env, &r, &ts, "System Resources", 16)
+
+        local up_s: u64 = st.res_uptime_sec
+        local p: u32 = append_str(&buf[0], 0, 64, "Up ", 3)
+        if up_s >= 86400 then
+            local days: u64 = math.divide_unsigned_64(up_s, 86400)
+            local hrs: u64 = math.divide_unsigned_64(up_s - days * 86400, 3600)
+            p = ui.append_u32(&buf[0], p, 62, days as u32)
+            p = append_str(&buf[0], p, 64, "d ", 2)
+            p = ui.append_u32(&buf[0], p, 62, hrs as u32)
+            p = append_str(&buf[0], p, 64, "h", 1)
+        elseif up_s >= 3600 then
+            local hrs: u64 = math.divide_unsigned_64(up_s, 3600)
+            local mins: u64 = math.divide_unsigned_64(up_s - hrs * 3600, 60)
+            p = ui.append_u32(&buf[0], p, 62, hrs as u32)
+            p = append_str(&buf[0], p, 64, "h ", 2)
+            p = ui.append_u32(&buf[0], p, 62, mins as u32)
+            p = append_str(&buf[0], p, 64, "m", 1)
+        else
+            local mins: u64 = math.divide_unsigned_64(up_s, 60)
+            local secs: u64 = up_s - mins * 60
+            p = ui.append_u32(&buf[0], p, 62, mins as u32)
+            p = append_str(&buf[0], p, 64, "m ", 2)
+            p = ui.append_u32(&buf[0], p, 62, secs as u32)
+            p = append_str(&buf[0], p, 64, "s", 1)
+        end
+        ts.face = font.FACE_SANS_MEDIUM as u32
+        ts.size_pt = 11
+        ts.fg = pal.fg_muted
+        ui.set_rect(&r, ui.scale_px(rx + 150, q), ui.scale_px(ry0 + 13, q), ui.scale_px_min1(RES_W - 166, q), ui.scale_px_min1(20, q))
+        draw_text_right(env, &r, &ts, &buf[0], p as u64)
+
+        // 2. CPU Section (recessed card, ly = 40..176, h = 136)
+        ui.set_rect(&r, ui.scale_px(rx + 14, q), ui.scale_px(ry0 + 40, q), ui.scale_px_min1(RES_W - 28, q), ui.scale_px_min1(136, q))
+        local cpu_st: ui.RecessedStyle = {
+            radius_px = ui.scale_px_min1(6, q),
+            scale_q16 = q,
+            fill = pal.card_bg,
+            border = pal.entry_border,
+            inset = card_inset
+        }
+        ui.draw_recessed_box(env.surface, &r, &cpu_st)
+
+        ts.face = font.FACE_SANS_SEMIBOLD as u32
+        ts.size_pt = 12
+        ts.fg = pal.fg
+        ui.set_rect(&r, ui.scale_px(rx + 24, q), ui.scale_px(ry0 + 46, q), ui.scale_px_min1(40, q), ui.scale_px_min1(18, q))
+        ui.draw_text(env, &r, &ts, "CPU", 3)
+
+        local ncpu: u32 = st.res_cpu_count
+        if ncpu == 0 then ncpu = 1 end
+        p = ui.append_u32(&buf[0], 0, 62, ncpu)
+        if ncpu == 1 then
+            p = append_str(&buf[0], p, 64, " Core", 5)
+        else
+            p = append_str(&buf[0], p, 64, " Cores", 6)
+        end
+        ts.face = font.FACE_SANS_REGULAR as u32
+        ts.size_pt = 11
+        ts.fg = pal.fg_muted
+        ui.set_rect(&r, ui.scale_px(rx + 60, q), ui.scale_px(ry0 + 47, q), ui.scale_px_min1(90, q), ui.scale_px_min1(17, q))
+        ui.draw_text(env, &r, &ts, &buf[0], p as u64)
+
+        if st.res_samples >= 2 then
+            p = ui.append_u32(&buf[0], 0, 62, st.res_cpu_pct)
+            p = append_str(&buf[0], p, 64, "%", 1)
+            ts.fg = resource_load_color(st.res_cpu_pct, accent_fg)
+        else
+            p = append_str(&buf[0], 0, 64, "--%", 3)
+            ts.fg = pal.fg_muted
+        end
+        ts.face = font.FACE_SANS_BOLD as u32
+        ts.size_pt = 13
+        ui.set_rect(&r, ui.scale_px(rx + 180, q), ui.scale_px(ry0 + 45, q), ui.scale_px_min1(RES_W - 204, q), ui.scale_px_min1(20, q))
+        draw_text_right(env, &r, &ts, &buf[0], p as u64)
+
+        // 24-sample CPU history sparkline bar chart (ly = 68..106, lx = 24..288)
+        local chart_x: i32 = rx + 24
+        local chart_bot: i32 = ry0 + 104
+        local chart_h: i32 = 34
+        ui.set_rect(&r, ui.scale_px(chart_x, q), ui.scale_px(chart_bot + 1, q), ui.scale_px_min1(264, q), ui.scale_px_min1(1, q))
+        ui.fill_box(env.surface, &r, 0, pal.divider)
+
+        local hcnt: u32 = st.res_hist_count
+        local empty_slots: u32 = RES_HIST_LEN - hcnt
+        for bi in 0 ..< RES_HIST_LEN do
+            local bx_pt: i32 = chart_x + (bi as i32) * 11
+            if bi < empty_slots then
+                ui.set_rect(&r, ui.scale_px(bx_pt, q), ui.scale_px(chart_bot - 2, q), ui.scale_px_min1(8, q), ui.scale_px_min1(2, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(1, q), pal.track_off)
+            else
+                local si: u32 = bi - empty_slots
+                local ring_i: u32 = st.res_hist_idx + RES_HIST_LEN - hcnt + si
+                while ring_i >= RES_HIST_LEN do ring_i -= RES_HIST_LEN end
+                local val: u32 = st.res_cpu_hist[ring_i] as u32
+                local bh: i32 = (math.divide_unsigned_32(val * (chart_h as u32), 100)) as i32
+                if bh < 2 then bh = 2 end
+                if bh > chart_h then bh = chart_h end
+                local bc: u32 = resource_load_color(val, accent500)
+                ui.set_rect(&r, ui.scale_px(bx_pt, q), ui.scale_px(chart_bot - bh, q), ui.scale_px_min1(8, q), ui.scale_px_min1(bh, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(2, q), bc)
+            end
+        end
+
+        // Per-core mini bars (up to 8 visible cores in a 2-column grid, ly = 112..168)
+        local show_cores: u32 = st.res_cpu_count
+        if show_cores > 8 then show_cores = 8 end
+        for ci in 0 ..< show_cores do
+            local col: i32 = (ci & 1) as i32
+            local row: i32 = (ci >> 1) as i32
+            local cx0: i32 = rx + 24 + col * 138
+            local cy0_c: i32 = ry0 + 112 + row * 14
+            local cpct: u32 = st.res_core_pct[ci] as u32
+
+            p = append_str(&buf[0], 0, 64, "C", 1)
+            p = ui.append_u32(&buf[0], p, 62, ci)
+            ts.face = font.FACE_SANS_REGULAR as u32
+            ts.size_pt = 10
+            ts.fg = pal.fg_muted
+            ui.set_rect(&r, ui.scale_px(cx0, q), ui.scale_px(cy0_c, q), ui.scale_px_min1(22, q), ui.scale_px_min1(13, q))
+            ui.draw_text(env, &r, &ts, &buf[0], p as u64)
+
+            // Horizontal mini progress bar (w = 70 pt, h = 5 pt)
+            ui.set_rect(&r, ui.scale_px(cx0 + 22, q), ui.scale_px(cy0_c + 4, q), ui.scale_px_min1(70, q), ui.scale_px_min1(5, q))
+            ui.fill_box(env.surface, &r, ui.scale_px_min1(2, q), pal.track_off)
+            if st.res_samples >= 2 and cpct > 0 then
+                local fw: i32 = (math.divide_unsigned_32(cpct * 70, 100)) as i32
+                if fw < 2 then fw = 2 end
+                if fw > 70 then fw = 70 end
+                ui.set_rect(&r, ui.scale_px(cx0 + 22, q), ui.scale_px(cy0_c + 4, q), ui.scale_px_min1(fw, q), ui.scale_px_min1(5, q))
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(2, q), resource_load_color(cpct, accent500))
+            end
+
+            if st.res_samples >= 2 then
+                p = ui.append_u32(&buf[0], 0, 62, cpct)
+                p = append_str(&buf[0], p, 64, "%", 1)
+            else
+                p = append_str(&buf[0], 0, 64, "--", 2)
+            end
+            ui.set_rect(&r, ui.scale_px(cx0 + 94, q), ui.scale_px(cy0_c, q), ui.scale_px_min1(32, q), ui.scale_px_min1(13, q))
+            draw_text_right(env, &r, &ts, &buf[0], p as u64)
+        end
+
+        // 3. Memory Section (recessed card, ly = 182..236, h = 54)
+        ui.set_rect(&r, ui.scale_px(rx + 14, q), ui.scale_px(ry0 + 182, q), ui.scale_px_min1(RES_W - 28, q), ui.scale_px_min1(54, q))
+        ui.draw_recessed_box(env.surface, &r, &cpu_st)
+
+        ts.face = font.FACE_SANS_SEMIBOLD as u32
+        ts.size_pt = 12
+        ts.fg = pal.fg
+        ui.set_rect(&r, ui.scale_px(rx + 24, q), ui.scale_px(ry0 + 187, q), ui.scale_px_min1(80, q), ui.scale_px_min1(18, q))
+        ui.draw_text(env, &r, &ts, "Memory", 6)
+
+        p = ui.append_u32(&buf[0], 0, 62, st.res_mem_used_mib)
+        p = append_str(&buf[0], p, 64, " / ", 3)
+        p = ui.append_u32(&buf[0], p, 62, st.res_mem_total_mib)
+        p = append_str(&buf[0], p, 64, " MiB (", 6)
+        p = ui.append_u32(&buf[0], p, 62, st.res_mem_pct)
+        p = append_str(&buf[0], p, 64, "%)", 2)
+        ts.face = font.FACE_SANS_MEDIUM as u32
+        ts.size_pt = 11
+        ts.fg = pal.fg_muted
+        ui.set_rect(&r, ui.scale_px(rx + 96, q), ui.scale_px(ry0 + 188, q), ui.scale_px_min1(RES_W - 120, q), ui.scale_px_min1(17, q))
+        draw_text_right(env, &r, &ts, &buf[0], p as u64)
+
+        // Memory progress bar (ly = 208..214, w = 264)
+        ui.set_rect(&r, ui.scale_px(rx + 24, q), ui.scale_px(ry0 + 208, q), ui.scale_px_min1(264, q), ui.scale_px_min1(6, q))
+        ui.fill_box(env.surface, &r, ui.scale_px_min1(3, q), pal.track_off)
+        if st.res_mem_pct > 0 then
+            local mw: i32 = (math.divide_unsigned_32(st.res_mem_pct * 264, 100)) as i32
+            if mw < 4 then mw = 4 end
+            if mw > 264 then mw = 264 end
+            ui.set_rect(&r, ui.scale_px(rx + 24, q), ui.scale_px(ry0 + 208, q), ui.scale_px_min1(mw, q), ui.scale_px_min1(6, q))
+            ui.fill_box(env.surface, &r, ui.scale_px_min1(3, q), resource_load_color(st.res_mem_pct, accent500))
+        end
+
+        // Sub-caption: "Processes: N · Threads: M (R running)"
+        p = append_str(&buf[0], 0, 64, "Processes: ", 11)
+        p = ui.append_u32(&buf[0], p, 62, st.res_proc_count)
+        p = append_str(&buf[0], p, 64, "  Threads: ", 11)
+        p = ui.append_u32(&buf[0], p, 62, st.res_thread_count)
+        p = append_str(&buf[0], p, 64, " (", 2)
+        p = ui.append_u32(&buf[0], p, 62, st.res_runnable)
+        p = append_str(&buf[0], p, 64, " running)", 9)
+        ts.face = font.FACE_SANS_REGULAR as u32
+        ts.size_pt = 10
+        ts.fg = pal.fg_muted
+        ui.set_rect(&r, ui.scale_px(rx + 24, q), ui.scale_px(ry0 + 218, q), ui.scale_px_min1(264, q), ui.scale_px_min1(14, q))
+        ui.draw_text(env, &r, &ts, &buf[0], p as u64)
+
+        // 4. Top Processes Section (ly = 242..314)
+        ts.face = font.FACE_SANS_MEDIUM as u32
+        ts.size_pt = 11
+        ts.fg = pal.fg_muted
+        ui.set_rect(&r, ui.scale_px(rx + 16, q), ui.scale_px(ry0 + 242, q), ui.scale_px_min1(160, q), ui.scale_px_min1(16, q))
+        ui.draw_text(env, &r, &ts, "Top Processes", 13)
+
+        if st.res_top_count == 0 then
+            ts.face = font.FACE_SANS_REGULAR as u32
+            ts.size_pt = 11
+            ts.fg = pal.fg_muted
+            ui.set_rect(&r, ui.scale_px(rx + 16, q), ui.scale_px(ry0 + 266, q), ui.scale_px_min1(RES_W - 32, q), ui.scale_px_min1(18, q))
+            ui.draw_text(env, &r, &ts, "Sampling…", 11)
+        else
+            for ti in 0 ..< st.res_top_count do
+                local ty: i32 = ry0 + 260 + (ti as i32) * 18
+                ts.face = font.FACE_SANS_MEDIUM as u32
+                ts.size_pt = 11
+                ts.fg = pal.fg
+                ui.set_rect(&r, ui.scale_px(rx + 16, q), ui.scale_px(ty, q), ui.scale_px_min1(172, q), ui.scale_px_min1(17, q))
+                ui.draw_text(env, &r, &ts, &st.res_top_procs[ti].name[0], st.res_top_procs[ti].name_len as u64)
+
+                p = 0
+                if st.res_top_procs[ti].cpu_pct > 0 then
+                    p = ui.append_u32(&buf[0], p, 62, st.res_top_procs[ti].cpu_pct)
+                    p = append_str(&buf[0], p, 64, "%  ", 3)
+                end
+                p = ui.append_u32(&buf[0], p, 62, st.res_top_procs[ti].mem_mib)
+                p = append_str(&buf[0], p, 64, " MiB", 4)
+                ts.face = font.FACE_SANS_REGULAR as u32
+                ts.size_pt = 11
+                ts.fg = pal.fg_muted
+                ui.set_rect(&r, ui.scale_px(rx + 184, q), ui.scale_px(ty, q), ui.scale_px_min1(RES_W - 200, q), ui.scale_px_min1(17, q))
+                draw_text_right(env, &r, &ts, &buf[0], p as u64)
+            end
+        end
+
+        // 5. Footer: Divider + "Open System Monitor…" (disabled if Monitor.app not in catalog)
+        ui.set_rect(&r, ui.scale_px(rx + 14, q), ui.scale_px(ry0 + 318, q), ui.scale_px_min1(RES_W - 28, q), ui.scale_px_min1(1, q))
+        ui.fill_box(env.surface, &r, 0, pal.divider)
+
+        local has_mon: bool = has_catalog_app(st, "/Applications/Monitor.app", 25)
+        if has_mon and st.hover_zone == ZONE_RES_MONITOR then
+            ui.set_rect(&r, ui.scale_px(rx + 14, q), ui.scale_px(ry0 + 323, q), ui.scale_px_min1(RES_W - 28, q), ui.scale_px_min1(30, q))
+            ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), pal.hover_bg)
+        end
+        ts.face = font.FACE_SANS_MEDIUM as u32
+        ts.size_pt = 12
+        ts.flags = ui.TEXT_CENTER
+        if has_mon then ts.fg = accent_fg else ts.fg = pal.fg_dim end
+        ui.set_rect(&r, ui.scale_px(rx + 14, q), ui.scale_px(ry0 + 323, q), ui.scale_px_min1(RES_W - 28, q), ui.scale_px_min1(30, q))
+        ui.draw_text(env, &r, &ts, "Open System Monitor…", 22)
+    end
+
     export function render(st: *const PanelState, env: *const ui.RenderEnv)
         local s: *blit.BlitSurface = env.surface
         local q: u32 = st.scale_q16
@@ -4583,7 +5088,7 @@ region text
             elseif (st.battery_flags & 4) ~= 0 then
                 bat_pill_c = 0x3038B058
             end
-            ui.set_rect(&r, ui.scale_px(rx_pt - 92, q), ui.scale_px(4, q), ui.scale_px_min1(48, q), ui.scale_px_min1(20, q))
+            ui.set_rect(&r, ui.scale_px(rx_pt - 122, q), ui.scale_px(4, q), ui.scale_px_min1(48, q), ui.scale_px_min1(20, q))
             ui.fill_box(s, &r, ui.scale_px_min1(5, q), bat_pill_c)
 
             local bbuf: [8]u8
@@ -4618,7 +5123,7 @@ region text
         // 5a. Subtle 2-letter Keymap Layout Pill (clickable -> cycles live!)
         local km_pill_c: u32 = 0x10B0B0B0
         if st.hover_zone == ZONE_BAR_KEYMAP then km_pill_c = 0x22B0B0B0 end
-        ui.set_rect(&r, ui.scale_px(rx_pt - 39, q), ui.scale_px(4, q), ui.scale_px_min1(28, q), ui.scale_px_min1(20, q))
+        ui.set_rect(&r, ui.scale_px(rx_pt - 69, q), ui.scale_px(4, q), ui.scale_px_min1(28, q), ui.scale_px_min1(20, q))
         ui.fill_box(s, &r, ui.scale_px_min1(5, q), km_pill_c)
         local km_lbl: *const u8 = "US"
         if st.keymap_id == (proto.KEYMAP_UK as u32) then km_lbl = "UK"
@@ -4630,6 +5135,15 @@ region text
         end
         ts.flags = shadow_bit | ui.TEXT_CENTER
         ui.draw_text(env, &r, &ts, km_lbl, 2)
+
+        // 5b. Live System Resources Indicator (iStat Menus style dual/tri-bar gauge)
+        if st.popover == POPOVER_RESOURCES or st.hover_zone == ZONE_BAR_RESOURCES then
+            local pill_c: u32 = 0x14B0B0B0
+            if st.popover == POPOVER_RESOURCES then pill_c = 0x24B0B0B0 end
+            ui.set_rect(&r, ui.scale_px(rx_pt - 35, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+        end
+        draw_resources_gauge_icon(s, rx_pt - 30, 6, q, shadow_bit ~= 0)
 
         if st.popover == POPOVER_NETWORK or st.hover_zone == ZONE_BAR_NET then
             local pill_c: u32 = 0x14B0B0B0
@@ -4685,10 +5199,10 @@ region text
         end
         if shadow_bit ~= 0 then
             ui.set_rect(&r, ui.scale_px(rx_pt + 56, q), ico_y + sh_dy, ico_sz, ico_sz)
-            ui.draw_icon(env, &r, "system-shutdown-symbolic", 24, 0x90000000)
+            ui.draw_icon(env, &r, "preferences-desktop-display-symbolic", 36, 0x90000000)
         end
         ui.set_rect(&r, ui.scale_px(rx_pt + 56, q), ico_y, ico_sz, ico_sz)
-        ui.draw_icon(env, &r, "system-shutdown-symbolic", 24, 0xFFFFFFFF)
+        ui.draw_icon(env, &r, "preferences-desktop-display-symbolic", 36, 0xFFFFFFFF)
 
         // 6. Optional Expanded Popover Card (active or closing) or Transient Notification Toast
         // Rendered clipped below bar_h_px, then group-faded via ui.fade_straight_rect BEFORE premul!
@@ -4721,6 +5235,7 @@ region text
                 when POPOVER_NETWORK then render_network_card(st, env, slide_pt)
                 when POPOVER_NOTIF then render_notif_card(st, env, slide_pt)
                 when POPOVER_QUICK then render_quick_card(st, env, slide_pt)
+                when POPOVER_RESOURCES then render_resources_card(st, env, slide_pt)
                 when POPOVER_DESKTOP_MENU then render_desktop_menu(st, env, slide_pt)
                 end
                 s.clip_y0 = old_cy0

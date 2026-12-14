@@ -2244,7 +2244,8 @@ region text
 
         local pal: ui.PopoverPalette
         ui.resolve_popover_palette_lerp(st.appear.prev_theme, st.appear.theme, st.appear.progress_q16, &pal)
-        local bg_c: u32 = ui.scale_alpha_color(pal.bg, alpha_u8)
+        local bg_top_c: u32 = ui.scale_alpha_color(pal.bg_top, alpha_u8)
+        local bg_bot_c: u32 = ui.scale_alpha_color(pal.bg_bottom, alpha_u8)
         local bd_c: u32 = ui.scale_alpha_color(pal.border, alpha_u8)
         local hi_c: u32 = ui.scale_alpha_color(pal.highlight, alpha_u8)
         local fg_c: u32 = ui.scale_alpha_color(pal.fg, alpha_u8)
@@ -2290,7 +2291,14 @@ region text
             flags = 0
         }
 
-        ui.draw_card(s, &r, ui.scale_px_min1(7, q), bg_c, bd_c, hi_c)
+        local card: ui.CardStyle = {
+            radius_px = ui.scale_px_min1(7, q),
+            fill_top = bg_top_c,
+            fill_bottom = bg_bot_c,
+            border = bd_c,
+            highlight = hi_c
+        }
+        ui.draw_card_grad(s, &r, &card)
 
         // Crisp downward triangular caret pointing directly at the right-clicked dock icon center
         local ix: i32 = item_x_pt(st, st.ctx_item)
@@ -2302,7 +2310,7 @@ region text
             base_y = ry + rh,
             height = ui.scale_px_min1(6, q),
             dir = ui.CARET_DOWN,
-            fill = bg_c,
+            fill = bg_bot_c,
             border = bd_c,
             scale_q16 = q
         }
@@ -2374,8 +2382,8 @@ region text
         end
 
         // 2. Floating frosted translucent glass capsule (12-bit linear-light Light <-> Dark morph)
-        local cap_top: u32 = 0xB8F8F9FB
-        local cap_bot: u32 = 0xACE7E9EE
+        local cap_top: u32 = 0xC4FAFBFD
+        local cap_bot: u32 = 0xB4E6E9F0
         local border_c: u32 = 0x82000000
         local hi_c: u32 = 0xCCFFFFFF
         local div_c: u32 = 0x64000000
@@ -2398,8 +2406,8 @@ region text
             glow_base = 0x24FFFFFF
             press_glow = 0x24FFFFFF
         elseif dark_t > 0 then
-            cap_top = color.lerp_linear_rgb(0xB8F8F9FB, 0xB22C2C2C, dark_t)
-            cap_bot = color.lerp_linear_rgb(0xACE7E9EE, 0xAE1E1E1E, dark_t)
+            cap_top = color.lerp_linear_rgb(0xC4FAFBFD, 0xB22C2C2C, dark_t)
+            cap_bot = color.lerp_linear_rgb(0xB4E6E9F0, 0xAE1E1E1E, dark_t)
             border_c = color.lerp_linear_rgb(0x82000000, 0xB8000000, dark_t)
             hi_c = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
             div_c = color.lerp_linear_rgb(0x64000000, 0x1CB0B0B0, dark_t)

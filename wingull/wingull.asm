@@ -95,6 +95,14 @@ contract poll_power_telemetry
     stack_net 0
 end
 
+contract poll_resource_telemetry
+    inputs    none
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
 HANDLE_SHELL_CTL = (1 << 16) | 7
 HANDLE_TELEMETRY = (1 << 16) | 9
 
@@ -104,6 +112,8 @@ KEY_TIMER        = 3
 
 FONT_CACHE_CAP   = 262144
 VEC_SCRATCH_CAP  = 524288
+MAX_TELEM_CPUS   = 32
+MAX_TELEM_PROCS  = 64
 NS_PER_SEC       = 1000000000
 ANIM_TICK_NS     = 16666667
 
@@ -170,8 +180,11 @@ region bss, write, nobits, align=16
     open_req:     reserve u8[proto.OpenRequest.SIZE]
     prefs_req:    reserve u8[proto.PrefsRequest.SIZE]
     pin_req:      reserve u8[proto.LaunchRequest.SIZE]
-    pwr_buf:      reserve u8[devt.PowerTelemetry.SIZE]
-    rx_buf:       reserve u8[ipc.CHAN_MAX_MSG_BYTES]
+    pwr_buf:        reserve u8[devt.PowerTelemetry.SIZE]
+    sys_telem_buf:  reserve u8[devt.SysTelemetry.SIZE]
+    cpu_telem_buf:  reserve u8[MAX_TELEM_CPUS * devt.CpuTelemetry.SIZE]
+    proc_telem_buf: reserve u8[MAX_TELEM_PROCS * devt.ProcTelemetry.SIZE]
+    rx_buf:         reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     rx_handle:    reserve u64
     port_evs:     reserve u8[8 * ipc.PortEvent.SIZE]
     font_cache:   reserve u8[FONT_CACHE_CAP]
@@ -647,14 +660,17 @@ region text, exec, align=16
                     now_ns := r0
                     movi @delay_ns, ANIM_TICK_NS
                 else
-                    // Fast path: already armed for idle clock sleep and no toast active -> 0 syscalls!
+                    // Fast path: already armed for idle clock sleep, no toast active, and Resources popover closed -> 0 syscalls!
                     addr @t0, anim_timer
                     t1:32 = mem32[t0 + rt.AnimTimer.armed]
                     if t1:32 ~= 0 then
                         addr @t0, pstate
                         t1:32 = mem32[t0 + core.PanelState.toast_active]
                         if t1:32 == 0 then
-                            goto .done
+                            t1:32 = mem32[t0 + core.PanelState.popover]
+                            if t1:32 ~= core.POPOVER_RESOURCES then
+                                goto .done
+                            end
                         end
                     end
                     invoke usys.u_clock_monotonic
@@ -1265,6 +1281,78 @@ region text, exec, align=16
             ret
         end
 
+    // poll_resource_telemetry() — queries read-only DEV_OP_TELEM_SYSTEM/CPUS/PROCS ONLY while POPOVER_RESOURCES is open
+    align 4
+    poll_resource_telemetry:
+        do
+            let cpu_cnt @ abi.s0, proc_cnt @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, hst
+            t1:32 = mem32[t0 + HostState.has_telemetry]
+            if t1:32 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, align 16
+                // 1. System-wide telemetry (uptime, RAM, procs/threads)
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, HANDLE_TELEMETRY
+                a2 = devt.DEV_OP_TELEM_SYSTEM
+                addr @a3, sys_telem_buf
+                a4 = devt.SysTelemetry.SIZE
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .done
+                end
+                if r0 <u devt.SysTelemetry.SIZE then
+                    goto .done
+                end
+
+                // 2. Per-CPU telemetry (up to 32 logical cores)
+                cpu_cnt = 0
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, HANDLE_TELEMETRY
+                a2 = devt.DEV_OP_TELEM_CPUS
+                addr @a3, cpu_telem_buf
+                a4 = MAX_TELEM_CPUS
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    if r0 >u MAX_TELEM_CPUS then
+                        r0 = MAX_TELEM_CPUS
+                    end
+                    cpu_cnt := r0
+                end
+
+                // 3. Process telemetry (up to 64 live processes)
+                proc_cnt = 0
+                a0 = sc.SYS_DEV_CONTROL
+                movi @a1, HANDLE_TELEMETRY
+                a2 = devt.DEV_OP_TELEM_PROCS
+                addr @a3, proc_telem_buf
+                a4 = MAX_TELEM_PROCS
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 == err.OK then
+                    if r0 >u MAX_TELEM_PROCS then
+                        r0 = MAX_TELEM_PROCS
+                    end
+                    proc_cnt := r0
+                end
+
+                addr @a0, pstate
+                addr @a1, sys_telem_buf
+                addr @a2, cpu_telem_buf
+                a3 := cpu_cnt
+                addr @a4, proc_telem_buf
+                a5 := proc_cnt
+                invoke core.on_telemetry_sample
+            .done:
+            end
+            ret
+        end
+
     // ========================================================================
     // Entry Point
     // ========================================================================
@@ -1394,6 +1482,8 @@ region text, exec, align=16
                     addr @t0, hst
                     t1 = 1
                     mem32[t0 + HostState.has_telemetry] = t1:32
+                    addr @t0, pstate
+                    mem32[t0 + core.PanelState.has_telemetry] = t1:32
                     invoke poll_power_telemetry
                 end
             end
@@ -1456,6 +1546,15 @@ region text, exec, align=16
                             invoke dispatch_action
                         end
                         invoke poll_power_telemetry
+                        addr @t0, pstate
+                        t1:32 = mem32[t0 + core.PanelState.popover]
+                        if t1:32 == core.POPOVER_RESOURCES then
+                            addr @a0, pstate
+                            invoke core.is_animating
+                            if r0 == 0 then
+                                invoke poll_resource_telemetry
+                            end
+                        end
                     end
                 end
                 ev_i += 1
@@ -1476,6 +1575,15 @@ region text, exec, align=16
                     a3 = 0
                     invoke window.send_header
                 end
+            end
+
+            // Immediate Frame 0 baseline sample when Live System Resources popover opens
+            addr @t0, pstate
+            t1:32 = mem32[t0 + core.PanelState.want_telem_poll]
+            if t1:32 ~= 0 then
+                a0 = 0
+                mem32[t0 + core.PanelState.want_telem_poll] = a0:32
+                invoke poll_resource_telemetry
             end
 
             addr @t0, hst
