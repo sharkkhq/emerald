@@ -423,9 +423,14 @@ struct CompositorState, layout=c
     menu_store_vmo:          u64    // +0x7B0  lazy RW VmObj holding validated per-surface GMNU copies
     menu_store_va:           u64    // +0x7B8  mapped VA of menu_store_vmo
     menu_store_bytes:        u64    // +0x7C0  byte size of menu_store_vmo
+    // Milestone 1B: Fanned multi-item drag count & spring-loaded hover-drag tracking (APPEND-ONLY for VOPR!)
+    drag_count:              u32    // +0x7C8  active drag item count (0=none, 1..999 during GRAB_DRAG)
+    drag_hover_slot:         i32    // +0x7CC  surface slot currently hovered during GRAB_DRAG (SLOT_NONE = -1)
 end
-assert CompositorState.SIZE == 0x7C8
+assert CompositorState.SIZE == 0x7D0
 assert CompositorState.ALIGN == 8
+assert CompositorState.drag_count == 0x7C8
+assert CompositorState.drag_hover_slot == 0x7CC
 assert CompositorState.remote_h == 0x738
 assert CompositorState.hw_cursor_caps == 0x770
 assert CompositorState.custom_wp_vmo == 0x780
@@ -1481,6 +1486,10 @@ region text, align=16
             t1 = 0
             mem64[t0 + DataOfferSlot.offer_id] = t1
             addr @t0, comp
+            t1 = 0
+            mem32[t0 + CompositorState.drag_count] = t1:32
+            t1 = SLOT_NONE
+            mem32[t0 + CompositorState.drag_hover_slot] = t1:32
             a1 = mem64[t0 + CompositorState.drag_handle]
             if a1 == 0 then
                 ret
@@ -2195,6 +2204,11 @@ region text, align=16
                 if t1:32 == slot_i:32 then
                     t1 = SLOT_NONE
                     mem32[t0 + CompositorState.hover_slot] = t1:32
+                end
+                t1:32 = mem32[t0 + CompositorState.drag_hover_slot]
+                if t1:32 == slot_i:32 then
+                    t1 = SLOT_NONE
+                    mem32[t0 + CompositorState.drag_hover_slot] = t1:32
                 end
                 t1:32 = mem32[t0 + CompositorState.capture_slot]
                 if t1:32 == slot_i:32 then

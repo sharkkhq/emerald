@@ -3754,6 +3754,15 @@ region text, exec, align=16
                     t1 = 0
                     mem32[t0 + pstate.CompositorState.drag_kind] = t1:32
                     mem32[t0 + pstate.CompositorState.drag_payload_len] = t1:32
+                    t1:32 = mem32[reqp + proto.DataOfferRequest.reserved]
+                    if t1:32 == 0 then
+                        t1 = 1
+                    elseif t1:32 >u 999 then
+                        t1 = 999
+                    end
+                    mem32[t0 + pstate.CompositorState.drag_count] = t1:32
+                    t1 = pstate.SLOT_NONE
+                    mem32[t0 + pstate.CompositorState.drag_hover_slot] = t1:32
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.needs_compose] = t1:32
                     mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
@@ -5720,6 +5729,15 @@ region text, exec, align=16
                     mem32[t0 + pstate.CompositorState.grab_slot] = sidx:32
                     t1:32 = mem32[a5 + proto.Header.serial]
                     mem32[t0 + pstate.CompositorState.grab_serial] = t1:32
+                    t1:32 = mem32[a5 + proto.Header.aux]
+                    if t1:32 == 0 then
+                        t1 = 1
+                    elseif t1:32 >u 999 then
+                        t1 = 999
+                    end
+                    mem32[t0 + pstate.CompositorState.drag_count] = t1:32
+                    t1 = pstate.SLOT_NONE
+                    mem32[t0 + pstate.CompositorState.drag_hover_slot] = t1:32
                     t1:32 = mem32[a5 + proto.DragRequest.kind]
                     mem32[t0 + pstate.CompositorState.drag_kind] = t1:32
                     a2:32 = mem32[a5 + proto.DragRequest.payload_len]
@@ -6379,6 +6397,7 @@ region text, exec, align=16
             mem32[t0 + pstate.CompositorState.grab_slot] = t1:32
             mem32[t0 + pstate.CompositorState.overview_hover_slot] = t1:32
             mem32[t0 + pstate.CompositorState.overview_drag_slot] = t1:32
+            mem32[t0 + pstate.CompositorState.drag_hover_slot] = t1:32
             movi @t1, 0xFFFFFFFF
             mem32[t0 + pstate.CompositorState.rendered_cursor_kind] = t1:32
             movi @t1, math.SCALE_ONE

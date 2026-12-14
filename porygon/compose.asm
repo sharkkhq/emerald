@@ -401,6 +401,14 @@ contract draw_alttab_overlay
     stack_net 0
 end
 
+contract draw_drag_ghost
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 3072
+    stack_net 0
+end
+
 contract blur_rounded_rect
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   none
@@ -980,6 +988,601 @@ region text, align=16
                 a3 := tptr
                 a4 := tlen
                 invoke font.draw_text
+            end
+            ret
+        end
+
+    // draw_drag_ghost(dst_s: *blit.BlitSurface)
+    // Renders tactile single-item card (drag_count <= 1) or fanned 3-card print stack + @accent-500 count pill (drag_count >= 2).
+    align 4
+    draw_drag_ghost:
+        do
+            let dst_s @ abi.s0, sc_q @ abi.s1, org_x @ abi.s2, org_y @ abi.s3, acc_c @ abi.s4, dcnt @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(box: u8[surface.RoundedBoxSpec.SIZE], txt: u8[8], is_dark: u64, c1_x: u64, c1_y: u64, c1_w: u64, c1_h: u64, rad5: u64, rad3: u64, pill_w: u64, pill_h: u64, pill_cx: u64, pill_cy: u64, ring_px: u64, txt_len: u64), align 16
+                dst_s := a0
+
+                addr @t0, pstate.comp
+                sc_q:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                dcnt:32 = mem32[t0 + pstate.CompositorState.drag_count]
+                a0:32 = mem32[t0 + pstate.CompositorState.theme]
+                if a0:32 == color.THEME_DARK then
+                    t1 = 1
+                else
+                    t1 = 0
+                end
+                mem64[stack + frame.is_dark] = t1
+
+                // Resolve live accent_500 shade
+                a0:32 = mem32[t0 + pstate.CompositorState.prev_accent]
+                a1:32 = mem32[t0 + pstate.CompositorState.accent]
+                a2 = color.SHADE_500
+                a3:32 = mem32[t0 + pstate.CompositorState.accent_fade_q16]
+                invoke color.lerp_accent_shade
+                acc_c := r0
+
+                // Anchor cleanly at (pointer_px_x + scale(14), pointer_px_y + scale(14))
+                a0 = 14
+                a1 := sc_q
+                invoke math.scale_q16
+                addr @t0, pstate.comp
+                org_x = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                org_x += r0
+                org_y = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                org_y += r0
+
+                a0 = 5
+                a1 := sc_q
+                invoke math.scale_q16_min1
+                mem64[stack + frame.rad5] = r0
+
+                a0 = 3
+                a1 := sc_q
+                invoke math.scale_q16_min1
+                mem64[stack + frame.rad3] = r0
+
+                if dcnt >=u 2 then
+                    // ---- Fanned Print Stack (2+ items) ----
+                    // Compute Card 3 & Card 2 shared size (44x36pt scaled)
+                    a0 = 44
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_w] = r0
+                    a0 = 36
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_h] = r0
+
+                    // Card 3 (back, if drag_count >= 3): offset (+7, -2) pt, warm paper #E4E6EC 75% alpha
+                    if dcnt >=u 3 then
+                        a0 = 7
+                        a1 := sc_q
+                        invoke math.scale_q16
+                        t0 := org_x
+                        t0 += r0
+                        mem64[stack + frame.c1_x] = t0
+                        a0 = 2
+                        a1 := sc_q
+                        invoke math.scale_q16
+                        t0 := org_y
+                        t0 -= r0
+                        mem64[stack + frame.c1_y] = t0
+
+                        addr_stack @a3, frame.box
+                        t0 = mem64[stack + frame.c1_x]
+                        mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                        t0 = mem64[stack + frame.c1_y]
+                        mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                        t0 = mem64[stack + frame.c1_w]
+                        mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                        t0 = mem64[stack + frame.c1_h]
+                        mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                        t0 = mem64[stack + frame.rad5]
+                        mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                        t0 = 0
+                        mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                        t0 = mem64[stack + frame.is_dark]
+                        if t0 ~= 0 then
+                            movi @t1, 0xBF2B2E36
+                        else
+                            movi @t1, 0xBFE4E6EC
+                        end
+                        mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                        mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                        movi @t1, 0x40000000
+                        mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                        movi @t1, 0x18FFFFFF
+                        mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                        a0 := dst_s
+                        a1 := a3
+                        invoke surface.draw_bordered_box
+                    end
+
+                    // Card 2 (middle, drag_count >= 2): offset (-5, +2) pt, #F1F2F6 86% alpha
+                    a0 = 5
+                    a1 := sc_q
+                    invoke math.scale_q16
+                    t0 := org_x
+                    t0 -= r0
+                    mem64[stack + frame.c1_x] = t0
+                    a0 = 2
+                    a1 := sc_q
+                    invoke math.scale_q16
+                    t0 := org_y
+                    t0 += r0
+                    mem64[stack + frame.c1_y] = t0
+
+                    addr_stack @a3, frame.box
+                    t0 = mem64[stack + frame.c1_x]
+                    mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                    t0 = mem64[stack + frame.c1_y]
+                    mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                    t0 = mem64[stack + frame.c1_w]
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.c1_h]
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.rad5]
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    t0 = mem64[stack + frame.is_dark]
+                    if t0 ~= 0 then
+                        movi @t1, 0xDB32353E
+                    else
+                        movi @t1, 0xDBF1F2F6
+                    end
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                    movi @t1, 0x48000000
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                    movi @t1, 0x22FFFFFF
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Card 1 (front): 46x38pt at (0, +4) pt with soft downward shadow
+                    a0 = 4
+                    a1 := sc_q
+                    invoke math.scale_q16
+                    t0 := org_y
+                    t0 += r0
+                    mem64[stack + frame.c1_x] = org_x
+                    mem64[stack + frame.c1_y] = t0
+                    a0 = 46
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_w] = r0
+                    a0 = 38
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_h] = r0
+
+                    // Soft downward shadow (outer + inner)
+                    a0 = 2
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.ring_px] = r0
+                    addr_stack @a3, frame.box
+                    t0 = mem64[stack + frame.c1_x]
+                    t0 -= r0
+                    mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                    t0 = mem64[stack + frame.c1_y]
+                    t0 += r0
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                    t0 = mem64[stack + frame.c1_w]
+                    t0 += r0
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.c1_h]
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.rad5]
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    movi @t1, 0x22000000
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t0:32
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Card 1 matte body (#FFFFFF Light / #3A3D45 Dark) + 1px crisp keyline
+                    addr_stack @a3, frame.box
+                    t0 = mem64[stack + frame.c1_x]
+                    mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                    t0 = mem64[stack + frame.c1_y]
+                    mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                    t0 = mem64[stack + frame.c1_w]
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.c1_h]
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.rad5]
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    t0 = mem64[stack + frame.is_dark]
+                    if t0 ~= 0 then
+                        movi @t1, 0xFA3A3D45
+                        mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                        mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                        movi @t1, 0x5C000000
+                        mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                        movi @t1, 0x28FFFFFF
+                        mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                    else
+                        movi @t1, 0xFAFFFFFF
+                        mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                        mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                        movi @t1, 0x48000000
+                        mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                        movi @t1, 0x40FFFFFF
+                        mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                    end
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Inner subtle photo/file accent preview rect (inset 4pt inside Card 1)
+                    a0 = 4
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    addr_stack @a3, frame.box
+                    t0 = mem64[stack + frame.c1_x]
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                    t0 = mem64[stack + frame.c1_y]
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                    t1 := r0
+                    t1 <<= 1
+                    t0 = mem64[stack + frame.c1_w]
+                    t0 -= t1
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.c1_h]
+                    t0 -= t1
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.rad3]
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    t0 := acc_c
+                    movi @t1, 0x00FFFFFF
+                    t0 &= t1
+                    a0 := t0
+                    movi @t1, 0x30000000
+                    t0 |= t1
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t0:32
+                    movi @t1, 0x54000000
+                    a0 |= t1
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = a0:32
+                    movi @t1, 0x26000000
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                    movi @t1, 0x24FFFFFF
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Format drag_count ("2".."99" or "99+") and pick pill width (min 20pt)
+                    addr_stack @t0, frame.txt
+                    if dcnt >=u 100 then
+                        t1 = 0x39
+                        mem8[t0 + 0] = t1
+                        mem8[t0 + 1] = t1
+                        t1 = 0x2B
+                        mem8[t0 + 2] = t1
+                        t1 = 3
+                        mem64[stack + frame.txt_len] = t1
+                        a0 = 30
+                    elseif dcnt >=u 10 then
+                        a1 = 0
+                        a2 := dcnt
+                        while a2 >=u 10 do
+                            a2 -= 10
+                            a1 += 1
+                        end
+                        a1 += 0x30
+                        a2 += 0x30
+                        mem8[t0 + 0] = a1
+                        mem8[t0 + 1] = a2
+                        t1 = 2
+                        mem64[stack + frame.txt_len] = t1
+                        a0 = 24
+                    else
+                        a1 := dcnt
+                        a1 += 0x30
+                        mem8[t0 + 0] = a1
+                        t1 = 1
+                        mem64[stack + frame.txt_len] = t1
+                        a0 = 20
+                    end
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.pill_w] = r0
+
+                    a0 = 20
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.pill_h] = r0
+
+                    // Pill center at top-right corner of Card 1
+                    a0 = 2
+                    a1 := sc_q
+                    invoke math.scale_q16
+                    t0 = mem64[stack + frame.c1_x]
+                    t1 = mem64[stack + frame.c1_w]
+                    t0 += t1
+                    t0 -= r0
+                    mem64[stack + frame.pill_cx] = t0
+                    t0 = mem64[stack + frame.c1_y]
+                    mem64[stack + frame.pill_cy] = t0
+
+                    // 1.5pt (~2pt scaled) #FFFFFF outer ring capsule
+                    a0 = 2
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.ring_px] = r0
+
+                    addr_stack @a3, frame.box
+                    t0 = mem64[stack + frame.pill_w]
+                    t1 := t0
+                    t1 >>= 1
+                    a0 = mem64[stack + frame.pill_cx]
+                    a0 -= t1
+                    a0 -= r0
+                    mem32[a3 + surface.RoundedBoxSpec.x] = a0:32
+                    t0 = mem64[stack + frame.pill_h]
+                    t1 := t0
+                    t1 >>= 1
+                    a0 = mem64[stack + frame.pill_cy]
+                    a0 -= t1
+                    a0 -= r0
+                    mem32[a3 + surface.RoundedBoxSpec.y] = a0:32
+                    t1 := r0
+                    t1 <<= 1
+                    t0 = mem64[stack + frame.pill_w]
+                    t0 += t1
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.pill_h]
+                    t0 += t1
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 >>= 1
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    movi @t1, 0xFFFFFFFF
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                    movi @t1, 0x38000000
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Inner @accent-500 capsule
+                    addr_stack @a3, frame.box
+                    t0 = mem64[stack + frame.pill_w]
+                    t1 := t0
+                    t1 >>= 1
+                    a0 = mem64[stack + frame.pill_cx]
+                    a0 -= t1
+                    mem32[a3 + surface.RoundedBoxSpec.x] = a0:32
+                    t0 = mem64[stack + frame.pill_h]
+                    t1 := t0
+                    t1 >>= 1
+                    a0 = mem64[stack + frame.pill_cy]
+                    a0 -= t1
+                    mem32[a3 + surface.RoundedBoxSpec.y] = a0:32
+                    t0 = mem64[stack + frame.pill_w]
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.pill_h]
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 >>= 1
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    t0 := acc_c
+                    movi @t1, 0x00FFFFFF
+                    t0 &= t1
+                    movi @t1, 0xFF000000
+                    t0 |= t1
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t0:32
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t0:32
+                    movi @t1, 0x28FFFFFF
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Bold white count centered inside pill via Porygon's FontService
+                    a0 := dst_s
+                    a1 = mem64[stack + frame.pill_cx]
+                    a2 = mem64[stack + frame.pill_cy]
+                    addr_stack @a3, frame.txt
+                    a4 = mem64[stack + frame.txt_len]
+                    movi @a5, 0xFFFFFFFF
+                    invoke draw_label_centered
+                else
+                    // ---- Single-Item Framed Drag Card (40x30pt) ----
+                    a0 = 40
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_w] = r0
+                    a0 = 30
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_h] = r0
+
+                    // Soft downward shadow
+                    a0 = 2
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    addr_stack @a3, frame.box
+                    t0 := org_x
+                    t0 -= r0
+                    mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                    t0 := org_y
+                    t0 += r0
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                    t0 = mem64[stack + frame.c1_w]
+                    t0 += r0
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.c1_h]
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.rad5]
+                    t0 += r0
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    movi @t1, 0x22000000
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t0:32
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Crisp matte card body
+                    addr_stack @a3, frame.box
+                    mem32[a3 + surface.RoundedBoxSpec.x] = org_x:32
+                    mem32[a3 + surface.RoundedBoxSpec.y] = org_y:32
+                    t0 = mem64[stack + frame.c1_w]
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.c1_h]
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.rad5]
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    t0 = mem64[stack + frame.is_dark]
+                    if t0 ~= 0 then
+                        movi @t1, 0xFA3A3D45
+                        mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                        mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                        movi @t1, 0x5C000000
+                        mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                        movi @t1, 0x28FFFFFF
+                        mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                    else
+                        movi @t1, 0xFAFFFFFF
+                        mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                        mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                        movi @t1, 0x48000000
+                        mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
+                        movi @t1, 0x40FFFFFF
+                        mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
+                    end
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Live @accent-500 indicator bar (32x5pt at +4,+4pt)
+                    a0 = 4
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_x] = r0
+                    a0 = 5
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.pill_h] = r0
+                    a0 = 2
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.ring_px] = r0
+
+                    addr_stack @a3, frame.box
+                    t1 = mem64[stack + frame.c1_x]
+                    t0 := org_x
+                    t0 += t1
+                    mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                    t0 := org_y
+                    t0 += t1
+                    mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                    t1 <<= 1
+                    t0 = mem64[stack + frame.c1_w]
+                    t0 -= t1
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.pill_h]
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.ring_px]
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    t0 := acc_c
+                    movi @t1, 0x00FFFFFF
+                    t0 &= t1
+                    movi @t1, 0xFF000000
+                    t0 |= t1
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t0:32
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t0:32
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+
+                    // Subtle content preview lines inside card
+                    a0 = 13
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.c1_y] = r0
+                    a0 = 24
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.pill_w] = r0
+                    a0 = 4
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    mem64[stack + frame.pill_h] = r0
+
+                    addr_stack @a3, frame.box
+                    t0 := org_x
+                    t1 = mem64[stack + frame.c1_x]
+                    t0 += t1
+                    mem32[a3 + surface.RoundedBoxSpec.x] = t0:32
+                    t0 := org_y
+                    t1 = mem64[stack + frame.c1_y]
+                    t0 += t1
+                    mem32[a3 + surface.RoundedBoxSpec.y] = t0:32
+                    t0 = mem64[stack + frame.pill_w]
+                    mem32[a3 + surface.RoundedBoxSpec.width] = t0:32
+                    t0 = mem64[stack + frame.pill_h]
+                    mem32[a3 + surface.RoundedBoxSpec.height] = t0:32
+                    t0 = mem64[stack + frame.ring_px]
+                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t0:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec._pad] = t0:32
+                    t0 = mem64[stack + frame.is_dark]
+                    if t0 ~= 0 then
+                        movi @t1, 0x34FFFFFF
+                    else
+                        movi @t1, 0x28000000
+                    end
+                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t1:32
+                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t1:32
+                    t0 = 0
+                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t0:32
+                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                    a0 := dst_s
+                    a1 := a3
+                    invoke surface.draw_bordered_box
+                end
             end
             ret
         end
@@ -9045,42 +9648,8 @@ region text, align=16
                 end
                 t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
                 if t1:32 == pstate.GRAB_DRAG then
-                    a0:32 = mem32[t0 + pstate.CompositorState.prev_accent]
-                    a1:32 = mem32[t0 + pstate.CompositorState.accent]
-                    a2 = color.SHADE_500
-                    a3:32 = mem32[t0 + pstate.CompositorState.accent_fade_q16]
-                    invoke color.lerp_accent_shade
-                    a2 := r0
-                    addr @t0, pstate.comp
-                    a0:32 = mem32[t0 + pstate.CompositorState.pointer_px_x]
-                    a0 += 14
-                    a1:32 = mem32[t0 + pstate.CompositorState.pointer_px_y]
-                    a1 += 14
-                    addr_stack @a3, frame.box_spec
-                    mem32[a3 + surface.RoundedBoxSpec.x] = a0:32
-                    mem32[a3 + surface.RoundedBoxSpec.y] = a1:32
-                    t1 = 36
-                    mem32[a3 + surface.RoundedBoxSpec.width] = t1:32
-                    t1 = 22
-                    mem32[a3 + surface.RoundedBoxSpec.height] = t1:32
-                    t1 = 6
-                    mem32[a3 + surface.RoundedBoxSpec.radius_px] = t1:32
-                    t1 = 0
-                    mem32[a3 + surface.RoundedBoxSpec._pad] = t1:32
-                    t0 := a2
-                    movi @t1, 0x00FFFFFF
-                    t0 &= t1
-                    movi @t1, 0xCC000000
-                    t0 |= t1
-                    mem32[a3 + surface.RoundedBoxSpec.fill_top] = t0:32
-                    mem32[a3 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                    movi @t1, 0xFFFFFFFF
-                    mem32[a3 + surface.RoundedBoxSpec.border_color] = t1:32
-                    movi @t1, 0x30FFFFFF
-                    mem32[a3 + surface.RoundedBoxSpec.highlight_color] = t1:32
                     addr_stack @a0, frame.surf
-                    a1 := a3
-                    invoke surface.draw_bordered_box
+                    invoke draw_drag_ghost
                 end
 
             .draw_cursor:
@@ -10571,21 +11140,34 @@ region text, align=16
                     addr @t0, pstate.comp
                     t1:32 = mem32[t0 + pstate.CompositorState.drag_ghost_valid]
                     if t1:32 ~= 0 then
-                        a0:32 = mem32[t0 + pstate.CompositorState.drag_ghost_x]
-                        a1:32 = mem32[t0 + pstate.CompositorState.drag_ghost_y]
-                        a2 = 40
-                        a3 = 26
+                        a0 = 96
+                        a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                        invoke math.scale_q16_min1
+                        a2 := r0
+                        a3 := r0
+                        addr @t0, pstate.comp
+                        a0 = smem32[t0 + pstate.CompositorState.drag_ghost_x]
+                        a1 = smem32[t0 + pstate.CompositorState.drag_ghost_y]
                         invoke pstate.add_dirty_px
                     end
                     addr @t0, pstate.comp
                     t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
                     if t1:32 == pstate.GRAB_DRAG then
-                        a0:32 = mem32[t0 + pstate.CompositorState.pointer_px_x]
-                        a0 += 12
-                        a1:32 = mem32[t0 + pstate.CompositorState.pointer_px_y]
-                        a1 += 12
-                        a2 = 40
-                        a3 = 26
+                        a0 = 4
+                        a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                        invoke math.scale_q16
+                        idx := r0
+                        a0 = 96
+                        addr @t0, pstate.comp
+                        a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                        invoke math.scale_q16_min1
+                        a2 := r0
+                        a3 := r0
+                        addr @t0, pstate.comp
+                        a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                        a0 -= idx
+                        a1 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                        a1 -= idx
                         invoke pstate.add_dirty_px
                     end
 
@@ -10683,11 +11265,15 @@ region text, align=16
 
                 t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
                 if t1:32 == pstate.GRAB_DRAG then
-                    a0:32 = mem32[t0 + pstate.CompositorState.pointer_px_x]
-                    a0 += 12
+                    a0 = 4
+                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                    invoke math.scale_q16
+                    addr @t0, pstate.comp
+                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                    a0 -= r0
                     mem32[t0 + pstate.CompositorState.drag_ghost_x] = a0:32
-                    a0:32 = mem32[t0 + pstate.CompositorState.pointer_px_y]
-                    a0 += 12
+                    a0 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                    a0 -= r0
                     mem32[t0 + pstate.CompositorState.drag_ghost_y] = a0:32
                     t1 = 1
                     mem32[t0 + pstate.CompositorState.drag_ghost_valid] = t1:32

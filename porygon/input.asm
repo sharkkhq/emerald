@@ -2577,7 +2577,7 @@ region text, align=16
     handle_grab_motion:
         do
             let pxx @ abi.s0, pxy @ abi.s1, slotp @ abi.s2, dlt_x @ abi.s3, dlt_y @ abi.s4, sc_q @ abi.s5
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
             frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(gmode: u64, gedges: u64, nx: u64, ny: u64, nw: u64, nh: u64, size_chg: u64, lx: u64, ly: u64, act_w_pt: u64, act_h_pt: u64), align 16
@@ -2592,6 +2592,63 @@ region text, align=16
                 end
                 if a0 == pstate.GRAB_DRAG then
                     invoke update_dock_intellihide
+                    addr @t0, pstate.comp
+                    sc_q:32 = mem32[t0 + pstate.CompositorState.scale_q16]
+                    a0 := pxx
+                    a1 := sc_q
+                    invoke math.px_to_pt
+                    dlt_x := r0
+                    a0 := pxy
+                    a1 := sc_q
+                    invoke math.px_to_pt
+                    a1 := r0
+                    a0 := dlt_x
+                    invoke hit_test_logical
+                    dlt_y := r0
+
+                    addr @t0, pstate.comp
+                    a0 = smem32[t0 + pstate.CompositorState.drag_hover_slot]
+                    if a0 ~= dlt_y then
+                        if a0 >=s 0 then
+                            if a0 <s pstate.MAX_SURFACES then
+                                invoke pstate.slot_ptr
+                                t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                                t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                if t0:32 >=u 2 then
+                                    if t1:32 == 0 then
+                                        a0 := r0
+                                        a1 = proto.POINTER_LEAVE
+                                        a2 := pxx
+                                        a3 := pxy
+                                        a4 = 0
+                                        a5 = 0
+                                        invoke send_pointer_event
+                                    end
+                                end
+                            end
+                        end
+                        addr @t0, pstate.comp
+                        mem32[t0 + pstate.CompositorState.drag_hover_slot] = dlt_y:32
+                    end
+                    if dlt_y >=s 0 then
+                        if dlt_y <s pstate.MAX_SURFACES then
+                            a0 := dlt_y
+                            invoke pstate.slot_ptr
+                            t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                            t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                            if t0:32 >=u 2 then
+                                if t1:32 == 0 then
+                                    a0 := r0
+                                    a1 = proto.POINTER_DRAG_MOVE
+                                    a2 := pxx
+                                    a3 := pxy
+                                    a4 = 1
+                                    a5 = 0
+                                    invoke send_pointer_event
+                                end
+                            end
+                        end
+                    end
                     goto .done
                 end
                 a1:32 = mem32[t0 + pstate.CompositorState.grab_edges]
@@ -4401,6 +4458,11 @@ region text, align=16
                                     a0 = mem64[stack + frame.pxx]
                                     a1 = mem64[stack + frame.pxy]
                                     invoke deliver_drag_drop
+                                    addr @t0, pstate.comp
+                                    t1 = 0
+                                    mem32[t0 + pstate.CompositorState.drag_count] = t1:32
+                                    t1 = pstate.SLOT_NONE
+                                    mem32[t0 + pstate.CompositorState.drag_hover_slot] = t1:32
                                     a0 = mem64[stack + frame.pxx]
                                     a1 = mem64[stack + frame.pxy]
                                     invoke reconcile_hover
@@ -4897,9 +4959,11 @@ region text, align=16
                                     t1 = pstate.SLOT_NONE
                                     mem32[t0 + pstate.CompositorState.grab_slot] = t1:32
                                     mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
+                                    mem32[t0 + pstate.CompositorState.drag_hover_slot] = t1:32
                                     t1 = 0
                                     mem32[t0 + pstate.CompositorState.drag_kind] = t1:32
                                     mem32[t0 + pstate.CompositorState.drag_payload_len] = t1:32
+                                    mem32[t0 + pstate.CompositorState.drag_count] = t1:32
                                     t1 = 1
                                     mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
                                     if a0 <u pstate.MAX_SURFACES then
