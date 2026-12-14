@@ -322,6 +322,30 @@ contract alloc_settings_chan
     stack_net 0
 end
 
+contract alloc_shell_broker_chan
+    inputs    none
+    outputs   abi.ret0, abi.ret1
+    clobbers  abi.volatile_gp, flags
+    stack_max 192
+    stack_net 0
+end
+
+contract overseer_spawn_shell_rpc
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
+contract handle_shell_broker_channel
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 1024
+    stack_net 0
+end
+
 contract spawn_panel_service
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   abi.ret0
@@ -557,10 +581,12 @@ KEY_PROC_PORYGON    = 4
 KEY_PROC_WINGULL    = 5
 KEY_PROC_PELIPPER   = 6
 KEY_PROC_REMOTE     = 7
-KEY_SETTINGS_BASE   = 0x100
+KEY_SETTINGS_BASE     = 0x100
+KEY_SHELL_BROKER_BASE = 0x200
 
 MAX_APP_JOBS          = 32
 MAX_SETTINGS_CHANS    = 16
+MAX_SHELL_BROKERS     = 16
 MAX_SERVICE_RESTARTS  = 5
 MAX_SERVICE_EXE_BYTES = 16777216
 
@@ -668,6 +694,8 @@ region rodata, alloc, align=8
     str_verb_user_create: byte "user_create ", 0
     str_verb_user_list:   byte "user_list", 0
     str_user_ok:          byte "ok", 0
+    str_user_err:         byte "err", 0
+    str_spawn_shell:      byte "spawn_shell", 0
     str_user_denied:      byte "denied", 0
     str_user_invalid:     byte "invalid", 0
     str_default_user:     byte "default", 0
@@ -724,8 +752,12 @@ region bss, write, nobits, align=16
     grd_out_len:    reserve u64
     app_jobs:       reserve u64[MAX_APP_JOBS]
     app_procs:      reserve u64[MAX_APP_JOBS]
-    settings_chans: reserve u64[MAX_SETTINGS_CHANS]
-    settings_perms: reserve u32[MAX_SETTINGS_CHANS]
+    settings_chans:     reserve u64[MAX_SETTINGS_CHANS]
+    settings_perms:     reserve u32[MAX_SETTINGS_CHANS]
+    shell_broker_chans: reserve u64[MAX_SHELL_BROKERS]
+    broker_rx_buf:      reserve u8[64]
+    broker_rx_h:        reserve u64[8]
+    broker_grants:      reserve u8[2 * st.HandleGrant.SIZE]
 
     quota_buf:      reserve u8[st.JobQuotaDesc.SIZE]
     spawn_desc:     reserve u8[st.ProcSpawnDesc.SIZE]
@@ -3370,6 +3402,355 @@ region text, exec, align=16
             ret
         end
 
+    // alloc_shell_broker_chan() -> (ret0 = app_end_h, ret1 = slot_idx) or (0, 0)
+    align 4
+    alloc_shell_broker_chan:
+        do
+            let i @ abi.s0, ray_end @ abi.s1, app_end @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
+                i = 0
+                while i <u MAX_SHELL_BROKERS do
+                    addr @t0, shell_broker_chans
+                    a0 = mem64[t0 + i * 8]
+                    if a0 == 0 then
+                        a0 = sc.SYS_CHAN_CREATE
+                        movi @a1, HANDLE_SELF_JOB
+                        a2 = 16
+                        a3 = 0
+                        addr @a4, chan_ends
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        if r1 ~= err.OK then
+                            goto .fail
+                        end
+                        addr @t0, chan_ends
+                        ray_end = mem64[t0 + 0]
+                        app_end = mem64[t0 + 8]
+
+                        a0 = sc.SYS_PORT_BIND
+                        addr @t0, sst
+                        a1 = mem64[t0 + SessionState.port_h]
+                        a2 := ray_end
+                        a3 = ipc.SIG_READABLE | ipc.SIG_PEER_CLOSED
+                        a4 := i
+                        a4 += KEY_SHELL_BROKER_BASE
+                        a5 = 0
+                        invoke usys.u_syscall5
+                        if r1 ~= err.OK then
+                            a0 := ray_end
+                            invoke close_if_nonzero
+                            a0 := app_end
+                            invoke close_if_nonzero
+                            goto .fail
+                        end
+                        addr @t0, shell_broker_chans
+                        mem64[t0 + i * 8] = ray_end
+                        r0 := app_end
+                        r1 := i
+                        goto .done
+                    end
+                    i += 1
+                end
+            .fail:
+                r0 = 0
+                r1 = 0
+            .done:
+            end
+            ret
+        end
+
+    // overseer_spawn_shell_rpc(io_h, tctl_h) -> ret0 = 1 ("ok") or 0 ("err"); always consumes/closes io_h & tctl_h!
+    align 4
+    overseer_spawn_shell_rpc:
+        do
+            let io_h @ abi.s0, tctl_h @ abi.s1, pt @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(ev: u8[ipc.PortEvent.SIZE], rx_rep: u8[16], rxh: u64, deadline: u64), align 16
+                io_h := a0
+                tctl_h := a1
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_overseer_ctl]
+                if t1:32 == 0 then
+                    goto .fail
+                end
+                pt = mem64[t0 + SessionState.ctl_port_h]
+                if pt == 0 then
+                    goto .fail
+                end
+
+                movi @a0, HANDLE_OVERSEER_CTL
+                invoke drain_stale_channel
+
+                // Build 2 HandleGrants (GRANT_MOVE, RIGHT_ALL): [0]=io_h, [1]=tctl_h
+                addr @t0, broker_grants
+                mem64[t0 + st.HandleGrant.src_handle] = io_h
+                t1 = 0
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, typ.RIGHT_ALL
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                t0 += st.HandleGrant.SIZE
+                mem64[t0 + st.HandleGrant.src_handle] = tctl_h
+                t1 = 0
+                mem32[t0 + st.HandleGrant.dst_slot] = t1:32
+                movi @t1, typ.RIGHT_ALL
+                mem32[t0 + st.HandleGrant.rights_mask] = t1:32
+                t1 = st.GRANT_MOVE
+                mem32[t0 + st.HandleGrant.flags] = t1:32
+                t1 = 0
+                mem32[t0 + st.HandleGrant.pad] = t1:32
+
+                addr @t0, chan_desc
+                addr @t1, str_spawn_shell
+                mem64[t0 + ipc.ChanMsgDesc.bytes_ptr] = t1
+                t1 = 11
+                mem32[t0 + ipc.ChanMsgDesc.bytes_len] = t1:32
+                addr @t1, broker_grants
+                mem64[t0 + ipc.ChanMsgDesc.handles_ptr] = t1
+                t1 = 2
+                mem32[t0 + ipc.ChanMsgDesc.handles_len] = t1:32
+                t1 = 0
+                mem32[t0 + ipc.ChanMsgDesc.flags] = t1:32
+                mem32[t0 + ipc.ChanMsgDesc.pad] = t1:32
+
+                a0 = sc.SYS_CHAN_SEND
+                movi @a1, HANDLE_OVERSEER_CTL
+                addr @a2, chan_desc
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .fail
+                end
+                // Moved handles are now owned by overseer.exe!
+                io_h = 0
+                tctl_h = 0
+
+                invoke usys.u_clock_monotonic
+                movi @t1, 2000000000
+                r0 += t1
+                mem64[stack + frame.deadline] = r0
+
+            .wait_loop:
+                a0 = sc.SYS_PORT_WAIT
+                a1 := pt
+                addr_stack @a2, frame.ev
+                a3 = 1
+                a4 = mem64[stack + frame.deadline]
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+                if r0 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
+                movi @a0, HANDLE_OVERSEER_CTL
+                addr_stack @a1, frame.rx_rep
+                a2 = 16
+                addr_stack @a3, frame.rxh
+                invoke window.receive_event
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .wait_loop
+                end
+                io_h := r0
+                tctl_h := r1
+                a0 = mem64[stack + frame.rxh]
+                if a0 ~= 0 then
+                    invoke close_if_nonzero
+                end
+                if tctl_h ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+                if io_h >=u 2 then
+                    addr_stack @t0, frame.rx_rep
+                    t1 = mem8[t0 + 0]
+                    if t1 == 'o' then
+                        t1 = mem8[t0 + 1]
+                        if t1 == 'k' then
+                            r0 = 1
+                            goto .done
+                        end
+                    end
+                end
+                r0 = 0
+                goto .done
+
+            .fail:
+                a0 := io_h
+                invoke close_if_nonzero
+                a0 := tctl_h
+                invoke close_if_nonzero
+                r0 = 0
+            .done:
+            end
+            ret
+        end
+
+    // handle_shell_broker_channel(slot_idx) — services scoped "spawn_shell" RPCs from Terminal.app
+    align 4
+    handle_shell_broker_channel:
+        do
+            let sidx @ abi.s0, chan @ abi.s1, mlen @ abi.s2, hcnt @ abi.s3, i @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
+                sidx := a0
+                if sidx >=u MAX_SHELL_BROKERS then
+                    goto .done
+                end
+                addr @t0, shell_broker_chans
+                chan = mem64[t0 + sidx * 8]
+                if chan == 0 then
+                    goto .done
+                end
+
+            .loop:
+                addr @t0, chan_desc
+                addr @t1, broker_rx_buf
+                mem64[t0 + ipc.ChanMsgDesc.bytes_ptr] = t1
+                t1 = 64
+                mem32[t0 + ipc.ChanMsgDesc.bytes_len] = t1:32
+                addr @t1, broker_rx_h
+                mem64[t0 + ipc.ChanMsgDesc.handles_ptr] = t1
+                t1 = 8
+                mem32[t0 + ipc.ChanMsgDesc.handles_len] = t1:32
+                t1 = 0
+                mem32[t0 + ipc.ChanMsgDesc.flags] = t1:32
+                mem32[t0 + ipc.ChanMsgDesc.pad] = t1:32
+
+                a0 = sc.SYS_CHAN_RECV
+                a1 := chan
+                addr @a2, chan_desc
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .done
+                end
+                if r1 ~= err.OK then
+                    addr @t0, shell_broker_chans
+                    t1 = 0
+                    mem64[t0 + sidx * 8] = t1
+                    a0 := chan
+                    invoke unbind_and_close
+                    goto .done
+                end
+
+                mlen := r0
+                movi @t1, 0xffffffff
+                mlen &= t1
+                hcnt := r0
+                hcnt >>= 32
+                if hcnt >u 8 then
+                    hcnt = 8
+                end
+
+                // Strictly allowlist ONLY exact 11-byte "spawn_shell" with hcnt == 2!
+                if mlen ~= 11 then
+                    goto .reject
+                end
+                if hcnt ~= 2 then
+                    goto .reject
+                end
+                addr @a0, broker_rx_buf
+                a1 = 11
+                addr @a2, str_spawn_shell
+                a3 = 11
+                invoke str.span_eq
+                if r0 == 0 then
+                    goto .reject
+                end
+
+                // Inspect both received handles before forwarding to overseer
+                addr @t0, broker_rx_h
+                a1 = mem64[t0 + 0]
+                a0 = sc.SYS_HANDLE_INSPECT
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .reject
+                end
+                r0 &= 0xFFFF
+                if r0 ~= typ.OBJ_BYTE_STREAM then
+                    goto .reject
+                end
+
+                addr @t0, broker_rx_h
+                a1 = mem64[t0 + 8]
+                a0 = sc.SYS_HANDLE_INSPECT
+                a2 = 0
+                a3 = 0
+                a4 = 0
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    goto .reject
+                end
+                r0 &= 0xFFFF
+                if r0 ~= typ.OBJ_CHANNEL_END then
+                    goto .reject
+                end
+
+                addr @t0, broker_rx_h
+                a0 = mem64[t0 + 0]
+                a1 = mem64[t0 + 8]
+                invoke overseer_spawn_shell_rpc
+                if r0 ~= 0 then
+                    a0 := chan
+                    addr @a1, str_user_ok
+                    a2 = 2
+                    a3 = 0
+                    invoke window.send_raw
+                else
+                    a0 := chan
+                    addr @a1, str_user_err
+                    a2 = 3
+                    a3 = 0
+                    invoke window.send_raw
+                end
+                goto .loop
+
+            .reject:
+                i = 0
+                while i <u hcnt do
+                    addr @t0, broker_rx_h
+                    a0 = mem64[t0 + i * 8]
+                    invoke close_if_nonzero
+                    i += 1
+                end
+                a0 := chan
+                addr @a1, str_user_err
+                a2 = 3
+                a3 = 0
+                invoke window.send_raw
+                goto .loop
+
+            .done:
+            end
+            ret
+        end
+
     // spawn_panel_service(name_ptr, name_len, ctl_key, proc_key, out_job_ptr, out_ctl_ptr) -> ret0 = proc_h (0 on fail)
     // Spawns wingull.exe or pelipper.exe (from /System/Services/ or initrd fallback) in its own isolated child Job
     // with Slots 3..5 + Slot 7, and binds both ctl_key and proc_key (SIG_PROC_TERMINATED) on Emerald's master Port.
@@ -3627,12 +4008,15 @@ region text, exec, align=16
             let gname @ abi.s0, want_io @ abi.s1, exec_h @ abi.s2, jh @ abi.s3, app_w @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(gcnt: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(gcnt: u64, broker_ch: u64, broker_slot: u64), align 16
                 gname := a0
                 want_io := a1
                 exec_h = 0
                 jh = 0
                 app_w = 0
+                t0 = 0
+                mem64[stack + frame.broker_ch] = t0
+                mem64[stack + frame.broker_slot] = t0
 
                 addr @t0, sst
                 a0 = mem64[t0 + SessionState.initrd_va]
@@ -3740,6 +4124,28 @@ region text, exec, align=16
                         t0 += 1
                         mem64[stack + frame.gcnt] = t0
                     end
+                    addr @t0, sst
+                    t0:32 = mem32[t0 + SessionState.has_overseer_ctl]
+                    if t0:32 ~= 0 then
+                        invoke alloc_shell_broker_chan
+                        if r0 ~= 0 then
+                            mem64[stack + frame.broker_ch] = r0
+                            mem64[stack + frame.broker_slot] = r1
+                            a0 = mem64[stack + frame.gcnt]
+                            movi @t0, st.HandleGrant.SIZE
+                            a0 *= t0
+                            addr @t0, grants_buf
+                            a0 += t0
+                            a1 = mem64[stack + frame.broker_ch]
+                            a2 = 9
+                            movi @a3, typ.RIGHT_ALL
+                            a4 = st.GRANT_MOVE
+                            invoke fill_grant
+                            t0 = mem64[stack + frame.gcnt]
+                            t0 += 1
+                            mem64[stack + frame.gcnt] = t0
+                        end
+                    end
                 end
 
                 a0 := jh
@@ -3750,6 +4156,8 @@ region text, exec, align=16
                     goto .fail
                 end
                 app_w = 0
+                t0 = 0
+                mem64[stack + frame.broker_ch] = t0
                 a1 := r0
                 a0 := jh
                 invoke record_app_job
@@ -3758,6 +4166,16 @@ region text, exec, align=16
                 r0 = 1
                 goto .done
             .fail:
+                a0 = mem64[stack + frame.broker_ch]
+                if a0 ~= 0 then
+                    invoke close_if_nonzero
+                    t0 = mem64[stack + frame.broker_slot]
+                    addr @a1, shell_broker_chans
+                    a0 = mem64[a1 + t0 * 8]
+                    a2 = 0
+                    mem64[a1 + t0 * 8] = a2
+                    invoke unbind_and_close
+                end
                 a0 := app_w
                 invoke close_if_nonzero
                 a0 := exec_h
@@ -3878,7 +4296,7 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, storage_ch: u64, vol_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, net_ch: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, broker_ch: u64, broker_slot: u64, storage_ch: u64, vol_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, net_ch: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
                 bundle_vmo = 0
                 bundle_va = 0
                 bundle_mlen = 0
@@ -3890,6 +4308,8 @@ region text, exec, align=16
                 t0 = 0
                 mem64[stack + frame.own_exec] = t0
                 mem64[stack + frame.opt_ch] = t0
+                mem64[stack + frame.broker_ch] = t0
+                mem64[stack + frame.broker_slot] = t0
                 mem64[stack + frame.storage_ch] = t0
                 mem64[stack + frame.vol_ch] = t0
                 mem64[stack + frame.bundle_ch] = t0
@@ -4160,13 +4580,19 @@ region text, exec, align=16
                 mem64[stack + frame.bundle_ch] = r0
 
             .spawn_setup:
-                // 6. Create fresh isolated child Job (32..128 MiB quota, 64 max handles)
+                // 6. Create fresh isolated child Job (32..128 MiB quota, 64 max handles — 128 for console_stream)
                 movi @a0, 33554432
                 a1 = 3
                 movi @a2, 134217728
                 invoke scale_quota
                 a0 := r0
                 a1 = 64
+                addr @t0, manifest_buf
+                t1:32 = mem32[t0 + core.AppManifest.permissions]
+                t1 &= core.PERM_CONSOLE_STREAM
+                if t1 ~= 0 then
+                    a1 = 128
+                end
                 invoke create_bounded_job
                 if r0 == 0 then
                     goto .fail
@@ -4288,8 +4714,30 @@ region text, exec, align=16
                         t0 = mem64[stack + frame.gcnt]
                         t0 += 1
                         mem64[stack + frame.gcnt] = t0
-                        goto .check_storage
                     end
+                    addr @t0, sst
+                    t0:32 = mem32[t0 + SessionState.has_overseer_ctl]
+                    if t0:32 ~= 0 then
+                        invoke alloc_shell_broker_chan
+                        if r0 ~= 0 then
+                            mem64[stack + frame.broker_ch] = r0
+                            mem64[stack + frame.broker_slot] = r1
+                            a0 = mem64[stack + frame.gcnt]
+                            movi @t0, st.HandleGrant.SIZE
+                            a0 *= t0
+                            addr @t0, grants_buf
+                            a0 += t0
+                            a1 = mem64[stack + frame.broker_ch]
+                            a2 = 9
+                            movi @a3, typ.RIGHT_ALL
+                            a4 = st.GRANT_MOVE
+                            invoke fill_grant
+                            t0 = mem64[stack + frame.gcnt]
+                            t0 += 1
+                            mem64[stack + frame.gcnt] = t0
+                        end
+                    end
+                    goto .check_storage
                 end
 
                 t1 := a5
@@ -4610,6 +5058,7 @@ region text, exec, align=16
                 t0 = 0
                 mem64[stack + frame.bundle_ch] = t0
                 mem64[stack + frame.opt_ch] = t0
+                mem64[stack + frame.broker_ch] = t0
                 mem64[stack + frame.storage_ch] = t0
                 mem64[stack + frame.vol_ch] = t0
                 mem64[stack + frame.launch_arg_vmo] = t0
@@ -4648,6 +5097,16 @@ region text, exec, align=16
                     a1 = 0
                     mem32[t1 + t0 * 4] = a1:32
                     addr @t1, settings_chans
+                    a0 = mem64[t1 + t0 * 8]
+                    mem64[t1 + t0 * 8] = a1
+                    invoke unbind_and_close
+                end
+                a0 = mem64[stack + frame.broker_ch]
+                if a0 ~= 0 then
+                    invoke close_if_nonzero
+                    t0 = mem64[stack + frame.broker_slot]
+                    addr @t1, shell_broker_chans
+                    a1 = 0
                     a0 = mem64[t1 + t0 * 8]
                     mem64[t1 + t0 * 8] = a1
                     invoke unbind_and_close
@@ -6509,6 +6968,19 @@ region text, exec, align=16
                     t1 = 0
                     mem64[t0 + i * 8] = t1
                     invoke close_if_nonzero
+                    i += 1
+                end
+
+                // Close all active shell broker channels
+                i = 0
+                while i <u MAX_SHELL_BROKERS do
+                    addr @t0, shell_broker_chans
+                    a0 = mem64[t0 + i * 8]
+                    if a0 ~= 0 then
+                        t1 = 0
+                        mem64[t0 + i * 8] = t1
+                        invoke unbind_and_close
+                    end
                     i += 1
                 end
 
@@ -8503,6 +8975,11 @@ region text, exec, align=16
                     invoke handle_panel_exit
                 elseif a0 == KEY_PROC_REMOTE then
                     invoke handle_remote_exit
+                elseif a0 >=u KEY_SHELL_BROKER_BASE then
+                    a0 -= KEY_SHELL_BROKER_BASE
+                    if a0 <u MAX_SHELL_BROKERS then
+                        invoke handle_shell_broker_channel
+                    end
                 elseif a0 >=u KEY_SETTINGS_BASE then
                     a1 := a0
                     a1 -= KEY_SETTINGS_BASE
