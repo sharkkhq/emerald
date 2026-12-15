@@ -2177,7 +2177,6 @@ region text
         local ry: i32 = ui.scale_px(py, q) + rise_px
         local rw: i32 = ui.scale_px_min1(pill_w, q)
         local rh: i32 = ui.scale_px_min1(26, q)
-        local spread_px: i32 = ui.scale_px_min1(6, q)
 
         local alpha_u8: u32 = ui.q16_to_u8(st.tip_anim_q16)
         if alpha_u8 == 0 then return end
@@ -2191,21 +2190,18 @@ region text
         local old_cy1: i32 = s.clip_y1
         if s.clip_y1 > tip_clip_y1 then s.clip_y1 = tip_clip_y1 end
 
-        local tip_sh_base: u32 = motion.lerp_u32(84, 52, dark_t)
-        local tip_sh_a: u32 = ui.scale_alpha_color(tip_sh_base << 24, alpha_u8) >> 24
-        if tip_sh_a > 0 then
-            local sh: effects.ShadowSpec = {
-                x = rx,
-                y = ry,
-                width = rw,
-                height = rh,
-                corner_radius = ui.scale_px_min1(6, q),
-                offset_y = ui.scale_px_min1(2, q),
-                spread = spread_px,
-                alpha = tip_sh_a
-            }
-            effects.draw_elevation_shadow(s, &sh)
-        end
+        local elev: effects.ElevationSpec = {
+            x = rx,
+            y = ry,
+            width = rw,
+            height = rh,
+            corner_radius = ui.scale_px_min1(6, q),
+            tier = effects.SHADOW_TIER_TOOLTIP as u32,
+            scale_q16 = q,
+            alpha_u8 = alpha_u8,
+            focus_q16 = 0
+        }
+        effects.draw_elevation_tier(s, &elev)
 
         local tip_bg: u32 = color.lerp_linear_rgb(0xF4F8F9FB, 0xEB1A1A1A, dark_t)
         local tip_bd: u32 = color.lerp_linear_rgb(0x82000000, 0x20B0B0B0, dark_t)
@@ -2251,7 +2247,6 @@ region text
         local fg_c: u32 = ui.scale_alpha_color(pal.fg, alpha_u8)
         local div_c: u32 = ui.scale_alpha_color(pal.divider, alpha_u8)
         local row_hov: u32 = ui.scale_alpha_color(pal.hover_bg, alpha_u8)
-        local sh_a: u32 = ui.scale_alpha_color(pal.shadow_alpha << 24, alpha_u8) >> 24
 
         // Max 2pt rise keeps caret tip (my + mh + 2 + 6 == cap_y) strictly <= cap_y_px at all frames.
         local rise_px: i32 = motion.lerp_i32(ui.scale_px(2, q), 0, st.ctx_anim_q16)
@@ -2259,7 +2254,6 @@ region text
         local ry: i32 = ui.scale_px(my, q) + rise_px
         local rw: i32 = ui.scale_px_min1(CTX_W_PT, q)
         local rh: i32 = ui.scale_px_min1(mh, q)
-        local spread_px: i32 = ui.scale_px_min1(10, q)
 
         local s: *blit.BlitSurface = env.surface
         local cap_y_px: i32 = ui.scale_px(cap_y, q)
@@ -2268,19 +2262,18 @@ region text
         local old_cy1: i32 = s.clip_y1
         if s.clip_y1 > cap_y_px then s.clip_y1 = cap_y_px end
 
-        if sh_a > 0 then
-            local sh: effects.ShadowSpec = {
-                x = rx,
-                y = ry,
-                width = rw,
-                height = rh,
-                corner_radius = ui.scale_px_min1(7, q),
-                offset_y = ui.scale_px_min1(4, q),
-                spread = spread_px,
-                alpha = sh_a
-            }
-            effects.draw_elevation_shadow(s, &sh)
-        end
+        local elev: effects.ElevationSpec = {
+            x = rx,
+            y = ry,
+            width = rw,
+            height = rh,
+            corner_radius = ui.scale_px_min1(7, q),
+            tier = effects.SHADOW_TIER_POPOVER as u32,
+            scale_q16 = q,
+            alpha_u8 = alpha_u8,
+            focus_q16 = 0
+        }
+        effects.draw_elevation_tier(s, &elev)
 
         local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
         local ts: ui.TextStyle = {
@@ -2388,7 +2381,6 @@ region text
         local hi_c: u32 = 0xCCFFFFFF
         local div_c: u32 = 0x64000000
         local dot_bg: u32 = 0xB0282C34
-        local sh_alpha: u32 = 84
         local ico_sh_alpha: u32 = 48
         local icon_tint: u32 = 0xFF1E2025
         local glow_base: u32 = 0x2C000000
@@ -2400,7 +2392,6 @@ region text
             hi_c = 0x14B0B0B0
             div_c = 0x1CB0B0B0
             dot_bg = 0x8CE4E4E4
-            sh_alpha = 84
             ico_sh_alpha = 54
             icon_tint = 0xFFF0F0F0
             glow_base = 0x24FFFFFF
@@ -2412,7 +2403,6 @@ region text
             hi_c = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
             div_c = color.lerp_linear_rgb(0x64000000, 0x1CB0B0B0, dark_t)
             dot_bg = color.lerp_linear_rgb(0xB0282C34, 0x8CE4E4E4, dark_t)
-            sh_alpha = motion.lerp_u32(84, 84, dark_t)
             ico_sh_alpha = motion.lerp_u32(48, 54, dark_t)
             icon_tint = color.lerp_linear_rgb(0xFF1E2025, 0xFFF0F0F0, dark_t)
             glow_base = color.lerp_linear_rgb(0x2C000000, 0x24FFFFFF, dark_t)
@@ -2426,18 +2416,19 @@ region text
         local cap_h_px: i32 = ui.scale_px_min1(cap_h, q)
         local cap_rad_px: i32 = ui.scale_px_min1(DOCK_RADIUS_PT as i32, q)
 
-        // Unclipped soft drop shadow beneath the floating capsule (fits inside 12pt side / 8pt bottom margins)
-        local sh: effects.ShadowSpec = {
+        // Unclipped canonical two-layer elevation shadow beneath the floating capsule
+        local elev: effects.ElevationSpec = {
             x = cap_x_px,
             y = cap_y_px,
             width = cap_w_px,
             height = cap_h_px,
             corner_radius = cap_rad_px,
-            offset_y = ui.scale_px_min1(3, q),
-            spread = ui.scale_px_min1(10, q),
-            alpha = sh_alpha
+            tier = effects.SHADOW_TIER_FLOATING as u32,
+            scale_q16 = q,
+            alpha_u8 = 255,
+            focus_q16 = 0
         }
-        effects.draw_elevation_shadow(s, &sh)
+        effects.draw_elevation_tier(s, &elev)
 
         local cap_bevel: u32 = (math.scale_q16_min1(1, q) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local cap: surf.CornerBoxSpec = {

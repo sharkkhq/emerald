@@ -31,14 +31,14 @@ import "user/emerald/common/panel_ui.hydro" as ui
 // ============================================================================
 
 export const BAR_HEIGHT_PT: u32       = 28
-export const LAUNCHER_HEIGHT_PT: u32  = 446
-export const MENU_CANVAS_H_PT: u32    = 446    // Fixed canvas while Omega/Launcher/AppMenu open -> 0 VMO churn on scrub!
-export const CALENDAR_HEIGHT_PT: u32  = 402
-export const NETWORK_HEIGHT_PT: u32   = 238
-export const NOTIF_HEIGHT_PT: u32     = 328
-export const QUICK_HEIGHT_PT: u32     = 390
-export const RESOURCES_HEIGHT_PT: u32 = 408
-export const TOAST_HEIGHT_PT: u32     = 124
+export const LAUNCHER_HEIGHT_PT: u32  = 452
+export const MENU_CANVAS_H_PT: u32    = 452    // Fixed canvas while Omega/Launcher/AppMenu open -> 0 VMO churn on scrub!
+export const CALENDAR_HEIGHT_PT: u32  = 408
+export const NETWORK_HEIGHT_PT: u32   = 244
+export const NOTIF_HEIGHT_PT: u32     = 334
+export const QUICK_HEIGHT_PT: u32     = 398
+export const RESOURCES_HEIGHT_PT: u32 = 420
+export const TOAST_HEIGHT_PT: u32     = 134
 
 export const POPOVER_NONE: u32         = 0
 export const POPOVER_LAUNCHER: u32     = 1
@@ -712,7 +712,7 @@ region text
                 if row_c > max_chars then max_chars = row_c end
             end
         end
-        local max_h: i32 = (MENU_CANVAS_H_PT as i32) - 44
+        local max_h: i32 = (MENU_CANVAS_H_PT as i32) - 62
         if total_h > max_h then total_h = max_h end
         local cw: i32 = max_chars * 7 + 36
         if cw < 196 then cw = 196 end
@@ -3319,17 +3319,18 @@ region text
             s.clip_y0 = bar_h_px
         end
 
-        local sh: effects.ShadowSpec = {
+        local elev: effects.ElevationSpec = {
             x = x_px,
             y = y_px,
             width = w_px,
             height = h_px,
             corner_radius = rad_px,
-            offset_y = ui.scale_px_min1(5, q),
-            spread = ui.scale_px_min1(12, q),
-            alpha = pal.shadow_alpha
+            tier = effects.SHADOW_TIER_POPOVER as u32,
+            scale_q16 = q,
+            alpha_u8 = 255,
+            focus_q16 = 0
         }
-        effects.draw_elevation_shadow(s, &sh)
+        effects.draw_elevation_tier(s, &elev)
 
         local r: ui.Rect = { x = x_px, y = y_px, w = w_px, h = h_px }
         local cs: ui.CardStyle = {

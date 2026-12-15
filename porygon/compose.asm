@@ -5885,7 +5885,7 @@ region text, align=16
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sc_q: u64, rad_px: u64, sflags: u64, win_alpha: u64, geom_act: u64, sh_min: u64, pan_src_x: u64, pan_src_y: u64, swp_p: u64, save_clip: u32[4], sub_vp: u32[4], sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sc_q: u64, rad_px: u64, sflags: u64, win_alpha: u64, geom_act: u64, pan_src_x: u64, pan_src_y: u64, swp_p: u64, save_clip: u32[4], sub_vp: u32[4], sh_spec: u8[effects.ElevationSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
                 dst_s := a0
                 slotp := a1
 
@@ -6246,8 +6246,8 @@ region text, align=16
                     end
                 end
 
-                // 1. Deeper Gala elevation shadow unless FLAG_NO_SHADOW or maximized/tiled
-                // Smoothly interpolates offset_y, spread & alpha via slot.shadow_focus_q16 and scales by win_alpha.
+                // 1. Canonical two-layer global elevation shadow unless FLAG_NO_SHADOW or maximized/tiled
+                // Smoothly interpolates WINDOW_UNFOCUSED -> WINDOW_FOCUSED via slot.shadow_focus_q16 and scales by win_alpha.
                 t0 = mem64[stack + frame.sflags]
                 t0 &= proto.FLAG_NO_SHADOW
                 if t0 == 0 then
@@ -6256,62 +6256,24 @@ region text, align=16
                     t1 := t0
                     t1 &= a1
                     if t1 == 0 then
-                        addr_stack @a1, frame.sh_spec
-                        mem32[a1 + effects.ShadowSpec.x] = px_x:32
-                        mem32[a1 + effects.ShadowSpec.y] = px_y:32
-                        mem32[a1 + effects.ShadowSpec.width] = px_w:32
-                        mem32[a1 + effects.ShadowSpec.height] = px_h:32
-                        t1 = mem64[stack + frame.rad_px]
-                        mem32[a1 + effects.ShadowSpec.corner_radius] = t1:32
-
-                        // alpha = lerp_i32(64, 108, shadow_focus_q16), modulated by win_alpha / 255
-                        a0 = 64
-                        a1 = 108
-                        a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
-                        invoke motion.lerp_i32
-                        a1 = mem64[stack + frame.win_alpha]
-                        if a1 <u 255 then
-                            a0 := r0
-                            a0 <<= 24
-                            invoke color.scale_alpha
-                            r0 >>= 24
-                        end
-                        if r0 >u 0 then
-                            addr_stack @t0, frame.sh_spec
-                            mem32[t0 + effects.ShadowSpec.alpha] = r0:32
-
-                            // offset_y = lerp_i32(scale(3), scale(8), shadow_focus_q16)
-                            a0 = 3
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            mem64[stack + frame.sh_min] = r0
-                            a0 = 8
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            a1 := r0
-                            a0 = mem64[stack + frame.sh_min]
-                            a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
-                            invoke motion.lerp_i32
-                            addr_stack @t0, frame.sh_spec
-                            mem32[t0 + effects.ShadowSpec.offset_y] = r0:32
-
-                            // spread = lerp_i32(scale(12), scale(26), shadow_focus_q16)
-                            a0 = 12
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            mem64[stack + frame.sh_min] = r0
-                            a0 = 26
-                            a1 = mem64[stack + frame.sc_q]
-                            invoke math.scale_q16_min1
-                            a1 := r0
-                            a0 = mem64[stack + frame.sh_min]
-                            a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
-                            invoke motion.lerp_i32
+                        t0 = mem64[stack + frame.win_alpha]
+                        if t0 >u 0 then
                             addr_stack @a1, frame.sh_spec
-                            mem32[a1 + effects.ShadowSpec.spread] = r0:32
-
+                            mem32[a1 + effects.ElevationSpec.x] = px_x:32
+                            mem32[a1 + effects.ElevationSpec.y] = px_y:32
+                            mem32[a1 + effects.ElevationSpec.width] = px_w:32
+                            mem32[a1 + effects.ElevationSpec.height] = px_h:32
+                            t1 = mem64[stack + frame.rad_px]
+                            mem32[a1 + effects.ElevationSpec.corner_radius] = t1:32
+                            t1 = effects.SHADOW_TIER_WINDOW_UNFOCUSED
+                            mem32[a1 + effects.ElevationSpec.tier] = t1:32
+                            t1 = mem64[stack + frame.sc_q]
+                            mem32[a1 + effects.ElevationSpec.scale_q16] = t1:32
+                            mem32[a1 + effects.ElevationSpec.alpha_u8] = t0:32
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
+                            mem32[a1 + effects.ElevationSpec.focus_q16] = t1:32
                             a0 := dst_s
-                            invoke effects.draw_elevation_shadow
+                            invoke effects.draw_elevation_tier
                         end
                     end
                 end
@@ -7246,7 +7208,7 @@ region text, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(tx: u64, ty: u64, tw: u64, th: u64, cur_s: u64, is_hov: u64, close_sz: u64, cross_x0: u64, cross_y0: u64, dot_sz: u64, span: u64, sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(tx: u64, ty: u64, tw: u64, th: u64, cur_s: u64, is_hov: u64, close_sz: u64, cross_x0: u64, cross_y0: u64, dot_sz: u64, span: u64, sh_spec: u8[effects.ElevationSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
                 dst_s := a0
                 ovp := a1
                 cnt:32 = mem32[ovp + OverviewPlan.win_cnt]
@@ -7307,26 +7269,27 @@ region text, align=16
                         goto .next_ov_card
                     end
 
-                    // 1. Elevation shadow behind thumbnail
+                    // 1. Canonical two-layer elevation shadow behind thumbnail
                     addr_stack @a1, frame.sh_spec
                     t0 = mem64[stack + frame.tx]
-                    mem32[a1 + effects.ShadowSpec.x] = t0:32
+                    mem32[a1 + effects.ElevationSpec.x] = t0:32
                     t0 = mem64[stack + frame.ty]
-                    mem32[a1 + effects.ShadowSpec.y] = t0:32
+                    mem32[a1 + effects.ElevationSpec.y] = t0:32
                     t0 = mem64[stack + frame.tw]
-                    mem32[a1 + effects.ShadowSpec.width] = t0:32
+                    mem32[a1 + effects.ElevationSpec.width] = t0:32
                     t0 = mem64[stack + frame.th]
-                    mem32[a1 + effects.ShadowSpec.height] = t0:32
+                    mem32[a1 + effects.ElevationSpec.height] = t0:32
                     t0 = 8
-                    mem32[a1 + effects.ShadowSpec.corner_radius] = t0:32
-                    t0 = 6
-                    mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
-                    t0 = 16
-                    mem32[a1 + effects.ShadowSpec.spread] = t0:32
-                    t0 = 84
-                    mem32[a1 + effects.ShadowSpec.alpha] = t0:32
+                    mem32[a1 + effects.ElevationSpec.corner_radius] = t0:32
+                    t0 = effects.SHADOW_TIER_POPOVER
+                    mem32[a1 + effects.ElevationSpec.tier] = t0:32
+                    mem32[a1 + effects.ElevationSpec.scale_q16] = sc_q:32
+                    t0 = 255
+                    mem32[a1 + effects.ElevationSpec.alpha_u8] = t0:32
+                    t0 = 0
+                    mem32[a1 + effects.ElevationSpec.focus_q16] = t0:32
                     a0 := dst_s
-                    invoke effects.draw_elevation_shadow
+                    invoke effects.draw_elevation_tier
 
                     // 2. Hover highlight ring
                     a4 = 0
@@ -8523,7 +8486,7 @@ region text, align=16
                 a2 = 255
             end
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(tw: u64, th: u64, gap: u64, pad: u64, cx: u64, cy: u64, cw: u64, ch: u64, tx: u64, ty: u64, sel_i: u64, win_start: u64, footer_h: u64, rad: u64, sv_cx0: u64, sv_cx1: u64, at_alpha: u64, sh_spec: u8[effects.ShadowSpec.SIZE], box: u8[surface.RoundedBoxSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(tw: u64, th: u64, gap: u64, pad: u64, cx: u64, cy: u64, cw: u64, ch: u64, tx: u64, ty: u64, sel_i: u64, win_start: u64, footer_h: u64, rad: u64, sv_cx0: u64, sv_cx1: u64, at_alpha: u64, sh_spec: u8[effects.ElevationSpec.SIZE], box: u8[surface.RoundedBoxSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE]), align 16
                 dst_s := a0
                 mem64[stack + frame.at_alpha] = a2
                 addr @t0, pstate.comp
@@ -8615,30 +8578,28 @@ region text, align=16
                 end
                 mem64[stack + frame.cy] = a3
 
-                // 1. Elevation shadow behind switcher card (alpha scaled by at_alpha)
-                movi @a0, 92 << 24
-                a1 = mem64[stack + frame.at_alpha]
-                invoke color.scale_alpha
-                r0 >>= 24
-                if r0 >u 0 then
+                // 1. Canonical two-layer elevation shadow behind switcher card (alpha scaled by at_alpha)
+                t1 = mem64[stack + frame.at_alpha]
+                if t1 >u 0 then
                     addr_stack @a1, frame.sh_spec
                     t0 = mem64[stack + frame.cx]
-                    mem32[a1 + effects.ShadowSpec.x] = t0:32
+                    mem32[a1 + effects.ElevationSpec.x] = t0:32
                     t0 = mem64[stack + frame.cy]
-                    mem32[a1 + effects.ShadowSpec.y] = t0:32
+                    mem32[a1 + effects.ElevationSpec.y] = t0:32
                     t0 = mem64[stack + frame.cw]
-                    mem32[a1 + effects.ShadowSpec.width] = t0:32
+                    mem32[a1 + effects.ElevationSpec.width] = t0:32
                     t0 = mem64[stack + frame.ch]
-                    mem32[a1 + effects.ShadowSpec.height] = t0:32
+                    mem32[a1 + effects.ElevationSpec.height] = t0:32
                     t0 = mem64[stack + frame.rad]
-                    mem32[a1 + effects.ShadowSpec.corner_radius] = t0:32
-                    t0 = 6
-                    mem32[a1 + effects.ShadowSpec.offset_y] = t0:32
-                    t0 = 18
-                    mem32[a1 + effects.ShadowSpec.spread] = t0:32
-                    mem32[a1 + effects.ShadowSpec.alpha] = r0:32
+                    mem32[a1 + effects.ElevationSpec.corner_radius] = t0:32
+                    t0 = effects.SHADOW_TIER_POPOVER
+                    mem32[a1 + effects.ElevationSpec.tier] = t0:32
+                    mem32[a1 + effects.ElevationSpec.scale_q16] = sc_q:32
+                    mem32[a1 + effects.ElevationSpec.alpha_u8] = t1:32
+                    t0 = 0
+                    mem32[a1 + effects.ElevationSpec.focus_q16] = t0:32
                     a0 := dst_s
-                    invoke effects.draw_elevation_shadow
+                    invoke effects.draw_elevation_tier
                 end
 
                 // 2. Frosted 2-pass DPI-scaled SDF-masked rounded backdrop blur inside card bounds
