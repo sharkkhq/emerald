@@ -4395,6 +4395,7 @@ region text, exec, align=16
                         if a2:32 ~= 0 then
                             a0 := a2
                             invoke pstate.find_slot_by_id
+                            addr @a5, rx_msg_buf
                             if r0 >=s 0 then
                                 t0 := r0
                                 t0 <<= 2
@@ -4403,13 +4404,14 @@ region text, exec, align=16
                                 t0 := sidx
                                 t0 <<= 2
                                 a3:32 = mem32[t1 + t0]
-                                if a0:32 ~= a3:32 then
+                                if a0:32 == a3:32 then
+                                    a2:32 = mem32[a5 + proto.OpenRequest.parent_id]
+                                else
                                     a2 = 0
                                 end
                             else
                                 a2 = 0
                             end
-                            addr @a5, rx_msg_buf
                         end
                     end
                     mem32[slotp + pstate.SurfaceSlot.parent_id] = a2:32
