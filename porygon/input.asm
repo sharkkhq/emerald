@@ -4953,7 +4953,8 @@ region text, align=16
                                 addr @t0, pstate.comp
                                 t1:32 = mem32[t0 + pstate.CompositorState.grab_mode]
                                 if t1:32 == pstate.GRAB_DRAG then
-                                    a0:32 = mem32[t0 + pstate.CompositorState.grab_slot]
+                                    slotp:32 = mem32[t0 + pstate.CompositorState.grab_slot]
+                                    hit_s = smem32[t0 + pstate.CompositorState.drag_hover_slot]
                                     t1 = pstate.GRAB_NONE
                                     mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
                                     t1 = pstate.SLOT_NONE
@@ -4966,7 +4967,28 @@ region text, align=16
                                     mem32[t0 + pstate.CompositorState.drag_count] = t1:32
                                     t1 = 1
                                     mem32[t0 + pstate.CompositorState.cursor_dirty] = t1:32
-                                    if a0 <u pstate.MAX_SURFACES then
+                                    if hit_s >=s 0 then
+                                        if hit_s <s pstate.MAX_SURFACES then
+                                            a0 := hit_s
+                                            invoke pstate.slot_ptr
+                                            t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                                            t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                            if t0:32 >=u 2 then
+                                                if t1:32 == 0 then
+                                                    a0 := r0
+                                                    a1 = proto.POINTER_LEAVE
+                                                    addr @t0, pstate.comp
+                                                    a2 = smem32[t0 + pstate.CompositorState.pointer_px_x]
+                                                    a3 = smem32[t0 + pstate.CompositorState.pointer_px_y]
+                                                    a4 = 0
+                                                    a5 = 0
+                                                    invoke send_pointer_event
+                                                end
+                                            end
+                                        end
+                                    end
+                                    if slotp <u pstate.MAX_SURFACES then
+                                        a0 := slotp
                                         invoke pstate.slot_ptr
                                         t1 = 0
                                         mem32[r0 + pstate.SurfaceSlot.press_serial] = t1:32
