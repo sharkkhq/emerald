@@ -1826,8 +1826,8 @@ region text
 
     function hit_test_dock(st: *const DockState, x: i32, y: i32): i32
         local cy: i32 = capsule_y_pt(st)
-        local cap_h: i32 = capsule_h_pt(st) as i32
-        if y < cy or y >= (cy + cap_h) then
+        // Fitts's Law: extend bottom dock hitbox all the way to the bottom screen edge (through DOCK_FLOAT_GAP_PT)
+        if y < cy or y >= st.height_pt then
             return ITEM_NONE
         end
         local iw: i32 = item_w_pt(st)

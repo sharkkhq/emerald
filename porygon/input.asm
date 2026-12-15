@@ -789,8 +789,11 @@ region text, align=16
                 t1 = proto.PointerEvent.SIZE
                 mem32[t0 + proto.Header.size] = t1:32
                 mem32[t0 + proto.Header.serial] = pser:32
-                t1 = 0
+                addr @a1, pstate.pending_ptr_flags
+                t1:32 = mem32[a1]
                 mem32[t0 + proto.Header.aux] = t1:32
+                t1 = 0
+                mem32[a1] = t1:32
 
                 mem32[t0 + proto.PointerEvent.kind] = kind:32
                 t1 = mem64[stack + frame.xq8]
@@ -1721,6 +1724,13 @@ region text, align=16
                 a0 := lx
                 invoke hit_test_logical
                 hit_s := r0
+                if hit_s >=s 0 then
+                    a0 := hit_s
+                    invoke find_modal_dialog_for_slot
+                    if r0 >=s 0 then
+                        hit_s = pstate.SLOT_NONE
+                    end
+                end
 
                 addr @t0, pstate.comp
                 a0 = smem32[t0 + pstate.CompositorState.hover_slot]
@@ -4014,19 +4024,24 @@ region text, align=16
                                 a0 = smem32[a2 + pstate.CompositorState.capture_slot]
                                 if a0 >=s 0 then
                                     if a0 <s pstate.MAX_SURFACES then
-                                        invoke pstate.slot_ptr
-                                        t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
-                                        t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
-                                        if t0:32 >=u 2 then
-                                            if t1:32 == 0 then
-                                                a0 := r0
-                                                a1 = proto.POINTER_MOVE
-                                                a2 = mem64[stack + frame.pxx]
-                                                a3 = mem64[stack + frame.pxy]
-                                                a4 = 0
-                                                a5 = 0
-                                                invoke send_pointer_event
-                                                goto .next_ev
+                                        hit_s := a0
+                                        invoke find_modal_dialog_for_slot
+                                        if r0 <s 0 then
+                                            a0 := hit_s
+                                            invoke pstate.slot_ptr
+                                            t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                                            t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                            if t0:32 >=u 2 then
+                                                if t1:32 == 0 then
+                                                    a0 := r0
+                                                    a1 = proto.POINTER_MOVE
+                                                    a2 = mem64[stack + frame.pxx]
+                                                    a3 = mem64[stack + frame.pxy]
+                                                    a4 = 0
+                                                    a5 = 0
+                                                    invoke send_pointer_event
+                                                    goto .next_ev
+                                                end
                                             end
                                         end
                                     end
@@ -4049,6 +4064,15 @@ region text, align=16
                                 a1 = mem64[stack + frame.ly]
                                 invoke hit_test_logical
                                 hit_s := r0
+
+                                // Modal isolation (Contract C6): suppress POINTER_ENTER / POINTER_MOVE on parent of active ROLE_DIALOG
+                                if hit_s >=s 0 then
+                                    a0 := hit_s
+                                    invoke find_modal_dialog_for_slot
+                                    if r0 >=s 0 then
+                                        hit_s = pstate.SLOT_NONE
+                                    end
+                                end
 
                                 if hit_s <s 0 then
                                     a0 = mem64[stack + frame.lx]
@@ -4206,6 +4230,17 @@ region text, align=16
                                 a0 = smem32[t0 + pstate.CompositorState.capture_slot]
                                 if a0 >=s 0 then
                                     if a0 <s pstate.MAX_SURFACES then
+                                        hit_s := a0
+                                        invoke find_modal_dialog_for_slot
+                                        if r0 >=s 0 then
+                                            addr @t0, pstate.comp
+                                            t1 = pstate.SLOT_NONE
+                                            mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
+                                            a0 := r0
+                                            invoke set_focus
+                                            goto .next_ev
+                                        end
+                                        a0 := hit_s
                                         invoke pstate.slot_ptr
                                         slotp := r0
                                         t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
@@ -4386,12 +4421,16 @@ region text, align=16
 
                                     // Focus window/dialog/key-grab surface on click (or dismiss another key-grab panel)
                                     // BEFORE setting capture_slot so dismiss_key_grab_panel never clobbers the new capture!
+                                    // Contract C1: tag POINTER_DOWN with POINTER_FLAG_ACTIVATING when activating an unfocused window/dialog.
                                     a0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                                     a1 = 0
+                                    a2 = 0
                                     if a0:32 == proto.ROLE_WINDOW then
                                         a1 = 1
+                                        a2 = 1
                                     elseif a0:32 == proto.ROLE_DIALOG then
                                         a1 = 1
+                                        a2 = 1
                                     else
                                         a0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
                                         a0 &= proto.FLAG_KEY_GRAB
@@ -4399,6 +4438,15 @@ region text, align=16
                                             a1 = 1
                                         end
                                     end
+                                    t1 = 0
+                                    if a2 ~= 0 then
+                                        addr @t0, pstate.comp
+                                        a3 = smem32[t0 + pstate.CompositorState.focused_slot]
+                                        if a3 ~= hit_s then
+                                            t1 = proto.POINTER_FLAG_ACTIVATING
+                                        end
+                                    end
+                                    mem64[stack + frame.snap_m] = t1
                                     if a1 ~= 0 then
                                         a0 := hit_s
                                         invoke set_focus
@@ -4423,6 +4471,10 @@ region text, align=16
                                         mem32[t0 + pstate.CompositorState.next_press_serial] = t1:32
                                         mem32[slotp + pstate.SurfaceSlot.press_serial] = t1:32
                                     end
+
+                                    t1 = mem64[stack + frame.snap_m]
+                                    addr @t0, pstate.pending_ptr_flags
+                                    mem32[t0] = t1:32
 
                                     a0 := slotp
                                     a1 = proto.POINTER_DOWN
@@ -4716,6 +4768,10 @@ region text, align=16
                                             invoke pstate.log_cstr
                                         end
 
+                                        // Save updated floating geometry into Spatial Memory
+                                        a0 := slotp
+                                        invoke pstate.spatial_record_save
+
                                         // Log `[porygon] moved <title> to X,Y\n`
                                         addr @a0, str_moved_pfx
                                         invoke pstate.log_cstr
@@ -4747,6 +4803,8 @@ region text, align=16
                                         mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
                                         a0 := slotp
                                         invoke pstate.send_configure
+                                        a0 := slotp
+                                        invoke pstate.spatial_record_save
 
                                         // Log `[porygon] resized <title> to WxH\n`
                                         addr @a0, str_resized_pfx
@@ -4775,6 +4833,7 @@ region text, align=16
                                 end
                                 if a0 >=s 0 then
                                     if a0 <s pstate.MAX_SURFACES then
+                                        hit_s := a0
                                         invoke pstate.slot_ptr
                                         slotp := r0
                                         t0:32 = mem32[slotp + pstate.SurfaceSlot.in_use]
@@ -4786,12 +4845,18 @@ region text, align=16
                                                     t1 = 0
                                                     mem32[slotp + pstate.SurfaceSlot.press_serial] = t1:32
                                                 end
-                                                a0 := slotp
-                                                a1 = proto.POINTER_UP
-                                                a2 = mem64[stack + frame.pxx]
-                                                a3 = mem64[stack + frame.pxy]
-                                                a5 = 0
-                                                invoke send_pointer_event
+                                                // Modal isolation (Contract C6): never leak POINTER_UP into parent of active ROLE_DIALOG
+                                                a0 := hit_s
+                                                invoke find_modal_dialog_for_slot
+                                                if r0 <s 0 then
+                                                    a0 := slotp
+                                                    a1 = proto.POINTER_UP
+                                                    a2 = mem64[stack + frame.pxx]
+                                                    a3 = mem64[stack + frame.pxy]
+                                                    a4:32 = mem32[evp + devt.InputEvent.code]
+                                                    a5 = 0
+                                                    invoke send_pointer_event
+                                                end
                                             end
                                         end
                                     end
@@ -4815,6 +4880,13 @@ region text, align=16
                                         a1 = mem64[stack + frame.ly]
                                         invoke hit_test_logical
                                         hit_s := r0
+                                        if hit_s >=s 0 then
+                                            a0 := hit_s
+                                            invoke find_modal_dialog_for_slot
+                                            if r0 >=s 0 then
+                                                hit_s = pstate.SLOT_NONE
+                                            end
+                                        end
                                         addr @t0, pstate.comp
                                         a0 = smem32[t0 + pstate.CompositorState.hover_slot]
                                         if a0 ~= hit_s then
@@ -4872,6 +4944,13 @@ region text, align=16
                         a0 = smem32[t0 + pstate.CompositorState.hover_slot]
                         if a0 >=s 0 then
                             if a0 <s pstate.MAX_SURFACES then
+                                // Modal isolation (Contract C6): absorb wheel events over parent of active ROLE_DIALOG
+                                hit_s := a0
+                                invoke find_modal_dialog_for_slot
+                                if r0 >=s 0 then
+                                    goto .next_ev
+                                end
+                                a0 := hit_s
                                 invoke pstate.slot_ptr
                                 t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
                                 t1:32 = mem32[r0 + pstate.SurfaceSlot.closing]

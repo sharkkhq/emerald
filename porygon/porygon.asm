@@ -1170,47 +1170,15 @@ region text, exec, align=16
                                         a0:32 = mem32[t1 + pstate.CompositorState.work_h]
                                         mem32[slotp + pstate.SurfaceSlot.height] = a0:32
                                     else
-                                        // Normal floating window: only pull back if top-left titlebar would be unreachable off-screen
-                                        addr @a4, pstate.comp
-                                        a0 = smem32[slotp + pstate.SurfaceSlot.x]
-                                        a2 = smem32[a4 + pstate.CompositorState.work_x]
-                                        a3:32 = mem32[a4 + pstate.CompositorState.work_w]
-                                        a3 += a2
-                                        a3 -= 64
-                                        if a3 <s a2 then
-                                            a3 := a2
-                                        end
-                                        if a0 >s a3 then
-                                            a0 := a3
-                                        end
-                                        a1:32 = mem32[slotp + pstate.SurfaceSlot.width]
-                                        t0 := a0
-                                        t0 += a1
-                                        t1 := a2
-                                        t1 += 64
-                                        if t0 <s t1 then
-                                            a0 := a2
-                                        end
-                                        mem32[slotp + pstate.SurfaceSlot.x] = a0:32
-
-                                        a0 = smem32[slotp + pstate.SurfaceSlot.y]
-                                        a2 = smem32[a4 + pstate.CompositorState.work_y]
-                                        a3:32 = mem32[a4 + pstate.CompositorState.work_h]
-                                        a3 += a2
-                                        a3 -= 38
-                                        if a3 <s a2 then
-                                            a3 := a2
-                                        end
-                                        if a0 >s a3 then
-                                            a0 := a3
-                                        end
-                                        if a0 <s a2 then
-                                            a0 := a2
-                                        end
-                                        mem32[slotp + pstate.SurfaceSlot.y] = a0:32
+                                        // Normal floating window: Contract C5 reachable titlebar clamp
+                                        a0 := slotp
+                                        invoke pstate.clamp_window_to_work_area
                                     end
                                 end
                             end
+                        elseif t0:32 == proto.ROLE_DIALOG then
+                            a0 := slotp
+                            invoke pstate.clamp_window_to_work_area
                         end
 
                         a0 := slotp
@@ -4158,7 +4126,7 @@ region text, exec, align=16
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(old_vmo: u64, old_va: u64, old_mb: u64, map_b: u64, pool_chg: u64, dmg_i: u64, dmg_cnt: u64, surf_px_x: u64, surf_px_y: u64), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(old_vmo: u64, old_va: u64, old_mb: u64, map_b: u64, pool_chg: u64, dmg_i: u64, dmg_cnt: u64, surf_px_x: u64, surf_px_y: u64, sp_rect: u32[4]), align 16
                 sidx := a0
                 invoke pstate.slot_ptr
                 slotp := r0
@@ -4788,6 +4756,10 @@ region text, exec, align=16
                         end
                         mem32[slotp + pstate.SurfaceSlot.x] = a0:32
                         mem32[slotp + pstate.SurfaceSlot.y] = a1:32
+                        a0 := slotp
+                        invoke pstate.clamp_window_to_work_area
+                        a0:32 = mem32[slotp + pstate.SurfaceSlot.x]
+                        a1:32 = mem32[slotp + pstate.SurfaceSlot.y]
                         mem32[slotp + pstate.SurfaceSlot.saved_x] = a0:32
                         mem32[slotp + pstate.SurfaceSlot.saved_y] = a1:32
                     else
@@ -4838,78 +4810,218 @@ region text, exec, align=16
                             end
                         end
 
-                        // Center in work area (above dock clearance) with gentle cascade
-                        addr @t0, pstate.comp
-                        a0:32 = mem32[t0 + pstate.CompositorState.work_x]
-                        a1:32 = mem32[t0 + pstate.CompositorState.work_y]
-                        a2:32 = mem32[t0 + pstate.CompositorState.work_w]
-                        a3 = mem64[stack + frame.old_va]
-                        if a3 >s a1 then
-                            a3 -= a1
-                        else
-                            a3:32 = mem32[t0 + pstate.CompositorState.work_h]
-                        end
-                        t0:32 = mem32[slotp + pstate.SurfaceSlot.width]
-                        t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
-                        if a2 >u t0 then
-                            a2 -= t0
-                            a2 >>= 1
-                            a0 += a2
-                        end
-                        if a3 >u t1 then
-                            a3 -= t1
-                            a3 >>= 1
-                            a1 += a3
-                        end
-                        // Slight cascade for multiple windows ((surface_id - 1) & 3) * 24
-                        a4:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
-                        a4 -= 1
-                        a4 &= 3
-                        t0 = 24
-                        a4 *= t0
-                        a0 += a4
-                        a1 += a4
-
-                        // Clamp so window bottom NEVER overlaps Pelipper dock & top stays below Wingull!
-                        addr @a4, pstate.comp
-                        a2:32 = mem32[a4 + pstate.CompositorState.work_x]
-                        a3:32 = mem32[a4 + pstate.CompositorState.work_w]
-                        a3 += a2
-                        t0:32 = mem32[slotp + pstate.SurfaceSlot.width]
-                        t1 := a0
-                        t1 += t0
-                        if t1 >s a3 then
-                            a0 := a3
-                            a0 -= t0
-                        end
-                        if a0 <s a2 then
-                            a0 := a2
-                        end
-                        a3 = mem64[stack + frame.old_va]
-                        t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
-                        t0 := a1
-                        t0 += t1
-                        if t0 >s a3 then
-                            a1 := a3
-                            a1 -= t1
-                        end
-                        t0 = mem64[stack + frame.old_vmo]
+                        // Placement priority: 1) FLAG_RESTORE_POS hint, 2) Spatial Memory + same-origin cascade, 3) centered work-area cascade
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                        t0 &= proto.FLAG_RESTORE_POS
                         if t0 ~= 0 then
-                            a2:32 = mem32[a4 + pstate.CompositorState.work_y]
-                            a2 += 4
-                            if a1 <s a2 then
-                                a1 := a2
-                            end
+                            a0 = smem32[slotp + pstate.SurfaceSlot.anchor]
+                            a1 = smem32[slotp + pstate.SurfaceSlot.exclusive_zone]
+                            mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                            mem32[slotp + pstate.SurfaceSlot.y] = a1:32
+                            a0 := slotp
+                            invoke pstate.clamp_window_to_work_area
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.x]
+                            a1:32 = mem32[slotp + pstate.SurfaceSlot.y]
+                            mem32[slotp + pstate.SurfaceSlot.saved_x] = a0:32
+                            mem32[slotp + pstate.SurfaceSlot.saved_y] = a1:32
                         else
-                            a2:32 = mem32[a4 + pstate.CompositorState.work_y]
-                            if a1 <s a2 then
-                                a1 := a2
+                            a0 := slotp
+                            addr_stack @a1, frame.sp_rect
+                            invoke pstate.spatial_record_lookup
+                            if r0 ~= 0 then
+                                // Restore size for resizable windows (clamped to [min..work_area])
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                                t0 &= proto.FLAG_RESIZABLE
+                                if t0 ~= 0 then
+                                    addr_stack @t1, frame.sp_rect
+                                    a2:32 = mem32[t1 + 8]
+                                    a3:32 = mem32[t1 + 12]
+                                    addr @t0, pstate.comp
+                                    a4:32 = mem32[t0 + pstate.CompositorState.work_w]
+                                    if a2 >u a4 then
+                                        a2 := a4
+                                    end
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.min_width]
+                                    if a2 <u t1 then
+                                        a2 := t1
+                                    end
+                                    a4 = mem64[stack + frame.old_va]
+                                    a1:32 = mem32[t0 + pstate.CompositorState.work_y]
+                                    a1 += 4
+                                    if a4 >s a1 then
+                                        a4 -= a1
+                                    else
+                                        a4:32 = mem32[t0 + pstate.CompositorState.work_h]
+                                    end
+                                    if a3 >u a4 then
+                                        a3 := a4
+                                    end
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.min_height]
+                                    if a3 <u t1 then
+                                        a3 := t1
+                                    end
+                                    mem32[slotp + pstate.SurfaceSlot.width] = a2:32
+                                    mem32[slotp + pstate.SurfaceSlot.height] = a3:32
+                                    mem32[slotp + pstate.SurfaceSlot.saved_width] = a2:32
+                                    mem32[slotp + pstate.SurfaceSlot.saved_height] = a3:32
+                                end
+
+                                // Restore (x, y) with (+24, +24) cascade if another live window occupies the same origin
+                                addr_stack @t1, frame.sp_rect
+                                a0 = smem32[t1 + 0]
+                                a1 = smem32[t1 + 4]
+                                mem64[stack + frame.surf_px_x] = a0
+                                mem64[stack + frame.surf_px_y] = a1
+                                t0 = 0
+                                mem64[stack + frame.dmg_cnt] = t0       // cascade pass counter (0..7)
+                                while t0 <u 8 do
+                                    t1 = 0
+                                    mem64[stack + frame.pool_chg] = t1  // collision = 0
+                                    a2 = 0
+                                    while a2 <u pstate.MAX_SURFACES do
+                                        if a2 ~= sidx then
+                                            mem64[stack + frame.dmg_i] = a2
+                                            a0 := a2
+                                            invoke pstate.slot_ptr
+                                            a2 = mem64[stack + frame.dmg_i]
+                                            t0:32 = mem32[r0 + pstate.SurfaceSlot.in_use]
+                                            if t0:32 >=u 2 then
+                                                t0:32 = mem32[r0 + pstate.SurfaceSlot.closing]
+                                                if t0:32 == 0 then
+                                                    t0:32 = mem32[r0 + pstate.SurfaceSlot.role]
+                                                    if t0:32 == proto.ROLE_WINDOW then
+                                                        t0:32 = mem32[r0 + pstate.SurfaceSlot.workspace]
+                                                        t1:32 = mem32[slotp + pstate.SurfaceSlot.workspace]
+                                                        if t0:32 == t1:32 then
+                                                            a3 = smem32[r0 + pstate.SurfaceSlot.x]
+                                                            a4 = mem64[stack + frame.surf_px_x]
+                                                            a3 -= a4
+                                                            if a3 <s 0 then
+                                                                a3 = -a3
+                                                            end
+                                                            if a3 <s 12 then
+                                                                a3 = smem32[r0 + pstate.SurfaceSlot.y]
+                                                                a4 = mem64[stack + frame.surf_px_y]
+                                                                a3 -= a4
+                                                                if a3 <s 0 then
+                                                                    a3 = -a3
+                                                                end
+                                                                if a3 <s 12 then
+                                                                    t1 = 1
+                                                                    mem64[stack + frame.pool_chg] = t1
+                                                                end
+                                                            end
+                                                        end
+                                                    end
+                                                end
+                                            end
+                                        end
+                                        a2 += 1
+                                    end
+                                    t1 = mem64[stack + frame.pool_chg]
+                                    if t1 == 0 then
+                                        t0 = 8
+                                    else
+                                        a0 = mem64[stack + frame.surf_px_x]
+                                        a0 += 24
+                                        mem64[stack + frame.surf_px_x] = a0
+                                        a1 = mem64[stack + frame.surf_px_y]
+                                        a1 += 24
+                                        mem64[stack + frame.surf_px_y] = a1
+                                        t0 = mem64[stack + frame.dmg_cnt]
+                                        t0 += 1
+                                        mem64[stack + frame.dmg_cnt] = t0
+                                    end
+                                end
+                                a0 = mem64[stack + frame.surf_px_x]
+                                a1 = mem64[stack + frame.surf_px_y]
+                                mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                                mem32[slotp + pstate.SurfaceSlot.y] = a1:32
+                                a0 := slotp
+                                invoke pstate.clamp_window_to_work_area
+                                a0:32 = mem32[slotp + pstate.SurfaceSlot.x]
+                                a1:32 = mem32[slotp + pstate.SurfaceSlot.y]
+                                mem32[slotp + pstate.SurfaceSlot.saved_x] = a0:32
+                                mem32[slotp + pstate.SurfaceSlot.saved_y] = a1:32
+                            else
+                                // Center in work area (above dock clearance) with gentle cascade
+                                addr @t0, pstate.comp
+                                a0:32 = mem32[t0 + pstate.CompositorState.work_x]
+                                a1:32 = mem32[t0 + pstate.CompositorState.work_y]
+                                a2:32 = mem32[t0 + pstate.CompositorState.work_w]
+                                a3 = mem64[stack + frame.old_va]
+                                if a3 >s a1 then
+                                    a3 -= a1
+                                else
+                                    a3:32 = mem32[t0 + pstate.CompositorState.work_h]
+                                end
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                if a2 >u t0 then
+                                    a2 -= t0
+                                    a2 >>= 1
+                                    a0 += a2
+                                end
+                                if a3 >u t1 then
+                                    a3 -= t1
+                                    a3 >>= 1
+                                    a1 += a3
+                                end
+                                // Slight cascade for multiple windows ((surface_id - 1) & 3) * 24
+                                a4:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
+                                a4 -= 1
+                                a4 &= 3
+                                t0 = 24
+                                a4 *= t0
+                                a0 += a4
+                                a1 += a4
+
+                                // Clamp so window bottom NEVER overlaps Pelipper dock & top stays below Wingull!
+                                addr @a4, pstate.comp
+                                a2:32 = mem32[a4 + pstate.CompositorState.work_x]
+                                a3:32 = mem32[a4 + pstate.CompositorState.work_w]
+                                a3 += a2
+                                t0:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                t1 := a0
+                                t1 += t0
+                                if t1 >s a3 then
+                                    a0 := a3
+                                    a0 -= t0
+                                end
+                                if a0 <s a2 then
+                                    a0 := a2
+                                end
+                                a3 = mem64[stack + frame.old_va]
+                                t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                t0 := a1
+                                t0 += t1
+                                if t0 >s a3 then
+                                    a1 := a3
+                                    a1 -= t1
+                                end
+                                t0 = mem64[stack + frame.old_vmo]
+                                if t0 ~= 0 then
+                                    a2:32 = mem32[a4 + pstate.CompositorState.work_y]
+                                    a2 += 4
+                                    if a1 <s a2 then
+                                        a1 := a2
+                                    end
+                                else
+                                    a2:32 = mem32[a4 + pstate.CompositorState.work_y]
+                                    if a1 <s a2 then
+                                        a1 := a2
+                                    end
+                                end
+                                mem32[slotp + pstate.SurfaceSlot.x] = a0:32
+                                mem32[slotp + pstate.SurfaceSlot.y] = a1:32
+                                a0 := slotp
+                                invoke pstate.clamp_window_to_work_area
+                                a0:32 = mem32[slotp + pstate.SurfaceSlot.x]
+                                a1:32 = mem32[slotp + pstate.SurfaceSlot.y]
+                                mem32[slotp + pstate.SurfaceSlot.saved_x] = a0:32
+                                mem32[slotp + pstate.SurfaceSlot.saved_y] = a1:32
                             end
                         end
-                        mem32[slotp + pstate.SurfaceSlot.x] = a0:32
-                        mem32[slotp + pstate.SurfaceSlot.y] = a1:32
-                        mem32[slotp + pstate.SurfaceSlot.saved_x] = a0:32
-                        mem32[slotp + pstate.SurfaceSlot.saved_y] = a1:32
                     end
 
                     // Log `[porygon] opened <title>\n`

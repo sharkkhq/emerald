@@ -10753,11 +10753,10 @@ on_drop:
 // @hydro-local hit_test_dock x i32 pelipper_core.hydro 1827 1 2 0 4 7
 // @hydro-local hit_test_dock y i32 pelipper_core.hydro 1827 0 0 0 4 3
 // @hydro-local hit_test_dock cy i32 pelipper_core.hydro 1828 0 0 8 4 2
-// @hydro-local hit_test_dock cap_h i32 pelipper_core.hydro 1829 0 0 16 4 2
 // @hydro-local hit_test_dock iw i32 pelipper_core.hydro 1833 1 4 0 4 6
 // @hydro-local hit_test_dock i u32 pelipper_core.hydro 1834 1 0 0 4 4
 // @hydro-local hit_test_dock ix i32 pelipper_core.hydro 1835 1 1 0 4 6
-// @hydro-local hit_test_dock mx i32 pelipper_core.hydro 1840 0 0 24 4 2
+// @hydro-local hit_test_dock mx i32 pelipper_core.hydro 1840 0 0 16 4 2
 // @loc pelipper_core.hydro:1827
 align 4
 hit_test_dock:
@@ -10766,7 +10765,7 @@ hit_test_dock:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l4: u64, l8: u64, e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l7: u64, e0: u64, e1: u64), align 16
             r_s3 := a0
             r_s2 := a1
             r_s2 = sext32(r_s2)
@@ -10779,13 +10778,6 @@ hit_test_dock:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc pelipper_core.hydro:1829
-            a0 := r_s3
-            invoke capsule_h_pt
-            t0 := r0
-            t0:32 := t0:32
-            t0 = sext32(t0)
-            mem64[stack + frame.l4] = t0
         // @loc pelipper_core.hydro:1830
             t0 = mem64[stack + frame.l2]
             t1 = mem64[stack + frame.l3]
@@ -10794,10 +10786,7 @@ hit_test_dock:
             end
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l3]
-            t1 = mem64[stack + frame.l4]
-            t0 += t1
-            t0 = sext32(t0)
+            t0 = smem32[r_s3 + 4]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <s t1 then
@@ -10860,13 +10849,13 @@ hit_test_dock:
             invoke item_x_pt
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l8] = t0
+            mem64[stack + frame.l7] = t0
         // @loc pelipper_core.hydro:1841
-            t0 = mem64[stack + frame.l8]
+            t0 = mem64[stack + frame.l7]
             if r_s2 <s t0 then
                 goto .L238
             end
-            t0 = mem64[stack + frame.l8]
+            t0 = mem64[stack + frame.l7]
             t0 += r_s4
             t0 = sext32(t0)
             if r_s2 >=s t0 then
@@ -12492,7 +12481,7 @@ render_tooltip_pill:
             goto .ret
             .L285:
         // @loc pelipper_core.hydro:2136
-            addr.near @t0, _hstr_9369
+            addr.near @t0, _hstr_9361
             mem64[stack + frame.l4] = t0
         // @loc pelipper_core.hydro:2137
             t0 = 17
@@ -13686,7 +13675,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10400
+            addr.near @t0, _hstr_10392
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -13836,7 +13825,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10509
+            addr.near @t0, _hstr_10501
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -13854,7 +13843,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10521
+            addr.near @t0, _hstr_10513
             a3 := t0
             t0 = 16
             if_abi win64_x64
@@ -14067,7 +14056,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10678
+            addr.near @t0, _hstr_10670
             a3 := t0
             t0 = 17
             if_abi win64_x64
@@ -14085,7 +14074,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10690
+            addr.near @t0, _hstr_10682
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -15615,7 +15604,7 @@ render:
             a0 = mem64[stack + frame.l1]
             addr_stack @t0, frame.l34
             a1 := t0
-            addr.near @t0, _hstr_11882
+            addr.near @t0, _hstr_11874
             a2 := t0
             a3 = 17
             t0 = mem64[stack + frame.l23]
@@ -15833,31 +15822,31 @@ _hstr_7629:
     byte "application-default-icon", 0
 _hstr_7706:
     byte "App", 0
-_hstr_9369:
+_hstr_9361:
     byte "Multitasking View", 0
-_hstr_10400:
+_hstr_10392:
     byte "New Window", 0
-_hstr_10509:
+_hstr_10501:
     byte "Keep in Dock", 0
-_hstr_10521:
+_hstr_10513:
     byte "Remove from Dock", 0
-_hstr_10678:
+_hstr_10670:
     byte "Close All Windows", 0
-_hstr_10690:
+_hstr_10682:
     byte "Close Window", 0
-_hstr_11882:
+_hstr_11874:
     byte "multitasking-view", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=702470a316c5c4676ed0b07d088053cc210bb7a4cee25d6ba7bc04b3d2c888a2 target=portable
-// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=43bc55c1b3829272c663b27132d9bdba9762f628118a05976fac1e31948eb8db
+// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=af7040355b4230c84a6a92b86b8a16564c21c989545d5cb0bf0a7b2b5c6b2a9f
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
 // @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=54ca749cd8314f88c508abe38be3d26396b36752c3a2fe535055e93751e8f99e
-// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=86792ab3ff981538e98adb526143f236e549975314e5813e489979146ea4d13d
+// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=a65b4a474cd4ba28245d41311d1b8be655b3d57049530ed479110f2a674187a1
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=90ab9d65af546356bd67808bedc0a1be3fccca75d461a1d570c319ac4f8d7a5b
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=34faa10490a8e286482044c35e29e247234a54261602f4d6b5c58bd9727f6200

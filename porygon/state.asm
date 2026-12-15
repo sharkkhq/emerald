@@ -251,6 +251,21 @@ assert SurfaceBackdropCache.shift_d   == 0x30
 assert SurfaceBackdropCache.sigma_px  == 0x34
 assert SurfaceBackdropCache.dirty     == 0x38
 
+SPATIAL_CAP = 64
+
+// Parallel Spatial Memory record by (app_id, window_role) — keeps SurfaceSlot.SIZE == 432 intact!
+struct SpatialRecord, layout=c
+    key_hash:   u64         // +0x00  FNV-1a hash of (app_id/title, role, utility/resizable bucket)
+    x:          i32         // +0x08  last logical X (pt)
+    y:          i32         // +0x0C  last logical Y (pt)
+    w:          u32         // +0x10  last logical width (pt)
+    h:          u32         // +0x14  last logical height (pt)
+    lru_tick:   u32         // +0x18  monotonic LRU sequence tick
+    valid:      u32         // +0x1C  1 = populated, 0 = empty
+end
+assert SpatialRecord.SIZE  == 32
+assert SpatialRecord.ALIGN == 8
+
 struct OutputSlot, layout=c
     origin_x_px:        i32         // +0x00  virtual desktop X origin (px)
     origin_y_px:        i32         // +0x04  virtual desktop Y origin (px)
@@ -738,7 +753,7 @@ contract recompute_work_area
     inputs    none
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 96
+    stack_max 256
     stack_net 0
 end
 
@@ -966,6 +981,38 @@ contract broadcast_active_menu
     stack_net 0
 end
 
+contract spatial_key_hash
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract spatial_record_save
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract spatial_record_lookup
+    inputs    abi.arg0, abi.arg1
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract clamp_window_to_work_area
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 128
+    stack_net 0
+end
+
 // ============================================================================
 // Global State Regions (Emitted by porygon.asm)
 // ============================================================================
@@ -1007,6 +1054,9 @@ region bss, nobits, align=16
     surface_swap:           reserve u8[MAX_SURFACES * SurfaceSwapSlot.SIZE]
     surface_backdrop_cache: reserve u8[MAX_SURFACES * SurfaceBackdropCache.SIZE]
     active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
+    spatial_records:        reserve u8[SPATIAL_CAP * SpatialRecord.SIZE]
+    spatial_lru_clock:      reserve u32
+    pending_ptr_flags:      reserve u32
 end
 
 // ============================================================================
@@ -1889,6 +1939,33 @@ region text, align=16
                     t1 = 64
                 end
                 mem32[t0 + CompositorState.work_h] = t1:32
+
+                // Contract C5: ensure all active floating ROLE_WINDOW and ROLE_DIALOG slots remain reachable inside work area
+                i = 0
+                while i <u MAX_SURFACES do
+                    a0 := i
+                    invoke slot_ptr
+                    t0:32 = mem32[r0 + SurfaceSlot.in_use]
+                    if t0:32 >=u 2 then
+                        t0:32 = mem32[r0 + SurfaceSlot.closing]
+                        if t0:32 == 0 then
+                            t0:32 = mem32[r0 + SurfaceSlot.role]
+                            if t0:32 == proto.ROLE_WINDOW then
+                                t1:32 = mem32[r0 + SurfaceSlot.states]
+                                movi @t0, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
+                                t1 &= t0
+                                if t1 == 0 then
+                                    a0 := r0
+                                    invoke clamp_window_to_work_area
+                                end
+                            elseif t0:32 == proto.ROLE_DIALOG then
+                                a0 := r0
+                                invoke clamp_window_to_work_area
+                            end
+                        end
+                    end
+                    i += 1
+                end
             end
             ret
         end
@@ -2681,6 +2758,12 @@ region text, align=16
                 t0:32 = mem32[slotp + SurfaceSlot.role]
                 if t0:32 == proto.ROLE_DIALOG then
                     was_dialog = 1
+                end
+
+                // Save floating window geometry into Spatial Memory before tearing down the slot
+                if was_open:32 >=u 2 then
+                    a0 := slotp
+                    invoke spatial_record_save
                 end
 
                 // Mark old rect dirty before clearing
@@ -3743,6 +3826,375 @@ region text, align=16
                     invoke usys.u_syscall5
                 end
             .bam_done:
+            end
+            ret
+        end
+
+    // spatial_key_hash(slot_ptr) -> ret0 = FNV-1a 64-bit hash (0 if no key)
+    // Hashes app_id (or title if app_id_len == 0) + role + (FLAG_UTILITY | FLAG_RESIZABLE) bucket.
+    align 4
+    spatial_key_hash:
+        do
+            let a0 @ abi.arg0, ptr @ abi.arg1, cnt @ abi.arg2, prime @ abi.arg3, slotp @ abi.arg4
+            let h @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 == 0 then
+                h = 0
+                ret
+            end
+            slotp := a0
+
+            cnt:32 = mem32[slotp + SurfaceSlot.app_id_len]
+            if cnt >u 0 then
+                if cnt >u 47 then
+                    cnt = 47
+                end
+                ptr := slotp
+                ptr += SurfaceSlot.app_id
+            else
+                cnt:32 = mem32[slotp + SurfaceSlot.title_len]
+                if cnt == 0 then
+                    h = 0
+                    ret
+                end
+                if cnt >u 47 then
+                    cnt = 47
+                end
+                ptr := slotp
+                ptr += SurfaceSlot.title
+            end
+
+            movi @h, 0xCBF29CE484222325
+            movi @prime, 0x100000001B3
+            while cnt >u 0 do
+                t0 = mem8[ptr]
+                h ^= t0
+                h *= prime
+                ptr += 1
+                cnt -= 1
+            end
+
+            // Separator byte 0xFF
+            t0 = 0xFF
+            h ^= t0
+            h *= prime
+
+            // Mix role byte
+            t0:32 = mem32[slotp + SurfaceSlot.role]
+            t0 &= 0xFF
+            h ^= t0
+            h *= prime
+
+            // Mix role bucket: bit 0 = FLAG_UTILITY, bit 1 = FLAG_RESIZABLE
+            t1:32 = mem32[slotp + SurfaceSlot.surface_flags]
+            t0 = 0
+            cnt := t1
+            cnt &= proto.FLAG_UTILITY
+            if cnt ~= 0 then
+                t0 |= 1
+            end
+            cnt := t1
+            cnt &= proto.FLAG_RESIZABLE
+            if cnt ~= 0 then
+                t0 |= 2
+            end
+            h ^= t0
+            h *= prime
+
+            if h == 0 then
+                h = 1
+            end
+            ret
+        end
+
+    // spatial_record_save(slot_ptr) — saves floating ROLE_WINDOW (x, y, w, h) into Spatial Memory
+    align 4
+    spatial_record_save:
+        do
+            let slotp @ abi.s0, khash @ abi.s1, free_p @ abi.s2, lru_p @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 == 0 then
+                ret
+            end
+            t0:32 = mem32[a0 + SurfaceSlot.in_use]
+            if t0:32 <u 2 then
+                ret
+            end
+            t0:32 = mem32[a0 + SurfaceSlot.role]
+            if t0:32 ~= proto.ROLE_WINDOW then
+                ret
+            end
+            t0:32 = mem32[a0 + SurfaceSlot.states]
+            movi @t1, proto.STATE_MAXIMIZED | proto.STATE_MINIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
+            t0 &= t1
+            if t0 ~= 0 then
+                ret
+            end
+            t0:32 = mem32[a0 + SurfaceSlot.width]
+            if t0:32 <u 64 then
+                ret
+            end
+            t0:32 = mem32[a0 + SurfaceSlot.height]
+            if t0:32 <u 24 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, align 16
+                slotp := a0
+                invoke spatial_key_hash
+                if r0 == 0 then
+                    goto .done
+                end
+                khash := r0
+
+                addr @t0, spatial_lru_clock
+                a3:32 = mem32[t0]
+                a3 += 1
+                if a3:32 == 0 then
+                    a3 = 1
+                end
+                mem32[t0] = a3:32
+
+                free_p = 0
+                lru_p = 0
+                movi @a2, 0xFFFFFFFF
+                addr @a0, spatial_records
+                a1 = 0
+                while a1 <u SPATIAL_CAP do
+                    t0:32 = mem32[a0 + SpatialRecord.valid]
+                    if t0:32 ~= 0 then
+                        t1 = mem64[a0 + SpatialRecord.key_hash]
+                        if t1 == khash then
+                            t0:32 = mem32[slotp + SurfaceSlot.x]
+                            mem32[a0 + SpatialRecord.x] = t0:32
+                            t0:32 = mem32[slotp + SurfaceSlot.y]
+                            mem32[a0 + SpatialRecord.y] = t0:32
+                            t0:32 = mem32[slotp + SurfaceSlot.width]
+                            mem32[a0 + SpatialRecord.w] = t0:32
+                            t0:32 = mem32[slotp + SurfaceSlot.height]
+                            mem32[a0 + SpatialRecord.h] = t0:32
+                            mem32[a0 + SpatialRecord.lru_tick] = a3:32
+                            goto .done
+                        end
+                        t0:32 = mem32[a0 + SpatialRecord.lru_tick]
+                        if lru_p == 0 then
+                            lru_p := a0
+                            a2 := t0
+                        elseif t0:32 <u a2:32 then
+                            lru_p := a0
+                            a2 := t0
+                        end
+                    else
+                        if free_p == 0 then
+                            free_p := a0
+                        end
+                    end
+                    a0 += SpatialRecord.SIZE
+                    a1 += 1
+                end
+
+                if free_p ~= 0 then
+                    a0 := free_p
+                else
+                    a0 := lru_p
+                end
+                if a0 ~= 0 then
+                    mem64[a0 + SpatialRecord.key_hash] = khash
+                    t0:32 = mem32[slotp + SurfaceSlot.x]
+                    mem32[a0 + SpatialRecord.x] = t0:32
+                    t0:32 = mem32[slotp + SurfaceSlot.y]
+                    mem32[a0 + SpatialRecord.y] = t0:32
+                    t0:32 = mem32[slotp + SurfaceSlot.width]
+                    mem32[a0 + SpatialRecord.w] = t0:32
+                    t0:32 = mem32[slotp + SurfaceSlot.height]
+                    mem32[a0 + SpatialRecord.h] = t0:32
+                    mem32[a0 + SpatialRecord.lru_tick] = a3:32
+                    t0 = 1
+                    mem32[a0 + SpatialRecord.valid] = t0:32
+                end
+            .done:
+            end
+            ret
+        end
+
+    // spatial_record_lookup(slot_ptr, out_xywh: *u32) -> ret0 = 1 if found, 0 otherwise
+    align 4
+    spatial_record_lookup:
+        do
+            let outp @ abi.s0, khash @ abi.s1
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 == 0 then
+                r0 = 0
+                ret
+            end
+            if a1 == 0 then
+                r0 = 0
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, align 16
+                outp := a1
+                invoke spatial_key_hash
+                if r0 == 0 then
+                    goto .miss
+                end
+                khash := r0
+
+                addr @a0, spatial_records
+                a1 = 0
+                while a1 <u SPATIAL_CAP do
+                    t0:32 = mem32[a0 + SpatialRecord.valid]
+                    if t0:32 ~= 0 then
+                        t1 = mem64[a0 + SpatialRecord.key_hash]
+                        if t1 == khash then
+                            t0:32 = mem32[a0 + SpatialRecord.x]
+                            mem32[outp + 0] = t0:32
+                            t0:32 = mem32[a0 + SpatialRecord.y]
+                            mem32[outp + 4] = t0:32
+                            t0:32 = mem32[a0 + SpatialRecord.w]
+                            mem32[outp + 8] = t0:32
+                            t0:32 = mem32[a0 + SpatialRecord.h]
+                            mem32[outp + 12] = t0:32
+
+                            addr @a2, spatial_lru_clock
+                            t0:32 = mem32[a2]
+                            t0 += 1
+                            if t0:32 == 0 then
+                                t0 = 1
+                            end
+                            mem32[a2] = t0:32
+                            mem32[a0 + SpatialRecord.lru_tick] = t0:32
+                            r0 = 1
+                            goto .done
+                        end
+                    end
+                    a0 += SpatialRecord.SIZE
+                    a1 += 1
+                end
+            .miss:
+                r0 = 0
+            .done:
+            end
+            ret
+        end
+
+    // clamp_window_to_work_area(slot_ptr) — Contract C5: guarantees reachable titlebar inside work area
+    align 4
+    clamp_window_to_work_area:
+        do
+            let slotp @ abi.s0, wx @ abi.s1, wy @ abi.s2, ww @ abi.s3, wh @ abi.s4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 == 0 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
+                slotp := a0
+                addr @t0, comp
+                wx = smem32[t0 + CompositorState.work_x]
+                wy = smem32[t0 + CompositorState.work_y]
+                ww = smem32[t0 + CompositorState.work_w]
+                wh = smem32[t0 + CompositorState.work_h]
+
+                if ww <=s 0 then
+                    wx = 0
+                    wy = 0
+                    a0:32 = mem32[t0 + CompositorState.screen_w]
+                    a1:32 = mem32[t0 + CompositorState.scale_q16]
+                    invoke math.px_to_pt
+                    ww := r0
+                    if ww <s 64 then
+                        ww = 64
+                    end
+                    addr @t0, comp
+                    a0:32 = mem32[t0 + CompositorState.screen_h]
+                    a1:32 = mem32[t0 + CompositorState.scale_q16]
+                    invoke math.px_to_pt
+                    wh := r0
+                    if wh <s 64 then
+                        wh = 64
+                    end
+                elseif wh <=s 0 then
+                    wx = 0
+                    wy = 0
+                    a0:32 = mem32[t0 + CompositorState.screen_w]
+                    a1:32 = mem32[t0 + CompositorState.scale_q16]
+                    invoke math.px_to_pt
+                    ww := r0
+                    if ww <s 64 then
+                        ww = 64
+                    end
+                    addr @t0, comp
+                    a0:32 = mem32[t0 + CompositorState.screen_h]
+                    a1:32 = mem32[t0 + CompositorState.scale_q16]
+                    invoke math.px_to_pt
+                    wh := r0
+                    if wh <s 64 then
+                        wh = 64
+                    end
+                end
+
+                // Horizontal clamp: at least min(w, 80) pt of titlebar inside [wx, wx + ww)
+                a0 = smem32[slotp + SurfaceSlot.x]
+                a1 = smem32[slotp + SurfaceSlot.width]
+                if a1 <s 1 then
+                    a1 = 1
+                end
+                a2 = 80
+                if a1 <s a2 then
+                    a2 := a1
+                end
+                // min_x = wx + min_vis_x - w
+                t0 := wx
+                t0 += a2
+                t0 -= a1
+                // max_x = wx + ww - min_vis_x
+                t1 := wx
+                t1 += ww
+                t1 -= a2
+                if a0 <s t0 then
+                    a0 := t0
+                end
+                if a0 <s wx then
+                    if a1 <=s ww then
+                        a0 := wx
+                    end
+                end
+                if a0 >s t1 then
+                    a0 := t1
+                end
+                mem32[slotp + SurfaceSlot.x] = a0:32
+
+                // Vertical clamp: titlebar ALWAYS below Wingull (y >= wy) and inside bottom of work area
+                a0 = smem32[slotp + SurfaceSlot.y]
+                a1 = smem32[slotp + SurfaceSlot.height]
+                if a1 <s 1 then
+                    a1 = 1
+                end
+                a2 = 44
+                if a1 <s a2 then
+                    a2 := a1
+                end
+                // max_y = wy + wh - min(h, 44)
+                t1 := wy
+                t1 += wh
+                t1 -= a2
+                if t1 <s wy then
+                    t1 := wy
+                end
+                if a0 >s t1 then
+                    a0 := t1
+                end
+                if a0 <s wy then
+                    a0 := wy
+                end
+                mem32[slotp + SurfaceSlot.y] = a0:32
             end
             ret
         end

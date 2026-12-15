@@ -244,6 +244,7 @@ export struct PanelState
     popover:          u32
     bar_press_pop:    u32       // active popover snapshot on top-bar POINTER_DOWN
     scrubbed_bar:     u32       // 1 if active popover was just switched via top-bar hover-scrubbing
+    opened_on_down:   u32       // 1 if a pull-down top-bar menu opened immediately on POINTER_DOWN
     hover_zone:       i32
     pressed_zone:     i32
     clock_minute:     u32
@@ -1129,6 +1130,7 @@ region text
         st.popover = POPOVER_NONE
         st.bar_press_pop = POPOVER_NONE
         st.scrubbed_bar = 0
+        st.opened_on_down = 0
         st.closing_popover = POPOVER_NONE
         st.pop_anim_q16 = 0
         st.pop_start_q16 = 0
@@ -1981,15 +1983,20 @@ region text
             return ZONE_BAR_APPS
         end
         // Global Menu Bar strip: [Bold AppName] [File] [Edit] [View] [Window] [Help] ...
+        // Extend each title's hit range right up to the next title's start (eliminates 2pt dead gap!)
         for mi in 0 ..< st.bar_menu_count do
             local mx: i32 = st.bar_menu_x[mi]
-            local mw: i32 = st.bar_menu_w[mi]
-            if x >= mx and x < (mx + mw) then
+            local m_end: i32 = mx + st.bar_menu_w[mi]
+            if (mi + 1) < st.bar_menu_count then
+                m_end = st.bar_menu_x[mi + 1]
+            end
+            if x >= mx and x < m_end then
                 return ZONE_BAR_MENU_BASE + (mi as i32)
             end
         end
         local rx_pt: i32 = st.width_pt - 96
-        if x >= (rx_pt + 50) and x < (rx_pt + 80) then
+        // Fitts's Law: extend right-most top-bar target to st.width_pt so (screen_w - 1, 0) is an infinite corner target
+        if x >= (rx_pt + 50) and x < st.width_pt then
             return ZONE_BAR_QUICK
         end
         if x >= (rx_pt + 22) and x < (rx_pt + 50) then
@@ -2746,8 +2753,35 @@ region text
         if kind == proto.POINTER_DOWN and button == 1 then
             st.pressed_zone = hz
             st.bar_press_pop = st.popover
+            st.opened_on_down = 0
             if st.popover == POPOVER_QUICK and hz == ZONE_QUICK_AUDIO_BAR then
                 return apply_audio_bar_x(st, x, out_act)
+            end
+            // Pull-down menus: open immediately on POINTER_DOWN over Omega or Global Menu Bar titles
+            if hz == ZONE_BAR_OMEGA then
+                if st.popover ~= POPOVER_OMEGA then
+                    st.opened_on_down = 1
+                    st.scrubbed_bar = 0
+                    set_popover(st, POPOVER_OMEGA, out_act)
+                    return out_act.kind
+                end
+                return ACTION_NONE
+            end
+            if hz >= ZONE_BAR_MENU_BASE and hz < (ZONE_BAR_MENU_BASE + (st.bar_menu_count as i32)) then
+                local mi: i32 = hz - ZONE_BAR_MENU_BASE
+                if st.popover ~= POPOVER_APP_MENU or st.open_menu_idx ~= mi then
+                    st.opened_on_down = 1
+                    st.scrubbed_bar = 0
+                    st.open_menu_idx = mi
+                    st.menu_sel_item = -1
+                    if st.popover ~= POPOVER_APP_MENU then
+                        set_popover(st, POPOVER_APP_MENU, out_act)
+                        return out_act.kind
+                    else
+                        st.dirty = 1
+                    end
+                end
+                return ACTION_NONE
             end
             if st.popover ~= POPOVER_NONE and hz == ZONE_NONE and y >= (BAR_HEIGHT_PT as i32) then
                 if not point_in_active_popover(st, x, y) then
@@ -2774,9 +2808,18 @@ region text
 
         if kind == proto.POINTER_UP and button == 1 then
             local pz: i32 = st.pressed_zone
+            local was_opened_on_down: u32 = st.opened_on_down
             st.pressed_zone = ZONE_NONE
+            st.opened_on_down = 0
             if pz == ZONE_QUICK_AUDIO_BAR and st.popover == POPOVER_QUICK then
                 return apply_audio_bar_x(st, x, out_act)
+            end
+            // Pull-down press-drag-release: releasing over an open menu item executes it immediately
+            if st.popover == POPOVER_OMEGA and hz >= ZONE_OMEGA_BASE and hz < (ZONE_OMEGA_BASE + (OMEGA_ITEM_COUNT as i32)) then
+                return trigger_omega_item(st, (hz - ZONE_OMEGA_BASE) as u32, out_act)
+            end
+            if st.popover == POPOVER_APP_MENU and st.open_menu_idx >= 0 and hz >= ZONE_MENU_ITEM_BASE then
+                return trigger_app_menu_item(st, st.open_menu_idx as u32, (hz - ZONE_MENU_ITEM_BASE) as u32, out_act)
             end
             if pz == ZONE_NONE or pz ~= hz then
                 return ACTION_NONE
@@ -2785,6 +2828,11 @@ region text
             // Top-bar triggers
             local bar_pop: u32 = zone_to_popover(pz)
             if bar_pop ~= POPOVER_NONE then
+                // Click-click preservation: if POINTER_DOWN just opened this pull-down menu, keep it open on release
+                if was_opened_on_down ~= 0 and st.popover == bar_pop then
+                    st.scrubbed_bar = 0
+                    return ACTION_NONE
+                end
                 if bar_pop == POPOVER_APP_MENU then
                     local mi: i32 = pz - ZONE_BAR_MENU_BASE
                     if st.scrubbed_bar ~= 0 and st.popover == POPOVER_APP_MENU and st.open_menu_idx == mi then
