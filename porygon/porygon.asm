@@ -1618,6 +1618,8 @@ region text, exec, align=16
                                 mem32[t1 + t0] = a1:32
                                 addr @t1, pstate.surface_blur_sigma
                                 mem16[t1 + i * 2] = a1
+                                a0 := i
+                                invoke pstate.free_backdrop_cache
                                 rxh = 0
                             end
                             break
@@ -1673,6 +1675,8 @@ region text, exec, align=16
                                     mem32[t1 + t0] = a1:32
                                     addr @t1, pstate.surface_blur_sigma
                                     mem16[t1 + i * 2] = a1
+                                    a0 := i
+                                    invoke pstate.free_backdrop_cache
                                     rxh = 0
                                 end
                                 break
@@ -4216,16 +4220,36 @@ region text, exec, align=16
                             if a0:32 == proto.ROLE_PANEL then
                                 a1:32 = mem32[a5 + proto.OpenRequest.role]
                                 if a1:32 == proto.ROLE_PANEL then
+                                    movi @t0, 16384
                                     a2:32 = mem32[a5 + proto.OpenRequest.width]
                                     if a2 <u 64 then
                                         a2 = 400
+                                    elseif a2 >u t0 then
+                                        a2 := t0
                                     end
                                     a3:32 = mem32[a5 + proto.OpenRequest.height]
                                     if a3 <u 24 then
                                         a3 = 300
+                                    elseif a3 >u t0 then
+                                        a3 := t0
                                     end
                                     mem64[stack + frame.old_va] = a2            // req_w
                                     mem64[stack + frame.old_mb] = a3            // req_h
+
+                                    // Update CSS backdrop-blur sigma on staged ROLE_PANEL re-open & mark cache dirty
+                                    a0:32 = mem32[a5 + proto.Header.aux]
+                                    if a0 >u 48 then
+                                        a0 = 48
+                                    end
+                                    addr @t0, pstate.surface_blur_sigma
+                                    mem16[t0 + sidx * 2] = a0
+                                    a0 := sidx
+                                    invoke pstate.backdrop_cache_ptr
+                                    if r0 ~= 0 then
+                                        t1 = 1
+                                        mem32[r0 + pstate.SurfaceBackdropCache.dirty] = t1:32
+                                    end
+                                    addr @a5, rx_msg_buf
                                     a0:32 = mem32[a5 + proto.OpenRequest.exclusive_zone]
                                     mem32[slotp + pstate.SurfaceSlot.pend_excl_zone] = a0:32
                                     a0:32 = mem32[a5 + proto.OpenRequest.surface_flags]
@@ -4430,24 +4454,49 @@ region text, exec, align=16
                     addr @t0, pstate.surface_blur_sigma
                     mem16[t0 + sidx * 2] = a2
 
+                    // Free cached backdrop VMO if FLAG_BACKDROP_BLUR was cleared, else mark dirty for new sigma/geometry
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                    t0 &= proto.FLAG_BACKDROP_BLUR
+                    if t0 == 0 then
+                        a0 := sidx
+                        invoke pstate.free_backdrop_cache
+                    else
+                        a0 := sidx
+                        invoke pstate.backdrop_cache_ptr
+                        if r0 ~= 0 then
+                            t1 = 1
+                            mem32[r0 + pstate.SurfaceBackdropCache.dirty] = t1:32
+                        end
+                    end
+                    addr @a5, rx_msg_buf
+
+                    movi @t0, 16384
                     a2:32 = mem32[a5 + proto.OpenRequest.min_width]
                     if a2 <u 64 then
                         a2 = 120
+                    elseif a2 >u t0 then
+                        a2 := t0
                     end
                     mem32[slotp + pstate.SurfaceSlot.min_width] = a2:32
                     a3:32 = mem32[a5 + proto.OpenRequest.min_height]
                     if a3 <u 48 then
                         a3 = 80
+                    elseif a3 >u t0 then
+                        a3 := t0
                     end
                     mem32[slotp + pstate.SurfaceSlot.min_height] = a3:32
 
                     a2:32 = mem32[a5 + proto.OpenRequest.width]
                     if a2 <u 64 then
                         a2 = 400
+                    elseif a2 >u t0 then
+                        a2 := t0
                     end
                     a3:32 = mem32[a5 + proto.OpenRequest.height]
                     if a3 <u 24 then
                         a3 = 300
+                    elseif a3 >u t0 then
+                        a3 := t0
                     end
                     mem32[slotp + pstate.SurfaceSlot.width] = a2:32
                     mem32[slotp + pstate.SurfaceSlot.height] = a3:32
@@ -5628,6 +5677,13 @@ region text, exec, align=16
                                 a3:32 = mem32[slotp + pstate.SurfaceSlot.height]
                                 a4 = pstate.SHADOW_MARGIN_PT
                                 invoke pstate.add_dirty_logical
+                                a0 := sidx
+                                a1 = smem32[slotp + pstate.SurfaceSlot.x]
+                                a2 = smem32[slotp + pstate.SurfaceSlot.y]
+                                a3:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                a4:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                a5 = pstate.SHADOW_MARGIN_PT
+                                invoke pstate.invalidate_backdrops_above_logical
                             end
 
                             // 2. Promote staged geometry & flags atomically
@@ -5657,6 +5713,20 @@ region text, exec, align=16
                                 mem32[slotp + pstate.SurfaceSlot.surface_flags] = a1:32
                                 t0 = 0
                                 mem32[slotp + pstate.SurfaceSlot.pend_has_sflags] = t0:32
+                            end
+                            // Free backdrop cache if FLAG_BACKDROP_BLUR was cleared, else mark own cache dirty for new geometry
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.surface_flags]
+                            t0 &= proto.FLAG_BACKDROP_BLUR
+                            if t0 == 0 then
+                                a0 := sidx
+                                invoke pstate.free_backdrop_cache
+                            else
+                                a0 := sidx
+                                invoke pstate.backdrop_cache_ptr
+                                if r0 ~= 0 then
+                                    t1 = 1
+                                    mem32[r0 + pstate.SurfaceBackdropCache.dirty] = t1:32
+                                end
                             end
                             t0 = 0
                             mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t0:32
@@ -5833,7 +5903,22 @@ region text, exec, align=16
                         a1 += t1
                         a2:32 = mem32[a4 + proto.DamageRect.width]
                         a3:32 = mem32[a4 + proto.DamageRect.height]
+                        mem64[stack + frame.old_vmo] = a0
+                        mem64[stack + frame.old_va] = a1
+                        t1 := a0
+                        t1 += a2
+                        mem64[stack + frame.old_mb] = t1
+                        t1 := a1
+                        t1 += a3
+                        mem64[stack + frame.pool_chg] = t1
                         invoke pstate.add_dirty_px
+                        // Invalidate ONLY blurred backdrops strictly ABOVE sidx (NEVER invalidates sidx itself!)
+                        a0 := sidx
+                        a1 = mem64[stack + frame.old_vmo]
+                        a2 = mem64[stack + frame.old_va]
+                        a3 = mem64[stack + frame.old_mb]
+                        a4 = mem64[stack + frame.pool_chg]
+                        invoke pstate.invalidate_backdrops_above
                         t0 = mem64[stack + frame.dmg_i]
                         t0 += 1
                         mem64[stack + frame.dmg_i] = t0
@@ -5848,6 +5933,13 @@ region text, exec, align=16
                     a3:32 = mem32[slotp + pstate.SurfaceSlot.height]
                     a4 = pstate.SHADOW_MARGIN_PT
                     invoke pstate.add_dirty_logical
+                    a0 := sidx
+                    a1 = smem32[slotp + pstate.SurfaceSlot.x]
+                    a2 = smem32[slotp + pstate.SurfaceSlot.y]
+                    a3:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                    a4:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                    a5 = pstate.SHADOW_MARGIN_PT
+                    invoke pstate.invalidate_backdrops_above_logical
 
                 // ---- MSG_SET_TITLE ----
                 when proto.MSG_SET_TITLE then
@@ -6409,6 +6501,13 @@ region text, exec, align=16
                             a1 &= 0xFFFF
                             a2 := a0
                             a2 &= 0xFFFF
+                            movi @t0, 16384
+                            if a1 >u t0 then
+                                a1 := t0
+                            end
+                            if a2 >u t0 then
+                                a2 := t0
+                            end
                             if a1 >u 0 then
                                 if a2 >u 0 then
                                     t0:32 = mem32[slotp + pstate.SurfaceSlot.min_width]
@@ -6598,6 +6697,8 @@ region text, exec, align=16
                                                 mem32[t1 + t0] = a1:32
                                                 addr @t1, pstate.surface_blur_sigma
                                                 mem16[t1 + a4 * 2] = a1
+                                                a0 := a4
+                                                invoke pstate.free_backdrop_cache
                                                 rxh = 0
                                             end
                                         end

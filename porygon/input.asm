@@ -588,6 +588,7 @@ region text, align=16
                             t1 += 1
                             mem32[t0 + pstate.CompositorState.next_z_order] = t1:32
                             mem32[slotp + pstate.SurfaceSlot.z_order] = t1:32
+                            invoke pstate.invalidate_all_backdrop_caches
                         end
                     end
                     goto .done
@@ -663,6 +664,7 @@ region text, align=16
                                 t1 += 1
                                 mem32[t0 + pstate.CompositorState.next_z_order] = t1:32
                                 mem32[slotp + pstate.SurfaceSlot.z_order] = t1:32
+                                invoke pstate.invalidate_all_backdrop_caches
 
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.states]
                                 t0 |= proto.STATE_FOCUSED
@@ -948,7 +950,7 @@ region text, align=16
     apply_window_state:
         do
             let sidx @ abi.s0, req @ abi.s1, slotp @ abi.s2
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
 
             if a0 >=u pstate.MAX_SURFACES then
@@ -985,6 +987,19 @@ region text, align=16
                     a3:32 = mem32[slotp + pstate.SurfaceSlot.height]
                     a4 = pstate.SHADOW_MARGIN_PT
                     invoke pstate.add_dirty_logical
+                    a0 := sidx
+                    a1 = smem32[slotp + pstate.SurfaceSlot.x]
+                    a2 = smem32[slotp + pstate.SurfaceSlot.y]
+                    a3:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                    a4:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                    a5 = pstate.SHADOW_MARGIN_PT
+                    invoke pstate.invalidate_backdrops_above_logical
+                    a0 := sidx
+                    invoke pstate.backdrop_cache_ptr
+                    if r0 ~= 0 then
+                        t1 = 1
+                        mem32[r0 + pstate.SurfaceBackdropCache.dirty] = t1:32
+                    end
 
                     addr @t0, pstate.comp
                     t1:32 = mem32[t0 + pstate.CompositorState.capture_slot]
@@ -2747,6 +2762,34 @@ region text, align=16
                 end
                 a4 = pstate.SHADOW_MARGIN_PT
                 invoke pstate.add_dirty_logical
+                addr @t0, pstate.comp
+                a0 = smem32[t0 + pstate.CompositorState.grab_slot]
+                a1 = smem32[slotp + pstate.SurfaceSlot.x]
+                a2 = smem32[slotp + pstate.SurfaceSlot.y]
+                a3:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                a4:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                t0 = mem64[stack + frame.act_w_pt]
+                if t0 >s a3 then
+                    t1 = mem64[stack + frame.gedges]
+                    t1 &= proto.EDGE_LEFT
+                    if t1 ~= 0 then
+                        a1 += a3
+                        a1 -= t0
+                    end
+                    a3 := t0
+                end
+                t0 = mem64[stack + frame.act_h_pt]
+                if t0 >s a4 then
+                    t1 = mem64[stack + frame.gedges]
+                    t1 &= proto.EDGE_TOP
+                    if t1 ~= 0 then
+                        a2 += a4
+                        a2 -= t0
+                    end
+                    a4 := t0
+                end
+                a5 = pstate.SHADOW_MARGIN_PT
+                invoke pstate.invalidate_backdrops_above_logical
 
                 t0 = mem64[stack + frame.gmode]
                 if t0 == pstate.GRAB_MOVE then
@@ -2988,6 +3031,40 @@ region text, align=16
                 end
                 a4 = pstate.SHADOW_MARGIN_PT
                 invoke pstate.add_dirty_logical
+                addr @t0, pstate.comp
+                a0 = smem32[t0 + pstate.CompositorState.grab_slot]
+                a1 = smem32[slotp + pstate.SurfaceSlot.x]
+                a2 = smem32[slotp + pstate.SurfaceSlot.y]
+                a3:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                a4:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                t0 = mem64[stack + frame.act_w_pt]
+                if t0 >s a3 then
+                    t1 = mem64[stack + frame.gedges]
+                    t1 &= proto.EDGE_LEFT
+                    if t1 ~= 0 then
+                        a1 += a3
+                        a1 -= t0
+                    end
+                    a3 := t0
+                end
+                t0 = mem64[stack + frame.act_h_pt]
+                if t0 >s a4 then
+                    t1 = mem64[stack + frame.gedges]
+                    t1 &= proto.EDGE_TOP
+                    if t1 ~= 0 then
+                        a2 += a4
+                        a2 -= t0
+                    end
+                    a4 := t0
+                end
+                a5 = pstate.SHADOW_MARGIN_PT
+                invoke pstate.invalidate_backdrops_above_logical
+                a0 := slotp
+                invoke pstate.backdrop_cache_for_ptr
+                if r0 ~= 0 then
+                    t1 = 1
+                    mem32[r0 + pstate.SurfaceBackdropCache.dirty] = t1:32
+                end
 
                 t0 = mem64[stack + frame.size_chg]
                 if t0 ~= 0 then

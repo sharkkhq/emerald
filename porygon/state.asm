@@ -219,6 +219,38 @@ assert SurfaceSwapSlot.ALIGN == 8
 assert SurfaceSwapSlot.sub_vmo == 0x10
 assert SurfaceSwapSlot.sub_vp_x == 0x50
 
+// Parallel per-surface cached downsampled linear12 u16[4] backdrop pyramid
+// (keeps SurfaceSlot.SIZE == 432 & CompositorState offsets 100% intact for VAPOR!)
+struct SurfaceBackdropCache, layout=c
+    vmo_h:      u64         // +0x00  RW VmObj handle (0 = unallocated)
+    va:         u64         // +0x08  mapped linear12 u16[4] coarse pyramid VA (0 = unallocated)
+    cap_bytes:  u64         // +0x10  allocated VMO capacity in bytes (page-aligned)
+    cached_x0:  i32         // +0x18  screen-clipped downsample origin x (px)
+    cached_y0:  i32         // +0x1C  screen-clipped downsample origin y (px)
+    cached_w:   u32         // +0x20  screen-clipped downsample width (px)
+    cached_h:   u32         // +0x24  screen-clipped downsample height (px)
+    dw:         u32         // +0x28  coarse pyramid width (texels)
+    dh:         u32         // +0x2C  coarse pyramid height (texels)
+    shift_d:    u32         // +0x30  downsample shift (0..5)
+    sigma_px:   u32         // +0x34  cached CSS blur sigma (px)
+    dirty:      u32         // +0x38  non-zero = backdrop cache needs rebuild
+    _pad:       u32         // +0x3C
+end
+assert SurfaceBackdropCache.SIZE      == 64
+assert SurfaceBackdropCache.ALIGN     == 8
+assert SurfaceBackdropCache.vmo_h     == 0x00
+assert SurfaceBackdropCache.va        == 0x08
+assert SurfaceBackdropCache.cap_bytes == 0x10
+assert SurfaceBackdropCache.cached_x0 == 0x18
+assert SurfaceBackdropCache.cached_y0 == 0x1C
+assert SurfaceBackdropCache.cached_w  == 0x20
+assert SurfaceBackdropCache.cached_h  == 0x24
+assert SurfaceBackdropCache.dw        == 0x28
+assert SurfaceBackdropCache.dh        == 0x2C
+assert SurfaceBackdropCache.shift_d   == 0x30
+assert SurfaceBackdropCache.sigma_px  == 0x34
+assert SurfaceBackdropCache.dirty     == 0x38
+
 struct OutputSlot, layout=c
     origin_x_px:        i32         // +0x00  virtual desktop X origin (px)
     origin_y_px:        i32         // +0x04  virtual desktop Y origin (px)
@@ -598,6 +630,62 @@ contract blur_sigma_for_ptr
     stack_net 0
 end
 
+contract surface_render_rank
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract backdrop_cache_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.t0, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract backdrop_cache_for_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract free_backdrop_cache
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 192
+    stack_net 0
+end
+
+contract invalidate_all_backdrop_caches
+    inputs    none
+    outputs   none
+    clobbers  abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract invalidate_backdrops_above
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 256
+    stack_net 0
+end
+
+contract invalidate_backdrops_above_logical
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
 contract init_swap_slot
     inputs    abi.arg0
     outputs   none
@@ -794,7 +882,7 @@ contract finalize_closing_surface
     inputs    abi.arg0
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 320
+    stack_max 512
     stack_net 0
 end
 
@@ -917,6 +1005,7 @@ region bss, nobits, align=16
     surface_menu_gen:       reserve u32[MAX_SURFACES]
     surface_blur_sigma:     reserve u16[MAX_SURFACES]
     surface_swap:           reserve u8[MAX_SURFACES * SurfaceSwapSlot.SIZE]
+    surface_backdrop_cache: reserve u8[MAX_SURFACES * SurfaceBackdropCache.SIZE]
     active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
 end
 
@@ -1095,6 +1184,399 @@ region text, align=16
             ret
         end
 
+    // surface_render_rank(slot_ptr) -> ret0 = (layer_pass << 32) | z_order
+    // Canonical render-order rank matching build_frame_plan passes (0=window, 1=dialog, 2=panel, 3=popover, 4=overlay).
+    align 4
+    surface_render_rank:
+        do
+            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            t0:32 = mem32[a0 + SurfaceSlot.role]
+            t1 = 0
+            if t0:32 == proto.ROLE_DIALOG then
+                t1 = 1
+            elseif t0:32 == proto.ROLE_PANEL then
+                t1 = 2
+                t0:32 = mem32[a0 + SurfaceSlot.anchor]
+                if t0:32 == proto.ANCHOR_OVERLAY then
+                    t1 = 4
+                end
+            elseif t0:32 == proto.ROLE_POPOVER then
+                t1 = 3
+            end
+            t1 <<= 32
+            r0:32 = mem32[a0 + SurfaceSlot.z_order]
+            r0 |= t1
+            ret
+        end
+
+    // backdrop_cache_ptr(slot_idx) -> *SurfaceBackdropCache (or 0 if out of range)
+    align 4
+    backdrop_cache_ptr:
+        do
+            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0
+            if a0 >=u MAX_SURFACES then
+                r0 = 0
+                ret
+            end
+            r0 := a0
+            r0 <<= 6
+            addr @t0, surface_backdrop_cache
+            r0 += t0
+            ret
+        end
+
+    // backdrop_cache_for_ptr(slot_ptr) -> *SurfaceBackdropCache (or 0 if out of range)
+    align 4
+    backdrop_cache_for_ptr:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0
+            addr @t0, surfaces
+            if a0 <u t0 then
+                r0 = 0
+                ret
+            end
+            a0 -= t0
+            frame save abi.lr, align 16
+                movi @a1, SurfaceSlot.SIZE
+                invoke math.divide_unsigned_64
+                if r0 >=u MAX_SURFACES then
+                    r0 = 0
+                else
+                    r0 <<= 6
+                    addr @t0, surface_backdrop_cache
+                    r0 += t0
+                end
+            end
+            ret
+        end
+
+    // free_backdrop_cache(slot_idx) — zeroes SurfaceBackdropCache BEFORE unmapping & closing RW VMO
+    align 4
+    free_backdrop_cache:
+        do
+            let old_vmo @ abi.s0, old_va @ abi.s1, old_cap @ abi.s2
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, r0 @ abi.ret0
+            if a0 >=u MAX_SURFACES then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
+                invoke backdrop_cache_ptr
+                if r0 ~= 0 then
+                    old_vmo = mem64[r0 + SurfaceBackdropCache.vmo_h]
+                    old_va = mem64[r0 + SurfaceBackdropCache.va]
+                    old_cap = mem64[r0 + SurfaceBackdropCache.cap_bytes]
+                    a0 := r0
+                    a1 = SurfaceBackdropCache.SIZE
+                    invoke mem.zero
+                    if old_vmo ~= 0 then
+                        a0 := old_vmo
+                        a1 := old_va
+                        a2 := old_cap
+                        invoke unmap_and_close_vmo
+                    elseif old_va ~= 0 then
+                        a0 := old_vmo
+                        a1 := old_va
+                        a2 := old_cap
+                        invoke unmap_and_close_vmo
+                    end
+                end
+            end
+            ret
+        end
+
+    // invalidate_all_backdrop_caches() — marks all backdrop caches dirty (clobbers only t0, t1, flags; stack_max 0)
+    align 4
+    invalidate_all_backdrop_caches:
+        do
+            let t0 @ abi.t0, t1 @ abi.t1
+            addr @t0, surface_backdrop_cache
+            t1 = MAX_SURFACES
+            while t1 ~= 0 do
+                mem32[t0 + SurfaceBackdropCache.dirty] = t1:32
+                t0 += SurfaceBackdropCache.SIZE
+                t1 -= 1
+            end
+            ret
+        end
+
+    // invalidate_backdrops_above(src_slot: i64, x0: i32, y0: i32, x1: i32, y1: i32)
+    // Marks dirty=1 on every visible FLAG_BACKDROP_BLUR surface S on active_workspace where
+    // src_slot == SLOT_NONE OR (S != src_slot && render_rank(S) > render_rank(src_slot)),
+    // whenever [x0..x1) x [y0..y1) intersects S's halo-expanded screen rect (or S.geom_anim_q16 < SCALE_ONE).
+    // NEVER invalidates src_slot itself!
+    align 4
+    invalidate_backdrops_above:
+        do
+            let src_s @ abi.s0, s_idx @ abi.s1, slotp @ abi.s2, src_rank @ abi.s3, sc_q @ abi.s4, halo_px @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            a0 = sext32(a0)
+            a1 = sext32(a1)
+            a2 = sext32(a2)
+            a3 = sext32(a3)
+            a4 = sext32(a4)
+            if a3 <=s a1 then
+                ret
+            end
+            if a4 <=s a2 then
+                ret
+            end
+
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rx0: u64, ry0: u64, rx1: u64, ry1: u64, act_ws: u64, sx0: u64, sy0: u64, sx1: u64, sy1: u64), align 16
+                src_s := a0
+                mem64[stack + frame.rx0] = a1
+                mem64[stack + frame.ry0] = a2
+                mem64[stack + frame.rx1] = a3
+                mem64[stack + frame.ry1] = a4
+
+                src_rank = 0
+                if src_s >=s 0 then
+                    if src_s <s MAX_SURFACES then
+                        a0 := src_s
+                        invoke slot_ptr
+                        a0 := r0
+                        invoke surface_render_rank
+                        src_rank := r0
+                    else
+                        src_s = SLOT_NONE
+                    end
+                else
+                    src_s = SLOT_NONE
+                end
+
+                addr @t0, comp
+                sc_q:32 = mem32[t0 + CompositorState.scale_q16]
+                t1:32 = mem32[t0 + CompositorState.active_workspace]
+                mem64[stack + frame.act_ws] = t1
+
+                a0 = SHADOW_MARGIN_PT
+                a1 := sc_q
+                invoke math.scale_q16_min1
+                halo_px := r0
+
+                s_idx = 0
+                while s_idx <u MAX_SURFACES do
+                    if src_s >=s 0 then
+                        if s_idx == src_s then
+                            goto .next_s
+                        end
+                    end
+
+                    a0 := s_idx
+                    invoke slot_ptr
+                    slotp := r0
+                    t0:32 = mem32[slotp + SurfaceSlot.in_use]
+                    if t0:32 <u 2 then
+                        goto .next_s
+                    end
+                    t0:32 = mem32[slotp + SurfaceSlot.surface_flags]
+                    t0 &= proto.FLAG_BACKDROP_BLUR
+                    if t0 == 0 then
+                        goto .next_s
+                    end
+
+                    // Check visibility on active workspace
+                    t0:32 = mem32[slotp + SurfaceSlot.role]
+                    if t0:32 == proto.ROLE_PANEL then
+                        t1:32 = mem32[slotp + SurfaceSlot.panel_visible]
+                        if t1:32 == 0 then
+                            goto .next_s
+                        end
+                        t1:32 = mem32[slotp + SurfaceSlot.anchor]
+                        if t1:32 == proto.ANCHOR_BOTTOM then
+                            addr @t0, comp
+                            a0 = smem32[t0 + CompositorState.dock_slide_px]
+                            a1 = smem32[t0 + CompositorState.dock_slide_target]
+                            if a1 >s 0 then
+                                if a0 >=s a1 then
+                                    goto .next_s
+                                end
+                            end
+                        end
+                    elseif t0:32 == proto.ROLE_WINDOW then
+                        t1:32 = mem32[slotp + SurfaceSlot.states]
+                        t1 &= proto.STATE_MINIMIZED
+                        if t1 ~= 0 then
+                            goto .next_s
+                        end
+                        t1:32 = mem32[slotp + SurfaceSlot.workspace]
+                        a0 = mem64[stack + frame.act_ws]
+                        if t1:32 ~= a0:32 then
+                            goto .next_s
+                        end
+                    elseif t0:32 == proto.ROLE_DIALOG then
+                        t1:32 = mem32[slotp + SurfaceSlot.states]
+                        t1 &= proto.STATE_MINIMIZED
+                        if t1 ~= 0 then
+                            goto .next_s
+                        end
+                        t1:32 = mem32[slotp + SurfaceSlot.workspace]
+                        a0 = mem64[stack + frame.act_ws]
+                        if t1:32 ~= a0:32 then
+                            goto .next_s
+                        end
+                    end
+
+                    // Check render-order rank: only invalidate surfaces strictly ABOVE src_slot
+                    if src_s >=s 0 then
+                        a0 := slotp
+                        invoke surface_render_rank
+                        if r0 <=u src_rank then
+                            goto .next_s
+                        end
+                    end
+
+                    // Unconditionally mark dirty if S is mid-geometry-animation
+                    t0:32 = mem32[slotp + SurfaceSlot.geom_anim_q16]
+                    movi @t1, math.SCALE_ONE
+                    if t0 <u t1 then
+                        a0 := s_idx
+                        invoke backdrop_cache_ptr
+                        t1 = 1
+                        mem32[r0 + SurfaceBackdropCache.dirty] = t1:32
+                        goto .next_s
+                    end
+
+                    // Compute S's halo-expanded physical screen rect and test intersection
+                    a0 = smem32[slotp + SurfaceSlot.x]
+                    a1 := sc_q
+                    invoke math.scale_q16
+                    mem64[stack + frame.sx0] = r0
+
+                    a0 = smem32[slotp + SurfaceSlot.y]
+                    a1 := sc_q
+                    invoke math.scale_q16
+                    t0:32 = mem32[slotp + SurfaceSlot.role]
+                    if t0:32 == proto.ROLE_PANEL then
+                        t0:32 = mem32[slotp + SurfaceSlot.anchor]
+                        if t0:32 == proto.ANCHOR_BOTTOM then
+                            addr @t1, comp
+                            a2 = smem32[t1 + CompositorState.dock_slide_px]
+                            r0 += a2
+                        end
+                    end
+                    mem64[stack + frame.sy0] = r0
+
+                    a0:32 = mem32[slotp + SurfaceSlot.width]
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    t0 = mem64[stack + frame.sx0]
+                    t0 += r0
+                    mem64[stack + frame.sx1] = t0
+
+                    a0:32 = mem32[slotp + SurfaceSlot.height]
+                    a1 := sc_q
+                    invoke math.scale_q16_min1
+                    t0 = mem64[stack + frame.sy0]
+                    t0 += r0
+                    mem64[stack + frame.sy1] = t0
+
+                    // Expand by halo_px & test intersection with [rx0..rx1) x [ry0..ry1)
+                    a0 = mem64[stack + frame.sx0]
+                    a0 -= halo_px
+                    a1 = mem64[stack + frame.sx1]
+                    a1 += halo_px
+                    t0 = mem64[stack + frame.rx0]
+                    t1 = mem64[stack + frame.rx1]
+                    if a1 >s t0 then
+                        if a0 <s t1 then
+                            a2 = mem64[stack + frame.sy0]
+                            a2 -= halo_px
+                            a3 = mem64[stack + frame.sy1]
+                            a3 += halo_px
+                            t0 = mem64[stack + frame.ry0]
+                            t1 = mem64[stack + frame.ry1]
+                            if a3 >s t0 then
+                                if a2 <s t1 then
+                                    a0 := s_idx
+                                    invoke backdrop_cache_ptr
+                                    t1 = 1
+                                    mem32[r0 + SurfaceBackdropCache.dirty] = t1:32
+                                end
+                            end
+                        end
+                    end
+
+                .next_s:
+                    s_idx += 1
+                end
+            end
+            ret
+        end
+
+    // invalidate_backdrops_above_logical(src_slot, lx, ly, lw, lh, margin_pt)
+    // Scales logical rect expanded by margin_pt to physical px and calls invalidate_backdrops_above.
+    align 4
+    invalidate_backdrops_above_logical:
+        do
+            let src_s @ abi.s0, sc_q @ abi.s1, px0 @ abi.s2, py0 @ abi.s3, px1 @ abi.s4, py1 @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, t0 @ abi.t0
+            a3 = sext32(a3)
+            a4 = sext32(a4)
+            if a3 <=s 0 then
+                ret
+            end
+            if a4 <=s 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(lx: u64, ly: u64, lw: u64, lh: u64, mpt: u64), align 16
+                src_s := a0
+                a1 = sext32(a1)
+                a2 = sext32(a2)
+                a5 = sext32(a5)
+                mem64[stack + frame.lx] = a1
+                mem64[stack + frame.ly] = a2
+                mem64[stack + frame.lw] = a3
+                mem64[stack + frame.lh] = a4
+                mem64[stack + frame.mpt] = a5
+
+                addr @t0, comp
+                sc_q:32 = mem32[t0 + CompositorState.scale_q16]
+
+                a0 = mem64[stack + frame.lx]
+                t0 = mem64[stack + frame.mpt]
+                a0 -= t0
+                a1 := sc_q
+                invoke math.scale_q16
+                px0 := r0
+
+                a0 = mem64[stack + frame.ly]
+                t0 = mem64[stack + frame.mpt]
+                a0 -= t0
+                a1 := sc_q
+                invoke math.scale_q16
+                py0 := r0
+
+                a0 = mem64[stack + frame.lx]
+                t0 = mem64[stack + frame.lw]
+                a0 += t0
+                t0 = mem64[stack + frame.mpt]
+                a0 += t0
+                a1 := sc_q
+                invoke math.scale_q16
+                px1 := r0
+
+                a0 = mem64[stack + frame.ly]
+                t0 = mem64[stack + frame.lh]
+                a0 += t0
+                t0 = mem64[stack + frame.mpt]
+                a0 += t0
+                a1 := sc_q
+                invoke math.scale_q16
+                py1 := r0
+
+                a0 := src_s
+                a1 := px0
+                a2 := py0
+                a3 := px1
+                a4 := py1
+                invoke invalidate_backdrops_above
+            end
+            ret
+        end
+
     // init_swap_slot(slot_idx) — zeroes SurfaceSwapSlot and initializes signed front/queued indices to -1
     align 4
     init_swap_slot:
@@ -1198,7 +1680,7 @@ region text, align=16
             mem32[t0 + CompositorState.full_repaint] = t1:32
             t1 = 0
             mem32[t0 + CompositorState.dirty_count] = t1:32
-            ret
+            tail_invoke invalidate_all_backdrop_caches
         end
 
     // add_dirty_px(x: i32, y: i32, w: i32, h: i32)
@@ -2212,8 +2694,19 @@ region text, align=16
                         a3:32 = mem32[slotp + SurfaceSlot.height]
                         a4 = SHADOW_MARGIN_PT
                         invoke add_dirty_logical
+                        a0 := slot_i
+                        a1 = smem32[slotp + SurfaceSlot.x]
+                        a2 = smem32[slotp + SurfaceSlot.y]
+                        a3:32 = mem32[slotp + SurfaceSlot.width]
+                        a4:32 = mem32[slotp + SurfaceSlot.height]
+                        a5 = SHADOW_MARGIN_PT
+                        invoke invalidate_backdrops_above_logical
                     end
                 end
+
+                // Unmap & close cached backdrop blur VMO
+                a0 := slot_i
+                invoke free_backdrop_cache
 
                 // Unmap & close active VMO
                 a0 = mem64[slotp + SurfaceSlot.act_vmo]
@@ -2775,6 +3268,13 @@ region text, align=16
                 ret
             end
             if a2 == 0 then
+                ret
+            end
+            movi @t0, WORKER_BLUR_SCRATCH_PX
+            if a1 >u t0 then
+                ret
+            end
+            if a2 >u t0 then
                 ret
             end
             if a3 <u a1 then
