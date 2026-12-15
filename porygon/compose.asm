@@ -5660,21 +5660,35 @@ region text, align=16
                         invoke math.scale_q16_min1
                         mem64[outp + 32] = r0                           // rad_px
                     elseif t0:32 == proto.ANCHOR_TOP then
-                        // For ANCHOR_TOP panels (Wingull), blur ONLY the exclusive_zone top bar (never empty space below)
-                        a0:32 = mem32[slotp + pstate.SurfaceSlot.exclusive_zone]
-                        if a0:32 == 0 then
-                            a0 = 28
+                        // For ANCHOR_TOP panels (Wingull), blur ONLY the exclusive_zone top bar
+                        // when a window is maximized (has_maximized != 0). When unmaximized, the
+                        // top bar is a full-transparent gradient scrim so wallpaper stays razor-sharp
+                        // (while any active surface_blur_subrect behind popovers/menus still blurs!).
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.has_maximized]
+                        if t1:32 == 0 then
+                            t0 = 0
+                            mem64[outp + 0] = t0
+                            mem64[outp + 8] = t0
+                            mem64[outp + 16] = t0
+                            mem64[outp + 24] = t0
+                            mem64[outp + 32] = t0
+                        else
+                            a0:32 = mem32[slotp + pstate.SurfaceSlot.exclusive_zone]
+                            if a0:32 == 0 then
+                                a0 = 28
+                            end
+                            a1 = mem64[stack + frame.sc_q]
+                            invoke math.scale_q16_min1
+                            if r0 >s px_h then
+                                r0 := px_h
+                            end
+                            t1 := px_y
+                            t1 += r0
+                            mem64[outp + 24] = t1                           // bar_y1
+                            t0 = 0
+                            mem64[outp + 32] = t0                           // rad_px = 0
                         end
-                        a1 = mem64[stack + frame.sc_q]
-                        invoke math.scale_q16_min1
-                        if r0 >s px_h then
-                            r0 := px_h
-                        end
-                        t1 := px_y
-                        t1 += r0
-                        mem64[outp + 24] = t1                           // bar_y1
-                        t0 = 0
-                        mem64[outp + 32] = t0                           // rad_px = 0
                     end
                 end
             end

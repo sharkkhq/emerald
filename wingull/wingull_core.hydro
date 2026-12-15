@@ -176,7 +176,7 @@ const TOAST_Y: i32            = 34
 const TOAST_DURATION_NS: u64  = 4000000000
 
 const DMENU_W: i32            = 208
-const DMENU_H: i32            = 148
+const DMENU_H: i32            = 133
 
 const MAX_NOTIFS: u32         = 8
 const SEARCH_CAP: u32         = 28
@@ -702,6 +702,7 @@ region text
         if icnt == 0 then return false end
         local total_h: i32 = MENU_PAD_Y * 2
         local max_chars: i32 = 18
+        local single_item: bool = false
         local mv: MenuItemView
         for ii in 0 ..< icnt do
             gmenu_item_info(st, sec_idx, ii, &mv)
@@ -711,7 +712,13 @@ region text
                 total_h += MENU_ROW_H
                 local row_c: i32 = (mv.label_len as i32) + (mv.sc_len as i32) + 5
                 if row_c > max_chars then max_chars = row_c end
+                if icnt == 1 then
+                    single_item = true
+                end
             end
+        end
+        if single_item then
+            total_h = 34
         end
         local max_h: i32 = (MENU_CANVAS_H_PT as i32) - 62
         if total_h > max_h then total_h = max_h end
@@ -2005,11 +2012,15 @@ region text
                 h_pt -= cut
             end
             if br.w > 0 and h_pt > 0 then
+                local blur_rad: u32 = 8
+                if active_pop == POPOVER_OMEGA or active_pop == POPOVER_APP_MENU or active_pop == POPOVER_DESKTOP_MENU then
+                    blur_rad = 6
+                end
                 out_req.x_pt = br.x
                 out_req.y_pt = y_pt
                 out_req.w_pt = br.w as u32
                 out_req.h_pt = h_pt as u32
-                out_req.radius_pt = 8
+                out_req.radius_pt = blur_rad
                 out_req.sigma_pt = 14
             end
         elseif st.toast_active ~= 0 and st.notif_count > 0 then
@@ -2188,7 +2199,7 @@ region text
                     end
                 end
             end
-            if ly >= 298 and ly < 336 and lx >= 14 and lx < (CAL_W - 14) then
+            if ly >= 293 and ly < CAL_H then
                 return ZONE_CAL_SETTINGS
             end
             return ZONE_NONE
@@ -2203,7 +2214,7 @@ region text
             if ly >= 14 and ly < 50 and lx >= 14 and lx < (NET_W - 14) then
                 return ZONE_NET_TOGGLE
             end
-            if ly >= 136 and ly < 170 and lx >= 14 and lx < (NET_W - 14) then
+            if ly >= 133 and ly < NET_H then
                 return ZONE_NET_SETTINGS
             end
             return ZONE_NONE
@@ -2218,7 +2229,7 @@ region text
             if ly >= 14 and ly < 50 and lx >= 14 and lx < (NOTIF_W - 14) then
                 return ZONE_NOTIF_DND
             end
-            if ly >= 228 and ly < 260 and lx >= 14 and lx < (NOTIF_W - 14) then
+            if ly >= 225 and ly < NOTIF_H then
                 return ZONE_NOTIF_CLEAR
             end
             return ZONE_NONE
@@ -2285,9 +2296,9 @@ region text
                     return ZONE_QUICK_AUDIO_INC
                 end
             end
-            local foot_y0: i32 = 259
-            if st.audio_present ~= 0 then foot_y0 = 302 end
-            if ly >= foot_y0 and ly < (foot_y0 + 28) and lx >= 14 and lx < (QUICK_W - 14) then
+            local foot_y0: i32 = 255
+            if st.audio_present ~= 0 then foot_y0 = 297 end
+            if ly >= foot_y0 and ly < qh then
                 if has_catalog_app(st, "/Applications/Settings.app", 26) then
                     return ZONE_QUICK_SETTINGS
                 end
@@ -2299,9 +2310,8 @@ region text
             if x < rx or x >= (rx + RES_W) or y < RES_Y or y >= (RES_Y + RES_H) then
                 return ZONE_NONE
             end
-            local lx: i32 = x - rx
             local ly: i32 = y - RES_Y
-            if ly >= 323 and ly < 353 and lx >= 14 and lx < (RES_W - 14) then
+            if ly >= 319 and ly < RES_H then
                 if has_catalog_app(st, "/Applications/Monitor.app", 25) then
                     return ZONE_RES_MONITOR
                 end
@@ -2313,10 +2323,10 @@ region text
                 return ZONE_NONE
             end
             local ly: i32 = y - st.dmenu_y
-            if ly >= 8 and ly < 40 then return ZONE_DMENU_BASE + 0 end
-            if ly >= 40 and ly < 72 then return ZONE_DMENU_BASE + 1 end
-            if ly >= 78 and ly < 110 then return ZONE_DMENU_BASE + 2 end
-            if ly >= 110 and ly < 142 then return ZONE_DMENU_BASE + 3 end
+            if ly >= 6 and ly < 34 then return ZONE_DMENU_BASE + 0 end
+            if ly >= 34 and ly < 62 then return ZONE_DMENU_BASE + 1 end
+            if ly >= 71 and ly < 99 then return ZONE_DMENU_BASE + 2 end
+            if ly >= 99 and ly < 127 then return ZONE_DMENU_BASE + 3 end
             return ZONE_NONE
 
         when POPOVER_OMEGA then
@@ -2344,9 +2354,20 @@ region text
                 return ZONE_NONE
             end
             local ly: i32 = y - br.y
-            local cur_y: i32 = MENU_PAD_Y
             local icnt: u32 = gmenu_item_count(st, st.open_menu_idx as u32)
             local mv: MenuItemView
+            if icnt == 1 then
+                gmenu_item_info(st, st.open_menu_idx as u32, 0, &mv)
+                if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) == 0 then
+                    if ly >= 0 and ly < br.h then
+                        if (mv.flags & (proto.MENU_ITEM_ENABLED as u32)) ~= 0 then
+                            return ZONE_MENU_ITEM_BASE + 0
+                        end
+                    end
+                    return ZONE_NONE
+                end
+            end
+            local cur_y: i32 = MENU_PAD_Y
             for ii in 0 ..< icnt do
                 gmenu_item_info(st, st.open_menu_idx as u32, ii, &mv)
                 if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) ~= 0 then
@@ -3405,7 +3426,9 @@ region text
     end
 
     // Shared Pantheon popover container: soft elevation shadow + rounded card + upward arrow caret
-    function draw_popover_card(st: *const PanelState, env: *const ui.RenderEnv, x_pt: i32, y_pt: i32, size_packed: u64, caret_x_pt: i32)
+    function draw_popover_card_rad(st: *const PanelState, env: *const ui.RenderEnv, xy_packed: u64, size_packed: u64, caret_x_pt: i32, rad_pt: i32)
+        local x_pt: i32 = ((xy_packed >> 32) & 0xFFFFFFFF) as i32
+        local y_pt: i32 = (xy_packed & 0xFFFFFFFF) as i32
         local w_pt: i32 = ((size_packed >> 32) & 0xFFFFFFFF) as i32
         local h_pt: i32 = (size_packed & 0xFFFFFFFF) as i32
         local q: u32 = st.scale_q16
@@ -3417,7 +3440,7 @@ region text
         local y_px: i32 = ui.scale_px(y_pt, q)
         local w_px: i32 = ui.scale_px_min1(w_pt, q)
         local h_px: i32 = ui.scale_px_min1(h_pt, q)
-        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local rad_px: i32 = ui.scale_px_min1(rad_pt, q)
         local bar_h_px: i32 = ui.scale_px_min1(BAR_HEIGHT_PT as i32, q)
 
         // Clip popover shadow & caret below the 28pt top bar
@@ -3483,30 +3506,48 @@ region text
         s.clip_y1 = old_cy1
     end
 
+    function draw_popover_card(st: *const PanelState, env: *const ui.RenderEnv, x_pt: i32, y_pt: i32, size_packed: u64, caret_x_pt: i32)
+        draw_popover_card_rad(st, env, pack_wh(x_pt, y_pt), size_packed, caret_x_pt, 8)
+    end
+
+    function draw_menu_card(st: *const PanelState, env: *const ui.RenderEnv, x_pt: i32, y_pt: i32, size_packed: u64)
+        draw_popover_card_rad(st, env, pack_wh(x_pt, y_pt), size_packed, 0, 6)
+    end
+
     // End-to-end full-bleed panel hover strip: flush inside the left & right 1px panel border,
-    // radius = 0, clipping bottom corners to rad_px - 1 when touching the card's rounded bottom edge.
+    // rounding top/bottom corners to rad_px - 1 ONLY when flush with the card's top/bottom border.
     function draw_panel_row_hover(s: *blit.BlitSurface, card_r: *const ui.Rect, rad_px: i32, row_y_px: i32, row_h_px: i32, fill_c: u32)
         if card_r.w <= 2 or row_h_px <= 0 then return end
         local rx: i32 = card_r.x + 1
         local rw: i32 = card_r.w - 2
+        local min_y: i32 = card_r.y + 1
+        local max_y: i32 = card_r.y + card_r.h - 1
+        local ry: i32 = row_y_px
+        local ry1: i32 = row_y_px + row_h_px
+        if ry < min_y then ry = min_y end
+        if ry1 > max_y then ry1 = max_y end
+        local rh: i32 = ry1 - ry
+        if rh <= 0 then return end
+
+        local top_r: i32 = 0
         local bot_r: i32 = 0
-        if rad_px > 1 and (row_y_px + row_h_px) >= (card_r.y + card_r.h - rad_px) then
-            bot_r = rad_px - 1
-        end
-        if bot_r > 0 then
-            local rh: i32 = row_h_px
-            local max_y: i32 = card_r.y + card_r.h - 1
-            if (row_y_px + rh) > max_y then
-                rh = max_y - row_y_px
+        if rad_px > 1 then
+            if ry <= (card_r.y + 2) then
+                top_r = rad_px - 1
             end
-            if rh <= 0 then return end
+            if (ry + rh) >= (card_r.y + card_r.h - 2) then
+                bot_r = rad_px - 1
+            end
+        end
+
+        if top_r > 0 or bot_r > 0 then
             local spec: surf.CornerBoxSpec = {
                 x = rx,
-                y = row_y_px,
+                y = ry,
                 width = rw,
                 height = rh,
-                radius_tl = 0,
-                radius_tr = 0,
+                radius_tl = top_r,
+                radius_tr = top_r,
                 radius_br = bot_r,
                 radius_bl = bot_r,
                 fill_top_argb = fill_c,
@@ -3518,7 +3559,7 @@ region text
             }
             surf.draw_bordered_box_ex(s, &spec)
         else
-            local r: ui.Rect = { x = rx, y = row_y_px, w = rw, h = row_h_px }
+            local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
             ui.fill_box(s, &r, 0, fill_c)
         end
     end
@@ -4016,8 +4057,9 @@ region text
         end
 
         // Calm "No Events on This Day" divider row
-        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(cy0 + 256, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(1, q))
-        ui.fill_box(env.surface, &r, 0, pal.divider)
+        local card_r: ui.Rect = { x = ui.scale_px(cx, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(CAL_W, q), h = ui.scale_px_min1(CAL_H, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
+        draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(cy0 + 256, q), ui.scale_px_min1(1, q), pal.divider)
         ts.face = font.FACE_SANS_REGULAR as u32
         ts.size_pt = 12
         ts.fg = pal.fg_muted
@@ -4026,18 +4068,18 @@ region text
         ui.draw_text(env, &r, &ts, "No Events on This Day", 21)
 
         // Footer divider + full-width Date & Time Settings… button
-        local card_r: ui.Rect = { x = ui.scale_px(cx, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(CAL_W, q), h = ui.scale_px_min1(CAL_H, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(cy0 + 292, q), ui.scale_px_min1(1, q), pal.divider)
 
+        local foot_y_px: i32 = ui.scale_px(cy0 + 293, q)
+        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
         if st.hover_zone == ZONE_CAL_SETTINGS then
-            draw_panel_row_hover(env.surface, &card_r, rad_px, ui.scale_px(cy0 + 293, q), (card_r.y + card_r.h - 1) - ui.scale_px(cy0 + 293, q), pal.hover_bg)
+            draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 12
         ts.fg = accent_fg
         ts.flags = ui.TEXT_CENTER
-        ui.set_rect(&r, ui.scale_px(cx + 14, q), ui.scale_px(cy0 + 300, q), ui.scale_px_min1(CAL_W - 28, q), ui.scale_px_min1(30, q))
+        ui.set_rect(&r, ui.scale_px(cx + 14, q), foot_y_px, ui.scale_px_min1(CAL_W - 28, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Date & Time Settings…", 23)
     end
 
@@ -4110,16 +4152,20 @@ region text
         local rad_px: i32 = ui.scale_px_min1(8, q)
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(ny0 + 132, q), ui.scale_px_min1(1, q), pal.divider)
 
+        local foot_y_px: i32 = ui.scale_px(ny0 + 133, q)
+        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
         if st.hover_zone == ZONE_NET_SETTINGS then
-            draw_panel_row_hover(env.surface, &card_r, rad_px, ui.scale_px(ny0 + 133, q), (card_r.y + card_r.h - 1) - ui.scale_px(ny0 + 133, q), pal.hover_bg)
+            draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
-        ui.set_rect(&r, ui.scale_px(nx + 22, q), ui.scale_px(ny0 + 145, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        local ico_px: i32 = ui.scale_px_min1(16, q)
+        local ico_y: i32 = foot_y_px + ((foot_h_px - ico_px) >> 1)
+        ui.set_rect(&r, ui.scale_px(nx + 16, q), ico_y, ico_px, ico_px)
         ui.draw_icon(env, &r, "preferences-system-symbolic", 27, pal.fg_muted)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 13
         ts.fg = pal.fg
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(nx + 44, q), ui.scale_px(ny0 + 138, q), ui.scale_px_min1(200, q), ui.scale_px_min1(30, q))
+        ui.set_rect(&r, ui.scale_px(nx + 38, q), foot_y_px, ui.scale_px_min1(NET_W - 54, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Network Settings…", 19)
     end
 
@@ -4192,14 +4238,16 @@ region text
         // Footer divider + Clear All button
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(fy0 + 224, q), ui.scale_px_min1(1, q), pal.divider)
 
+        local foot_y_px: i32 = ui.scale_px(fy0 + 225, q)
+        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
         if st.notif_count > 0 and st.hover_zone == ZONE_NOTIF_CLEAR then
-            draw_panel_row_hover(env.surface, &card_r, rad_px, ui.scale_px(fy0 + 225, q), (card_r.y + card_r.h - 1) - ui.scale_px(fy0 + 225, q), pal.hover_bg)
+            draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 12
         ts.flags = ui.TEXT_CENTER
         if st.notif_count > 0 then ts.fg = pal.fg else ts.fg = pal.fg_muted end
-        ui.set_rect(&r, ui.scale_px(fx + 14, q), ui.scale_px(fy0 + 230, q), ui.scale_px_min1(NOTIF_W - 28, q), ui.scale_px_min1(30, q))
+        ui.set_rect(&r, ui.scale_px(fx + 14, q), foot_y_px, ui.scale_px_min1(NOTIF_W - 28, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Clear All", 9)
     end
 
@@ -4391,10 +4439,11 @@ region text
         end
 
         // Row 6 (when audio.exe is present): Volume mute toggle + '-' / progress bar / '+' (ly 260..288)
+        local card_r: ui.Rect = { x = ui.scale_px(qx, q), y = ui.scale_px(qy0, q), w = ui.scale_px_min1(QUICK_W, q), h = ui.scale_px_min1(qh, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
         local foot_div_y: i32 = 254
         if st.audio_present ~= 0 then
-            ui.set_rect(&r, ui.scale_px(qx + 14, q), ui.scale_px(qy0 + 254, q), ui.scale_px_min1(QUICK_W - 28, q), ui.scale_px_min1(1, q))
-            ui.fill_box(env.surface, &r, 0, pal.divider)
+            draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(qy0 + 254, q), ui.scale_px_min1(1, q), pal.divider)
 
             local vy: i32 = qy0 + 260
             // Mute toggle button (lx = 14..42)
@@ -4469,15 +4518,13 @@ region text
         end
 
         // Footer divider + Display Settings… row (disabled if Settings.app not in catalog)
-        local card_r: ui.Rect = { x = ui.scale_px(qx, q), y = ui.scale_px(qy0, q), w = ui.scale_px_min1(QUICK_W, q), h = ui.scale_px_min1(qh, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(qy0 + foot_div_y, q), ui.scale_px_min1(1, q), pal.divider)
 
         local has_settings: bool = has_catalog_app(st, "/Applications/Settings.app", 26)
-        local fy: i32 = qy0 + foot_div_y + 5
+        local foot_y_px: i32 = ui.scale_px(qy0 + foot_div_y + 1, q)
+        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
         if has_settings and st.hover_zone == ZONE_QUICK_SETTINGS then
-            local frow_y: i32 = ui.scale_px(qy0 + foot_div_y + 1, q)
-            draw_panel_row_hover(env.surface, &card_r, rad_px, frow_y, (card_r.y + card_r.h - 1) - frow_y, pal.hover_bg)
+            draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
         local f_ico_c: u32 = pal.fg_muted
         local f_txt_c: u32 = pal.fg
@@ -4485,13 +4532,15 @@ region text
             f_ico_c = pal.fg_dim
             f_txt_c = pal.fg_dim
         end
-        ui.set_rect(&r, ui.scale_px(qx + 22, q), ui.scale_px(fy + 6, q), ui.scale_px_min1(16, q), ui.scale_px_min1(16, q))
+        local ico_px: i32 = ui.scale_px_min1(16, q)
+        local ico_y: i32 = foot_y_px + ((foot_h_px - ico_px) >> 1)
+        ui.set_rect(&r, ui.scale_px(qx + 16, q), ico_y, ico_px, ico_px)
         ui.draw_icon(env, &r, "preferences-desktop-display-symbolic", 36, f_ico_c)
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 12
         ts.fg = f_txt_c
         ts.flags = 0
-        ui.set_rect(&r, ui.scale_px(qx + 44, q), ui.scale_px(fy, q), ui.scale_px_min1(QUICK_W - 60, q), ui.scale_px_min1(28, q))
+        ui.set_rect(&r, ui.scale_px(qx + 38, q), foot_y_px, ui.scale_px_min1(QUICK_W - 54, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Display Settings…", 19)
     end
 
@@ -4518,21 +4567,21 @@ region text
             flags = 0
         }
 
-        draw_popover_card(st, env, mx, my, pack_wh(DMENU_W, DMENU_H), 0)
+        draw_menu_card(st, env, mx, my, pack_wh(DMENU_W, DMENU_H))
 
         local card_r: ui.Rect = { x = ui.scale_px(mx, q), y = ui.scale_px(my, q), w = ui.scale_px_min1(DMENU_W, q), h = ui.scale_px_min1(DMENU_H, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local rad_px: i32 = ui.scale_px_min1(6, q)
 
         for idx in 0 ..< (4 as i32) do
-            local iy: i32 = my + 8 + idx * 32
-            if idx >= 2 then iy += 6 end
+            local iy: i32 = my + MENU_PAD_Y + idx * 28
+            if idx >= 2 then iy += MENU_SEP_H end
             if st.hover_zone == (ZONE_DMENU_BASE + idx) then
-                draw_panel_row_hover(env.surface, &card_r, rad_px, ui.scale_px(iy, q), ui.scale_px_min1(30, q), accent500)
+                draw_panel_row_hover(env.surface, &card_r, rad_px, ui.scale_px(iy, q), ui.scale_px_min1(28, q), accent500)
                 ts.fg = on_acc
             else
                 ts.fg = pal.fg
             end
-            ui.set_rect(&r, ui.scale_px(mx + 16, q), ui.scale_px(iy, q), ui.scale_px_min1(DMENU_W - 28, q), ui.scale_px_min1(30, q))
+            ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(iy, q), ui.scale_px_min1(DMENU_W - 28, q), ui.scale_px_min1(28, q))
             match idx
             when 0 then ui.draw_text(env, &r, &ts, "Change Wallpaper…", 19)
             when 1 then ui.draw_text(env, &r, &ts, "Display Settings…", 19)
@@ -4541,7 +4590,7 @@ region text
             end
         end
 
-        draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(my + 74, q), ui.scale_px_min1(1, q), pal.divider)
+        draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(my + 66, q), ui.scale_px_min1(1, q), pal.divider)
     end
 
     // ========================================================================
@@ -4585,7 +4634,7 @@ region text
         local on_acc: u32 = color.contrast_ink(accent500)
         local cy0: i32 = OMEGA_Y + slide_pt
 
-        draw_popover_card(st, env, OMEGA_X, cy0, pack_wh(OMEGA_W, OMEGA_H), 0)
+        draw_menu_card(st, env, OMEGA_X, cy0, pack_wh(OMEGA_W, OMEGA_H))
 
         local r: ui.Rect
         local ts: ui.TextStyle = {
@@ -4604,7 +4653,7 @@ region text
         }
 
         local card_r: ui.Rect = { x = ui.scale_px(OMEGA_X, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(OMEGA_W, q), h = ui.scale_px_min1(OMEGA_H, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local rad_px: i32 = ui.scale_px_min1(6, q)
 
         local row_y: [9]i32
         row_y[0] = 6; row_y[1] = 41; row_y[2] = 67; row_y[3] = 102; row_y[4] = 128
@@ -4687,7 +4736,7 @@ region text
         local on_acc: u32 = color.contrast_ink(accent500)
         local cy0: i32 = br.y + slide_pt
 
-        draw_popover_card(st, env, br.x, cy0, pack_wh(br.w, br.h), 0)
+        draw_menu_card(st, env, br.x, cy0, pack_wh(br.w, br.h))
 
         local icnt: u32 = gmenu_item_count(st, sec)
         local any_checked: bool = false
@@ -4717,13 +4766,56 @@ region text
         }
 
         local card_r: ui.Rect = { x = ui.scale_px(br.x, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(br.w, q), h = ui.scale_px_min1(br.h, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local rad_px: i32 = ui.scale_px_min1(6, q)
         local cur_y: i32 = cy0 + MENU_PAD_Y
         local max_y: i32 = cy0 + br.h - MENU_PAD_Y
         local lbl_pad_x: i32 = 14
         if any_checked then lbl_pad_x = 26 end
         local chk_utf8: [3]u8
         chk_utf8[0] = 0xE2; chk_utf8[1] = 0x9C; chk_utf8[2] = 0x93    // U+2713 '✓'
+
+        // Special-case 1-item app menu: 100% edge-to-edge hover on all 4 sides & vertically centered label
+        if icnt == 1 then
+            gmenu_item_info(st, sec, 0, &mv)
+            if (mv.flags & (proto.MENU_ITEM_SEPARATOR as u32)) == 0 then
+                local enabled: bool = ((mv.flags & (proto.MENU_ITEM_ENABLED as u32)) ~= 0)
+                local checked: bool = ((mv.flags & (proto.MENU_ITEM_CHECKED as u32)) ~= 0)
+                local destructive: bool = ((mv.flags & (proto.MENU_ITEM_DESTRUCTIVE as u32)) ~= 0)
+                local is_hov: bool = enabled and (st.hover_zone == (ZONE_MENU_ITEM_BASE + 0) or st.menu_sel_item == 0)
+                if is_hov then
+                    local hc: u32 = accent500
+                    if destructive then hc = 0xFFC6262E end
+                    draw_panel_row_hover(env.surface, &card_r, rad_px, card_r.y + 1, card_r.h - 2, hc)
+                end
+
+                if not enabled then
+                    ts.fg = pal.fg_dim
+                    sc_ts.fg = pal.fg_dim
+                elseif is_hov then
+                    ts.fg = on_acc
+                    if destructive then ts.fg = 0xFFFFFFFF end
+                    sc_ts.fg = 0xD0FFFFFF
+                elseif destructive then
+                    ts.fg = 0xFFE04848
+                    sc_ts.fg = pal.fg_muted
+                else
+                    ts.fg = pal.fg
+                    sc_ts.fg = pal.fg_muted
+                end
+
+                if checked then
+                    ui.set_rect(&r, ui.scale_px(br.x + 10, q), ui.scale_px(cy0, q), ui.scale_px_min1(14, q), ui.scale_px_min1(br.h, q))
+                    ui.draw_text(env, &r, &ts, &chk_utf8[0], 3)
+                end
+                ui.set_rect(&r, ui.scale_px(br.x + lbl_pad_x, q), ui.scale_px(cy0, q), ui.scale_px_min1(br.w - lbl_pad_x - 14, q), ui.scale_px_min1(br.h, q))
+                ui.draw_text(env, &r, &ts, mv.label, mv.label_len as u64)
+                if mv.sc_len > 0 then
+                    ui.set_rect(&r, ui.scale_px(br.x + 14, q), ui.scale_px(cy0, q), ui.scale_px_min1(br.w - 28, q), ui.scale_px_min1(br.h, q))
+                    draw_text_right(env, &r, &sc_ts, mv.sc, mv.sc_len as u64)
+                end
+                return
+            end
+        end
 
         for ii in 0 ..< icnt do
             gmenu_item_info(st, sec, ii, &mv)
@@ -5119,15 +5211,16 @@ region text
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(ry0 + 318, q), ui.scale_px_min1(1, q), pal.divider)
 
         local has_mon: bool = has_catalog_app(st, "/Applications/Monitor.app", 25)
+        local foot_y_px: i32 = ui.scale_px(ry0 + 319, q)
+        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
         if has_mon and st.hover_zone == ZONE_RES_MONITOR then
-            local frow_y: i32 = ui.scale_px(ry0 + 319, q)
-            draw_panel_row_hover(env.surface, &card_r, rad_px, frow_y, (card_r.y + card_r.h - 1) - frow_y, pal.hover_bg)
+            draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
         ts.face = font.FACE_SANS_MEDIUM as u32
         ts.size_pt = 12
         ts.flags = ui.TEXT_CENTER
         if has_mon then ts.fg = accent_fg else ts.fg = pal.fg_dim end
-        ui.set_rect(&r, ui.scale_px(rx + 14, q), ui.scale_px(ry0 + 323, q), ui.scale_px_min1(RES_W - 28, q), ui.scale_px_min1(30, q))
+        ui.set_rect(&r, ui.scale_px(rx + 14, q), foot_y_px, ui.scale_px_min1(RES_W - 28, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Open System Monitor…", 22)
     end
 
@@ -5155,29 +5248,43 @@ region text
             flags = 0
         }
 
-        // 2. Top 28pt HIG Frosted Glass bar background (smooth Light <-> Dark morph + maximized solid blend)
-        local dark_t: u32 = theme_dark_q16(st)
+        // 2. Top 28pt bar: full-transparent gradient scrim when unmaximized (bar_solid_q8 == 0),
+        //    morphing smoothly into Light/Dark frosted glass ONLY when a window is maximized.
         local solid_t: u32 = st.bar_solid_q8
-        local solid_q16: u32 = solid_t * 257
-        if solid_t >= 255 then solid_q16 = 65536 end
+        if solid_t > 255 then solid_t = 255 end
+        local bar_top: u32    = 0x58000000
+        local bar_bot: u32    = 0x08000000
+        local border_bot: u32 = 0
+        local bar_fg: u32     = 0xFFFFFFFF
+        local hover_pill: u32 = 0x18FFFFFF
+        local shadow_bit: u32 = ui.TEXT_SHADOW
+        if solid_t > 0 then
+            local dark_t: u32 = motion.appear_theme_dark_q16(&st.appear)
+            local t_q16: u32  = solid_t * 257
+            if solid_t >= 255 then t_q16 = 65536 end
 
-        local light_top: u32 = color.lerp_linear_rgb(0xCCF4F5F8, 0xFFECEEEF, solid_q16)
-        local light_bot: u32 = color.lerp_linear_rgb(0xC4E4E6EC, 0xFFECEEEF, solid_q16)
-        local dark_top: u32  = color.lerp_linear_rgb(0xB8222428, 0xFF1E1E20, solid_q16)
-        local dark_bot: u32  = color.lerp_linear_rgb(0xB81A1C20, 0xFF1E1E20, solid_q16)
+            local glass_top: u32    = color.lerp_linear_rgb(0xCCF4F5F8, 0xB8222428, dark_t)
+            local glass_bot: u32    = color.lerp_linear_rgb(0xC4E4E6EC, 0xB81A1C20, dark_t)
+            local glass_border: u32 = color.lerp_linear_rgb(0x38000000, 0x90000000, dark_t)
+            local glass_fg: u32     = color.lerp_linear_rgb(0xFF1E1F22, 0xFFF2F3F5, dark_t)
+            local glass_hover: u32  = color.lerp_linear_rgb(0x1C000000, 0x1AFFFFFF, dark_t)
 
-        local bar_top: u32    = color.lerp_linear_rgb(light_top, dark_top, dark_t)
-        local bar_bot: u32    = color.lerp_linear_rgb(light_bot, dark_bot, dark_t)
-        local border_bot: u32 = color.lerp_linear_rgb(0x38000000, 0x90000000, dark_t)
-        local bar_fg: u32     = color.lerp_linear_rgb(0xFF1E1F22, 0xFFF2F3F5, dark_t)
+            bar_top    = color.lerp_linear_rgb(0x58000000, glass_top, t_q16)
+            bar_bot    = color.lerp_linear_rgb(0x08000000, glass_bot, t_q16)
+            bar_fg     = color.lerp_linear_rgb(0xFFFFFFFF, glass_fg, t_q16)
+            hover_pill = color.lerp_linear_rgb(0x18FFFFFF, glass_hover, t_q16)
+            border_bot = ui.scale_alpha_color(glass_border, solid_t)
+            if solid_t >= 128 then shadow_bit = 0 end
+        end
         local bar_fg_dim: u32 = ui.scale_alpha_color(bar_fg, 160)
-        local hover_pill: u32 = color.lerp_linear_rgb(0x1C000000, 0x1AFFFFFF, dark_t)
         local accent500: u32  = live_accent_shade(st, color.SHADE_500 as u32)
         local on_acc: u32     = color.contrast_ink(accent500)
 
         ui.draw_grad_rect(s, &r, bar_top, bar_bot)
-        ui.set_rect(&r, 0, bar_h_px - 1, w_px, 1)
-        ui.fill_box(s, &r, 0, border_bot)
+        if border_bot ~= 0 then
+            ui.set_rect(&r, 0, bar_h_px - 1, w_px, 1)
+            ui.fill_box(s, &r, 0, border_bot)
+        end
 
         // 3a. Far-Left: Capital Omega (Ω) Primary System Panel Trigger (x = 4..34)
         local omega_open: bool = (st.popover == POPOVER_OMEGA)
@@ -5191,8 +5298,13 @@ region text
         omega_utf8[0] = 0xCE; omega_utf8[1] = 0xA9        // U+03A9 'Ω'
         ts.face = font.FACE_SANS_BOLD as u32
         ts.size_pt = 14
-        if omega_open then ts.fg = on_acc else ts.fg = bar_fg end
-        ts.flags = ui.TEXT_CENTER
+        if omega_open then
+            ts.fg = on_acc
+            ts.flags = ui.TEXT_CENTER
+        else
+            ts.fg = bar_fg
+            ts.flags = ui.TEXT_CENTER | shadow_bit
+        end
         ui.set_rect(&r, ui.scale_px(4, q), 0, ui.scale_px_min1(30, q), bar_h_px)
         ui.draw_text(env, &r, &ts, &omega_utf8[0], 2)
 
@@ -5229,8 +5341,13 @@ region text
             else
                 ts.face = font.FACE_SANS_MEDIUM as u32
             end
-            if is_open then ts.fg = on_acc else ts.fg = bar_fg end
-            ts.flags = ui.TEXT_CENTER
+            if is_open then
+                ts.fg = on_acc
+                ts.flags = ui.TEXT_CENTER
+            else
+                ts.fg = bar_fg
+                ts.flags = ui.TEXT_CENTER | shadow_bit
+            end
             ui.set_rect(&r, ui.scale_px(mx, q), 0, ui.scale_px_min1(mw, q), bar_h_px)
             ui.draw_text(env, &r, &ts, tptr, tlen as u64)
         end
@@ -5245,8 +5362,13 @@ region text
             ui.set_rect(&r, ui.scale_px(cx_pt - 78, q), ui.scale_px(3, q), ui.scale_px_min1(156, q), ui.scale_px_min1(22, q))
             ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
-        if cal_open then ts.fg = on_acc else ts.fg = bar_fg end
-        ts.flags = ui.TEXT_CENTER
+        if cal_open then
+            ts.fg = on_acc
+            ts.flags = ui.TEXT_CENTER
+        else
+            ts.fg = bar_fg
+            ts.flags = ui.TEXT_CENTER | shadow_bit
+        end
         ui.set_rect(&r, 0, 0, w_px, bar_h_px)
         ui.draw_text(env, &r, &ts, &st.clock_buf[0], st.clock_len as u64)
 
@@ -5293,7 +5415,7 @@ region text
             end
             bbuf[blen] = 37         // '%'
             blen += 1
-            ts.flags = ui.TEXT_CENTER
+            ts.flags = ui.TEXT_CENTER | shadow_bit
             ui.draw_text(env, &r, &ts, &bbuf[0], blen)
         end
 
@@ -5311,7 +5433,7 @@ region text
         elseif st.keymap_id == (proto.KEYMAP_COLEMAK as u32) then km_lbl = "CM"
         end
         ts.fg = bar_fg
-        ts.flags = ui.TEXT_CENTER
+        ts.flags = ui.TEXT_CENTER | shadow_bit
         ui.draw_text(env, &r, &ts, km_lbl, 2)
 
         // 5b. Live System Resources Indicator (iStat Menus style dual/tri-bar gauge)
