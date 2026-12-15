@@ -125,8 +125,10 @@ struct HostState, layout=c
     cat_vmo:          u64         // +0x60  mapped sealed RO AppCatalog VmObj handle (0 if empty)
     cat_va:           u64         // +0x68  mapped RO VA of cat_vmo
     cat_map_bytes:    u64         // +0x70  page-aligned mapped length of cat_vmo
+    open_pending:     u32         // +0x78  count of in-flight MSG_OPEN requests awaiting EVENT_CONFIGURED
+    _pad_open:        u32         // +0x7C
 end
-assert HostState.SIZE == 0x78
+assert HostState.SIZE == 0x80
 assert HostState.ALIGN == 8
 
 // ============================================================================
@@ -266,10 +268,13 @@ region text, exec, align=16
                 addr @a1, open_req
                 invoke window.open
 
-                // Track expected logical geometry (already clamped against screen_w_pt) to ignore stale bounces
+                // Track expected logical geometry & in-flight MSG_OPEN count to ignore stale bounces
                 addr @t0, hst
                 mem32[t0 + HostState.expected_w] = w_pt:32
                 mem32[t0 + HostState.expected_h] = h_pt:32
+                t1:32 = mem32[t0 + HostState.open_pending]
+                t1 += 1
+                mem32[t0 + HostState.open_pending] = t1:32
 
                 // Pre-size backing buffer pool immediately when already configured (zero flicker / stall!)
                 // Porygon stages ROLE_PANEL geometry on MSG_OPEN and promotes it atomically on MSG_PRESENT,
@@ -686,8 +691,19 @@ region text, exec, align=16
                             end
                         end
 
+                        // Drop stale EVENT_CONFIGURED if a newer MSG_OPEN is still in flight behind it!
+                        addr @t0, hst
+                        t1:32 = mem32[t0 + HostState.open_pending]
+                        if t1:32 >u 0 then
+                            t1 -= 1
+                            mem32[t0 + HostState.open_pending] = t1:32
+                            if t1:32 >u 0 then
+                                goto .drop_h
+                            end
+                        end
+
                         // Accept authoritative Porygon width clamping (ev.width <= expected_w && ev.height == expected_h)
-                        // while still filtering stale pre-resize configures (including double-MSG_OPEN before first configure).
+                        // only when open_pending == 0 and ev.width >= 320 (never poison screen_w_pt with a tiny bogus width).
                         addr @t0, hst
                         a0:32 = mem32[t0 + HostState.expected_w]
                         a1:32 = mem32[t0 + HostState.expected_h]
@@ -699,7 +715,9 @@ region text, exec, align=16
                                 if a2:32 <=u a0:32 then
                                     if a3:32 == a1:32 then
                                         if a2:32 <u a0:32 then
-                                            mem32[t0 + HostState.screen_w_pt] = a2:32
+                                            if a2:32 >=u 320 then
+                                                mem32[t0 + HostState.screen_w_pt] = a2:32
+                                            end
                                         end
                                         t1 = 0
                                         mem32[t0 + HostState.expected_w] = t1:32
@@ -781,6 +799,27 @@ region text, exec, align=16
                             addr @t0, hst
                             t1 = 0
                             mem32[t0 + HostState.wait_configure] = t1:32
+
+                            // Whenever screen_w_pt == 0 (e.g. after scale/monitor grow) and dock is narrower
+                            // than desired_width_pt, grow cleanly back to desired_width_pt!
+                            t1:32 = mem32[t0 + HostState.screen_w_pt]
+                            if t1:32 == 0 then
+                                t1:32 = mem32[t0 + HostState.open_pending]
+                                if t1:32 == 0 then
+                                    addr @a0, dstate
+                                    invoke core.desired_width_pt
+                                    addr @t0, dstate
+                                    t1:32 = mem32[t0 + core.DockState.width_pt]
+                                    if t1:32 <u r0:32 then
+                                        mem64[stack + frame.new_va] = r0
+                                        addr @a0, dstate
+                                        invoke core.desired_height_pt
+                                        a1 := r0
+                                        a0 = mem64[stack + frame.new_va]
+                                        invoke send_dock_open
+                                    end
+                                end
+                            end
                         end
                     end
 

@@ -321,6 +321,17 @@ region text
         return mx + item_w_pt(st) + PAD_X_PT + (DOCK_SIDE_MARGIN_PT as i32)
     end
 
+    function effective_icon_size_pt(st: *const DockState): i32
+        local nat_w: i32 = natural_width_pt(st)
+        if st.width_pt <= 0 or st.width_pt >= nat_w or nat_w <= 0 then
+            return st.icon_size_pt
+        end
+        local scaled: i32 = math.divide_unsigned_32((st.icon_size_pt as u32) * (st.width_pt as u32), nat_w as u32) as i32
+        if scaled < 24 then scaled = 24 end
+        if scaled > st.icon_size_pt then scaled = st.icon_size_pt end
+        return scaled
+    end
+
     function effective_pitch_pt(st: *const DockState): i32
         local nat_pitch: i32 = item_pitch_pt(st)
         local nat_w: i32 = natural_width_pt(st)
@@ -335,7 +346,8 @@ region text
         local deficit: i32 = nat_w - st.width_pt
         local shrink: i32 = math.divide_unsigned_32((deficit + n_pitches - 1) as u32, n_pitches as u32) as i32
         local eff: i32 = nat_pitch - shrink
-        if eff < 16 then eff = 16 end
+        local min_eff: i32 = effective_icon_size_pt(st) + 4
+        if eff < min_eff then eff = min_eff end
         return eff
     end
 
@@ -421,8 +433,8 @@ region text
     end
 
     function ctx_menu_h_pt(st: *const DockState): i32
-        if ctx_menu_has_close(st) then return 114 end
-        return 76
+        if ctx_menu_has_close(st) then return 99 end
+        return 60
     end
 
     function ctx_menu_x_pt(st: *const DockState): i32
@@ -1853,9 +1865,9 @@ region text
             return -1
         end
         local ly: i32 = y - my
-        if ly >= 6 and ly < 36 then return 0 end
-        if ly >= 36 and ly < 66 then return 1 end
-        if ctx_menu_has_close(st) and ly >= 76 and ly < 106 then return 2 end
+        if ly >= 0 and ly < 30 then return 0 end
+        if ly >= 30 and ly < 60 then return 1 end
+        if ctx_menu_has_close(st) and ly >= 69 and ly < 99 then return 2 end
         return -1
     end
 
@@ -2333,45 +2345,112 @@ region text
         local on_acc_c: u32 = ui.scale_alpha_color(on_acc, alpha_u8)
         local red_hov: u32 = ui.scale_alpha_color(0xFFC6262E, alpha_u8)
         local white_c: u32 = ui.scale_alpha_color(0xFFFFFFFF, alpha_u8)
+        local rad_px: i32 = ui.scale_px_min1(6, q)
+        local inner_rad: i32 = 0
+        if rad_px > 1 then inner_rad = rad_px - 1 end
+        local has_close: bool = ctx_menu_has_close(st)
+        local row_h_px: i32 = ui.scale_px_min1(CTX_ROW_H_PT, q)
 
-        // Row 0: New Window (end-to-end full-bleed Yosemite accent hover strip)
+        // Row 0: New Window (flush at top -> round top corners to rad - 1)
         if st.ctx_hover == 0 then
-            ui.set_rect(&r, rx + 1, ui.scale_px(my + 6, q) + rise_px, rw - 2, ui.scale_px_min1(CTX_ROW_H_PT, q))
-            ui.fill_box(s, &r, 0, acc_hov)
+            local h0: i32 = row_h_px - 1
+            if h0 < 1 then h0 = 1 end
+            local spec0: surf.CornerBoxSpec = {
+                x = rx + 1,
+                y = ry + 1,
+                width = rw - 2,
+                height = h0,
+                radius_tl = inner_rad,
+                radius_tr = inner_rad,
+                radius_br = 0,
+                radius_bl = 0,
+                fill_top_argb = acc_hov,
+                fill_bottom_argb = acc_hov,
+                border_argb = 0,
+                border_width_px = 0,
+                border_sides_mask = 0,
+                inner_highlight_argb = 0
+            }
+            surf.draw_bordered_box_ex(s, &spec0)
             ts.fg = on_acc_c
         else
             ts.fg = fg_c
         end
-        ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 6, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
+        ui.set_rect(&r, ui.scale_px(mx + 14, q), ry, ui.scale_px_min1(CTX_W_PT - 24, q), row_h_px)
         ui.draw_text(env, &r, &ts, "New Window", 10)
 
         // Row 1: Keep in Dock (transient) / Remove from Dock (pinned)
+        local row1_y: i32 = ui.scale_px(my + 30, q) + rise_px
         if st.ctx_hover == 1 then
-            ui.set_rect(&r, rx + 1, ui.scale_px(my + 36, q) + rise_px, rw - 2, ui.scale_px_min1(CTX_ROW_H_PT, q))
-            ui.fill_box(s, &r, 0, acc_hov)
+            if not has_close then
+                local h1: i32 = (ry + rh - 1) - row1_y
+                if h1 < 1 then h1 = 1 end
+                local spec1: surf.CornerBoxSpec = {
+                    x = rx + 1,
+                    y = row1_y,
+                    width = rw - 2,
+                    height = h1,
+                    radius_tl = 0,
+                    radius_tr = 0,
+                    radius_br = inner_rad,
+                    radius_bl = inner_rad,
+                    fill_top_argb = acc_hov,
+                    fill_bottom_argb = acc_hov,
+                    border_argb = 0,
+                    border_width_px = 0,
+                    border_sides_mask = 0,
+                    inner_highlight_argb = 0
+                }
+                surf.draw_bordered_box_ex(s, &spec1)
+            else
+                ui.set_rect(&r, rx + 1, row1_y, rw - 2, row_h_px)
+                ui.fill_box(s, &r, 0, acc_hov)
+            end
             ts.fg = on_acc_c
         else
             ts.fg = fg_c
         end
-        ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 36, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
+        ui.set_rect(&r, ui.scale_px(mx + 14, q), row1_y, ui.scale_px_min1(CTX_W_PT - 24, q), row_h_px)
         if (st.ctx_flags & CTX_FLAG_TRANSIENT) ~= 0 then
             ui.draw_text(env, &r, &ts, "Keep in Dock", 12)
         else
             ui.draw_text(env, &r, &ts, "Remove from Dock", 16)
         end
 
-        // Optional Separator + Row 2: Close Window / Close All Windows (when running)
-        if ctx_menu_has_close(st) then
-            ui.set_rect(&r, rx + 1, ui.scale_px(my + 70, q) + rise_px, rw - 2, ui.scale_px_min1(1, q))
-            ui.fill_box(s, &r, 0, div_c)
+        // Optional Separator (14pt inset subtle 1px hairline) + Row 2: Close Window / Close All Windows
+        if has_close then
+            local div_dx: i32 = ui.scale_px(14, q)
+            local div_w: i32 = rw - (div_dx << 1)
+            if div_w > 0 then
+                ui.set_rect(&r, rx + div_dx, ui.scale_px(my + 64, q) + rise_px, div_w, 1)
+                ui.fill_box(s, &r, 0, div_c)
+            end
+            local row2_y: i32 = ui.scale_px(my + 69, q) + rise_px
             if st.ctx_hover == 2 then
-                ui.set_rect(&r, rx + 1, ui.scale_px(my + 76, q) + rise_px, rw - 2, ui.scale_px_min1(CTX_ROW_H_PT, q))
-                ui.fill_box(s, &r, 0, red_hov)
+                local h2: i32 = (ry + rh - 1) - row2_y
+                if h2 < 1 then h2 = 1 end
+                local spec2: surf.CornerBoxSpec = {
+                    x = rx + 1,
+                    y = row2_y,
+                    width = rw - 2,
+                    height = h2,
+                    radius_tl = 0,
+                    radius_tr = 0,
+                    radius_br = inner_rad,
+                    radius_bl = inner_rad,
+                    fill_top_argb = red_hov,
+                    fill_bottom_argb = red_hov,
+                    border_argb = 0,
+                    border_width_px = 0,
+                    border_sides_mask = 0,
+                    inner_highlight_argb = 0
+                }
+                surf.draw_bordered_box_ex(s, &spec2)
                 ts.fg = white_c
             else
                 ts.fg = red_fg
             end
-            ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 76, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
+            ui.set_rect(&r, ui.scale_px(mx + 14, q), row2_y, ui.scale_px_min1(CTX_W_PT - 24, q), row_h_px)
             if (st.ctx_flags & CTX_FLAG_MULTI_WIN) ~= 0 then
                 ui.draw_text(env, &r, &ts, "Close All Windows", 17)
             else
@@ -2391,8 +2470,8 @@ region text
         local cap_y: i32 = capsule_y_pt(st)
         local cap_h: i32 = capsule_h_pt(st) as i32
         local iw: i32 = item_w_pt(st)
-        local ico_pt: i32 = st.icon_size_pt
-        local iy_pt: i32 = cap_y + 6
+        local ico_pt: i32 = effective_icon_size_pt(st)
+        local iy_pt: i32 = cap_y + 6 + ((st.icon_size_pt - ico_pt) >> 1)
         local dot_y_pt: i32 = cap_y + cap_h - 6
 
         // Compute linear-light dark factor (0 = Light, 65536 = Dark)
