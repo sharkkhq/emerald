@@ -178,6 +178,7 @@ region bss, write, nobits, align=16
     blit_surf:    reserve u8[blit.BlitSurface.SIZE]
     font_svc:     reserve u8[font.Service.SIZE]
     open_req:     reserve u8[proto.OpenRequest.SIZE]
+    blur_req:     reserve u8[proto.BlurRectsRequest.SIZE]
     prefs_req:    reserve u8[proto.PrefsRequest.SIZE]
     pin_req:      reserve u8[proto.LaunchRequest.SIZE]
     pwr_buf:        reserve u8[devt.PowerTelemetry.SIZE]
@@ -237,7 +238,7 @@ region text, exec, align=16
                 t1 = core.BAR_HEIGHT_PT
                 mem32[t0 + proto.OpenRequest.min_height] = t1:32
 
-                movi @t1, proto.FLAG_PREMUL_ALPHA | proto.FLAG_NO_SHADOW
+                movi @t1, proto.FLAG_PREMUL_ALPHA | proto.FLAG_NO_SHADOW | proto.FLAG_BACKDROP_BLUR
                 if kgrab ~= 0 then
                     t1 |= proto.FLAG_KEY_GRAB
                 end
@@ -609,6 +610,13 @@ region text, exec, align=16
                 addr @a0, pstate
                 addr @a1, ren_env
                 invoke core.render
+
+                addr @a0, pstate
+                addr @a1, blur_req
+                invoke core.fill_blur_rects
+                movi @a0, proto.HANDLE_WINDOW
+                addr @a1, blur_req
+                invoke window.set_blur_rects
 
                 addr @a0, pool
                 movi @a1, proto.HANDLE_WINDOW

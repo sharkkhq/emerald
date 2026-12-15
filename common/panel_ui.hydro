@@ -297,38 +297,38 @@ region text
 
     export function resolve_popover_palette(theme: u32, accent500: u32, out: *PopoverPalette)
         if theme == (color.THEME_DARK as u32) then
-            out.bg           = 0xFC353537
-            out.bg_top       = 0xFC353537
-            out.bg_bottom    = 0xFC2B2B2D
-            out.border       = 0xB8000000
-            out.highlight    = 0x14B0B0B0
-            out.fg           = 0xFFF2F2F2
-            out.fg_muted     = 0xFFA6A6A6
-            out.fg_dim       = 0x28F2F2F2
-            out.divider      = 0x1CB0B0B0
-            out.pill_bg      = 0xFF3E3E3E
-            out.card_bg      = 0xFF252525
-            out.entry_bg     = 0xFF1E1E1E
-            out.entry_border = 0x8C000000
-            out.track_off    = 0xFF4A4A4A
-            out.hover_bg     = 0x14B0B0B0
+            out.bg           = 0xC825262A
+            out.bg_top       = 0xCE2C2D31
+            out.bg_bottom    = 0xC41E1F23
+            out.border       = 0xA8000000
+            out.highlight    = 0x24FFFFFF
+            out.fg           = 0xFFF2F2F4
+            out.fg_muted     = 0xFFB4B6BC
+            out.fg_dim       = 0xA6F2F2F4
+            out.divider      = 0x1EFFFFFF
+            out.pill_bg      = 0x18FFFFFF
+            out.card_bg      = 0x28000000
+            out.entry_bg     = 0x48000000
+            out.entry_border = 0x7A000000
+            out.track_off    = 0x2AFFFFFF
+            out.hover_bg     = 0x18FFFFFF
             out.shadow_alpha = 96
         else
-            out.bg           = 0xFCEFEFF1
-            out.bg_top       = 0xFCF2F2F4
-            out.bg_bottom    = 0xFCDEDEE3
-            out.border       = 0x72000000
-            out.highlight    = 0xA6FFFFFF
-            out.fg           = 0xFF1E1F22
-            out.fg_muted     = 0xFF4E5056
-            out.fg_dim       = 0xFF7B7E86
-            out.divider      = 0x58000000
-            out.pill_bg      = 0xFFD5D6DB
-            out.card_bg      = 0xFFE1E2E6
-            out.entry_bg     = 0xFFFAFAFB
-            out.entry_border = 0x62000000
-            out.track_off    = 0xFFB4B5BA
-            out.hover_bg     = 0x3E000000
+            out.bg           = 0xCCE6E7EB
+            out.bg_top       = 0xD0EFEFF2
+            out.bg_bottom    = 0xC6DADCE2
+            out.border       = 0x5A000000
+            out.highlight    = 0x99FFFFFF
+            out.fg           = 0xFF1A1B1E
+            out.fg_muted     = 0xFF47494F
+            out.fg_dim       = 0x9E1A1B1E
+            out.divider      = 0x26000000
+            out.pill_bg      = 0x18000000
+            out.card_bg      = 0x14000000
+            out.entry_bg     = 0xA6FAFAFC
+            out.entry_border = 0x4A000000
+            out.track_off    = 0x36000000
+            out.hover_bg     = 0x18000000
             out.shadow_alpha = 104
         end
     end
@@ -529,19 +529,24 @@ region text
 
     export function draw_card_grad(s: *blit.BlitSurface, r: *const Rect, style: *const CardStyle)
         if r.w <= 0 or r.h <= 0 then return end
-        local spec: surf.RoundedBoxSpec = {
+        local rad: i32 = style.radius_px
+        local spec: surf.CornerBoxSpec = {
             x = r.x,
             y = r.y,
             width = r.w,
             height = r.h,
-            radius_px = style.radius_px,
-            fill_top = style.fill_top,
-            fill_bottom = style.fill_bottom,
-            border_color = style.border,
-            highlight_color = style.highlight,
-            ..0
+            radius_tl = rad,
+            radius_tr = rad,
+            radius_br = rad,
+            radius_bl = rad,
+            fill_top_argb = style.fill_top,
+            fill_bottom_argb = style.fill_bottom,
+            border_argb = style.border,
+            border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            inner_highlight_argb = style.highlight
         }
-        surf.draw_bordered_box(s, &spec)
+        surf.draw_bordered_box_ex(s, &spec)
     end
 
     export function draw_card(s: *blit.BlitSurface, r: *const Rect, rad: i32, fill_c: u32, border_c: u32, hi_c: u32)
@@ -612,6 +617,86 @@ region text
         draw_button_pill_ex(s, r, rad, is_dark, state, scale_q16)
     end
 
+    // Shared translucent glass button pill (btn_state: 0 = normal, 1 = hover, 2 = pressed, 3 = active/accent).
+    // Smoothly interpolates Light (dark_t = 0) <-> Dark (dark_t = 65536) in 12-bit linear light.
+    export function draw_glass_button_lerp(s: *blit.BlitSurface, r: *const Rect, radius_px: i32, btn_state: u32, dark_t: u32, accent500: u32)
+        if r.w <= 0 or r.h <= 0 then return end
+        local dt: u32 = dark_t
+        if dt > 65536 then dt = 65536 end
+
+        local lt_top: u32 = 0xC8FFFFFF
+        local lt_bot: u32 = 0xB4D8DAE0
+        local lt_bd: u32  = 0x52000000
+        local lt_hi: u32  = 0xA6FFFFFF
+        local dk_top: u32 = 0x24FFFFFF
+        local dk_bot: u32 = 0x14FFFFFF
+        local dk_bd: u32  = 0x8C000000
+        local dk_hi: u32  = 0x22FFFFFF
+
+        if btn_state == 3 then
+            lt_top = accent500
+            lt_bot = accent500
+            lt_bd  = 0x4A000000
+            lt_hi  = 0x66FFFFFF
+            dk_top = accent500
+            dk_bot = accent500
+            dk_bd  = 0x7A000000
+            dk_hi  = 0x26FFFFFF
+        elseif btn_state == 2 then
+            lt_top = 0xB8C6C9D1
+            lt_bot = 0xB8C6C9D1
+            lt_bd  = 0x7A000000
+            lt_hi  = 0
+            dk_top = 0x16FFFFFF
+            dk_bot = 0x10FFFFFF
+            dk_bd  = 0xA8000000
+            dk_hi  = 0
+        elseif btn_state == 1 then
+            lt_top = 0xD8F2F3F6
+            lt_bot = 0xC4C6C9D1
+            lt_bd  = 0x6E000000
+            lt_hi  = 0xB8FFFFFF
+            dk_top = 0x34FFFFFF
+            dk_bot = 0x22FFFFFF
+            dk_bd  = 0x9E000000
+            dk_hi  = 0x2EFFFFFF
+        end
+
+        local top_c: u32 = lt_top
+        local bot_c: u32 = lt_bot
+        local bd_c: u32  = lt_bd
+        local hi_c: u32  = lt_hi
+        if dt >= 65536 then
+            top_c = dk_top
+            bot_c = dk_bot
+            bd_c  = dk_bd
+            hi_c  = dk_hi
+        elseif dt > 0 then
+            top_c = color.lerp_linear_rgb(lt_top, dk_top, dt)
+            bot_c = color.lerp_linear_rgb(lt_bot, dk_bot, dt)
+            bd_c  = color.lerp_linear_rgb(lt_bd, dk_bd, dt)
+            hi_c  = color.lerp_linear_rgb(lt_hi, dk_hi, dt)
+        end
+
+        local spec: surf.CornerBoxSpec = {
+            x = r.x,
+            y = r.y,
+            width = r.w,
+            height = r.h,
+            radius_tl = radius_px,
+            radius_tr = radius_px,
+            radius_br = radius_px,
+            radius_bl = radius_px,
+            fill_top_argb = top_c,
+            fill_bottom_argb = bot_c,
+            border_argb = bd_c,
+            border_width_px = 1,
+            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32),
+            inner_highlight_argb = hi_c
+        }
+        surf.draw_bordered_box_ex(s, &spec)
+    end
+
     export function draw_recessed_box(s: *blit.BlitSurface, r: *const Rect, style: *const RecessedStyle)
         if r.w <= 0 or r.h <= 0 then return end
         local rad: i32 = style.radius_px
@@ -678,6 +763,19 @@ region text
         end
         local seam_rows: i32 = bw + 1
         local seam_hw: i32 = h_px - 1
+        local inner_hw: i32 = seam_hw - 1
+        local pixels: *u32 = s.pixels as *u32
+        local stride: u64 = s.stride_px as u64
+        local sw: i32 = s.width as i32
+        local sh: i32 = s.height as i32
+        local x_min: i32 = s.clip_x0
+        if x_min < 0 then x_min = 0 end
+        local x_max: i32 = s.clip_x1
+        if x_max > sw then x_max = sw end
+        local y_min: i32 = s.clip_y0
+        if y_min < 0 then y_min = 0 end
+        local y_max: i32 = s.clip_y1
+        if y_max > sh then y_max = sh end
         if spec.dir == CARET_UP then
             local tip_y: i32 = base_y_px - h_px
             for b in 0 ..< bw do
@@ -696,24 +794,38 @@ region text
                     x += 1
                 end
             end
-            if seam_hw > 0 then
+            if inner_hw >= 0 then
                 for sr in 0 ..< seam_rows do
                     local sy: i32 = base_y_px + sr
-                    local x: i32 = cx_px - seam_hw
-                    while x <= (cx_px + seam_hw) do
-                        blend_pixel(s, x, sy, fill_c)
-                        x += 1
+                    if sy >= y_min and sy < y_max then
+                        local x0: i32 = cx_px - inner_hw
+                        local x1: i32 = cx_px + inner_hw
+                        if x0 < x_min then x0 = x_min end
+                        if x1 >= x_max then x1 = x_max - 1 end
+                        local row_off: u64 = (sy as u64) * stride
+                        local x: i32 = x0
+                        while x <= x1 do
+                            pixels[row_off + (x as u64)] = fill_c
+                            x += 1
+                        end
                     end
                 end
             end
         else
-            if seam_hw > 0 then
+            if inner_hw >= 0 then
                 for sr in 0 ..< seam_rows do
                     local sy: i32 = base_y_px - 1 - sr
-                    local x: i32 = cx_px - seam_hw
-                    while x <= (cx_px + seam_hw) do
-                        blend_pixel(s, x, sy, fill_c)
-                        x += 1
+                    if sy >= y_min and sy < y_max then
+                        local x0: i32 = cx_px - inner_hw
+                        local x1: i32 = cx_px + inner_hw
+                        if x0 < x_min then x0 = x_min end
+                        if x1 >= x_max then x1 = x_max - 1 end
+                        local row_off: u64 = (sy as u64) * stride
+                        local x: i32 = x0
+                        while x <= x1 do
+                            pixels[row_off + (x as u64)] = fill_c
+                            x += 1
+                        end
                     end
                 end
             end
