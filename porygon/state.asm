@@ -219,21 +219,6 @@ assert SurfaceSwapSlot.ALIGN == 8
 assert SurfaceSwapSlot.sub_vmo == 0x10
 assert SurfaceSwapSlot.sub_vp_x == 0x50
 
-// Parallel per-surface multi-rect backdrop blur metadata (MSG_SET_BLUR_RECTS = 21)
-// (keeps SurfaceSlot.SIZE == 432 & CompositorState offsets 100% intact for VOPR!)
-struct SurfaceBlurSlot, layout=c
-    has_explicit:   u32                                             // +0x00  1 once client latched MSG_SET_BLUR_RECTS
-    active_count:   u32                                             // +0x04  0..proto.MAX_BLUR_RECTS
-    pending_valid:  u32                                             // +0x08  1 while pending_rects awaits MSG_PRESENT commit
-    pending_count:  u32                                             // +0x0C  0..proto.MAX_BLUR_RECTS
-    active_rects:   u8[proto.MAX_BLUR_RECTS * proto.BlurRect.SIZE]  // +0x10  (96 B)
-    pending_rects:  u8[proto.MAX_BLUR_RECTS * proto.BlurRect.SIZE]  // +0x70  (96 B)
-end
-assert SurfaceBlurSlot.SIZE == 208
-assert SurfaceBlurSlot.ALIGN == 4
-assert SurfaceBlurSlot.active_rects == 0x10
-assert SurfaceBlurSlot.pending_rects == 0x70
-
 struct OutputSlot, layout=c
     origin_x_px:        i32         // +0x00  virtual desktop X origin (px)
     origin_y_px:        i32         // +0x04  virtual desktop Y origin (px)
@@ -613,30 +598,6 @@ contract init_swap_slot
     stack_net 0
 end
 
-contract blur_slot_ptr
-    inputs    abi.arg0
-    outputs   abi.ret0
-    clobbers  abi.arg0, abi.t0, abi.t1, flags
-    stack_max 0
-    stack_net 0
-end
-
-contract blur_slot_for_ptr
-    inputs    abi.arg0
-    outputs   abi.ret0
-    clobbers  abi.arg0, abi.arg1, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
-    stack_max 64
-    stack_net 0
-end
-
-contract reset_blur_slot
-    inputs    abi.arg0
-    outputs   none
-    clobbers  abi.volatile_gp, flags
-    stack_max 96
-    stack_net 0
-end
-
 contract send_buffer_released
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   abi.ret0
@@ -947,7 +908,6 @@ region bss, nobits, align=16
     surface_menu_len:       reserve u32[MAX_SURFACES]
     surface_menu_gen:       reserve u32[MAX_SURFACES]
     surface_swap:           reserve u8[MAX_SURFACES * SurfaceSwapSlot.SIZE]
-    surface_blur_slots:     reserve u8[MAX_SURFACES * SurfaceBlurSlot.SIZE]
     active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
 end
 
@@ -1122,60 +1082,6 @@ region text, align=16
                 mem8[swp + SurfaceSwapSlot.queued_slot_idx] = t0
                 mem8[swp + SurfaceSwapSlot.sub_front_slot] = t0
                 mem8[swp + SurfaceSwapSlot.sub_queued_slot] = t0
-            end
-            ret
-        end
-
-    // blur_slot_ptr(slot_idx) -> *SurfaceBlurSlot
-    align 4
-    blur_slot_ptr:
-        do
-            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0
-            r0 := a0
-            movi @t0, SurfaceBlurSlot.SIZE
-            r0 *= t0
-            addr @t0, surface_blur_slots
-            r0 += t0
-            ret
-        end
-
-    // blur_slot_for_ptr(slot_ptr) -> *SurfaceBlurSlot (or 0 if out of range)
-    align 4
-    blur_slot_for_ptr:
-        do
-            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0
-            addr @t0, surfaces
-            if a0 <u t0 then
-                r0 = 0
-                ret
-            end
-            a0 -= t0
-            frame save abi.lr, align 16
-                movi @a1, SurfaceSlot.SIZE
-                invoke math.divide_unsigned_64
-                if r0 >=u MAX_SURFACES then
-                    r0 = 0
-                else
-                    a0 := r0
-                    invoke blur_slot_ptr
-                end
-            end
-            ret
-        end
-
-    // reset_blur_slot(slot_idx) — zeroes SurfaceBlurSlot (zombie-slot guard)
-    align 4
-    reset_blur_slot:
-        do
-            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0
-            if a0 >=u MAX_SURFACES then
-                ret
-            end
-            frame save abi.lr, align 16
-                invoke blur_slot_ptr
-                a0 := r0
-                movi @a1, SurfaceBlurSlot.SIZE
-                invoke mem.zero
             end
             ret
         end
@@ -2298,8 +2204,6 @@ region text, align=16
                 invoke unmap_and_close_vmo
                 a0 := slot_i
                 invoke init_swap_slot
-                a0 := slot_i
-                invoke reset_blur_slot
 
                 // Close client channel if still open
                 a1 = mem64[slotp + SurfaceSlot.channel]
@@ -2444,11 +2348,6 @@ region text, align=16
                 t1 = 0
                 mem8[r0 + SurfaceSwapSlot.sub_pending_notify] = t1
                 mem32[r0 + SurfaceSwapSlot.sub_release_mask] = t1:32
-                a0 := slot_i
-                invoke blur_slot_ptr
-                t1 = 0
-                mem32[r0 + SurfaceBlurSlot.pending_valid] = t1:32
-                mem32[r0 + SurfaceBlurSlot.pending_count] = t1:32
                 t0:32 = mem32[slotp + SurfaceSlot.states]
                 t1 = proto.STATE_FOCUSED
                 t1 = ~t1

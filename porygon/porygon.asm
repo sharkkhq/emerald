@@ -190,22 +190,6 @@ contract handle_data_request
     stack_net 0
 end
 
-contract stage_blur_rects
-    inputs    abi.arg0, abi.arg1, abi.arg2
-    outputs   none
-    clobbers  abi.volatile_gp, flags
-    stack_max 128
-    stack_net 0
-end
-
-contract commit_blur_rects_on_present
-    inputs    abi.arg0, abi.arg1
-    outputs   none
-    clobbers  abi.volatile_gp, flags
-    stack_max 256
-    stack_net 0
-end
-
 contract handle_client_messages
     inputs    abi.arg0
     outputs   none
@@ -1632,8 +1616,6 @@ region text, exec, align=16
                                 mem32[t1 + t0] = a1:32
                                 addr @t1, pstate.surface_menu_gen
                                 mem32[t1 + t0] = a1:32
-                                a0 := i
-                                invoke pstate.reset_blur_slot
                                 rxh = 0
                             end
                             break
@@ -1687,8 +1669,6 @@ region text, exec, align=16
                                     mem32[t1 + t0] = a1:32
                                     addr @t1, pstate.surface_menu_gen
                                     mem32[t1 + t0] = a1:32
-                                    a0 := i
-                                    invoke pstate.reset_blur_slot
                                     rxh = 0
                                 end
                                 break
@@ -4158,241 +4138,6 @@ region text, exec, align=16
             ret
         end
 
-    // stage_blur_rects(slot_idx, req_ptr, byte_len) — validates and stages MSG_SET_BLUR_RECTS
-    // into SurfaceBlurSlot.pending_rects for atomic promotion on the surface's next MSG_PRESENT.
-    align 4
-    stage_blur_rects:
-        do
-            let bslot @ abi.s0, reqp @ abi.s1, cnt @ abi.s2, idx @ abi.s3, out_cnt @ abi.s4
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-
-            if a2 <u proto.BlurRectsRequest.SIZE then
-                ret
-            end
-            t0:32 = mem32[a1 + proto.BlurRectsRequest.count]
-            if t0:32 >u proto.MAX_BLUR_RECTS then
-                ret
-            end
-
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, align 16
-                reqp := a1
-                cnt:32 := t0:32
-                invoke pstate.blur_slot_ptr
-                bslot := r0
-
-                idx = 0
-                out_cnt = 0
-                while idx <u cnt do
-                    a0 := idx
-                    movi @t0, proto.BlurRect.SIZE
-                    a0 *= t0
-                    a0 += proto.BlurRectsRequest.rects
-                    a0 += reqp
-
-                    a1 = smem32[a0 + proto.BlurRect.x]
-                    a2 = smem32[a0 + proto.BlurRect.y]
-                    a3 = smem32[a0 + proto.BlurRect.width]
-                    a4 = smem32[a0 + proto.BlurRect.height]
-                    if a3 >s 0 then
-                        if a4 >s 0 then
-                            // Guard against signed 32-bit wraparound on x + width and y + height
-                            t0 := a1
-                            t0 += a3
-                            movi @t1, 0x7FFFFFFF
-                            if t0 <=s t1 then
-                                t0 := a2
-                                t0 += a4
-                                if t0 <=s t1 then
-                                    a5 := out_cnt
-                                    movi @t0, proto.BlurRect.SIZE
-                                    a5 *= t0
-                                    a5 += pstate.SurfaceBlurSlot.pending_rects
-                                    a5 += bslot
-
-                                    mem32[a5 + proto.BlurRect.x] = a1:32
-                                    mem32[a5 + proto.BlurRect.y] = a2:32
-                                    mem32[a5 + proto.BlurRect.width] = a3:32
-                                    mem32[a5 + proto.BlurRect.height] = a4:32
-                                    t0:32 = mem32[a0 + proto.BlurRect.corner_radius]
-                                    mem32[a5 + proto.BlurRect.corner_radius] = t0:32
-                                    t0:32 = mem32[a0 + proto.BlurRect.alpha_u8]
-                                    if t0:32 >u 255 then
-                                        t0 = 255
-                                    end
-                                    mem32[a5 + proto.BlurRect.alpha_u8] = t0:32
-                                    out_cnt += 1
-                                end
-                            end
-                        end
-                    end
-                    idx += 1
-                end
-
-                mem32[bslot + pstate.SurfaceBlurSlot.pending_count] = out_cnt:32
-                t0 = 1
-                mem32[bslot + pstate.SurfaceBlurSlot.pending_valid] = t0:32
-            end
-            ret
-        end
-
-    // commit_blur_rects_on_present(slot_idx, slot_ptr) — atomically promotes pending blur rects
-    // on MSG_PRESENT and unions both old active and new pending rects (inflated by 2 * blur_r)
-    // into compositor damage so retiring/sliding blur rects never leave ghost trails.
-    align 4
-    commit_blur_rects_on_present:
-        do
-            let bslot @ abi.s0, slotp @ abi.s1, surf_x @ abi.s2, surf_y @ abi.s3, reach @ abi.s4, idx @ abi.s5
-            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
-            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(cnt: u64), align 16
-                slotp := a1
-                invoke pstate.blur_slot_ptr
-                bslot := r0
-
-                t0:32 = mem32[bslot + pstate.SurfaceBlurSlot.pending_valid]
-                if t0:32 == 0 then
-                    goto .done
-                end
-
-                // reach_px = 2 * clamp(scale_q16_min1(14, scale_q16), 6, 24)
-                addr @t0, pstate.comp
-                a0 = 14
-                a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                invoke math.scale_q16_min1
-                if r0 <u 6 then
-                    r0 = 6
-                elseif r0 >u 24 then
-                    r0 = 24
-                end
-                reach := r0
-                reach <<= 1
-
-                // Skip screen damage when locked (still promote state cleanly)
-                addr @t0, pstate.comp
-                t1:32 = mem32[t0 + pstate.CompositorState.locked]
-                if t1:32 == 0 then
-                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                    a0 = smem32[slotp + pstate.SurfaceSlot.x]
-                    invoke math.scale_q16
-                    surf_x := r0
-
-                    addr @t0, pstate.comp
-                    a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
-                    a0 = smem32[slotp + pstate.SurfaceSlot.y]
-                    invoke math.scale_q16
-                    surf_y := r0
-
-                    t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
-                    if t0:32 == proto.ROLE_PANEL then
-                        t0:32 = mem32[slotp + pstate.SurfaceSlot.anchor]
-                        if t0:32 == proto.ANCHOR_BOTTOM then
-                            addr @t1, pstate.comp
-                            a0 = smem32[t1 + pstate.CompositorState.dock_slide_px]
-                            surf_y += a0
-                        end
-                    end
-
-                    // 1. Mark all OLD active_rects (inflated by reach_px) dirty
-                    t0:32 = mem32[bslot + pstate.SurfaceBlurSlot.active_count]
-                    if t0:32 >u proto.MAX_BLUR_RECTS then
-                        t0 = proto.MAX_BLUR_RECTS
-                    end
-                    mem64[stack + frame.cnt] = t0
-                    idx = 0
-                    t0 = mem64[stack + frame.cnt]
-                    while idx <u t0 do
-                        a5 := idx
-                        movi @t0, proto.BlurRect.SIZE
-                        a5 *= t0
-                        a5 += pstate.SurfaceBlurSlot.active_rects
-                        a5 += bslot
-                        t0:32 = mem32[a5 + proto.BlurRect.alpha_u8]
-                        if t0:32 >=u 16 then
-                            a2 = smem32[a5 + proto.BlurRect.width]
-                            a3 = smem32[a5 + proto.BlurRect.height]
-                            if a2 >s 0 then
-                                if a3 >s 0 then
-                                    a0 = smem32[a5 + proto.BlurRect.x]
-                                    a0 += surf_x
-                                    a0 -= reach
-                                    a1 = smem32[a5 + proto.BlurRect.y]
-                                    a1 += surf_y
-                                    a1 -= reach
-                                    t1 := reach
-                                    t1 <<= 1
-                                    a2 += t1
-                                    a3 += t1
-                                    invoke pstate.add_dirty_px
-                                end
-                            end
-                        end
-                        idx += 1
-                        t0 = mem64[stack + frame.cnt]
-                    end
-
-                    // 2. Mark all NEW pending_rects (inflated by reach_px) dirty
-                    t0:32 = mem32[bslot + pstate.SurfaceBlurSlot.pending_count]
-                    if t0:32 >u proto.MAX_BLUR_RECTS then
-                        t0 = proto.MAX_BLUR_RECTS
-                    end
-                    mem64[stack + frame.cnt] = t0
-                    idx = 0
-                    t0 = mem64[stack + frame.cnt]
-                    while idx <u t0 do
-                        a5 := idx
-                        movi @t0, proto.BlurRect.SIZE
-                        a5 *= t0
-                        a5 += pstate.SurfaceBlurSlot.pending_rects
-                        a5 += bslot
-                        t0:32 = mem32[a5 + proto.BlurRect.alpha_u8]
-                        if t0:32 >=u 16 then
-                            a2 = smem32[a5 + proto.BlurRect.width]
-                            a3 = smem32[a5 + proto.BlurRect.height]
-                            if a2 >s 0 then
-                                if a3 >s 0 then
-                                    a0 = smem32[a5 + proto.BlurRect.x]
-                                    a0 += surf_x
-                                    a0 -= reach
-                                    a1 = smem32[a5 + proto.BlurRect.y]
-                                    a1 += surf_y
-                                    a1 -= reach
-                                    t1 := reach
-                                    t1 <<= 1
-                                    a2 += t1
-                                    a3 += t1
-                                    invoke pstate.add_dirty_px
-                                end
-                            end
-                        end
-                        idx += 1
-                        t0 = mem64[stack + frame.cnt]
-                    end
-                end
-
-                // Promote pending_rects -> active_rects atomically
-                a0 := bslot
-                a0 += pstate.SurfaceBlurSlot.active_rects
-                a1 := bslot
-                a1 += pstate.SurfaceBlurSlot.pending_rects
-                movi @a2, proto.MAX_BLUR_RECTS * proto.BlurRect.SIZE
-                invoke mem.copy
-
-                t0:32 = mem32[bslot + pstate.SurfaceBlurSlot.pending_count]
-                if t0:32 >u proto.MAX_BLUR_RECTS then
-                    t0 = proto.MAX_BLUR_RECTS
-                end
-                mem32[bslot + pstate.SurfaceBlurSlot.active_count] = t0:32
-                t0 = 1
-                mem32[bslot + pstate.SurfaceBlurSlot.has_explicit] = t0:32
-                t0 = 0
-                mem32[bslot + pstate.SurfaceBlurSlot.pending_valid] = t0:32
-            .done:
-            end
-            ret
-        end
-
     // handle_client_messages(slot_idx) — drains Emerald Protocol v1 messages from client channel
     align 4
     handle_client_messages:
@@ -4610,8 +4355,6 @@ region text, exec, align=16
                         mem32[slotp + pstate.SurfaceSlot.surface_id] = a0:32
                         a0 := sidx
                         invoke pstate.init_swap_slot
-                        a0 := sidx
-                        invoke pstate.reset_blur_slot
                         addr @a5, rx_msg_buf
                     end
 
@@ -5915,11 +5658,6 @@ region text, exec, align=16
                         end
                     end
 
-                    // Atomic MSG_SET_BLUR_RECTS promotion synchronized with MSG_PRESENT
-                    a0 := sidx
-                    a1 := slotp
-                    invoke commit_blur_rects_on_present
-
                     // Clear resize_settle once client presents a matching buffer after GRAB_RESIZE mouse-up
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.resize_settle]
                     if t0:32 ~= 0 then
@@ -6846,8 +6584,6 @@ region text, exec, align=16
                                                 mem32[t1 + t0] = a1:32
                                                 addr @t1, pstate.surface_menu_gen
                                                 mem32[t1 + t0] = a1:32
-                                                a0 := a4
-                                                invoke pstate.reset_blur_slot
                                                 rxh = 0
                                             end
                                         end
@@ -7014,13 +6750,6 @@ region text, exec, align=16
                             end
                         end
                     end
-
-                // ---- MSG_SET_BLUR_RECTS (per-surface multi-rect backdrop blur, latched on MSG_PRESENT) ----
-                when proto.MSG_SET_BLUR_RECTS then
-                    a0 := sidx
-                    a1 := a5
-                    a2 := blen
-                    invoke stage_blur_rects
 
                 // ---- MSG_CLOSE ----
                 when proto.MSG_CLOSE then
