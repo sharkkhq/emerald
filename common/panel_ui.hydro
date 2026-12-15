@@ -315,21 +315,21 @@ region text
             out.hover_bg     = 0x18FFFFFF
             out.shadow_alpha = 64
         else
-            out.bg           = 0x70F4F5F8
-            out.bg_top       = 0x70F4F5F8
-            out.bg_bottom    = 0x70F4F5F8
+            out.bg           = 0x7AF4F5F8
+            out.bg_top       = 0x7AF4F5F8
+            out.bg_bottom    = 0x7AF4F5F8
             out.border       = 0
             out.highlight    = 0
-            out.fg           = 0xFF1E1F22
-            out.fg_muted     = 0xFF4E5056
-            out.fg_dim       = 0xFF7B7E86
-            out.divider      = 0x14000000
-            out.pill_bg      = 0x10000000
-            out.card_bg      = 0x10000000
-            out.entry_bg     = 0x80FFFFFF
-            out.entry_border = 0x1C000000
-            out.track_off    = 0xFFB4B5BA
-            out.hover_bg     = 0x18000000
+            out.fg           = 0xFF1A1C20
+            out.fg_muted     = 0xFF3E4148
+            out.fg_dim       = 0xFF6B6F78
+            out.divider      = 0x22000000
+            out.pill_bg      = 0x1C000000
+            out.card_bg      = 0x18000000
+            out.entry_bg     = 0x8CFFFFFF
+            out.entry_border = 0x36000000
+            out.track_off    = 0xFFA6AAB6
+            out.hover_bg     = 0x1C000000
             out.shadow_alpha = 68
         end
     end
@@ -593,8 +593,8 @@ region text
     export function draw_button_pill_ex(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, state: u32, scale_q16: u32)
         if r.w <= 0 or r.h <= 0 then return end
         local top_c: u32 = 0xFFFFFFFF
-        local bot_c: u32 = 0xFFEFEFF2
-        local border_c: u32 = 0x38000000
+        local bot_c: u32 = 0xFFE9EAEE
+        local border_c: u32 = 0x4E000000
         local hi_c: u32 = 0x80FFFFFF
         if is_dark then
             top_c = 0xFF46484E
@@ -612,14 +612,14 @@ region text
                 border_c = 0x78000000
             end
         elseif state == 2 then
-            top_c = 0xFFDCDDE2
-            bot_c = 0xFFDCDDE2
-            border_c = 0x56000000
+            top_c = 0xFFD0D3DB
+            bot_c = 0xFFD0D3DB
+            border_c = 0x70000000
             hi_c = 0
         elseif state == 1 then
-            top_c = 0xFFF7F7F9
-            bot_c = 0xFFE4E5EA
-            border_c = 0x56000000
+            top_c = 0xFFF4F5F8
+            bot_c = 0xFFDDE0E6
+            border_c = 0x70000000
         end
         local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local spec: surf.CornerBoxSpec = {

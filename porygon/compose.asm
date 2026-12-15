@@ -7354,8 +7354,8 @@ region text, align=16
 
                                 movi @a0, 0x5C000000
                             else
-                                a0 = 0x32
-                                a1 = 0x46
+                                a0 = 0x42
+                                a1 = 0x58
                                 a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
                                 invoke motion.lerp_i32
                                 a0 := r0

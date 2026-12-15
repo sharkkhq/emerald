@@ -17552,9 +17552,9 @@ draw_button_pill_lerp:
             t0:32 := t0:32
             r_s0 := t0
         // @loc wingull_core.hydro:3371
-            movi @r_s1, 268435456
+            movi @r_s1, 469762048
         // @loc wingull_core.hydro:3372
-            movi @t0, 603979776
+            movi @t0, 905969664
             mem64[stack + frame.l8] = t0
         // @loc wingull_core.hydro:3373
             movi @r_s2, 402653183
@@ -17565,7 +17565,7 @@ draw_button_pill_lerp:
             t0 = mem64[stack + frame.l4]
             if t0 == 2 then
         // @loc wingull_core.hydro:3376
-            movi @r_s1, 771751936
+            movi @r_s1, 1107296256
         // @loc wingull_core.hydro:3377
             movi @r_s2, 1040187391
             else
@@ -17573,7 +17573,7 @@ draw_button_pill_lerp:
             t0 = mem64[stack + frame.l4]
             if t0 == 1 then
         // @loc wingull_core.hydro:3379
-            movi @r_s1, 520093696
+            movi @r_s1, 771751936
         // @loc wingull_core.hydro:3380
             movi @r_s2, 704643071
             end
@@ -18931,7 +18931,7 @@ draw_switch:
             t1 += 12
             mem32[t1] = t0
             a0 := r_s1
-            movi @a1, 536870912
+            movi @a1, 704643072
             movi @a2, 671088640
             invoke lerp_theme_color
             t0 := r0
@@ -19036,7 +19036,7 @@ draw_switch:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-            t0 = 34
+            t0 = 40
             mem64[stack + frame.e1] = t0
             t0 = 28
             mem64[stack + frame.e2] = t0
@@ -19088,7 +19088,7 @@ draw_switch:
             t0:32 := t0:32
             mem64[stack + frame.e3] = t0
             a0 := r_s1
-            movi @a1, 603979776
+            movi @a1, 872415232
             movi @a2, 872415232
             invoke lerp_theme_color
             t0 := r0
@@ -40422,7 +40422,7 @@ end
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=84b9a6961eca72245d189ff9d31e2c35c31c02473e1a2d1218d60d56cc10d923
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=fe5b1c7f3ea1c79186bcc9be641f35487bd957e799cf4b43b5c9f33f8803bc06
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=e3ac5880a333d55ca19c534f2937d5b31ab8db14cdc3352361938ef82829a859
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=d968bd30acff7a3c0dc7e14e8107184c9615a702db902d432a6e776aac3ed09a
@@ -40433,5 +40433,5 @@ end
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
 // @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
 // @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7
-// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=ebb9f57c78e871ec7dae0bfef236d6a10a310aeb841e8d85e08511d2ed7b4fb5
+// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=c936fc24155554d2ca72e8a719abc18a718b45433d958485e6b78252d28d346d
 // @hydro-provenance-end

@@ -3368,15 +3368,15 @@ region text
     function draw_button_pill_lerp(st: *const PanelState, s: *blit.BlitSurface, r: *const ui.Rect, rad: i32, btn_state: u32, scale_q16: u32)
         if r.w <= 0 or r.h <= 0 then return end
         local dt: u32 = theme_dark_q16(st)
-        local lt_fill: u32 = 0x10000000
-        local lt_bd: u32   = 0x24000000
+        local lt_fill: u32 = 0x1C000000
+        local lt_bd: u32   = 0x36000000
         local dk_fill: u32 = 0x17FFFFFF
         local dk_bd: u32   = 0x24FFFFFF
         if btn_state == 2 then
-            lt_fill = 0x2E000000
+            lt_fill = 0x42000000
             dk_fill = 0x3DFFFFFF
         elseif btn_state == 1 then
-            lt_fill = 0x1F000000
+            lt_fill = 0x2E000000
             dk_fill = 0x29FFFFFF
         end
         local fill_c: u32 = lt_fill
@@ -3567,7 +3567,7 @@ region text
             scale_q16 = q,
             fill = sw_c,
             border = 0,
-            inset = lerp_theme_color(st, 0x20000000, 0x28000000)
+            inset = lerp_theme_color(st, 0x2A000000, 0x28000000)
         }
         ui.draw_recessed_box(s, &r, &sw_st)
 
@@ -3585,13 +3585,13 @@ region text
             corner_radius = krad,
             offset_y = ui.scale_px_min1(1, q),
             spread = ui.scale_px_min1(2, q),
-            alpha = motion.lerp_u32(34, 28, theme_dark_q16(st))
+            alpha = motion.lerp_u32(40, 28, theme_dark_q16(st))
         }
         effects.draw_elevation_shadow(s, &ksh)
         ui.set_rect(&r, kx, ky, ksz, ksz)
         ui.draw_card(s, &r, krad,
             lerp_theme_color(st, 0xFFFFFFFF, 0xFFFAFAFA),
-            lerp_theme_color(st, 0x24000000, 0x34000000),
+            lerp_theme_color(st, 0x34000000, 0x34000000),
             0x80FFFFFF)
     end
 
