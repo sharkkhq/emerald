@@ -1048,6 +1048,13 @@ contract render_tooltip_pill
     clobbers  abi.volatile_gp, flags
     stack_net 0
 end
+// hydro: function active_ctx_blur_rect(st: *const DockState, out_req: *proto.BlurSubrectRequest)
+contract active_ctx_blur_rect
+    inputs    abi.arg0, abi.arg1
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_net 0
+end
 contract render_ctx_menu
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
     outputs   none
@@ -13007,60 +13014,39 @@ render_tooltip_pill:
         ret
     end
 
-// @hydro-local render_ctx_menu st const*DockState pelipper_core.hydro 2228 1 1 0 8 7
-// @hydro-local render_ctx_menu env const*ui.RenderEnv pelipper_core.hydro 2228 0 0 0 8 3
-// @hydro-local render_ctx_menu cap_y i32 pelipper_core.hydro 2228 0 0 8 4 3
-// @hydro-local render_ctx_menu dark_t u32 pelipper_core.hydro 2228 0 0 16 4 3
-// @hydro-local render_ctx_menu alpha_u8 u32 pelipper_core.hydro 2230 1 4 0 4 6
-// @hydro-local render_ctx_menu q u32 pelipper_core.hydro 2232 1 0 0 4 6
-// @hydro-local render_ctx_menu tq u32 pelipper_core.hydro 2233 0 0 24 4 2
-// @hydro-local render_ctx_menu mx i32 pelipper_core.hydro 2234 1 3 0 4 6
-// @hydro-local render_ctx_menu my i32 pelipper_core.hydro 2235 0 0 32 4 2
-// @hydro-local render_ctx_menu mh i32 pelipper_core.hydro 2236 0 0 40 4 2
-// @hydro-local render_ctx_menu red_l u32 pelipper_core.hydro 2237 0 0 48 4 2
-// @hydro-local render_ctx_menu red_d u32 pelipper_core.hydro 2238 0 0 56 4 2
-// @hydro-local render_ctx_menu red_fg u32 pelipper_core.hydro 2239 0 0 64 4 2
-// @hydro-local render_ctx_menu pal ui.PopoverPalette pelipper_core.hydro 2241 0 0 72 64 2
-// @hydro-local render_ctx_menu bg_top_c u32 pelipper_core.hydro 2243 0 0 136 4 2
-// @hydro-local render_ctx_menu bg_bot_c u32 pelipper_core.hydro 2244 0 0 144 4 2
-// @hydro-local render_ctx_menu bd_c u32 pelipper_core.hydro 2245 0 0 152 4 2
-// @hydro-local render_ctx_menu hi_c u32 pelipper_core.hydro 2246 0 0 160 4 2
-// @hydro-local render_ctx_menu fg_c u32 pelipper_core.hydro 2247 0 0 168 4 2
-// @hydro-local render_ctx_menu div_c u32 pelipper_core.hydro 2248 0 0 176 4 2
-// @hydro-local render_ctx_menu row_hov u32 pelipper_core.hydro 2249 0 0 184 4 2
-// @hydro-local render_ctx_menu rise_px i32 pelipper_core.hydro 2252 0 0 192 4 2
-// @hydro-local render_ctx_menu rx i32 pelipper_core.hydro 2253 0 0 200 4 2
-// @hydro-local render_ctx_menu ry i32 pelipper_core.hydro 2254 0 0 208 4 2
-// @hydro-local render_ctx_menu rw i32 pelipper_core.hydro 2255 0 0 216 4 2
-// @hydro-local render_ctx_menu rh i32 pelipper_core.hydro 2256 0 0 224 4 2
-// @hydro-local render_ctx_menu s *blit.BlitSurface pelipper_core.hydro 2258 1 2 0 8 6
-// @hydro-local render_ctx_menu cap_y_px i32 pelipper_core.hydro 2259 0 0 232 4 2
-// @hydro-local render_ctx_menu old_cy1 i32 pelipper_core.hydro 2262 0 0 240 4 2
-// @hydro-local render_ctx_menu elev effects.ElevationSpec pelipper_core.hydro 2265 0 0 248 36 2
-// @hydro-local render_ctx_menu r ui.Rect pelipper_core.hydro 2278 0 0 288 16 2
-// @hydro-local render_ctx_menu ts ui.TextStyle pelipper_core.hydro 2279 0 0 304 20 2
-// @hydro-local render_ctx_menu card ui.CardStyle pelipper_core.hydro 2287 0 0 328 20 2
-// @hydro-local render_ctx_menu ix i32 pelipper_core.hydro 2297 0 0 352 4 2
-// @hydro-local render_ctx_menu cx_pt i32 pelipper_core.hydro 2298 0 0 360 4 2
-// @hydro-local render_ctx_menu caret ui.CaretSpec pelipper_core.hydro 2301 0 0 368 28 2
+// @hydro-local active_ctx_blur_rect st const*DockState pelipper_core.hydro 2228 1 1 0 8 7
+// @hydro-local active_ctx_blur_rect out_req *proto.BlurSubrectRequest pelipper_core.hydro 2228 1 0 0 8 7
+// @hydro-local active_ctx_blur_rect rise_pt i32 pelipper_core.hydro 2237 1 2 0 4 6
 // @loc pelipper_core.hydro:2228
 align 4
-render_ctx_menu:
+active_ctx_blur_rect:
     do
         let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
-        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l6: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u8[64], l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l27: u64, l28: u64, l29: u8[40], l30: u8[16], l31: u8[24], l32: u8[24], l33: u64, l34: u64, l35: u8[32], e0: u64, e1: u64, e2: u64, e3: u64), outargs 48, align 16
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s1 := a0
-            mem64[stack + frame.l1] = a1
-            t0 := a2
-            t0 = sext32(t0)
-            mem64[stack + frame.l2] = t0
-            t0 := a3
-            t0:32 := t0:32
-            mem64[stack + frame.l3] = t0
+            r_s0 := a1
         // @loc pelipper_core.hydro:2229
+            t0 = 0
+            mem32[r_s0 + 16] = t0
+        // @loc pelipper_core.hydro:2230
+            t0 = 0
+            mem32[r_s0 + 20] = t0
+        // @loc pelipper_core.hydro:2231
+            t0 = 0
+            mem32[r_s0 + 24] = t0
+        // @loc pelipper_core.hydro:2232
+            t0 = 0
+            mem32[r_s0 + 28] = t0
+        // @loc pelipper_core.hydro:2233
+            t0 = 0
+            mem32[r_s0 + 32] = t0
+        // @loc pelipper_core.hydro:2234
+            t0 = 0
+            mem32[r_s0 + 36] = t0
+        // @loc pelipper_core.hydro:2235
             t0 = smem32[r_s1 + 52]
             if t0 <s 0 then
                 goto .L290
@@ -13081,21 +13067,155 @@ render_ctx_menu:
             .L290:
             goto .ret
             .L289:
-        // @loc pelipper_core.hydro:2230
+        // @loc pelipper_core.hydro:2236
             t0 = mem32[r_s1 + 468]
             a0 := t0
             invoke ui.q16_to_u8
             t0 := r0
             t0:32 := t0:32
-            r_s4 := t0
-        // @loc pelipper_core.hydro:2231
-            if r_s4 == 0 then
+            if t0 == 0 then
             goto .ret
             end
-        // @loc pelipper_core.hydro:2232
+        // @loc pelipper_core.hydro:2237
+            a0 = 2
+            a1 = 0
+            t0 = mem32[r_s1 + 468]
+            a2 := t0
+            invoke motion.lerp_i32
+            t0 := r0
+            t0 = sext32(t0)
+            r_s2 := t0
+        // @loc pelipper_core.hydro:2238
+            a0 := r_s1
+            invoke ctx_menu_x_pt
+            t0 := r0
+            t0 = sext32(t0)
+            mem32[r_s0 + 16] = t0
+        // @loc pelipper_core.hydro:2239
+            a0 := r_s1
+            invoke ctx_menu_y_pt
+            t0 := r0
+            t0 = sext32(t0)
+            t0 += r_s2
+            t0 = sext32(t0)
+            mem32[r_s0 + 20] = t0
+        // @loc pelipper_core.hydro:2240
+            t0 = 192
+            t0:32 := t0:32
+            mem32[r_s0 + 24] = t0
+        // @loc pelipper_core.hydro:2241
+            a0 := r_s1
+            invoke ctx_menu_h_pt
+            t0 := r0
+            t0 = sext32(t0)
+            t0:32 := t0:32
+            mem32[r_s0 + 28] = t0
+        // @loc pelipper_core.hydro:2242
+            t0 = 6
+            mem32[r_s0 + 32] = t0
+        // @loc pelipper_core.hydro:2243
+            t0 = 14
+            mem32[r_s0 + 36] = t0
+        .ret:
+        end
+        ret
+    end
+
+// @hydro-local render_ctx_menu st const*DockState pelipper_core.hydro 2246 1 1 0 8 7
+// @hydro-local render_ctx_menu env const*ui.RenderEnv pelipper_core.hydro 2246 0 0 0 8 3
+// @hydro-local render_ctx_menu cap_y i32 pelipper_core.hydro 2246 0 0 8 4 3
+// @hydro-local render_ctx_menu dark_t u32 pelipper_core.hydro 2246 0 0 16 4 3
+// @hydro-local render_ctx_menu alpha_u8 u32 pelipper_core.hydro 2248 1 2 0 4 6
+// @hydro-local render_ctx_menu q u32 pelipper_core.hydro 2250 1 0 0 4 6
+// @hydro-local render_ctx_menu tq u32 pelipper_core.hydro 2251 0 0 24 4 2
+// @hydro-local render_ctx_menu mx i32 pelipper_core.hydro 2252 1 4 0 4 6
+// @hydro-local render_ctx_menu my i32 pelipper_core.hydro 2253 0 0 32 4 2
+// @hydro-local render_ctx_menu mh i32 pelipper_core.hydro 2254 0 0 40 4 2
+// @hydro-local render_ctx_menu red_l u32 pelipper_core.hydro 2255 0 0 48 4 2
+// @hydro-local render_ctx_menu red_d u32 pelipper_core.hydro 2256 0 0 56 4 2
+// @hydro-local render_ctx_menu red_fg u32 pelipper_core.hydro 2257 0 0 64 4 2
+// @hydro-local render_ctx_menu pal ui.PopoverPalette pelipper_core.hydro 2259 0 0 72 64 2
+// @hydro-local render_ctx_menu bg_top_c u32 pelipper_core.hydro 2261 0 0 136 4 2
+// @hydro-local render_ctx_menu bg_bot_c u32 pelipper_core.hydro 2262 0 0 144 4 2
+// @hydro-local render_ctx_menu bd_c u32 pelipper_core.hydro 2263 0 0 152 4 2
+// @hydro-local render_ctx_menu hi_c u32 pelipper_core.hydro 2264 0 0 160 4 2
+// @hydro-local render_ctx_menu fg_c u32 pelipper_core.hydro 2265 0 0 168 4 2
+// @hydro-local render_ctx_menu div_c u32 pelipper_core.hydro 2266 0 0 176 4 2
+// @hydro-local render_ctx_menu row_hov u32 pelipper_core.hydro 2267 0 0 184 4 2
+// @hydro-local render_ctx_menu rise_px i32 pelipper_core.hydro 2270 0 0 192 4 2
+// @hydro-local render_ctx_menu rx i32 pelipper_core.hydro 2271 0 0 200 4 2
+// @hydro-local render_ctx_menu ry i32 pelipper_core.hydro 2272 0 0 208 4 2
+// @hydro-local render_ctx_menu rw i32 pelipper_core.hydro 2273 0 0 216 4 2
+// @hydro-local render_ctx_menu rh i32 pelipper_core.hydro 2274 0 0 224 4 2
+// @hydro-local render_ctx_menu s *blit.BlitSurface pelipper_core.hydro 2276 1 3 0 8 6
+// @hydro-local render_ctx_menu cap_y_px i32 pelipper_core.hydro 2277 0 0 232 4 2
+// @hydro-local render_ctx_menu old_cy1 i32 pelipper_core.hydro 2280 0 0 240 4 2
+// @hydro-local render_ctx_menu elev effects.ElevationSpec pelipper_core.hydro 2283 0 0 248 36 2
+// @hydro-local render_ctx_menu r ui.Rect pelipper_core.hydro 2296 0 0 288 16 2
+// @hydro-local render_ctx_menu ts ui.TextStyle pelipper_core.hydro 2297 0 0 304 20 2
+// @hydro-local render_ctx_menu card ui.CardStyle pelipper_core.hydro 2305 0 0 328 20 2
+// @hydro-local render_ctx_menu ix i32 pelipper_core.hydro 2315 0 0 352 4 2
+// @hydro-local render_ctx_menu cx_pt i32 pelipper_core.hydro 2316 0 0 360 4 2
+// @hydro-local render_ctx_menu caret ui.CaretSpec pelipper_core.hydro 2319 0 0 368 28 2
+// @hydro-local render_ctx_menu accent500 u32 pelipper_core.hydro 2330 0 0 400 4 2
+// @hydro-local render_ctx_menu on_acc u32 pelipper_core.hydro 2331 0 0 408 4 2
+// @hydro-local render_ctx_menu acc_hov u32 pelipper_core.hydro 2332 0 0 416 4 2
+// @hydro-local render_ctx_menu on_acc_c u32 pelipper_core.hydro 2333 0 0 424 4 2
+// @hydro-local render_ctx_menu red_hov u32 pelipper_core.hydro 2334 0 0 432 4 2
+// @hydro-local render_ctx_menu white_c u32 pelipper_core.hydro 2335 0 0 440 4 2
+// @loc pelipper_core.hydro:2246
+align 4
+render_ctx_menu:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l6: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u8[64], l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l27: u64, l28: u64, l29: u8[40], l30: u8[16], l31: u8[24], l32: u8[24], l33: u64, l34: u64, l35: u8[32], l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, e0: u64, e1: u64, e2: u64, e3: u64), outargs 48, align 16
+            r_s1 := a0
+            mem64[stack + frame.l1] = a1
+            t0 := a2
+            t0 = sext32(t0)
+            mem64[stack + frame.l2] = t0
+            t0 := a3
+            t0:32 := t0:32
+            mem64[stack + frame.l3] = t0
+        // @loc pelipper_core.hydro:2247
+            t0 = smem32[r_s1 + 52]
+            if t0 <s 0 then
+                goto .L292
+            end
+            t0 = smem32[r_s1 + 52]
+            t0:32 := t0:32
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s1 + 76]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >=u t1 then
+                goto .L292
+            end
+            t0 = mem32[r_s1 + 468]
+            if t0 ~= 0 then
+                goto .L291
+            end
+            .L292:
+            goto .ret
+            .L291:
+        // @loc pelipper_core.hydro:2248
+            t0 = mem32[r_s1 + 468]
+            a0 := t0
+            invoke ui.q16_to_u8
+            t0 := r0
+            t0:32 := t0:32
+            r_s2 := t0
+        // @loc pelipper_core.hydro:2249
+            if r_s2 == 0 then
+            goto .ret
+            end
+        // @loc pelipper_core.hydro:2250
             t0 = mem32[r_s1 + 8]
             r_s0 := t0
-        // @loc pelipper_core.hydro:2233
+        // @loc pelipper_core.hydro:2251
             a0 := r_s0
             t0 = mem32[r_s1 + 36]
             a1 := t0
@@ -13103,25 +13223,25 @@ render_ctx_menu:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
-        // @loc pelipper_core.hydro:2234
+        // @loc pelipper_core.hydro:2252
             a0 := r_s1
             invoke ctx_menu_x_pt
             t0 := r0
             t0 = sext32(t0)
-            r_s3 := t0
-        // @loc pelipper_core.hydro:2235
+            r_s4 := t0
+        // @loc pelipper_core.hydro:2253
             a0 := r_s1
             invoke ctx_menu_y_pt
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc pelipper_core.hydro:2236
+        // @loc pelipper_core.hydro:2254
             a0 := r_s1
             invoke ctx_menu_h_pt
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc pelipper_core.hydro:2237
+        // @loc pelipper_core.hydro:2255
             t0 = 3
             t0:32 := t0:32
             a0 := t0
@@ -13130,7 +13250,7 @@ render_ctx_menu:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
-        // @loc pelipper_core.hydro:2238
+        // @loc pelipper_core.hydro:2256
             t0 = 3
             t0:32 := t0:32
             a0 := t0
@@ -13139,7 +13259,7 @@ render_ctx_menu:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l11] = t0
-        // @loc pelipper_core.hydro:2239
+        // @loc pelipper_core.hydro:2257
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
             a2 = mem64[stack + frame.l3]
@@ -13147,15 +13267,15 @@ render_ctx_menu:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.e0] = t0
-            t0 := r_s4
+            t0 := r_s2
             a1 := t0
             a0 = mem64[stack + frame.e0]
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
-        // @loc pelipper_core.hydro:2241
-        // @loc pelipper_core.hydro:2242
+        // @loc pelipper_core.hydro:2259
+        // @loc pelipper_core.hydro:2260
             t0 := r_s1
             t0 += 504
             t0 = mem32[t0 + 4]
@@ -13171,70 +13291,70 @@ render_ctx_menu:
             addr_stack @t0, frame.l13
             a3 := t0
             invoke ui.resolve_popover_palette_lerp
-        // @loc pelipper_core.hydro:2243
+        // @loc pelipper_core.hydro:2261
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 4]
             a0 := t0
-            a1 := r_s4
+            a1 := r_s2
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l14] = t0
-        // @loc pelipper_core.hydro:2244
+        // @loc pelipper_core.hydro:2262
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 8]
             a0 := t0
-            a1 := r_s4
+            a1 := r_s2
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l15] = t0
-        // @loc pelipper_core.hydro:2245
+        // @loc pelipper_core.hydro:2263
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             a0 := t0
-            a1 := r_s4
+            a1 := r_s2
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l16] = t0
-        // @loc pelipper_core.hydro:2246
+        // @loc pelipper_core.hydro:2264
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 16]
             a0 := t0
-            a1 := r_s4
+            a1 := r_s2
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l17] = t0
-        // @loc pelipper_core.hydro:2247
+        // @loc pelipper_core.hydro:2265
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 20]
             a0 := t0
-            a1 := r_s4
+            a1 := r_s2
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l18] = t0
-        // @loc pelipper_core.hydro:2248
+        // @loc pelipper_core.hydro:2266
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 32]
             a0 := t0
-            a1 := r_s4
+            a1 := r_s2
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l19] = t0
-        // @loc pelipper_core.hydro:2249
+        // @loc pelipper_core.hydro:2267
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 56]
             a0 := t0
-            a1 := r_s4
+            a1 := r_s2
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l20] = t0
-        // @loc pelipper_core.hydro:2252
+        // @loc pelipper_core.hydro:2270
             a0 = 2
             a1 := r_s0
             invoke ui.scale_px
@@ -13251,14 +13371,14 @@ render_ctx_menu:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l21] = t0
-        // @loc pelipper_core.hydro:2253
-            a0 := r_s3
+        // @loc pelipper_core.hydro:2271
+            a0 := r_s4
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l22] = t0
-        // @loc pelipper_core.hydro:2254
+        // @loc pelipper_core.hydro:2272
             a0 = mem64[stack + frame.l8]
             a1 := r_s0
             invoke ui.scale_px
@@ -13268,60 +13388,60 @@ render_ctx_menu:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l23] = t0
-        // @loc pelipper_core.hydro:2255
+        // @loc pelipper_core.hydro:2273
             a0 = 192
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l24] = t0
-        // @loc pelipper_core.hydro:2256
+        // @loc pelipper_core.hydro:2274
             a0 = mem64[stack + frame.l9]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l25] = t0
-        // @loc pelipper_core.hydro:2258
+        // @loc pelipper_core.hydro:2276
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0]
-            r_s2 := t0
-        // @loc pelipper_core.hydro:2259
+            r_s3 := t0
+        // @loc pelipper_core.hydro:2277
             a0 = mem64[stack + frame.l2]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l27] = t0
-        // @loc pelipper_core.hydro:2260
+        // @loc pelipper_core.hydro:2278
             t0 = mem64[stack + frame.l27]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l27] = t0
             end
-        // @loc pelipper_core.hydro:2261
+        // @loc pelipper_core.hydro:2279
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.e0] = t0
-            t0 = mem32[r_s2 + 12]
+            t0 = mem32[r_s3 + 12]
             t0 = sext32(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
-            t0 = mem32[r_s2 + 12]
+            t0 = mem32[r_s3 + 12]
             t0 = sext32(t0)
             mem64[stack + frame.l27] = t0
             end
-        // @loc pelipper_core.hydro:2262
-            t0 = smem32[r_s2 + 36]
+        // @loc pelipper_core.hydro:2280
+            t0 = smem32[r_s3 + 36]
             mem64[stack + frame.l28] = t0
-        // @loc pelipper_core.hydro:2263
-            t0 = smem32[r_s2 + 36]
+        // @loc pelipper_core.hydro:2281
+            t0 = smem32[r_s3 + 36]
             t1 = mem64[stack + frame.l27]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l27]
-            mem32[r_s2 + 36] = t0
+            mem32[r_s3 + 36] = t0
             end
-        // @loc pelipper_core.hydro:2265
+        // @loc pelipper_core.hydro:2283
             addr_stack @t0, frame.l29
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l22]
@@ -13356,7 +13476,7 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-            t0 := r_s4
+            t0 := r_s2
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
@@ -13364,12 +13484,12 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 32
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2276
-            a0 := r_s2
+        // @loc pelipper_core.hydro:2294
+            a0 := r_s3
             addr_stack @t0, frame.l29
             a1 := t0
             invoke effects.draw_elevation_tier
-        // @loc pelipper_core.hydro:2278
+        // @loc pelipper_core.hydro:2296
             addr_stack @t0, frame.l30
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l22]
@@ -13387,7 +13507,7 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2279
+        // @loc pelipper_core.hydro:2297
             addr_stack @t0, frame.l31
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -13410,7 +13530,7 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2287
+        // @loc pelipper_core.hydro:2305
             addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             a0 = 6
@@ -13436,14 +13556,14 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2294
-            a0 := r_s2
+        // @loc pelipper_core.hydro:2312
+            a0 := r_s3
             addr_stack @t0, frame.l30
             a1 := t0
             addr_stack @t0, frame.l32
             a2 := t0
             invoke ui.draw_card_grad
-        // @loc pelipper_core.hydro:2297
+        // @loc pelipper_core.hydro:2315
             a0 := r_s1
             t0 = smem32[r_s1 + 52]
             a1 := t0
@@ -13451,7 +13571,7 @@ render_ctx_menu:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l33] = t0
-        // @loc pelipper_core.hydro:2298
+        // @loc pelipper_core.hydro:2316
             t0 = mem64[stack + frame.l33]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s1 + 12]
@@ -13463,24 +13583,24 @@ render_ctx_menu:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l34] = t0
-        // @loc pelipper_core.hydro:2299
+        // @loc pelipper_core.hydro:2317
             t0 = mem64[stack + frame.l34]
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
+            t0 := r_s4
             t0 += 12
             t0 = sext32(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <s t1 then
-            t0 := r_s3
+            t0 := r_s4
             t0 += 12
             t0 = sext32(t0)
             mem64[stack + frame.l34] = t0
             end
-        // @loc pelipper_core.hydro:2300
+        // @loc pelipper_core.hydro:2318
             t0 = mem64[stack + frame.l34]
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
+            t0 := r_s4
             t0 += 192
             t0 = sext32(t0)
             t0 -= 12
@@ -13488,14 +13608,14 @@ render_ctx_menu:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
-            t0 := r_s3
+            t0 := r_s4
             t0 += 192
             t0 = sext32(t0)
             t0 -= 12
             t0 = sext32(t0)
             mem64[stack + frame.l34] = t0
             end
-        // @loc pelipper_core.hydro:2301
+        // @loc pelipper_core.hydro:2319
             addr_stack @t0, frame.l35
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l34]
@@ -13536,404 +13656,77 @@ render_ctx_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2310
-            a0 := r_s2
+        // @loc pelipper_core.hydro:2328
+            a0 := r_s3
             addr_stack @t0, frame.l35
             a1 := t0
             invoke ui.draw_caret
-        // @loc pelipper_core.hydro:2313
-            t0 = smem32[r_s1 + 56]
-            if t0 == 0 then
-        // @loc pelipper_core.hydro:2314
-            addr_stack @t0, frame.l30
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t0 += 6
-            t0 = sext32(t0)
+        // @loc pelipper_core.hydro:2330
+            t0 := r_s1
+            t0 += 504
+            t0 = mem32[t0 + 12]
             a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l8]
-            t0 += 6
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
-            t0 += t1
-            t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = 192
-            t0 -= 12
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e3] = t0
-            a0 = 30
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            a3 = mem64[stack + frame.e3]
-            invoke ui.set_rect
-        // @loc pelipper_core.hydro:2315
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l30
-            mem64[stack + frame.e1] = t0
-            a0 = 5
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l20]
-            a3 := t0
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            invoke ui.fill_box
-            end
-        // @loc pelipper_core.hydro:2317
-            addr_stack @t0, frame.l31
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l18]
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-        // @loc pelipper_core.hydro:2318
-            addr_stack @t0, frame.l30
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t0 += 14
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l8]
-            t0 += 6
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
-            t0 += t1
-            t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = 192
-            t0 -= 24
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e3] = t0
-            a0 = 30
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            a3 = mem64[stack + frame.e3]
-            invoke ui.set_rect
-        // @loc pelipper_core.hydro:2319
-            a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l30
+            t0 := r_s1
+            t0 += 504
+            t0 = mem32[t0 + 8]
             a1 := t0
-            addr_stack @t0, frame.l31
+            t0 = 2
+            t0:32 := t0:32
             a2 := t0
-            addr.near @t0, _hstr_10392
+            t0 := r_s1
+            t0 += 504
+            t0 = mem32[t0 + 16]
             a3 := t0
-            t0 = 10
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            invoke ui.draw_text
-        // @loc pelipper_core.hydro:2322
-            t0 = smem32[r_s1 + 56]
-            if t0 == 1 then
-        // @loc pelipper_core.hydro:2323
-            addr_stack @t0, frame.l30
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t0 += 6
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
+            invoke color.lerp_accent_shade
             t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l8]
-            t0 += 36
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
-            t0 += t1
-            t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = 192
-            t0 -= 12
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e3] = t0
-            a0 = 30
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            a3 = mem64[stack + frame.e3]
-            invoke ui.set_rect
-        // @loc pelipper_core.hydro:2324
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l30
-            mem64[stack + frame.e1] = t0
-            a0 = 5
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l20]
-            a3 := t0
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            invoke ui.fill_box
-            end
-        // @loc pelipper_core.hydro:2326
-            addr_stack @t0, frame.l31
-            t0 += 12
-            mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l18]
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-        // @loc pelipper_core.hydro:2327
-            addr_stack @t0, frame.l30
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t0 += 14
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l8]
-            t0 += 36
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
-            t0 += t1
-            t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = 192
-            t0 -= 24
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e3] = t0
-            a0 = 30
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            a3 = mem64[stack + frame.e3]
-            invoke ui.set_rect
-        // @loc pelipper_core.hydro:2328
-            t0 = mem32[r_s1 + 480]
-            t1 = 2
-            t0 &= t1
-            if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2329
-            a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l30
-            a1 := t0
-            addr_stack @t0, frame.l31
-            a2 := t0
-            addr.near @t0, _hstr_10501
-            a3 := t0
-            t0 = 12
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            invoke ui.draw_text
-            else
+            t0:32 := t0:32
+            mem64[stack + frame.l36] = t0
         // @loc pelipper_core.hydro:2331
-            a0 = mem64[stack + frame.l1]
-            addr_stack @t0, frame.l30
-            a1 := t0
-            addr_stack @t0, frame.l31
-            a2 := t0
-            addr.near @t0, _hstr_10513
-            a3 := t0
-            t0 = 16
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            invoke ui.draw_text
-            end
+            a0 = mem64[stack + frame.l36]
+            invoke color.contrast_ink
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.l37] = t0
+        // @loc pelipper_core.hydro:2332
+            a0 = mem64[stack + frame.l36]
+            a1 := r_s2
+            invoke ui.scale_alpha_color
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.l38] = t0
+        // @loc pelipper_core.hydro:2333
+            a0 = mem64[stack + frame.l37]
+            a1 := r_s2
+            invoke ui.scale_alpha_color
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.l39] = t0
+        // @loc pelipper_core.hydro:2334
+            movi @a0, 4291175982
+            a1 := r_s2
+            invoke ui.scale_alpha_color
+            t0 := r0
+            t0:32 := t0:32
+            mem64[stack + frame.l40] = t0
         // @loc pelipper_core.hydro:2335
-            a0 := r_s1
-            invoke ctx_menu_has_close
+            movi @a0, 4294967295
+            a1 := r_s2
+            invoke ui.scale_alpha_color
             t0 := r0
-            if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2336
-            addr_stack @t0, frame.l30
-            mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t0 += 10
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l8]
-            t0 += 70
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
-            t0 += t1
-            t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = 192
-            t0 -= 20
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e3] = t0
-            a0 = 1
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            a0 = mem64[stack + frame.e0]
-            a1 = mem64[stack + frame.e1]
-            a2 = mem64[stack + frame.e2]
-            a3 = mem64[stack + frame.e3]
-            invoke ui.set_rect
-        // @loc pelipper_core.hydro:2337
-            a0 := r_s2
-            addr_stack @t0, frame.l30
-            a1 := t0
-            a2 = 0
-            a3 = mem64[stack + frame.l19]
-            invoke ui.fill_box
+            t0:32 := t0:32
+            mem64[stack + frame.l41] = t0
         // @loc pelipper_core.hydro:2338
             t0 = smem32[r_s1 + 56]
-            if t0 == 2 then
+            if t0 == 0 then
         // @loc pelipper_core.hydro:2339
             addr_stack @t0, frame.l30
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
-            t0 += 6
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
+            t0 = mem64[stack + frame.l22]
+            t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l8]
-            t0 += 76
+            t0 += 6
             t0 = sext32(t0)
             a0 := t0
             a1 := r_s0
@@ -13944,13 +13737,8 @@ render_ctx_menu:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = 192
-            t0 -= 12
-            t0 = sext32(t0)
-            a0 := t0
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
+            t0 = mem64[stack + frame.l24]
+            t0 -= 2
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
             a0 = 30
@@ -13971,34 +13759,374 @@ render_ctx_menu:
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
         // @loc pelipper_core.hydro:2340
-            t0 := r_s2
-            mem64[stack + frame.e0] = t0
+            a0 := r_s3
             addr_stack @t0, frame.l30
+            a1 := t0
+            a2 = 0
+            a3 = mem64[stack + frame.l38]
+            invoke ui.fill_box
+        // @loc pelipper_core.hydro:2341
+            addr_stack @t0, frame.l31
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l39]
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            else
+        // @loc pelipper_core.hydro:2343
+            addr_stack @t0, frame.l31
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l18]
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            end
+        // @loc pelipper_core.hydro:2345
+            addr_stack @t0, frame.l30
+            mem64[stack + frame.e0] = t0
+            t0 := r_s4
+            t0 += 14
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            a0 = 5
+            t0 = mem64[stack + frame.l8]
+            t0 += 6
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.l21]
+            t0 += t1
+            t0 = sext32(t0)
+            mem64[stack + frame.e2] = t0
+            t0 = 192
+            t0 -= 24
+            t0 = sext32(t0)
+            a0 := t0
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l20]
-            a3 := t0
+            mem64[stack + frame.e3] = t0
+            a0 = 30
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
-            invoke ui.fill_box
+            a3 = mem64[stack + frame.e3]
+            invoke ui.set_rect
+        // @loc pelipper_core.hydro:2346
+            a0 = mem64[stack + frame.l1]
+            addr_stack @t0, frame.l30
+            a1 := t0
+            addr_stack @t0, frame.l31
+            a2 := t0
+            addr.near @t0, _hstr_10545
+            a3 := t0
+            t0 = 10
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
             end
-        // @loc pelipper_core.hydro:2342
+            invoke ui.draw_text
+        // @loc pelipper_core.hydro:2349
+            t0 = smem32[r_s1 + 56]
+            if t0 == 1 then
+        // @loc pelipper_core.hydro:2350
+            addr_stack @t0, frame.l30
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l22]
+            t0 += 1
+            t0 = sext32(t0)
+            mem64[stack + frame.e1] = t0
+            t0 = mem64[stack + frame.l8]
+            t0 += 36
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.l21]
+            t0 += t1
+            t0 = sext32(t0)
+            mem64[stack + frame.e2] = t0
+            t0 = mem64[stack + frame.l24]
+            t0 -= 2
+            t0 = sext32(t0)
+            mem64[stack + frame.e3] = t0
+            a0 = 30
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            a0 = mem64[stack + frame.e0]
+            a1 = mem64[stack + frame.e1]
+            a2 = mem64[stack + frame.e2]
+            a3 = mem64[stack + frame.e3]
+            invoke ui.set_rect
+        // @loc pelipper_core.hydro:2351
+            a0 := r_s3
+            addr_stack @t0, frame.l30
+            a1 := t0
+            a2 = 0
+            a3 = mem64[stack + frame.l38]
+            invoke ui.fill_box
+        // @loc pelipper_core.hydro:2352
+            addr_stack @t0, frame.l31
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l39]
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            else
+        // @loc pelipper_core.hydro:2354
+            addr_stack @t0, frame.l31
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l18]
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            end
+        // @loc pelipper_core.hydro:2356
+            addr_stack @t0, frame.l30
+            mem64[stack + frame.e0] = t0
+            t0 := r_s4
+            t0 += 14
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.e1] = t0
+            t0 = mem64[stack + frame.l8]
+            t0 += 36
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.l21]
+            t0 += t1
+            t0 = sext32(t0)
+            mem64[stack + frame.e2] = t0
+            t0 = 192
+            t0 -= 24
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.e3] = t0
+            a0 = 30
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            a0 = mem64[stack + frame.e0]
+            a1 = mem64[stack + frame.e1]
+            a2 = mem64[stack + frame.e2]
+            a3 = mem64[stack + frame.e3]
+            invoke ui.set_rect
+        // @loc pelipper_core.hydro:2357
+            t0 = mem32[r_s1 + 480]
+            t1 = 2
+            t0 &= t1
+            if t0 ~= 0 then
+        // @loc pelipper_core.hydro:2358
+            a0 = mem64[stack + frame.l1]
+            addr_stack @t0, frame.l30
+            a1 := t0
+            addr_stack @t0, frame.l31
+            a2 := t0
+            addr.near @t0, _hstr_10647
+            a3 := t0
+            t0 = 12
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            invoke ui.draw_text
+            else
+        // @loc pelipper_core.hydro:2360
+            a0 = mem64[stack + frame.l1]
+            addr_stack @t0, frame.l30
+            a1 := t0
+            addr_stack @t0, frame.l31
+            a2 := t0
+            addr.near @t0, _hstr_10659
+            a3 := t0
+            t0 = 16
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            invoke ui.draw_text
+            end
+        // @loc pelipper_core.hydro:2364
+            a0 := r_s1
+            invoke ctx_menu_has_close
+            t0 := r0
+            if t0 ~= 0 then
+        // @loc pelipper_core.hydro:2365
+            addr_stack @t0, frame.l30
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l22]
+            t0 += 1
+            t0 = sext32(t0)
+            mem64[stack + frame.e1] = t0
+            t0 = mem64[stack + frame.l8]
+            t0 += 70
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.l21]
+            t0 += t1
+            t0 = sext32(t0)
+            mem64[stack + frame.e2] = t0
+            t0 = mem64[stack + frame.l24]
+            t0 -= 2
+            t0 = sext32(t0)
+            mem64[stack + frame.e3] = t0
+            a0 = 1
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            a0 = mem64[stack + frame.e0]
+            a1 = mem64[stack + frame.e1]
+            a2 = mem64[stack + frame.e2]
+            a3 = mem64[stack + frame.e3]
+            invoke ui.set_rect
+        // @loc pelipper_core.hydro:2366
+            a0 := r_s3
+            addr_stack @t0, frame.l30
+            a1 := t0
+            a2 = 0
+            a3 = mem64[stack + frame.l19]
+            invoke ui.fill_box
+        // @loc pelipper_core.hydro:2367
+            t0 = smem32[r_s1 + 56]
+            if t0 == 2 then
+        // @loc pelipper_core.hydro:2368
+            addr_stack @t0, frame.l30
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l22]
+            t0 += 1
+            t0 = sext32(t0)
+            mem64[stack + frame.e1] = t0
+            t0 = mem64[stack + frame.l8]
+            t0 += 76
+            t0 = sext32(t0)
+            a0 := t0
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.l21]
+            t0 += t1
+            t0 = sext32(t0)
+            mem64[stack + frame.e2] = t0
+            t0 = mem64[stack + frame.l24]
+            t0 -= 2
+            t0 = sext32(t0)
+            mem64[stack + frame.e3] = t0
+            a0 = 30
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            a0 = mem64[stack + frame.e0]
+            a1 = mem64[stack + frame.e1]
+            a2 = mem64[stack + frame.e2]
+            a3 = mem64[stack + frame.e3]
+            invoke ui.set_rect
+        // @loc pelipper_core.hydro:2369
+            a0 := r_s3
+            addr_stack @t0, frame.l30
+            a1 := t0
+            a2 = 0
+            a3 = mem64[stack + frame.l40]
+            invoke ui.fill_box
+        // @loc pelipper_core.hydro:2370
+            addr_stack @t0, frame.l31
+            t0 += 12
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l41]
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            else
+        // @loc pelipper_core.hydro:2372
             addr_stack @t0, frame.l31
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l12]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2343
+            end
+        // @loc pelipper_core.hydro:2374
             addr_stack @t0, frame.l30
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
+            t0 := r_s4
             t0 += 14
             t0 = sext32(t0)
             a0 := t0
@@ -14045,18 +14173,18 @@ render_ctx_menu:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2344
+        // @loc pelipper_core.hydro:2375
             t0 = mem32[r_s1 + 480]
             t1 = 4
             t0 &= t1
             if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2345
+        // @loc pelipper_core.hydro:2376
             a0 = mem64[stack + frame.l1]
             addr_stack @t0, frame.l30
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10670
+            addr.near @t0, _hstr_10801
             a3 := t0
             t0 = 17
             if_abi win64_x64
@@ -14068,13 +14196,13 @@ render_ctx_menu:
             end
             invoke ui.draw_text
             else
-        // @loc pelipper_core.hydro:2347
+        // @loc pelipper_core.hydro:2378
             a0 = mem64[stack + frame.l1]
             addr_stack @t0, frame.l30
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10682
+            addr.near @t0, _hstr_10813
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -14087,102 +14215,102 @@ render_ctx_menu:
             invoke ui.draw_text
             end
             end
-        // @loc pelipper_core.hydro:2351
+        // @loc pelipper_core.hydro:2382
             t0 = mem64[stack + frame.l28]
-            mem32[r_s2 + 36] = t0
+            mem32[r_s3 + 36] = t0
         .ret:
         end
         ret
     end
 
-// @hydro-local render st const*DockState pelipper_core.hydro 2354 1 1 0 8 7
-// @hydro-local render env const*ui.RenderEnv pelipper_core.hydro 2354 0 0 0 8 3
-// @hydro-local render s *blit.BlitSurface pelipper_core.hydro 2355 1 4 0 8 6
-// @hydro-local render q u32 pelipper_core.hydro 2356 1 0 0 4 6
-// @hydro-local render w_px i32 pelipper_core.hydro 2357 0 0 8 4 2
-// @hydro-local render h_px i32 pelipper_core.hydro 2358 0 0 16 4 2
-// @hydro-local render accent500 u32 pelipper_core.hydro 2359 0 0 24 4 2
-// @hydro-local render cap_y i32 pelipper_core.hydro 2360 0 0 32 4 2
-// @hydro-local render cap_h i32 pelipper_core.hydro 2361 0 0 40 4 2
-// @hydro-local render iw i32 pelipper_core.hydro 2362 0 0 48 4 2
-// @hydro-local render ico_pt i32 pelipper_core.hydro 2363 0 0 56 4 2
-// @hydro-local render iy_pt i32 pelipper_core.hydro 2364 0 0 64 4 2
-// @hydro-local render dot_y_pt i32 pelipper_core.hydro 2365 0 0 72 4 2
-// @hydro-local render dark_t u32 pelipper_core.hydro 2368 0 0 80 4 2
-// @hydro-local render total_px u64 pelipper_core.hydro 2371 0 0 88 8 2
-// @hydro-local render pixels *u32 pelipper_core.hydro 2372 0 0 96 8 2
-// @hydro-local render cap_top u32 pelipper_core.hydro 2378 0 0 104 4 2
-// @hydro-local render cap_bot u32 pelipper_core.hydro 2379 0 0 112 4 2
-// @hydro-local render border_c u32 pelipper_core.hydro 2380 0 0 120 4 2
-// @hydro-local render hi_c u32 pelipper_core.hydro 2381 0 0 128 4 2
-// @hydro-local render div_c u32 pelipper_core.hydro 2382 0 0 136 4 2
-// @hydro-local render dot_bg u32 pelipper_core.hydro 2383 0 0 144 4 2
-// @hydro-local render ico_sh_alpha u32 pelipper_core.hydro 2384 0 0 152 4 2
-// @hydro-local render icon_tint u32 pelipper_core.hydro 2385 0 0 160 4 2
-// @hydro-local render glow_base u32 pelipper_core.hydro 2386 0 0 168 4 2
-// @hydro-local render press_glow u32 pelipper_core.hydro 2387 0 0 176 4 2
-// @hydro-local render cap_x_px i32 pelipper_core.hydro 2412 0 0 184 4 2
-// @hydro-local render cap_y_px i32 pelipper_core.hydro 2413 0 0 192 4 2
-// @hydro-local render cap_w_px i32 pelipper_core.hydro 2414 0 0 200 4 2
-// @hydro-local render cap_h_px i32 pelipper_core.hydro 2416 0 0 208 4 2
-// @hydro-local render cap_rad_px i32 pelipper_core.hydro 2417 0 0 216 4 2
-// @hydro-local render elev effects.ElevationSpec pelipper_core.hydro 2420 0 0 224 36 2
-// @hydro-local render cap_bevel u32 pelipper_core.hydro 2433 0 0 264 4 2
-// @hydro-local render cap surf.CornerBoxSpec pelipper_core.hydro 2434 0 0 272 56 2
-// @hydro-local render r ui.Rect pelipper_core.hydro 2452 0 0 328 16 2
-// @hydro-local render ico_px i32 pelipper_core.hydro 2453 0 0 344 4 2
-// @hydro-local render iy_px i32 pelipper_core.hydro 2454 0 0 352 4 2
-// @hydro-local render lift_max_px i32 pelipper_core.hydro 2455 0 0 360 4 2
-// @hydro-local render dip_max_px i32 pelipper_core.hydro 2456 0 0 368 4 2
-// @hydro-local render bounce_max_px i32 pelipper_core.hydro 2457 0 0 376 4 2
-// @hydro-local render glow_y_px i32 pelipper_core.hydro 2458 0 0 384 4 2
-// @hydro-local render glow_w_px i32 pelipper_core.hydro 2459 0 0 392 4 2
-// @hydro-local render glow_h_px i32 pelipper_core.hydro 2460 0 0 400 4 2
-// @hydro-local render glow_rad_px i32 pelipper_core.hydro 2461 0 0 408 4 2
-// @hydro-local render div_h_pt i32 pelipper_core.hydro 2462 0 0 416 4 2
-// @hydro-local render i u32 pelipper_core.hydro 2466 1 3 0 4 4
-// @hydro-local render ix_pt i32 pelipper_core.hydro 2467 0 0 424 4 2
-// @hydro-local render ico_x_pt i32 pelipper_core.hydro 2468 0 0 432 4 2
-// @hydro-local render ix_px i32 pelipper_core.hydro 2469 0 0 440 4 2
-// @hydro-local render hq u32 pelipper_core.hydro 2470 0 0 448 4 2
-// @hydro-local render is_pressed bool pelipper_core.hydro 2472 0 0 456 1 2
-// @hydro-local render ga u32 pelipper_core.hydro 2474 0 0 464 4 2
-// @hydro-local render gb u32 pelipper_core.hydro 2475 0 0 472 4 2
-// @hydro-local render glow_c u32 pelipper_core.hydro 2480 0 0 480 4 2
-// @hydro-local render lift_px i32 pelipper_core.hydro 2485 0 0 488 4 2
-// @hydro-local render dip_px i32 pelipper_core.hydro 2486 0 0 496 4 2
-// @hydro-local render bounce_px i32 pelipper_core.hydro 2488 0 0 504 4 2
-// @hydro-local render item_y_px i32 pelipper_core.hydro 2492 0 0 512 4 2
-// @hydro-local render sh_y_px i32 pelipper_core.hydro 2493 0 0 520 4 2
-// @hydro-local render ish effects.ShadowSpec pelipper_core.hydro 2495 0 0 528 32 2
-// @hydro-local render rs u32 pelipper_core.hydro 2511 0 0 560 4 2
-// @hydro-local render dots i32 pelipper_core.hydro 2513 0 0 568 4 2
-// @hydro-local render dot_c u32 pelipper_core.hydro 2516 0 0 576 4 2
-// @hydro-local render total_dw i32 pelipper_core.hydro 2518 0 0 584 4 2
-// @hydro-local render dx0 i32 pelipper_core.hydro 2519 0 0 592 4 2
-// @hydro-local render di i32 pelipper_core.hydro 2520 1 2 0 4 4
-// @hydro-local render pc u32 pelipper_core.hydro 2529 0 0 600 4 2
-// @hydro-local render pt_div_x i32 pelipper_core.hydro 2530 0 0 608 4 2
-// @hydro-local render mt_div_x i32 pelipper_core.hydro 2537 0 0 616 4 2
-// @hydro-local render mx_pt i32 pelipper_core.hydro 2543 0 0 624 4 2
-// @hydro-local render m_ix_pt i32 pelipper_core.hydro 2544 0 0 632 4 2
-// @hydro-local render m_ix_px i32 pelipper_core.hydro 2545 0 0 640 4 2
-// @hydro-local render m_hq u32 pelipper_core.hydro 2546 0 0 648 4 2
-// @hydro-local render m_pressed bool pelipper_core.hydro 2548 0 0 656 1 2
-// @hydro-local render mga u32 pelipper_core.hydro 2550 0 0 664 4 2
-// @hydro-local render mgb u32 pelipper_core.hydro 2551 0 0 672 4 2
-// @hydro-local render mglow_c u32 pelipper_core.hydro 2556 0 0 680 4 2
-// @hydro-local render m_lift_px i32 pelipper_core.hydro 2561 0 0 688 4 2
-// @hydro-local render m_dip_px i32 pelipper_core.hydro 2562 0 0 696 4 2
-// @hydro-local render m_y_px i32 pelipper_core.hydro 2564 0 0 704 4 2
-// @hydro-local render m_sh_y_px i32 pelipper_core.hydro 2565 0 0 712 4 2
-// @hydro-local render msh effects.ShadowSpec pelipper_core.hydro 2567 0 0 720 32 2
-// @hydro-local render mdx i32 pelipper_core.hydro 2583 0 0 752 4 2
-// @hydro-local render drew_overlay bool pelipper_core.hydro 2589 0 0 760 1 2
-// @hydro-local render cap_band_top_px i32 pelipper_core.hydro 2603 0 0 768 4 2
-// @hydro-local render off_px u64 pelipper_core.hydro 2607 0 0 776 8 2
-// @hydro-local render cnt_px u64 pelipper_core.hydro 2608 0 0 784 8 2
-// @loc pelipper_core.hydro:2354
+// @hydro-local render st const*DockState pelipper_core.hydro 2385 1 1 0 8 7
+// @hydro-local render env const*ui.RenderEnv pelipper_core.hydro 2385 0 0 0 8 3
+// @hydro-local render s *blit.BlitSurface pelipper_core.hydro 2386 1 4 0 8 6
+// @hydro-local render q u32 pelipper_core.hydro 2387 1 0 0 4 6
+// @hydro-local render w_px i32 pelipper_core.hydro 2388 0 0 8 4 2
+// @hydro-local render h_px i32 pelipper_core.hydro 2389 0 0 16 4 2
+// @hydro-local render accent500 u32 pelipper_core.hydro 2390 0 0 24 4 2
+// @hydro-local render cap_y i32 pelipper_core.hydro 2391 0 0 32 4 2
+// @hydro-local render cap_h i32 pelipper_core.hydro 2392 0 0 40 4 2
+// @hydro-local render iw i32 pelipper_core.hydro 2393 0 0 48 4 2
+// @hydro-local render ico_pt i32 pelipper_core.hydro 2394 0 0 56 4 2
+// @hydro-local render iy_pt i32 pelipper_core.hydro 2395 0 0 64 4 2
+// @hydro-local render dot_y_pt i32 pelipper_core.hydro 2396 0 0 72 4 2
+// @hydro-local render dark_t u32 pelipper_core.hydro 2399 0 0 80 4 2
+// @hydro-local render total_px u64 pelipper_core.hydro 2402 0 0 88 8 2
+// @hydro-local render pixels *u32 pelipper_core.hydro 2403 0 0 96 8 2
+// @hydro-local render cap_top u32 pelipper_core.hydro 2409 0 0 104 4 2
+// @hydro-local render cap_bot u32 pelipper_core.hydro 2410 0 0 112 4 2
+// @hydro-local render border_c u32 pelipper_core.hydro 2411 0 0 120 4 2
+// @hydro-local render hi_c u32 pelipper_core.hydro 2412 0 0 128 4 2
+// @hydro-local render div_c u32 pelipper_core.hydro 2413 0 0 136 4 2
+// @hydro-local render dot_bg u32 pelipper_core.hydro 2414 0 0 144 4 2
+// @hydro-local render ico_sh_alpha u32 pelipper_core.hydro 2415 0 0 152 4 2
+// @hydro-local render icon_tint u32 pelipper_core.hydro 2416 0 0 160 4 2
+// @hydro-local render glow_base u32 pelipper_core.hydro 2417 0 0 168 4 2
+// @hydro-local render press_glow u32 pelipper_core.hydro 2418 0 0 176 4 2
+// @hydro-local render cap_x_px i32 pelipper_core.hydro 2443 0 0 184 4 2
+// @hydro-local render cap_y_px i32 pelipper_core.hydro 2444 0 0 192 4 2
+// @hydro-local render cap_w_px i32 pelipper_core.hydro 2445 0 0 200 4 2
+// @hydro-local render cap_h_px i32 pelipper_core.hydro 2447 0 0 208 4 2
+// @hydro-local render cap_rad_px i32 pelipper_core.hydro 2448 0 0 216 4 2
+// @hydro-local render elev effects.ElevationSpec pelipper_core.hydro 2451 0 0 224 36 2
+// @hydro-local render cap_bevel u32 pelipper_core.hydro 2464 0 0 264 4 2
+// @hydro-local render cap surf.CornerBoxSpec pelipper_core.hydro 2465 0 0 272 56 2
+// @hydro-local render r ui.Rect pelipper_core.hydro 2483 0 0 328 16 2
+// @hydro-local render ico_px i32 pelipper_core.hydro 2484 0 0 344 4 2
+// @hydro-local render iy_px i32 pelipper_core.hydro 2485 0 0 352 4 2
+// @hydro-local render lift_max_px i32 pelipper_core.hydro 2486 0 0 360 4 2
+// @hydro-local render dip_max_px i32 pelipper_core.hydro 2487 0 0 368 4 2
+// @hydro-local render bounce_max_px i32 pelipper_core.hydro 2488 0 0 376 4 2
+// @hydro-local render glow_y_px i32 pelipper_core.hydro 2489 0 0 384 4 2
+// @hydro-local render glow_w_px i32 pelipper_core.hydro 2490 0 0 392 4 2
+// @hydro-local render glow_h_px i32 pelipper_core.hydro 2491 0 0 400 4 2
+// @hydro-local render glow_rad_px i32 pelipper_core.hydro 2492 0 0 408 4 2
+// @hydro-local render div_h_pt i32 pelipper_core.hydro 2493 0 0 416 4 2
+// @hydro-local render i u32 pelipper_core.hydro 2497 1 3 0 4 4
+// @hydro-local render ix_pt i32 pelipper_core.hydro 2498 0 0 424 4 2
+// @hydro-local render ico_x_pt i32 pelipper_core.hydro 2499 0 0 432 4 2
+// @hydro-local render ix_px i32 pelipper_core.hydro 2500 0 0 440 4 2
+// @hydro-local render hq u32 pelipper_core.hydro 2501 0 0 448 4 2
+// @hydro-local render is_pressed bool pelipper_core.hydro 2503 0 0 456 1 2
+// @hydro-local render ga u32 pelipper_core.hydro 2505 0 0 464 4 2
+// @hydro-local render gb u32 pelipper_core.hydro 2506 0 0 472 4 2
+// @hydro-local render glow_c u32 pelipper_core.hydro 2511 0 0 480 4 2
+// @hydro-local render lift_px i32 pelipper_core.hydro 2516 0 0 488 4 2
+// @hydro-local render dip_px i32 pelipper_core.hydro 2517 0 0 496 4 2
+// @hydro-local render bounce_px i32 pelipper_core.hydro 2519 0 0 504 4 2
+// @hydro-local render item_y_px i32 pelipper_core.hydro 2523 0 0 512 4 2
+// @hydro-local render sh_y_px i32 pelipper_core.hydro 2524 0 0 520 4 2
+// @hydro-local render ish effects.ShadowSpec pelipper_core.hydro 2526 0 0 528 32 2
+// @hydro-local render rs u32 pelipper_core.hydro 2542 0 0 560 4 2
+// @hydro-local render dots i32 pelipper_core.hydro 2544 0 0 568 4 2
+// @hydro-local render dot_c u32 pelipper_core.hydro 2547 0 0 576 4 2
+// @hydro-local render total_dw i32 pelipper_core.hydro 2549 0 0 584 4 2
+// @hydro-local render dx0 i32 pelipper_core.hydro 2550 0 0 592 4 2
+// @hydro-local render di i32 pelipper_core.hydro 2551 1 2 0 4 4
+// @hydro-local render pc u32 pelipper_core.hydro 2560 0 0 600 4 2
+// @hydro-local render pt_div_x i32 pelipper_core.hydro 2561 0 0 608 4 2
+// @hydro-local render mt_div_x i32 pelipper_core.hydro 2568 0 0 616 4 2
+// @hydro-local render mx_pt i32 pelipper_core.hydro 2574 0 0 624 4 2
+// @hydro-local render m_ix_pt i32 pelipper_core.hydro 2575 0 0 632 4 2
+// @hydro-local render m_ix_px i32 pelipper_core.hydro 2576 0 0 640 4 2
+// @hydro-local render m_hq u32 pelipper_core.hydro 2577 0 0 648 4 2
+// @hydro-local render m_pressed bool pelipper_core.hydro 2579 0 0 656 1 2
+// @hydro-local render mga u32 pelipper_core.hydro 2581 0 0 664 4 2
+// @hydro-local render mgb u32 pelipper_core.hydro 2582 0 0 672 4 2
+// @hydro-local render mglow_c u32 pelipper_core.hydro 2587 0 0 680 4 2
+// @hydro-local render m_lift_px i32 pelipper_core.hydro 2592 0 0 688 4 2
+// @hydro-local render m_dip_px i32 pelipper_core.hydro 2593 0 0 696 4 2
+// @hydro-local render m_y_px i32 pelipper_core.hydro 2595 0 0 704 4 2
+// @hydro-local render m_sh_y_px i32 pelipper_core.hydro 2596 0 0 712 4 2
+// @hydro-local render msh effects.ShadowSpec pelipper_core.hydro 2598 0 0 720 32 2
+// @hydro-local render mdx i32 pelipper_core.hydro 2614 0 0 752 4 2
+// @hydro-local render drew_overlay bool pelipper_core.hydro 2620 0 0 760 1 2
+// @hydro-local render cap_band_top_px i32 pelipper_core.hydro 2634 0 0 768 4 2
+// @hydro-local render off_px u64 pelipper_core.hydro 2638 0 0 776 8 2
+// @hydro-local render cnt_px u64 pelipper_core.hydro 2639 0 0 784 8 2
+// @loc pelipper_core.hydro:2385
 align 4
 render:
     do
@@ -14193,22 +14321,22 @@ render:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u8[40], l32: u64, l33: u8[56], l34: u8[16], l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l56: u64, l57: u64, l58: u64, l59: u8[32], l60: u64, l61: u64, l62: u64, l63: u64, l64: u64, l66: u64, l67: u64, l68: u64, l69: u64, l70: u64, l71: u64, l72: u64, l73: u64, l74: u64, l75: u64, l76: u64, l77: u64, l78: u64, l79: u64, l80: u64, l81: u8[32], l82: u64, l83: u64, l84: u64, l85: u64, l86: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
             r_s1 := a0
             mem64[stack + frame.l1] = a1
-        // @loc pelipper_core.hydro:2355
+        // @loc pelipper_core.hydro:2386
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0]
             r_s4 := t0
-        // @loc pelipper_core.hydro:2356
+        // @loc pelipper_core.hydro:2387
             t0 = mem32[r_s1 + 8]
             r_s0 := t0
-        // @loc pelipper_core.hydro:2357
+        // @loc pelipper_core.hydro:2388
             t0 = mem32[r_s4 + 8]
             t0 = sext32(t0)
             mem64[stack + frame.l4] = t0
-        // @loc pelipper_core.hydro:2358
+        // @loc pelipper_core.hydro:2389
             t0 = mem32[r_s4 + 12]
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc pelipper_core.hydro:2359
+        // @loc pelipper_core.hydro:2390
             t0 := r_s1
             t0 += 504
             t0 = mem32[t0 + 12]
@@ -14228,33 +14356,33 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
-        // @loc pelipper_core.hydro:2360
+        // @loc pelipper_core.hydro:2391
             a0 := r_s1
             invoke capsule_y_pt
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
-        // @loc pelipper_core.hydro:2361
+        // @loc pelipper_core.hydro:2392
             a0 := r_s1
             invoke capsule_h_pt
             t0 := r0
             t0:32 := t0:32
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc pelipper_core.hydro:2362
+        // @loc pelipper_core.hydro:2393
             t0 = smem32[r_s1 + 12]
             t0 += 8
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc pelipper_core.hydro:2363
+        // @loc pelipper_core.hydro:2394
             t0 = smem32[r_s1 + 12]
             mem64[stack + frame.l10] = t0
-        // @loc pelipper_core.hydro:2364
+        // @loc pelipper_core.hydro:2395
             t0 = mem64[stack + frame.l7]
             t0 += 6
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc pelipper_core.hydro:2365
+        // @loc pelipper_core.hydro:2396
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.l8]
             t0 += t1
@@ -14262,7 +14390,7 @@ render:
             t0 -= 6
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc pelipper_core.hydro:2368
+        // @loc pelipper_core.hydro:2399
             t0 := r_s1
             t0 += 504
             a0 := t0
@@ -14270,7 +14398,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-        // @loc pelipper_core.hydro:2371
+        // @loc pelipper_core.hydro:2402
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -14278,13 +14406,13 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l14] = t0
-        // @loc pelipper_core.hydro:2372
+        // @loc pelipper_core.hydro:2403
             t0 = mem64[r_s4]
             mem64[stack + frame.l15] = t0
-        // @loc pelipper_core.hydro:2373
+        // @loc pelipper_core.hydro:2404
             t0 = mem64[stack + frame.l14]
             if t0 >u 0 then
-        // @loc pelipper_core.hydro:2374
+        // @loc pelipper_core.hydro:2405
             t0 = mem64[r_s4]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l14]
@@ -14293,115 +14421,115 @@ render:
             a0 = mem64[stack + frame.e0]
             invoke mem_zero
             end
-        // @loc pelipper_core.hydro:2378
-            movi @t0, 3471239147
+        // @loc pelipper_core.hydro:2409
+            movi @t0, 3270833656
             mem64[stack + frame.l16] = t0
-        // @loc pelipper_core.hydro:2379
-            movi @t0, 3267939025
+        // @loc pelipper_core.hydro:2410
+            movi @t0, 3101877483
             mem64[stack + frame.l17] = t0
-        // @loc pelipper_core.hydro:2380
-            movi @t0, 2181038080
+        // @loc pelipper_core.hydro:2411
+            movi @t0, 1241513984
             mem64[stack + frame.l18] = t0
-        // @loc pelipper_core.hydro:2381
-            movi @t0, 3439329279
+        // @loc pelipper_core.hydro:2412
+            movi @t0, 3640655871
             mem64[stack + frame.l19] = t0
-        // @loc pelipper_core.hydro:2382
-            movi @t0, 1677721600
+        // @loc pelipper_core.hydro:2413
+            movi @t0, 939524096
             mem64[stack + frame.l20] = t0
-        // @loc pelipper_core.hydro:2383
+        // @loc pelipper_core.hydro:2414
             movi @t0, 2955422772
             mem64[stack + frame.l21] = t0
-        // @loc pelipper_core.hydro:2384
+        // @loc pelipper_core.hydro:2415
             t0 = 48
             mem64[stack + frame.l22] = t0
-        // @loc pelipper_core.hydro:2385
+        // @loc pelipper_core.hydro:2416
             movi @t0, 4280164389
             mem64[stack + frame.l23] = t0
-        // @loc pelipper_core.hydro:2386
+        // @loc pelipper_core.hydro:2417
             movi @t0, 738197504
             mem64[stack + frame.l24] = t0
-        // @loc pelipper_core.hydro:2387
+        // @loc pelipper_core.hydro:2418
             movi @t0, 1107296256
             mem64[stack + frame.l25] = t0
-        // @loc pelipper_core.hydro:2388
+        // @loc pelipper_core.hydro:2419
             t0 = mem64[stack + frame.l13]
             movi @t1, 65536
             if t0 >=u t1 then
-        // @loc pelipper_core.hydro:2389
-            movi @t0, 2989239340
+        // @loc pelipper_core.hydro:2420
+            movi @t0, 2922130996
             mem64[stack + frame.l16] = t0
-        // @loc pelipper_core.hydro:2390
-            movi @t0, 2921209374
+        // @loc pelipper_core.hydro:2421
+            movi @t0, 2854101029
             mem64[stack + frame.l17] = t0
-        // @loc pelipper_core.hydro:2391
-            movi @t0, 3087007744
+        // @loc pelipper_core.hydro:2422
+            movi @t0, 2818572288
             mem64[stack + frame.l18] = t0
-        // @loc pelipper_core.hydro:2392
-            movi @t0, 347123888
+        // @loc pelipper_core.hydro:2423
+            movi @t0, 587202559
             mem64[stack + frame.l19] = t0
-        // @loc pelipper_core.hydro:2393
-            movi @t0, 481341616
+        // @loc pelipper_core.hydro:2424
+            movi @t0, 620756991
             mem64[stack + frame.l20] = t0
-        // @loc pelipper_core.hydro:2394
+        // @loc pelipper_core.hydro:2425
             movi @t0, 2363811044
             mem64[stack + frame.l21] = t0
-        // @loc pelipper_core.hydro:2395
+        // @loc pelipper_core.hydro:2426
             t0 = 54
             mem64[stack + frame.l22] = t0
-        // @loc pelipper_core.hydro:2396
+        // @loc pelipper_core.hydro:2427
             movi @t0, 4293980400
             mem64[stack + frame.l23] = t0
-        // @loc pelipper_core.hydro:2397
+        // @loc pelipper_core.hydro:2428
             movi @t0, 620756991
             mem64[stack + frame.l24] = t0
-        // @loc pelipper_core.hydro:2398
+        // @loc pelipper_core.hydro:2429
             movi @t0, 620756991
             mem64[stack + frame.l25] = t0
             else
-        // @loc pelipper_core.hydro:2399
+        // @loc pelipper_core.hydro:2430
             t0 = mem64[stack + frame.l13]
             if t0 >u 0 then
-        // @loc pelipper_core.hydro:2400
-            movi @a0, 3471239147
-            movi @a1, 2989239340
+        // @loc pelipper_core.hydro:2431
+            movi @a0, 3270833656
+            movi @a1, 2922130996
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l16] = t0
-        // @loc pelipper_core.hydro:2401
-            movi @a0, 3267939025
-            movi @a1, 2921209374
+        // @loc pelipper_core.hydro:2432
+            movi @a0, 3101877483
+            movi @a1, 2854101029
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l17] = t0
-        // @loc pelipper_core.hydro:2402
-            movi @a0, 2181038080
-            movi @a1, 3087007744
+        // @loc pelipper_core.hydro:2433
+            movi @a0, 1241513984
+            movi @a1, 2818572288
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l18] = t0
-        // @loc pelipper_core.hydro:2403
-            movi @a0, 3439329279
-            movi @a1, 347123888
+        // @loc pelipper_core.hydro:2434
+            movi @a0, 3640655871
+            movi @a1, 587202559
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l19] = t0
-        // @loc pelipper_core.hydro:2404
-            movi @a0, 1677721600
-            movi @a1, 481341616
+        // @loc pelipper_core.hydro:2435
+            movi @a0, 939524096
+            movi @a1, 620756991
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l20] = t0
-        // @loc pelipper_core.hydro:2405
+        // @loc pelipper_core.hydro:2436
             movi @a0, 2955422772
             movi @a1, 2363811044
             a2 = mem64[stack + frame.l13]
@@ -14409,7 +14537,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l21] = t0
-        // @loc pelipper_core.hydro:2406
+        // @loc pelipper_core.hydro:2437
             a0 = 48
             a1 = 54
             a2 = mem64[stack + frame.l13]
@@ -14417,7 +14545,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
-        // @loc pelipper_core.hydro:2407
+        // @loc pelipper_core.hydro:2438
             movi @a0, 4280164389
             movi @a1, 4293980400
             a2 = mem64[stack + frame.l13]
@@ -14425,7 +14553,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l23] = t0
-        // @loc pelipper_core.hydro:2408
+        // @loc pelipper_core.hydro:2439
             movi @a0, 738197504
             movi @a1, 620756991
             a2 = mem64[stack + frame.l13]
@@ -14433,7 +14561,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l24] = t0
-        // @loc pelipper_core.hydro:2409
+        // @loc pelipper_core.hydro:2440
             movi @a0, 1107296256
             movi @a1, 620756991
             a2 = mem64[stack + frame.l13]
@@ -14443,7 +14571,7 @@ render:
             mem64[stack + frame.l25] = t0
             end
             end
-        // @loc pelipper_core.hydro:2412
+        // @loc pelipper_core.hydro:2443
             t0 = 12
             t0 = sext32(t0)
             a0 := t0
@@ -14452,14 +14580,14 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l26] = t0
-        // @loc pelipper_core.hydro:2413
+        // @loc pelipper_core.hydro:2444
             a0 = mem64[stack + frame.l7]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l27] = t0
-        // @loc pelipper_core.hydro:2414
+        // @loc pelipper_core.hydro:2445
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l26]
@@ -14470,20 +14598,20 @@ render:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l28] = t0
-        // @loc pelipper_core.hydro:2415
+        // @loc pelipper_core.hydro:2446
             t0 = mem64[stack + frame.l28]
             if t0 <s 16 then
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.l28] = t0
             end
-        // @loc pelipper_core.hydro:2416
+        // @loc pelipper_core.hydro:2447
             a0 = mem64[stack + frame.l8]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l29] = t0
-        // @loc pelipper_core.hydro:2417
+        // @loc pelipper_core.hydro:2448
             t0 = 14
             t0 = sext32(t0)
             a0 := t0
@@ -14492,7 +14620,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l30] = t0
-        // @loc pelipper_core.hydro:2420
+        // @loc pelipper_core.hydro:2451
             addr_stack @t0, frame.l31
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l26]
@@ -14531,12 +14659,12 @@ render:
             t1 = mem64[stack + frame.e0]
             t1 += 32
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2431
+        // @loc pelipper_core.hydro:2462
             a0 := r_s4
             addr_stack @t0, frame.l31
             a1 := t0
             invoke effects.draw_elevation_tier
-        // @loc pelipper_core.hydro:2433
+        // @loc pelipper_core.hydro:2464
             a0 = 1
             a1 := r_s0
             invoke math.scale_q16_min1
@@ -14570,7 +14698,7 @@ render:
             end
             t0:32 := t0:32
             mem64[stack + frame.l32] = t0
-        // @loc pelipper_core.hydro:2434
+        // @loc pelipper_core.hydro:2465
             addr_stack @t0, frame.l33
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l26]
@@ -14637,48 +14765,48 @@ render:
             t1 = mem64[stack + frame.e0]
             t1 += 52
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2450
+        // @loc pelipper_core.hydro:2481
             a0 := r_s4
             addr_stack @t0, frame.l33
             a1 := t0
             invoke surf.draw_bordered_box_ex
-        // @loc pelipper_core.hydro:2452
-        // @loc pelipper_core.hydro:2453
+        // @loc pelipper_core.hydro:2483
+        // @loc pelipper_core.hydro:2484
             a0 = mem64[stack + frame.l10]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l35] = t0
-        // @loc pelipper_core.hydro:2454
+        // @loc pelipper_core.hydro:2485
             a0 = mem64[stack + frame.l11]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l36] = t0
-        // @loc pelipper_core.hydro:2455
+        // @loc pelipper_core.hydro:2486
             a0 = 3
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l37] = t0
-        // @loc pelipper_core.hydro:2456
+        // @loc pelipper_core.hydro:2487
             a0 = 2
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l38] = t0
-        // @loc pelipper_core.hydro:2457
+        // @loc pelipper_core.hydro:2488
             a0 = 6
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l39] = t0
-        // @loc pelipper_core.hydro:2458
+        // @loc pelipper_core.hydro:2489
             t0 = mem64[stack + frame.l7]
             t0 += 4
             t0 = sext32(t0)
@@ -14688,7 +14816,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l40] = t0
-        // @loc pelipper_core.hydro:2459
+        // @loc pelipper_core.hydro:2490
             t0 = mem64[stack + frame.l9]
             t0 -= 2
             t0 = sext32(t0)
@@ -14698,7 +14826,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l41] = t0
-        // @loc pelipper_core.hydro:2460
+        // @loc pelipper_core.hydro:2491
             t0 = mem64[stack + frame.l8]
             t0 -= 10
             t0 = sext32(t0)
@@ -14708,35 +14836,35 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l42] = t0
-        // @loc pelipper_core.hydro:2461
+        // @loc pelipper_core.hydro:2492
             a0 = 10
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l43] = t0
-        // @loc pelipper_core.hydro:2462
+        // @loc pelipper_core.hydro:2493
             t0 = mem64[stack + frame.l8]
             t0 -= 22
             t0 = sext32(t0)
             mem64[stack + frame.l44] = t0
-        // @loc pelipper_core.hydro:2463
+        // @loc pelipper_core.hydro:2494
             t0 = mem64[stack + frame.l44]
             if t0 <s 16 then
             t0 = 16
             mem64[stack + frame.l44] = t0
             end
-        // @loc pelipper_core.hydro:2466
+        // @loc pelipper_core.hydro:2497
             t0 = 0
             r_s3 := t0
             t0 = mem32[r_s1 + 76]
             mem64[stack + frame.e0] = t0
-            .L291:
+            .L293:
             t1 = mem64[stack + frame.e0]
             if r_s3 >=u t1 then
-                goto .L293
+                goto .L295
             end
-        // @loc pelipper_core.hydro:2467
+        // @loc pelipper_core.hydro:2498
             a0 := r_s1
             t0 := r_s3
             t0 = sext32(t0)
@@ -14745,7 +14873,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l46] = t0
-        // @loc pelipper_core.hydro:2468
+        // @loc pelipper_core.hydro:2499
             t0 = mem64[stack + frame.l46]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l9]
@@ -14758,14 +14886,14 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l47] = t0
-        // @loc pelipper_core.hydro:2469
+        // @loc pelipper_core.hydro:2500
             a0 = mem64[stack + frame.l47]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l48] = t0
-        // @loc pelipper_core.hydro:2470
+        // @loc pelipper_core.hydro:2501
             t0 := r_s1
             t0 += 184
             mem64[stack + frame.e1] = t0
@@ -14775,7 +14903,7 @@ render:
             t0 += t1
             t0 = mem32[t0]
             mem64[stack + frame.l49] = t0
-        // @loc pelipper_core.hydro:2472
+        // @loc pelipper_core.hydro:2503
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
             t0 := r_s3
@@ -14788,46 +14916,46 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l50] = t0
-        // @loc pelipper_core.hydro:2473
+        // @loc pelipper_core.hydro:2504
             t0 = mem64[stack + frame.l49]
             if t0 >u 0 then
-                goto .L295
+                goto .L297
             end
             t0 = mem64[stack + frame.l50]
             if t0 == 0 then
-                goto .L294
+                goto .L296
             end
-            .L295:
-        // @loc pelipper_core.hydro:2474
+            .L297:
+        // @loc pelipper_core.hydro:2505
             a0 = mem64[stack + frame.l49]
             invoke ui.q16_to_u8
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l51] = t0
-        // @loc pelipper_core.hydro:2475
+        // @loc pelipper_core.hydro:2506
             t0 = mem64[stack + frame.l24]
             mem64[stack + frame.l52] = t0
-        // @loc pelipper_core.hydro:2476
+        // @loc pelipper_core.hydro:2507
             t0 = mem64[stack + frame.l50]
             if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2477
+        // @loc pelipper_core.hydro:2508
             t0 = mem64[stack + frame.l25]
             mem64[stack + frame.l52] = t0
-        // @loc pelipper_core.hydro:2478
+        // @loc pelipper_core.hydro:2509
             t0 = mem64[stack + frame.l51]
             if t0 <u 255 then
             t0 = 255
             mem64[stack + frame.l51] = t0
             end
             end
-        // @loc pelipper_core.hydro:2480
+        // @loc pelipper_core.hydro:2511
             a0 = mem64[stack + frame.l52]
             a1 = mem64[stack + frame.l51]
             invoke color.scale_alpha
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l53] = t0
-        // @loc pelipper_core.hydro:2481
+        // @loc pelipper_core.hydro:2512
             addr_stack @t0, frame.l34
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l46]
@@ -14856,15 +14984,15 @@ render:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2482
+        // @loc pelipper_core.hydro:2513
             a0 := r_s4
             addr_stack @t0, frame.l34
             a1 := t0
             a2 = mem64[stack + frame.l43]
             a3 = mem64[stack + frame.l53]
             invoke ui.fill_box
-            .L294:
-        // @loc pelipper_core.hydro:2485
+            .L296:
+        // @loc pelipper_core.hydro:2516
             t0 = mem64[stack + frame.l37]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l49]
@@ -14875,10 +15003,10 @@ render:
             t0 = sext32(t0)
             t0 >>>= 16
             mem64[stack + frame.l54] = t0
-        // @loc pelipper_core.hydro:2486
+        // @loc pelipper_core.hydro:2517
             t0 = 0
             mem64[stack + frame.l55] = t0
-        // @loc pelipper_core.hydro:2487
+        // @loc pelipper_core.hydro:2518
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
             t0 := r_s3
@@ -14889,10 +15017,10 @@ render:
             t0 = mem64[stack + frame.l38]
             mem64[stack + frame.l55] = t0
             end
-        // @loc pelipper_core.hydro:2488
+        // @loc pelipper_core.hydro:2519
             t0 = 0
             mem64[stack + frame.l56] = t0
-        // @loc pelipper_core.hydro:2489
+        // @loc pelipper_core.hydro:2520
             t0 = smem32[r_s1 + 444]
             mem64[stack + frame.e1] = t0
             t0 := r_s3
@@ -14900,7 +15028,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 == t1 then
-        // @loc pelipper_core.hydro:2490
+        // @loc pelipper_core.hydro:2521
             t0 = mem64[stack + frame.l39]
             mem64[stack + frame.e1] = t0
             t0 = mem32[r_s1 + 448]
@@ -14912,7 +15040,7 @@ render:
             t0 >>>= 16
             mem64[stack + frame.l56] = t0
             end
-        // @loc pelipper_core.hydro:2492
+        // @loc pelipper_core.hydro:2523
             t0 = mem64[stack + frame.l36]
             t1 = mem64[stack + frame.l54]
             t0 -= t1
@@ -14924,7 +15052,7 @@ render:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l57] = t0
-        // @loc pelipper_core.hydro:2493
+        // @loc pelipper_core.hydro:2524
             t0 = mem64[stack + frame.l36]
             t0 += 2
             t0 = sext32(t0)
@@ -14942,7 +15070,7 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l58] = t0
-        // @loc pelipper_core.hydro:2495
+        // @loc pelipper_core.hydro:2526
             addr_stack @t0, frame.l59
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l48]
@@ -14994,12 +15122,12 @@ render:
             t1 = mem64[stack + frame.e1]
             t1 += 28
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2505
+        // @loc pelipper_core.hydro:2536
             a0 := r_s4
             addr_stack @t0, frame.l59
             a1 := t0
             invoke effects.draw_elevation_shadow
-        // @loc pelipper_core.hydro:2507
+        // @loc pelipper_core.hydro:2538
             addr_stack @t0, frame.l34
             a0 := t0
             a1 = mem64[stack + frame.l48]
@@ -15014,7 +15142,7 @@ render:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2508
+        // @loc pelipper_core.hydro:2539
             a0 = mem64[stack + frame.l1]
             addr_stack @t0, frame.l34
             a1 := t0
@@ -15051,7 +15179,7 @@ render:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc pelipper_core.hydro:2511
+        // @loc pelipper_core.hydro:2542
             t0 := r_s1
             t0 += 536
             mem64[stack + frame.e1] = t0
@@ -15062,10 +15190,10 @@ render:
             t0 += t1
             t0 = mem32[t0 + 16]
             mem64[stack + frame.l60] = t0
-        // @loc pelipper_core.hydro:2512
+        // @loc pelipper_core.hydro:2543
             t0 = mem64[stack + frame.l60]
             if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2513
+        // @loc pelipper_core.hydro:2544
             t0 := r_s1
             t0 += 536
             mem64[stack + frame.e1] = t0
@@ -15077,28 +15205,28 @@ render:
             t0 = mem32[t0 + 32]
             t0 = sext32(t0)
             mem64[stack + frame.l61] = t0
-        // @loc pelipper_core.hydro:2514
+        // @loc pelipper_core.hydro:2545
             t0 = mem64[stack + frame.l61]
             if t0 <s 1 then
             t0 = 1
             mem64[stack + frame.l61] = t0
             end
-        // @loc pelipper_core.hydro:2515
+        // @loc pelipper_core.hydro:2546
             t0 = mem64[stack + frame.l61]
             if t0 >s 3 then
             t0 = 3
             mem64[stack + frame.l61] = t0
             end
-        // @loc pelipper_core.hydro:2516
+        // @loc pelipper_core.hydro:2547
             t0 = mem64[stack + frame.l21]
             mem64[stack + frame.l62] = t0
-        // @loc pelipper_core.hydro:2517
+        // @loc pelipper_core.hydro:2548
             t0 = mem64[stack + frame.l60]
             if t0 == 2 then
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.l62] = t0
             end
-        // @loc pelipper_core.hydro:2518
+        // @loc pelipper_core.hydro:2549
             t0 = mem64[stack + frame.l61]
             t0 <<= 2
             t0 = sext32(t0)
@@ -15114,7 +15242,7 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l63] = t0
-        // @loc pelipper_core.hydro:2519
+        // @loc pelipper_core.hydro:2550
             t0 = mem64[stack + frame.l46]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l9]
@@ -15127,17 +15255,17 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l64] = t0
-        // @loc pelipper_core.hydro:2520
+        // @loc pelipper_core.hydro:2551
             t0 = 0
             r_s2 := t0
             t0 = mem64[stack + frame.l61]
             mem64[stack + frame.e1] = t0
-            .L296:
+            .L298:
             t1 = mem64[stack + frame.e1]
             if r_s2 >=s t1 then
-                goto .L298
+                goto .L300
             end
-        // @loc pelipper_core.hydro:2521
+        // @loc pelipper_core.hydro:2552
             addr_stack @t0, frame.l34
             mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l64]
@@ -15185,7 +15313,7 @@ render:
             a2 = mem64[stack + frame.e4]
             a3 = mem64[stack + frame.e5]
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2522
+        // @loc pelipper_core.hydro:2553
             t0 := r_s4
             mem64[stack + frame.e2] = t0
             addr_stack @t0, frame.l34
@@ -15202,29 +15330,29 @@ render:
             a1 = mem64[stack + frame.e3]
             a2 = mem64[stack + frame.e4]
             invoke ui.fill_box
-            .L297:
+            .L299:
             r_s2 += 1
             r_s2 = sext32(r_s2)
-            goto .L296
-            .L298:
+            goto .L298
+            .L300:
             end
-            .L292:
+            .L294:
             r_s3 += 1
             r_s3:32 := r_s3:32
-            goto .L291
-            .L293:
-        // @loc pelipper_core.hydro:2528
+            goto .L293
+            .L295:
+        // @loc pelipper_core.hydro:2559
             a0 := r_s1
             invoke has_pt_divider
             t0 := r0
             if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2529
+        // @loc pelipper_core.hydro:2560
             a0 := r_s1
             invoke pinned_count
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l66] = t0
-        // @loc pelipper_core.hydro:2530
+        // @loc pelipper_core.hydro:2561
             a0 := r_s1
             t0 = mem64[stack + frame.l66]
             t0 -= 1
@@ -15245,7 +15373,7 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l67] = t0
-        // @loc pelipper_core.hydro:2531
+        // @loc pelipper_core.hydro:2562
             addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l67]
@@ -15286,7 +15414,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2532
+        // @loc pelipper_core.hydro:2563
             a0 := r_s4
             addr_stack @t0, frame.l34
             a1 := t0
@@ -15294,10 +15422,10 @@ render:
             a3 = mem64[stack + frame.l20]
             invoke ui.fill_box
             end
-        // @loc pelipper_core.hydro:2536
+        // @loc pelipper_core.hydro:2567
             t0 = mem32[r_s1 + 76]
             if t0 >u 0 then
-        // @loc pelipper_core.hydro:2537
+        // @loc pelipper_core.hydro:2568
             a0 := r_s1
             t0 = mem32[r_s1 + 76]
             t0 -= 1
@@ -15318,7 +15446,7 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l68] = t0
-        // @loc pelipper_core.hydro:2538
+        // @loc pelipper_core.hydro:2569
             addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l68]
@@ -15359,7 +15487,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2539
+        // @loc pelipper_core.hydro:2570
             a0 := r_s4
             addr_stack @t0, frame.l34
             a1 := t0
@@ -15367,14 +15495,14 @@ render:
             a3 = mem64[stack + frame.l20]
             invoke ui.fill_box
             end
-        // @loc pelipper_core.hydro:2543
+        // @loc pelipper_core.hydro:2574
             a0 := r_s1
             a1 = 100
             invoke item_x_pt
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l69] = t0
-        // @loc pelipper_core.hydro:2544
+        // @loc pelipper_core.hydro:2575
             t0 = mem64[stack + frame.l69]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l9]
@@ -15387,19 +15515,19 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l70] = t0
-        // @loc pelipper_core.hydro:2545
+        // @loc pelipper_core.hydro:2576
             a0 = mem64[stack + frame.l70]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l71] = t0
-        // @loc pelipper_core.hydro:2546
+        // @loc pelipper_core.hydro:2577
             t0 := r_s1
             t0 += 184
             t0 = mem32[t0 + 256]
             mem64[stack + frame.l72] = t0
-        // @loc pelipper_core.hydro:2548
+        // @loc pelipper_core.hydro:2579
             t0 = smem32[r_s1 + 48]
             t1 = 100
             if t0 == t1 then
@@ -15408,46 +15536,46 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l73] = t0
-        // @loc pelipper_core.hydro:2549
+        // @loc pelipper_core.hydro:2580
             t0 = mem64[stack + frame.l72]
             if t0 >u 0 then
-                goto .L300
+                goto .L302
             end
             t0 = mem64[stack + frame.l73]
             if t0 == 0 then
-                goto .L299
+                goto .L301
             end
-            .L300:
-        // @loc pelipper_core.hydro:2550
+            .L302:
+        // @loc pelipper_core.hydro:2581
             a0 = mem64[stack + frame.l72]
             invoke ui.q16_to_u8
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l74] = t0
-        // @loc pelipper_core.hydro:2551
+        // @loc pelipper_core.hydro:2582
             t0 = mem64[stack + frame.l24]
             mem64[stack + frame.l75] = t0
-        // @loc pelipper_core.hydro:2552
+        // @loc pelipper_core.hydro:2583
             t0 = mem64[stack + frame.l73]
             if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2553
+        // @loc pelipper_core.hydro:2584
             t0 = mem64[stack + frame.l25]
             mem64[stack + frame.l75] = t0
-        // @loc pelipper_core.hydro:2554
+        // @loc pelipper_core.hydro:2585
             t0 = mem64[stack + frame.l74]
             if t0 <u 255 then
             t0 = 255
             mem64[stack + frame.l74] = t0
             end
             end
-        // @loc pelipper_core.hydro:2556
+        // @loc pelipper_core.hydro:2587
             a0 = mem64[stack + frame.l75]
             a1 = mem64[stack + frame.l74]
             invoke color.scale_alpha
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l76] = t0
-        // @loc pelipper_core.hydro:2557
+        // @loc pelipper_core.hydro:2588
             addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l69]
@@ -15476,15 +15604,15 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2558
+        // @loc pelipper_core.hydro:2589
             a0 := r_s4
             addr_stack @t0, frame.l34
             a1 := t0
             a2 = mem64[stack + frame.l43]
             a3 = mem64[stack + frame.l76]
             invoke ui.fill_box
-            .L299:
-        // @loc pelipper_core.hydro:2561
+            .L301:
+        // @loc pelipper_core.hydro:2592
             t0 = mem64[stack + frame.l37]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l72]
@@ -15495,16 +15623,16 @@ render:
             t0 = sext32(t0)
             t0 >>>= 16
             mem64[stack + frame.l77] = t0
-        // @loc pelipper_core.hydro:2562
+        // @loc pelipper_core.hydro:2593
             t0 = 0
             mem64[stack + frame.l78] = t0
-        // @loc pelipper_core.hydro:2563
+        // @loc pelipper_core.hydro:2594
             t0 = smem32[r_s1 + 48]
             if t0 == 100 then
             t0 = mem64[stack + frame.l38]
             mem64[stack + frame.l78] = t0
             end
-        // @loc pelipper_core.hydro:2564
+        // @loc pelipper_core.hydro:2595
             t0 = mem64[stack + frame.l36]
             t1 = mem64[stack + frame.l77]
             t0 -= t1
@@ -15513,7 +15641,7 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l79] = t0
-        // @loc pelipper_core.hydro:2565
+        // @loc pelipper_core.hydro:2596
             t0 = mem64[stack + frame.l36]
             t0 += 2
             t0 = sext32(t0)
@@ -15528,7 +15656,7 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l80] = t0
-        // @loc pelipper_core.hydro:2567
+        // @loc pelipper_core.hydro:2598
             addr_stack @t0, frame.l81
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l71]
@@ -15580,12 +15708,12 @@ render:
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
-        // @loc pelipper_core.hydro:2577
+        // @loc pelipper_core.hydro:2608
             a0 := r_s4
             addr_stack @t0, frame.l81
             a1 := t0
             invoke effects.draw_elevation_shadow
-        // @loc pelipper_core.hydro:2579
+        // @loc pelipper_core.hydro:2610
             addr_stack @t0, frame.l34
             a0 := t0
             a1 = mem64[stack + frame.l71]
@@ -15600,11 +15728,11 @@ render:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2580
+        // @loc pelipper_core.hydro:2611
             a0 = mem64[stack + frame.l1]
             addr_stack @t0, frame.l34
             a1 := t0
-            addr.near @t0, _hstr_11874
+            addr.near @t0, _hstr_12005
             a2 := t0
             a3 = 17
             t0 = mem64[stack + frame.l23]
@@ -15616,10 +15744,10 @@ render:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc pelipper_core.hydro:2582
+        // @loc pelipper_core.hydro:2613
             t0 = mem32[r_s1 + 20]
             if t0 ~= 0 then
-        // @loc pelipper_core.hydro:2583
+        // @loc pelipper_core.hydro:2614
             t0 = mem64[stack + frame.l69]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l9]
@@ -15631,7 +15759,7 @@ render:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l82] = t0
-        // @loc pelipper_core.hydro:2584
+        // @loc pelipper_core.hydro:2615
             addr_stack @t0, frame.l34
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l82]
@@ -15669,7 +15797,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc pelipper_core.hydro:2585
+        // @loc pelipper_core.hydro:2616
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l34
@@ -15687,47 +15815,47 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc pelipper_core.hydro:2589
+        // @loc pelipper_core.hydro:2620
             t0 = 0
             mem64[stack + frame.l83] = t0
-        // @loc pelipper_core.hydro:2590
+        // @loc pelipper_core.hydro:2621
             t0 = smem32[r_s1 + 52]
             movi @t1, 18446744073709551615
             if t0 ~= t1 then
-        // @loc pelipper_core.hydro:2591
+        // @loc pelipper_core.hydro:2622
             t0 = mem32[r_s1 + 468]
             if t0 >u 0 then
-        // @loc pelipper_core.hydro:2592
+        // @loc pelipper_core.hydro:2623
             a0 := r_s1
             a1 = mem64[stack + frame.l1]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l13]
             invoke render_ctx_menu
-        // @loc pelipper_core.hydro:2593
+        // @loc pelipper_core.hydro:2624
             t0 = 1
             mem64[stack + frame.l83] = t0
             end
             else
-        // @loc pelipper_core.hydro:2595
+        // @loc pelipper_core.hydro:2626
             t0 = smem32[r_s1 + 144]
             movi @t1, 18446744073709551615
             if t0 ~= t1 then
-        // @loc pelipper_core.hydro:2596
+        // @loc pelipper_core.hydro:2627
             t0 = mem32[r_s1 + 148]
             if t0 >u 0 then
-        // @loc pelipper_core.hydro:2597
+        // @loc pelipper_core.hydro:2628
             a0 := r_s1
             a1 = mem64[stack + frame.l1]
             a2 = mem64[stack + frame.l7]
             a3 = mem64[stack + frame.l13]
             invoke render_tooltip_pill
-        // @loc pelipper_core.hydro:2598
+        // @loc pelipper_core.hydro:2629
             t0 = 1
             mem64[stack + frame.l83] = t0
             end
             end
             end
-        // @loc pelipper_core.hydro:2603
+        // @loc pelipper_core.hydro:2634
             t0 = mem64[stack + frame.l7]
             t0 -= 8
             t0 = sext32(t0)
@@ -15737,24 +15865,24 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l84] = t0
-        // @loc pelipper_core.hydro:2604
+        // @loc pelipper_core.hydro:2635
             t0 = mem64[stack + frame.l84]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l84] = t0
             end
-        // @loc pelipper_core.hydro:2605
+        // @loc pelipper_core.hydro:2636
             t0 = mem64[stack + frame.l84]
             t1 = mem64[stack + frame.l5]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l84] = t0
             end
-        // @loc pelipper_core.hydro:2606
+        // @loc pelipper_core.hydro:2637
             t0 = mem64[stack + frame.l5]
             t1 = mem64[stack + frame.l84]
             if t0 >s t1 then
-        // @loc pelipper_core.hydro:2607
+        // @loc pelipper_core.hydro:2638
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l84]
@@ -15762,7 +15890,7 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l85] = t0
-        // @loc pelipper_core.hydro:2608
+        // @loc pelipper_core.hydro:2639
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -15773,7 +15901,7 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l86] = t0
-        // @loc pelipper_core.hydro:2609
+        // @loc pelipper_core.hydro:2640
             t0 = mem64[stack + frame.l15]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l85]
@@ -15784,16 +15912,16 @@ render:
             a1 = mem64[stack + frame.l86]
             invoke blit.premul_buffer
             end
-        // @loc pelipper_core.hydro:2611
+        // @loc pelipper_core.hydro:2642
             t0 = mem64[stack + frame.l83]
             if t0 == 0 then
-                goto .L301
+                goto .L303
             end
             t0 = mem64[stack + frame.l84]
             if t0 <=s 0 then
-                goto .L301
+                goto .L303
             end
-        // @loc pelipper_core.hydro:2612
+        // @loc pelipper_core.hydro:2643
             a0 = mem64[stack + frame.l15]
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
@@ -15803,7 +15931,7 @@ render:
             t0 *= t1
             a1 := t0
             invoke blit.premul_buffer
-            .L301:
+            .L303:
         .ret:
         end
         ret
@@ -15824,29 +15952,29 @@ _hstr_7706:
     byte "App", 0
 _hstr_9361:
     byte "Multitasking View", 0
-_hstr_10392:
+_hstr_10545:
     byte "New Window", 0
-_hstr_10501:
+_hstr_10647:
     byte "Keep in Dock", 0
-_hstr_10513:
+_hstr_10659:
     byte "Remove from Dock", 0
-_hstr_10670:
+_hstr_10801:
     byte "Close All Windows", 0
-_hstr_10682:
+_hstr_10813:
     byte "Close Window", 0
-_hstr_11874:
+_hstr_12005:
     byte "multitasking-view", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=702470a316c5c4676ed0b07d088053cc210bb7a4cee25d6ba7bc04b3d2c888a2 target=portable
-// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=af7040355b4230c84a6a92b86b8a16564c21c989545d5cb0bf0a7b2b5c6b2a9f
+// @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
+// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=22e1b7335bc13118c9fc273e23786f903d070b74e04b4ba960586cbe7552731d
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
-// @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0
+// @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=54ca749cd8314f88c508abe38be3d26396b36752c3a2fe535055e93751e8f99e
-// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=a65b4a474cd4ba28245d41311d1b8be655b3d57049530ed479110f2a674187a1
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=f9aa7a45a422c372379d2c789672b149ece20598a4f2860ad698ae10e257d5d3
+// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=90ab9d65af546356bd67808bedc0a1be3fccca75d461a1d570c319ac4f8d7a5b
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=34faa10490a8e286482044c35e29e247234a54261602f4d6b5c58bd9727f6200

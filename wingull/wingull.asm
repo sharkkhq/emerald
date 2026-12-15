@@ -178,6 +178,8 @@ region bss, write, nobits, align=16
     blit_surf:    reserve u8[blit.BlitSurface.SIZE]
     font_svc:     reserve u8[font.Service.SIZE]
     open_req:     reserve u8[proto.OpenRequest.SIZE]
+    sub_req:      reserve u8[proto.BlurSubrectRequest.SIZE]
+    last_sub_req: reserve u8[proto.BlurSubrectRequest.SIZE]
     prefs_req:    reserve u8[proto.PrefsRequest.SIZE]
     pin_req:      reserve u8[proto.LaunchRequest.SIZE]
     pwr_buf:        reserve u8[devt.PowerTelemetry.SIZE]
@@ -237,11 +239,13 @@ region text, exec, align=16
                 t1 = core.BAR_HEIGHT_PT
                 mem32[t0 + proto.OpenRequest.min_height] = t1:32
 
-                movi @t1, proto.FLAG_PREMUL_ALPHA | proto.FLAG_NO_SHADOW
+                movi @t1, proto.FLAG_PREMUL_ALPHA | proto.FLAG_NO_SHADOW | proto.FLAG_BACKDROP_BLUR
                 if kgrab ~= 0 then
                     t1 |= proto.FLAG_KEY_GRAB
                 end
                 mem32[t0 + proto.OpenRequest.surface_flags] = t1:32
+                t1 = 12
+                mem32[t0 + proto.Header.aux] = t1:32
 
                 // Copy "Wingull" (7 bytes)
                 t1 = 7
@@ -609,6 +613,59 @@ region text, exec, align=16
                 addr @a0, pstate
                 addr @a1, ren_env
                 invoke core.render
+
+                // Sync secondary frosted-glass blur sub-rect for active popover/menu before presenting
+                addr @a0, pstate
+                addr @a1, sub_req
+                invoke core.active_popover_blur_rect
+                addr @t0, sub_req
+                addr @t1, last_sub_req
+                a2 = 0
+                a0:32 = mem32[t0 + proto.BlurSubrectRequest.x_pt]
+                a1:32 = mem32[t1 + proto.BlurSubrectRequest.x_pt]
+                if a0:32 ~= a1:32 then
+                    a2 = 1
+                end
+                a0:32 = mem32[t0 + proto.BlurSubrectRequest.y_pt]
+                a1:32 = mem32[t1 + proto.BlurSubrectRequest.y_pt]
+                if a0:32 ~= a1:32 then
+                    a2 = 1
+                end
+                a0:32 = mem32[t0 + proto.BlurSubrectRequest.w_pt]
+                a1:32 = mem32[t1 + proto.BlurSubrectRequest.w_pt]
+                if a0:32 ~= a1:32 then
+                    a2 = 1
+                end
+                a0:32 = mem32[t0 + proto.BlurSubrectRequest.h_pt]
+                a1:32 = mem32[t1 + proto.BlurSubrectRequest.h_pt]
+                if a0:32 ~= a1:32 then
+                    a2 = 1
+                end
+                a0:32 = mem32[t0 + proto.BlurSubrectRequest.radius_pt]
+                a1:32 = mem32[t1 + proto.BlurSubrectRequest.radius_pt]
+                if a0:32 ~= a1:32 then
+                    a2 = 1
+                end
+                if a2 ~= 0 then
+                    a0 := t1
+                    a1 := t0
+                    a2 = proto.BlurSubrectRequest.SIZE
+                    invoke mem.copy
+                    addr @a1, sub_req
+                    t0 = proto.MSG_SET_BLUR_SUBRECT
+                    mem16[a1 + proto.Header.kind] = t0
+                    t0 = proto.VERSION
+                    mem16[a1 + proto.Header.flags] = t0
+                    t0 = proto.BlurSubrectRequest.SIZE
+                    mem32[a1 + proto.Header.size] = t0:32
+                    t0 = 0
+                    mem32[a1 + proto.Header.serial] = t0:32
+                    mem32[a1 + proto.Header.aux] = t0:32
+                    movi @a0, proto.HANDLE_WINDOW
+                    a2 = proto.BlurSubrectRequest.SIZE
+                    a3 = 0
+                    invoke window.send_raw
+                end
 
                 addr @a0, pool
                 movi @a1, proto.HANDLE_WINDOW

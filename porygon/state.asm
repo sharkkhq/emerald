@@ -251,6 +251,19 @@ assert SurfaceBackdropCache.shift_d   == 0x30
 assert SurfaceBackdropCache.sigma_px  == 0x34
 assert SurfaceBackdropCache.dirty     == 0x38
 
+// Parallel per-surface secondary frosted-glass blur sub-rect (e.g. Wingull popovers, Pelipper context menu)
+// (keeps SurfaceSlot.SIZE == 432 & CompositorState offsets 100% intact for VAPOR!)
+struct BlurSubrect, layout=c
+    x_pt:       i32         // +0x00  surface-local logical X (pt)
+    y_pt:       i32         // +0x04  surface-local logical Y (pt)
+    w_pt:       u32         // +0x08  logical width (pt; 0 = inactive)
+    h_pt:       u32         // +0x0C  logical height (pt; 0 = inactive)
+    radius_pt:  u32         // +0x10  corner radius (pt)
+    sigma_pt:   u32         // +0x14  optional blur sigma (pt; 0 = surface default)
+end
+assert BlurSubrect.SIZE  == 24
+assert BlurSubrect.ALIGN == 4
+
 SPATIAL_CAP = 64
 
 // Parallel Spatial Memory record by (app_id, window_role) — keeps SurfaceSlot.SIZE == 432 intact!
@@ -677,6 +690,30 @@ contract free_backdrop_cache
     stack_net 0
 end
 
+contract blur_subrect_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.t0, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract blur_subrect_for_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract clear_blur_subrect
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.arg0, abi.ret0, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
 contract invalidate_all_backdrop_caches
     inputs    none
     outputs   none
@@ -1053,6 +1090,7 @@ region bss, nobits, align=16
     surface_blur_sigma:     reserve u16[MAX_SURFACES]
     surface_swap:           reserve u8[MAX_SURFACES * SurfaceSwapSlot.SIZE]
     surface_backdrop_cache: reserve u8[MAX_SURFACES * SurfaceBackdropCache.SIZE]
+    surface_blur_subrect:   reserve u8[MAX_SURFACES * BlurSubrect.SIZE]
     active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
     spatial_records:        reserve u8[SPATIAL_CAP * SpatialRecord.SIZE]
     spatial_lru_clock:      reserve u32
@@ -1331,6 +1369,67 @@ region text, align=16
                     end
                 end
             end
+            ret
+        end
+
+    // blur_subrect_ptr(slot_idx) -> *BlurSubrect (or 0 if out of range)
+    align 4
+    blur_subrect_ptr:
+        do
+            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0
+            if a0 >=u MAX_SURFACES then
+                r0 = 0
+                ret
+            end
+            r0 := a0
+            movi @t0, BlurSubrect.SIZE
+            r0 *= t0
+            addr @t0, surface_blur_subrect
+            r0 += t0
+            ret
+        end
+
+    // blur_subrect_for_ptr(slot_ptr) -> *BlurSubrect (or 0 if out of range)
+    align 4
+    blur_subrect_for_ptr:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0
+            addr @t0, surfaces
+            if a0 <u t0 then
+                r0 = 0
+                ret
+            end
+            a0 -= t0
+            frame save abi.lr, align 16
+                movi @a1, SurfaceSlot.SIZE
+                invoke math.divide_unsigned_64
+                if r0 >=u MAX_SURFACES then
+                    r0 = 0
+                else
+                    a0 := r0
+                    invoke blur_subrect_ptr
+                end
+            end
+            ret
+        end
+
+    // clear_blur_subrect(slot_idx) — zeroes BlurSubrect[slot_idx]
+    align 4
+    clear_blur_subrect:
+        do
+            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            if a0 >=u MAX_SURFACES then
+                ret
+            end
+            r0 := a0
+            movi @t0, BlurSubrect.SIZE
+            r0 *= t0
+            addr @t0, surface_blur_subrect
+            r0 += t0
+            t1 = 0
+            mem64[r0 + 0] = t1
+            mem64[r0 + 8] = t1
+            mem64[r0 + 16] = t1
             ret
         end
 
@@ -2787,9 +2886,11 @@ region text, align=16
                     end
                 end
 
-                // Unmap & close cached backdrop blur VMO
+                // Unmap & close cached backdrop blur VMO and clear secondary blur sub-rect
                 a0 := slot_i
                 invoke free_backdrop_cache
+                a0 := slot_i
+                invoke clear_blur_subrect
 
                 // Unmap & close active VMO
                 a0 = mem64[slotp + SurfaceSlot.act_vmo]

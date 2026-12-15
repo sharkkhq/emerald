@@ -1588,6 +1588,8 @@ region text, exec, align=16
                                 mem16[t1 + i * 2] = a1
                                 a0 := i
                                 invoke pstate.free_backdrop_cache
+                                a0 := i
+                                invoke pstate.clear_blur_subrect
                                 rxh = 0
                             end
                             break
@@ -1645,6 +1647,8 @@ region text, exec, align=16
                                     mem16[t1 + i * 2] = a1
                                     a0 := i
                                     invoke pstate.free_backdrop_cache
+                                    a0 := i
+                                    invoke pstate.clear_blur_subrect
                                     rxh = 0
                                 end
                                 break
@@ -4430,6 +4434,8 @@ region text, exec, align=16
                     if t0 == 0 then
                         a0 := sidx
                         invoke pstate.free_backdrop_cache
+                        a0 := sidx
+                        invoke pstate.clear_blur_subrect
                     else
                         a0 := sidx
                         invoke pstate.backdrop_cache_ptr
@@ -5834,6 +5840,8 @@ region text, exec, align=16
                             if t0 == 0 then
                                 a0 := sidx
                                 invoke pstate.free_backdrop_cache
+                                a0 := sidx
+                                invoke pstate.clear_blur_subrect
                             else
                                 a0 := sidx
                                 invoke pstate.backdrop_cache_ptr
@@ -6812,6 +6820,8 @@ region text, exec, align=16
                                                 addr @t1, pstate.surface_blur_sigma
                                                 mem16[t1 + a4 * 2] = a1
                                                 a0 := a4
+                                                invoke pstate.clear_blur_subrect
+                                                a0 := a4
                                                 invoke pstate.free_backdrop_cache
                                                 rxh = 0
                                             end
@@ -6975,6 +6985,80 @@ region text, exec, align=16
                                             end
                                         end
                                     end
+                                end
+                            end
+                        end
+                    end
+
+                // ---- MSG_SET_BLUR_SUBRECT (Secondary frosted glass rect for ROLE_PANEL popovers/menus) ----
+                when proto.MSG_SET_BLUR_SUBRECT then
+                    if blen >=u proto.BlurSubrectRequest.SIZE then
+                        a0 := sidx
+                        invoke pstate.blur_subrect_ptr
+                        if r0 ~= 0 then
+                            // Dirty old subrect bounds if previously active
+                            a5 := r0
+                            mem64[stack + frame.old_va] = a5
+                            a2:32 = mem32[a5 + pstate.BlurSubrect.w_pt]
+                            a3:32 = mem32[a5 + pstate.BlurSubrect.h_pt]
+                            if a2:32 ~= 0 then
+                                if a3:32 ~= 0 then
+                                    a0 = smem32[slotp + pstate.SurfaceSlot.x]
+                                    t0 = smem32[a5 + pstate.BlurSubrect.x_pt]
+                                    a0 += t0
+                                    a1 = smem32[slotp + pstate.SurfaceSlot.y]
+                                    t1 = smem32[a5 + pstate.BlurSubrect.y_pt]
+                                    a1 += t1
+                                    a4 = 4
+                                    invoke pstate.add_dirty_logical
+                                end
+                            end
+
+                            // Clamp and store new subrect fields
+                            addr @a5, rx_msg_buf
+                            a0 = smem32[a5 + proto.BlurSubrectRequest.x_pt]
+                            a1 = smem32[a5 + proto.BlurSubrectRequest.y_pt]
+                            a2:32 = mem32[a5 + proto.BlurSubrectRequest.w_pt]
+                            a3:32 = mem32[a5 + proto.BlurSubrectRequest.h_pt]
+                            a4:32 = mem32[a5 + proto.BlurSubrectRequest.radius_pt]
+                            t1:32 = mem32[a5 + proto.BlurSubrectRequest.sigma_pt]
+
+                            movi @t0, 16384
+                            if a2 >u t0 then
+                                a2 := t0
+                            end
+                            if a3 >u t0 then
+                                a3 := t0
+                            end
+                            if a4 >u 256 then
+                                a4 = 256
+                            end
+                            if t1 >u 48 then
+                                t1 = 48
+                            end
+                            if a2:32 == 0 then
+                                a3 = 0
+                            elseif a3:32 == 0 then
+                                a2 = 0
+                            end
+
+                            a5 = mem64[stack + frame.old_va]
+                            mem32[a5 + pstate.BlurSubrect.x_pt] = a0:32
+                            mem32[a5 + pstate.BlurSubrect.y_pt] = a1:32
+                            mem32[a5 + pstate.BlurSubrect.w_pt] = a2:32
+                            mem32[a5 + pstate.BlurSubrect.h_pt] = a3:32
+                            mem32[a5 + pstate.BlurSubrect.radius_pt] = a4:32
+                            mem32[a5 + pstate.BlurSubrect.sigma_pt] = t1:32
+
+                            // Dirty new subrect bounds if active
+                            if a2:32 ~= 0 then
+                                if a3:32 ~= 0 then
+                                    t0 = smem32[slotp + pstate.SurfaceSlot.x]
+                                    a0 += t0
+                                    t1 = smem32[slotp + pstate.SurfaceSlot.y]
+                                    a1 += t1
+                                    a4 = 4
+                                    invoke pstate.add_dirty_logical
                                 end
                             end
                         end

@@ -2225,6 +2225,24 @@ region text
         s.clip_y1 = old_cy1
     end
 
+    export function active_ctx_blur_rect(st: *const DockState, out_req: *proto.BlurSubrectRequest)
+        out_req.x_pt = 0
+        out_req.y_pt = 0
+        out_req.w_pt = 0
+        out_req.h_pt = 0
+        out_req.radius_pt = 0
+        out_req.sigma_pt = 0
+        if st.ctx_item < 0 or (st.ctx_item as u32) >= st.pin_count or st.ctx_anim_q16 == 0 then return end
+        if ui.q16_to_u8(st.ctx_anim_q16) == 0 then return end
+        local rise_pt: i32 = motion.lerp_i32(2, 0, st.ctx_anim_q16)
+        out_req.x_pt = ctx_menu_x_pt(st)
+        out_req.y_pt = ctx_menu_y_pt(st) + rise_pt
+        out_req.w_pt = CTX_W_PT as u32
+        out_req.h_pt = ctx_menu_h_pt(st) as u32
+        out_req.radius_pt = 6
+        out_req.sigma_pt = 14
+    end
+
     function render_ctx_menu(st: *const DockState, env: *const ui.RenderEnv, cap_y: i32, dark_t: u32)
         if st.ctx_item < 0 or (st.ctx_item as u32) >= st.pin_count or st.ctx_anim_q16 == 0 then return end
         local alpha_u8: u32 = ui.q16_to_u8(st.ctx_anim_q16)
@@ -2309,21 +2327,32 @@ region text
         }
         ui.draw_caret(s, &caret)
 
-        // Row 0: New Window (neutral Pantheon GTK4 hover pill)
+        local accent500: u32 = color.lerp_accent_shade(st.appear.prev_accent, st.appear.accent, color.SHADE_500 as u32, st.appear.progress_q16)
+        local on_acc: u32 = color.contrast_ink(accent500)
+        local acc_hov: u32 = ui.scale_alpha_color(accent500, alpha_u8)
+        local on_acc_c: u32 = ui.scale_alpha_color(on_acc, alpha_u8)
+        local red_hov: u32 = ui.scale_alpha_color(0xFFC6262E, alpha_u8)
+        local white_c: u32 = ui.scale_alpha_color(0xFFFFFFFF, alpha_u8)
+
+        // Row 0: New Window (end-to-end full-bleed Yosemite accent hover strip)
         if st.ctx_hover == 0 then
-            ui.set_rect(&r, ui.scale_px(mx + 6, q), ui.scale_px(my + 6, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 12, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), row_hov)
+            ui.set_rect(&r, rx + 1, ui.scale_px(my + 6, q) + rise_px, rw - 2, ui.scale_px_min1(CTX_ROW_H_PT, q))
+            ui.fill_box(s, &r, 0, acc_hov)
+            ts.fg = on_acc_c
+        else
+            ts.fg = fg_c
         end
-        ts.fg = fg_c
         ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 6, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
         ui.draw_text(env, &r, &ts, "New Window", 10)
 
         // Row 1: Keep in Dock (transient) / Remove from Dock (pinned)
         if st.ctx_hover == 1 then
-            ui.set_rect(&r, ui.scale_px(mx + 6, q), ui.scale_px(my + 36, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 12, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), row_hov)
+            ui.set_rect(&r, rx + 1, ui.scale_px(my + 36, q) + rise_px, rw - 2, ui.scale_px_min1(CTX_ROW_H_PT, q))
+            ui.fill_box(s, &r, 0, acc_hov)
+            ts.fg = on_acc_c
+        else
+            ts.fg = fg_c
         end
-        ts.fg = fg_c
         ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 36, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
         if (st.ctx_flags & CTX_FLAG_TRANSIENT) ~= 0 then
             ui.draw_text(env, &r, &ts, "Keep in Dock", 12)
@@ -2333,13 +2362,15 @@ region text
 
         // Optional Separator + Row 2: Close Window / Close All Windows (when running)
         if ctx_menu_has_close(st) then
-            ui.set_rect(&r, ui.scale_px(mx + 10, q), ui.scale_px(my + 70, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 20, q), ui.scale_px_min1(1, q))
+            ui.set_rect(&r, rx + 1, ui.scale_px(my + 70, q) + rise_px, rw - 2, ui.scale_px_min1(1, q))
             ui.fill_box(s, &r, 0, div_c)
             if st.ctx_hover == 2 then
-                ui.set_rect(&r, ui.scale_px(mx + 6, q), ui.scale_px(my + 76, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 12, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
-                ui.fill_box(s, &r, ui.scale_px_min1(5, q), row_hov)
+                ui.set_rect(&r, rx + 1, ui.scale_px(my + 76, q) + rise_px, rw - 2, ui.scale_px_min1(CTX_ROW_H_PT, q))
+                ui.fill_box(s, &r, 0, red_hov)
+                ts.fg = white_c
+            else
+                ts.fg = red_fg
             end
-            ts.fg = red_fg
             ui.set_rect(&r, ui.scale_px(mx + 14, q), ui.scale_px(my + 76, q) + rise_px, ui.scale_px_min1(CTX_W_PT - 24, q), ui.scale_px_min1(CTX_ROW_H_PT, q))
             if (st.ctx_flags & CTX_FLAG_MULTI_WIN) ~= 0 then
                 ui.draw_text(env, &r, &ts, "Close All Windows", 17)
@@ -2375,33 +2406,33 @@ region text
         end
 
         // 2. Floating frosted translucent glass capsule (12-bit linear-light Light <-> Dark morph)
-        local cap_top: u32 = 0xCEE6E7EB
-        local cap_bot: u32 = 0xC2C8CAD1
-        local border_c: u32 = 0x82000000
-        local hi_c: u32 = 0xCCFFFFFF
-        local div_c: u32 = 0x64000000
+        local cap_top: u32 = 0xC2F4F5F8
+        local cap_bot: u32 = 0xB8E2E4EB
+        local border_c: u32 = 0x4A000000
+        local hi_c: u32 = 0xD8FFFFFF
+        local div_c: u32 = 0x38000000
         local dot_bg: u32 = 0xB0282C34
         local ico_sh_alpha: u32 = 48
         local icon_tint: u32 = 0xFF1E2025
         local glow_base: u32 = 0x2C000000
         local press_glow: u32 = 0x42000000
         if dark_t >= Q16_ONE then
-            cap_top = 0xB22C2C2C
-            cap_bot = 0xAE1E1E1E
-            border_c = 0xB8000000
-            hi_c = 0x14B0B0B0
-            div_c = 0x1CB0B0B0
+            cap_top = 0xAE2C2E34
+            cap_bot = 0xAA1E2025
+            border_c = 0xA8000000
+            hi_c = 0x22FFFFFF
+            div_c = 0x24FFFFFF
             dot_bg = 0x8CE4E4E4
             ico_sh_alpha = 54
             icon_tint = 0xFFF0F0F0
             glow_base = 0x24FFFFFF
             press_glow = 0x24FFFFFF
         elseif dark_t > 0 then
-            cap_top = color.lerp_linear_rgb(0xCEE6E7EB, 0xB22C2C2C, dark_t)
-            cap_bot = color.lerp_linear_rgb(0xC2C8CAD1, 0xAE1E1E1E, dark_t)
-            border_c = color.lerp_linear_rgb(0x82000000, 0xB8000000, dark_t)
-            hi_c = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
-            div_c = color.lerp_linear_rgb(0x64000000, 0x1CB0B0B0, dark_t)
+            cap_top = color.lerp_linear_rgb(0xC2F4F5F8, 0xAE2C2E34, dark_t)
+            cap_bot = color.lerp_linear_rgb(0xB8E2E4EB, 0xAA1E2025, dark_t)
+            border_c = color.lerp_linear_rgb(0x4A000000, 0xA8000000, dark_t)
+            hi_c = color.lerp_linear_rgb(0xD8FFFFFF, 0x22FFFFFF, dark_t)
+            div_c = color.lerp_linear_rgb(0x38000000, 0x24FFFFFF, dark_t)
             dot_bg = color.lerp_linear_rgb(0xB0282C34, 0x8CE4E4E4, dark_t)
             ico_sh_alpha = motion.lerp_u32(48, 54, dark_t)
             icon_tint = color.lerp_linear_rgb(0xFF1E2025, 0xFFF0F0F0, dark_t)

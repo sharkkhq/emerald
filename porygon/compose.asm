@@ -5659,6 +5659,22 @@ region text, align=16
                         a1 = mem64[stack + frame.sc_q]
                         invoke math.scale_q16_min1
                         mem64[outp + 32] = r0                           // rad_px
+                    elseif t0:32 == proto.ANCHOR_TOP then
+                        // For ANCHOR_TOP panels (Wingull), blur ONLY the exclusive_zone top bar (never empty space below)
+                        a0:32 = mem32[slotp + pstate.SurfaceSlot.exclusive_zone]
+                        if a0:32 == 0 then
+                            a0 = 28
+                        end
+                        a1 = mem64[stack + frame.sc_q]
+                        invoke math.scale_q16_min1
+                        if r0 >s px_h then
+                            r0 := px_h
+                        end
+                        t1 := px_y
+                        t1 += r0
+                        mem64[outp + 24] = t1                           // bar_y1
+                        t0 = 0
+                        mem64[outp + 32] = t0                           // rad_px = 0
                     end
                 end
             end
@@ -6730,6 +6746,107 @@ region text, align=16
                     a1 := slotp
                     addr_stack @a2, frame.bbox
                     invoke draw_cached_surface_backdrop
+
+                    // 2a. Secondary frosted-glass blur sub-rect (e.g. Wingull popovers/menus, Pelipper context menu)
+                    a0 := slotp
+                    invoke pstate.blur_subrect_for_ptr
+                    if r0 ~= 0 then
+                        t0:32 = mem32[r0 + pstate.BlurSubrect.w_pt]
+                        t1:32 = mem32[r0 + pstate.BlurSubrect.h_pt]
+                        if t0:32 ~= 0 then
+                            if t1:32 ~= 0 then
+                                addr_stack @a5, frame.bbox
+                                mem64[a5 + 0] = r0                          // sr_ptr
+                                a0 = smem32[r0 + pstate.BlurSubrect.x_pt]
+                                a1 = mem64[stack + frame.sc_q]
+                                invoke math.scale_q16
+                                r0 += px_x
+                                addr_stack @a5, frame.bbox
+                                mem64[a5 + 8] = r0                          // sx0
+
+                                a4 = mem64[a5 + 0]
+                                a0 = smem32[a4 + pstate.BlurSubrect.y_pt]
+                                a1 = mem64[stack + frame.sc_q]
+                                invoke math.scale_q16
+                                r0 += px_y
+                                addr_stack @a5, frame.bbox
+                                mem64[a5 + 16] = r0                         // sy0
+
+                                a4 = mem64[a5 + 0]
+                                a0:32 = mem32[a4 + pstate.BlurSubrect.w_pt]
+                                a1 = mem64[stack + frame.sc_q]
+                                invoke math.scale_q16_min1
+                                addr_stack @a5, frame.bbox
+                                t0 = mem64[a5 + 8]
+                                t0 += r0
+                                mem64[a5 + 24] = t0                         // sx1
+
+                                a4 = mem64[a5 + 0]
+                                a0:32 = mem32[a4 + pstate.BlurSubrect.h_pt]
+                                a1 = mem64[stack + frame.sc_q]
+                                invoke math.scale_q16_min1
+                                addr_stack @a5, frame.bbox
+                                t0 = mem64[a5 + 16]
+                                t0 += r0
+                                mem64[a5 + 32] = t0                         // sy1
+
+                                // Scale radius_pt and resolve sigma_pt (fallback to surface sigma or 14pt)
+                                a4 = mem64[a5 + 0]
+                                a0:32 = mem32[a4 + pstate.BlurSubrect.radius_pt]
+                                if a0:32 ~= 0 then
+                                    a1 = mem64[stack + frame.sc_q]
+                                    invoke math.scale_q16_min1
+                                else
+                                    r0 = 0
+                                end
+                                r0 &= 0xFFFF
+                                mem64[stack + frame.swp_p] = r0
+
+                                addr_stack @a5, frame.bbox
+                                a4 = mem64[a5 + 0]
+                                a0:32 = mem32[a4 + pstate.BlurSubrect.sigma_pt]
+                                if a0:32 == 0 then
+                                    a0 := slotp
+                                    invoke pstate.blur_sigma_for_ptr
+                                    a0 := r0
+                                    if a0 == 0 then
+                                        a0 = 14
+                                    end
+                                end
+                                a0 <<= 16
+                                a5 = mem64[stack + frame.swp_p]
+                                a5 |= a0
+
+                                // Clip subrect to primary screen [0..screen_w) x [0..screen_h)
+                                addr_stack @a4, frame.bbox
+                                a1 = mem64[a4 + 8]                          // sx0
+                                a2 = mem64[a4 + 16]                         // sy0
+                                a3 = mem64[a4 + 24]                         // sx1
+                                a4 = mem64[a4 + 32]                         // sy1
+                                addr @t0, pstate.comp
+                                t1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                                if a1 <s 0 then
+                                    a1 = 0
+                                end
+                                if a3 >s t1 then
+                                    a3 := t1
+                                end
+                                t1:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                                if a2 <s 0 then
+                                    a2 = 0
+                                end
+                                if a4 >s t1 then
+                                    a4 := t1
+                                end
+                                if a3 >s a1 then
+                                    if a4 >s a2 then
+                                        a0 := dst_s
+                                        invoke blur_rounded_rect
+                                    end
+                                end
+                            end
+                        end
+                    end
                 end
 
                 // 2b. Underlay 3D subsurface punch-through (SWAP_FLAG_SUBSURFACE_3D):
@@ -9899,6 +10016,20 @@ region text, align=16
                                         if t0 ~= 0 then
                                             a4 = 1
                                         end
+                                        if a4 == 0 then
+                                            a0 = mem64[stack + frame.cur_s]
+                                            invoke pstate.blur_subrect_ptr
+                                            if r0 ~= 0 then
+                                                t0:32 = mem32[r0 + pstate.BlurSubrect.w_pt]
+                                                t1:32 = mem32[r0 + pstate.BlurSubrect.h_pt]
+                                                if t0:32 ~= 0 then
+                                                    if t1:32 ~= 0 then
+                                                        a4 = 1
+                                                    end
+                                                end
+                                            end
+                                            r0 = mem64[stack + frame.slotp]
+                                        end
                                         if a4 ~= 0 then
                                             mem64[stack + frame.split_idx] = pcnt
                                         else
@@ -11299,6 +11430,8 @@ region text, align=16
                     a2 := py0
                     a3 := px1
                     a4 := py1
+                    mem64[stack + frame.tw] = px0               // save surface physical origin X
+                    mem64[stack + frame.th] = py0               // save surface physical origin Y
                     addr_stack @a5, frame.bbox
                     invoke compute_surface_blur_box
 
@@ -11324,6 +11457,84 @@ region text, align=16
                             a3 := px1
                             a4 := py1
                             invoke pstate.invalidate_backdrops_above
+                        end
+                    end
+
+                    // Secondary blur sub-rect (Wingull popovers/menus, Pelipper context menu):
+                    // absorb screen-clipped subrect into dirty region whenever dirty intersects it
+                    // (zero Hall-of-Mirrors self-feedback when hovering items inside frosted glass popovers!)
+                    addr @t1, pstate.comp
+                    a0:32 = mem32[t1 + pstate.CompositorState.full_repaint]
+                    if a0:32 == 0 then
+                        a0 := s
+                        invoke pstate.blur_subrect_ptr
+                        if r0 ~= 0 then
+                            t0:32 = mem32[r0 + pstate.BlurSubrect.w_pt]
+                            t1:32 = mem32[r0 + pstate.BlurSubrect.h_pt]
+                            if t0:32 ~= 0 then
+                                if t1:32 ~= 0 then
+                                    mem64[stack + frame.gap] = r0
+                                    a0 = smem32[r0 + pstate.BlurSubrect.x_pt]
+                                    a1 := sc_q
+                                    invoke math.scale_q16
+                                    px0 = mem64[stack + frame.tw]
+                                    px0 += r0
+
+                                    a4 = mem64[stack + frame.gap]
+                                    a0 = smem32[a4 + pstate.BlurSubrect.y_pt]
+                                    a1 := sc_q
+                                    invoke math.scale_q16
+                                    py0 = mem64[stack + frame.th]
+                                    py0 += r0
+
+                                    a4 = mem64[stack + frame.gap]
+                                    a0:32 = mem32[a4 + pstate.BlurSubrect.w_pt]
+                                    a1 := sc_q
+                                    invoke math.scale_q16_min1
+                                    px1 := px0
+                                    px1 += r0
+
+                                    a4 = mem64[stack + frame.gap]
+                                    a0:32 = mem32[a4 + pstate.BlurSubrect.h_pt]
+                                    a1 := sc_q
+                                    invoke math.scale_q16_min1
+                                    py1 := py0
+                                    py1 += r0
+
+                                    addr @t0, pstate.comp
+                                    t1:32 = mem32[t0 + pstate.CompositorState.screen_w]
+                                    if px0 <s 0 then
+                                        px0 = 0
+                                    end
+                                    if px1 >s t1 then
+                                        px1 := t1
+                                    end
+                                    t1:32 = mem32[t0 + pstate.CompositorState.screen_h]
+                                    if py0 <s 0 then
+                                        py0 = 0
+                                    end
+                                    if py1 >s t1 then
+                                        py1 := t1
+                                    end
+                                    if px1 >s px0 then
+                                        if py1 >s py0 then
+                                            a0 := px0
+                                            a1 := py0
+                                            a2 := px1
+                                            a3 := py1
+                                            invoke absorb_dirty_region
+                                            if r0 ~= 0 then
+                                                a0 := s
+                                                a1 := px0
+                                                a2 := py0
+                                                a3 := px1
+                                                a4 := py1
+                                                invoke pstate.invalidate_backdrops_above
+                                            end
+                                        end
+                                    end
+                                end
+                            end
                         end
                     end
 
