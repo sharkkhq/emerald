@@ -253,7 +253,7 @@ region text
         cfg.dnd_enabled = 0
         cfg.dock_icon_size = 48
         cfg.text_scale = 0
-        cfg.natural_scroll = 1
+        cfg.natural_scroll = 0
         cfg.reduce_motion = 0
         cfg.keymap_id = 0
         cfg.system_font_len = 0

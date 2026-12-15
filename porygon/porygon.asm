@@ -3282,6 +3282,26 @@ region text, exec, align=16
                             a0 := i
                             invoke pstate.slot_ptr
                             slotp := r0
+                            // Higher-Z resizable window halo beats a lower-Z ROLE_WINDOW behind it
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                            if t1:32 == proto.ROLE_WINDOW then
+                                a0 = mem64[stack + frame.xpt]
+                                a1 = mem64[stack + frame.ypt]
+                                invoke inp.hit_test_resize_halo
+                                if r0 >=s 0 then
+                                    mem64[stack + frame.tmp_a] = r1
+                                    a0 := r0
+                                    invoke pstate.slot_ptr
+                                    t0:32 = mem32[r0 + pstate.SurfaceSlot.z_order]
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.z_order]
+                                    if t0:32 >u t1:32 then
+                                        slotp := r0
+                                        addr_stack @a5, frame.ht
+                                        t1 = mem64[stack + frame.tmp_a]
+                                        mem32[a5 + proto.RemoteHitTestResp.halo_edges] = t1:32
+                                    end
+                                end
+                            end
                             addr_stack @a5, frame.ht
                             t1:32 = mem32[slotp + pstate.SurfaceSlot.surface_id]
                             mem32[a5 + proto.RemoteHitTestResp.surface_id] = t1:32
@@ -6814,9 +6834,8 @@ region text, exec, align=16
             mem32[t0 + pstate.CompositorState.accent_fade_q16] = t1:32
             t1 = color.ACCENT_BLUE
             mem32[t0 + pstate.CompositorState.prev_accent] = t1:32
-            t1 = 1
-            mem32[t0 + pstate.CompositorState.natural_scroll] = t1:32
             t1 = 0
+            mem32[t0 + pstate.CompositorState.natural_scroll] = t1:32
             mem32[t0 + pstate.CompositorState.reduce_motion] = t1:32
             mem32[t0 + pstate.CompositorState.wallpaper_loaded] = t1:32
             t1 = 255

@@ -3991,6 +3991,30 @@ region text, align=16
                                     addr @t0, pstate.comp
                                     t1 = 0
                                     mem32[t0 + pstate.CompositorState.halo_cursor] = t1:32
+                                    // Higher-Z resizable window halo beats a lower-Z ROLE_WINDOW behind it
+                                    a0 := hit_s
+                                    invoke pstate.slot_ptr
+                                    slotp := r0
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                                    if t0:32 == proto.ROLE_WINDOW then
+                                        a0 = mem64[stack + frame.lx]
+                                        a1 = mem64[stack + frame.ly]
+                                        invoke hit_test_resize_halo
+                                        if r0 >=s 0 then
+                                            mem64[stack + frame.snap_m] = r1
+                                            a0 := r0
+                                            invoke pstate.slot_ptr
+                                            t0:32 = mem32[r0 + pstate.SurfaceSlot.z_order]
+                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.z_order]
+                                            if t0:32 >u t1:32 then
+                                                a0 = mem64[stack + frame.snap_m]
+                                                invoke edges_to_cursor
+                                                addr @t0, pstate.comp
+                                                mem32[t0 + pstate.CompositorState.halo_cursor] = r0:32
+                                                hit_s = pstate.SLOT_NONE
+                                            end
+                                        end
+                                    end
                                 end
 
                                 addr @t0, pstate.comp
@@ -4160,60 +4184,93 @@ region text, align=16
                                 addr @t0, pstate.comp
                                 mem32[t0 + pstate.CompositorState.hover_slot] = hit_s:32
 
-                                if hit_s <s 0 then
-                                    // Check invisible 8pt outer CSD resize halo on left button press!
-                                    a0:32 = mem32[evp + devt.InputEvent.code]
-                                    if a0:32 == 1 then
+                                // Check invisible outer CSD resize halo on left button press
+                                // (empty desktop OR higher-Z window halo stacked over another ROLE_WINDOW)
+                                a0:32 = mem32[evp + devt.InputEvent.code]
+                                if a0:32 == 1 then
+                                    a1 = 0
+                                    if hit_s <s 0 then
+                                        a1 = 1
+                                    else
+                                        a0 := hit_s
+                                        invoke pstate.slot_ptr
+                                        slotp := r0
+                                        t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
+                                        if t0:32 == proto.ROLE_WINDOW then
+                                            a1 = 1
+                                        end
+                                    end
+                                    if a1 ~= 0 then
                                         a0 = mem64[stack + frame.lx]
                                         a1 = mem64[stack + frame.ly]
                                         invoke hit_test_resize_halo
                                         if r0 >=s 0 then
+                                            mem64[stack + frame.utf_s] = r0
                                             mem64[stack + frame.snap_m] = r1
-                                            hit_s := r0
-                                            a0 := hit_s
-                                            invoke set_focus
-                                            a0 := hit_s
-                                            a1 = anim.PROP_WIN_GEOM
-                                            invoke anim.cancel_slot_prop
-                                            a0 := hit_s
-                                            invoke pstate.slot_ptr
-                                            slotp := r0
-                                            movi @t1, math.SCALE_ONE
-                                            mem32[slotp + pstate.SurfaceSlot.geom_anim_q16] = t1:32
-                                            t1 = 0
-                                            mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
-                                            mem32[slotp + pstate.SurfaceSlot.resize_settle] = t1:32
-                                            mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
-                                            addr @t0, pstate.comp
-                                            t1 = pstate.SLOT_NONE
-                                            mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
-                                            t1 = pstate.GRAB_RESIZE
-                                            mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
-                                            mem32[t0 + pstate.CompositorState.grab_slot] = hit_s:32
-                                            t1 = mem64[stack + frame.snap_m]
-                                            mem32[t0 + pstate.CompositorState.grab_edges] = t1:32
-                                            t1 = mem64[stack + frame.pxx]
-                                            mem32[t0 + pstate.CompositorState.grab_start_px_x] = t1:32
-                                            t1 = mem64[stack + frame.pxy]
-                                            mem32[t0 + pstate.CompositorState.grab_start_px_y] = t1:32
-                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.x]
-                                            mem32[t0 + pstate.CompositorState.grab_orig_x] = t1:32
-                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.y]
-                                            mem32[t0 + pstate.CompositorState.grab_orig_y] = t1:32
-                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.width]
-                                            mem32[t0 + pstate.CompositorState.grab_orig_w] = t1:32
-                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
-                                            mem32[t0 + pstate.CompositorState.grab_orig_h] = t1:32
-                                            t1 = 0
-                                            mem32[t0 + pstate.CompositorState.halo_cursor] = t1:32
-                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.states]
-                                            t1 |= proto.STATE_RESIZING
-                                            mem32[slotp + pstate.SurfaceSlot.states] = t1:32
-                                            a0 := slotp
-                                            invoke pstate.send_configure
-                                            goto .next_ev
+                                            a1 = 1
+                                            if hit_s >=s 0 then
+                                                a0 := r0
+                                                invoke pstate.slot_ptr
+                                                t0:32 = mem32[r0 + pstate.SurfaceSlot.z_order]
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.z_order]
+                                                a1 = 0
+                                                if t0:32 >u t1:32 then
+                                                    a1 = 1
+                                                end
+                                            end
+                                            if a1 ~= 0 then
+                                                hit_s = mem64[stack + frame.utf_s]
+                                                addr @t0, pstate.comp
+                                                t1 = pstate.SLOT_NONE
+                                                mem32[t0 + pstate.CompositorState.hover_slot] = t1:32
+                                                a0 := hit_s
+                                                invoke set_focus
+                                                a0 := hit_s
+                                                a1 = anim.PROP_WIN_GEOM
+                                                invoke anim.cancel_slot_prop
+                                                a0 := hit_s
+                                                invoke pstate.slot_ptr
+                                                slotp := r0
+                                                movi @t1, math.SCALE_ONE
+                                                mem32[slotp + pstate.SurfaceSlot.geom_anim_q16] = t1:32
+                                                t1 = 0
+                                                mem32[slotp + pstate.SurfaceSlot.pend_geom_ready] = t1:32
+                                                mem32[slotp + pstate.SurfaceSlot.resize_settle] = t1:32
+                                                mem32[slotp + pstate.SurfaceSlot.resize_settle_edges] = t1:32
+                                                addr @t0, pstate.comp
+                                                t1 = pstate.SLOT_NONE
+                                                mem32[t0 + pstate.CompositorState.capture_slot] = t1:32
+                                                t1 = pstate.GRAB_RESIZE
+                                                mem32[t0 + pstate.CompositorState.grab_mode] = t1:32
+                                                mem32[t0 + pstate.CompositorState.grab_slot] = hit_s:32
+                                                t1 = mem64[stack + frame.snap_m]
+                                                mem32[t0 + pstate.CompositorState.grab_edges] = t1:32
+                                                t1 = mem64[stack + frame.pxx]
+                                                mem32[t0 + pstate.CompositorState.grab_start_px_x] = t1:32
+                                                t1 = mem64[stack + frame.pxy]
+                                                mem32[t0 + pstate.CompositorState.grab_start_px_y] = t1:32
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.x]
+                                                mem32[t0 + pstate.CompositorState.grab_orig_x] = t1:32
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.y]
+                                                mem32[t0 + pstate.CompositorState.grab_orig_y] = t1:32
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.width]
+                                                mem32[t0 + pstate.CompositorState.grab_orig_w] = t1:32
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.height]
+                                                mem32[t0 + pstate.CompositorState.grab_orig_h] = t1:32
+                                                t1 = 0
+                                                mem32[t0 + pstate.CompositorState.halo_cursor] = t1:32
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                                                t1 |= proto.STATE_RESIZING
+                                                mem32[slotp + pstate.SurfaceSlot.states] = t1:32
+                                                a0 := slotp
+                                                invoke pstate.send_configure
+                                                goto .next_ev
+                                            end
                                         end
                                     end
+                                end
+
+                                if hit_s <s 0 then
 
                                     // Dismiss any focused FLAG_KEY_GRAB panel (Wingull popover / Pelipper context menu) on desktop click
                                     a0 = pstate.SLOT_NONE

@@ -372,7 +372,7 @@ struct CompositorState, layout=c
     wallpaper_prev_vmo:  u64        // +0x540  previous wallpaper RW VmObj handle (lazy alloc)
     wallpaper_prev_va:   u64        // +0x548  mapped previous wallpaper VA
     wallpaper_prev_bytes: u64       // +0x550  mapped previous wallpaper byte size
-    natural_scroll:      u32        // +0x558  1=natural [default], 0=classic
+    natural_scroll:      u32        // +0x558  0=classic [default], 1=natural
     reduce_motion:       u32        // +0x55C  0=smooth [default], 1=reduce motion
     wallpaper_fade_u8:   u32        // +0x560  0..255 wallpaper crossfade progress (255=settled)
     wallpaper_loaded:    u32        // +0x564  0 before first boot wallpaper, 1 after

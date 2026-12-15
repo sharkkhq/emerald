@@ -314,20 +314,20 @@ region text
             out.hover_bg     = 0x14B0B0B0
             out.shadow_alpha = 96
         else
-            out.bg           = 0xFCF4F4F6
-            out.bg_top       = 0xFCF7F7F8
-            out.bg_bottom    = 0xFCE2E4E8
-            out.border       = 0x86000000
-            out.highlight    = 0xE0FFFFFF
-            out.fg           = 0xFF16181D
-            out.fg_muted     = 0xFF4A4E57
-            out.fg_dim       = 0xFF7E838E
-            out.divider      = 0x6A000000
-            out.pill_bg      = 0xFFD9DBE0
-            out.card_bg      = 0xFFE5E6EA
-            out.entry_bg     = 0xFFFFFFFF
-            out.entry_border = 0x7A000000
-            out.track_off    = 0xFFB8BCC4
+            out.bg           = 0xFCEFEFF1
+            out.bg_top       = 0xFCF2F2F4
+            out.bg_bottom    = 0xFCDEDEE3
+            out.border       = 0x72000000
+            out.highlight    = 0xA6FFFFFF
+            out.fg           = 0xFF1E1F22
+            out.fg_muted     = 0xFF4E5056
+            out.fg_dim       = 0xFF7B7E86
+            out.divider      = 0x58000000
+            out.pill_bg      = 0xFFD5D6DB
+            out.card_bg      = 0xFFE1E2E6
+            out.entry_bg     = 0xFFFAFAFB
+            out.entry_border = 0x62000000
+            out.track_off    = 0xFFB4B5BA
             out.hover_bg     = 0x3E000000
             out.shadow_alpha = 104
         end
@@ -557,8 +557,8 @@ region text
 
     export function draw_button_pill_ex(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, state: u32, scale_q16: u32)
         if r.w <= 0 or r.h <= 0 then return end
-        local top_c: u32 = 0xFFFFFFFF
-        local bot_c: u32 = 0xFFD9DBE0
+        local top_c: u32 = 0xFFFBFBFB
+        local bot_c: u32 = 0xFFDADCE0
         local border_c: u32 = 0x78000000
         local hi_c: u32 = 0xCCFFFFFF
         if is_dark then
@@ -582,8 +582,8 @@ region text
             border_c = 0x9E000000
             hi_c = 0
         elseif state == 1 then
-            top_c = 0xFFF3F4F6
-            bot_c = 0xFFC8CBD2
+            top_c = 0xFFEEEDF0
+            bot_c = 0xFFC8CAD0
             border_c = 0x9E000000
         end
         local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)

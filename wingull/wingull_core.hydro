@@ -3233,8 +3233,8 @@ region text
             return
         end
         if r.w <= 0 or r.h <= 0 then return end
-        local lt_top: u32 = 0xFFFFFFFF
-        local lt_bot: u32 = 0xFFD9DBE0
+        local lt_top: u32 = 0xFFFBFBFB
+        local lt_bot: u32 = 0xFFDADCE0
         local lt_bd: u32  = 0x78000000
         local lt_hi: u32  = 0xCCFFFFFF
         local dk_top: u32 = 0xFF454545
@@ -3251,8 +3251,8 @@ region text
             dk_bd  = 0xA4000000
             dk_hi  = 0
         elseif btn_state == 1 then
-            lt_top = 0xFFF3F4F6
-            lt_bot = 0xFFC8CBD2
+            lt_top = 0xFFEEEDF0
+            lt_bot = 0xFFC8CAD0
             lt_bd  = 0x9E000000
             dk_top = 0xFF4F4F4F
             dk_bot = 0xFF444444

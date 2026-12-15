@@ -1846,46 +1846,46 @@ resolve_popover_palette:
             mem32[r_s0 + 60] = t0
             else
         // @loc user/emerald/common/panel_ui.hydro:317
-            movi @t0, 4243911926
+            movi @t0, 4243582961
             mem32[r_s0] = t0
         // @loc user/emerald/common/panel_ui.hydro:318
-            movi @t0, 4244109304
+            movi @t0, 4243780340
             mem32[r_s0 + 4] = t0
         // @loc user/emerald/common/panel_ui.hydro:319
-            movi @t0, 4242728168
+            movi @t0, 4242464483
             mem32[r_s0 + 8] = t0
         // @loc user/emerald/common/panel_ui.hydro:320
-            movi @t0, 2248146944
+            movi @t0, 1912602624
             mem32[r_s0 + 12] = t0
         // @loc user/emerald/common/panel_ui.hydro:321
-            movi @t0, 3774873599
+            movi @t0, 2801795071
             mem32[r_s0 + 16] = t0
         // @loc user/emerald/common/panel_ui.hydro:322
-            movi @t0, 4279638045
+            movi @t0, 4280164130
             mem32[r_s0 + 20] = t0
         // @loc user/emerald/common/panel_ui.hydro:323
-            movi @t0, 4283059799
+            movi @t0, 4283322454
             mem32[r_s0 + 24] = t0
         // @loc user/emerald/common/panel_ui.hydro:324
-            movi @t0, 4286481294
+            movi @t0, 4286283398
             mem32[r_s0 + 28] = t0
         // @loc user/emerald/common/panel_ui.hydro:325
-            movi @t0, 1778384896
+            movi @t0, 1476395008
             mem32[r_s0 + 32] = t0
         // @loc user/emerald/common/panel_ui.hydro:326
-            movi @t0, 4292467680
+            movi @t0, 4292204251
             mem32[r_s0 + 36] = t0
         // @loc user/emerald/common/panel_ui.hydro:327
-            movi @t0, 4293256938
+            movi @t0, 4292993766
             mem32[r_s0 + 40] = t0
         // @loc user/emerald/common/panel_ui.hydro:328
-            movi @t0, 4294967295
+            movi @t0, 4294638331
             mem32[r_s0 + 44] = t0
         // @loc user/emerald/common/panel_ui.hydro:329
-            movi @t0, 2046820352
+            movi @t0, 1644167168
             mem32[r_s0 + 48] = t0
         // @loc user/emerald/common/panel_ui.hydro:330
-            movi @t0, 4290297028
+            movi @t0, 4290033082
             mem32[r_s0 + 52] = t0
         // @loc user/emerald/common/panel_ui.hydro:331
             movi @t0, 1040187392
@@ -3358,9 +3358,9 @@ draw_button_pill_ex:
             goto .ret
             .L51:
         // @loc user/emerald/common/panel_ui.hydro:560
-            movi @r_s1, 4294967295
+            movi @r_s1, 4294704123
         // @loc user/emerald/common/panel_ui.hydro:561
-            movi @r_s2, 4292467680
+            movi @r_s2, 4292533472
         // @loc user/emerald/common/panel_ui.hydro:562
             movi @r_s3, 2013265920
         // @loc user/emerald/common/panel_ui.hydro:563
@@ -3420,9 +3420,9 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l4]
             if t0 == 1 then
         // @loc user/emerald/common/panel_ui.hydro:585
-            movi @r_s1, 4294178038
+            movi @r_s1, 4293848560
         // @loc user/emerald/common/panel_ui.hydro:586
-            movi @r_s2, 4291349458
+            movi @r_s2, 4291349200
         // @loc user/emerald/common/panel_ui.hydro:587
             movi @r_s3, 2650800128
             end
@@ -6922,7 +6922,7 @@ _hstr_4944:
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=a947b1f04a42a215dcd65a093832166e4e73f7254a1c6d88a5f4c55e09aba440 target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=8552f5df7d7e47661d4f607e9f47fba185e2b44b69b7441875fde0278f7f18a2
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=895e5f10b13a058c01d3af36f6ad6ca0216ea605d9494eba50ba7946d7c590c0
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0

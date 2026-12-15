@@ -14305,10 +14305,10 @@ render:
             invoke mem_zero
             end
         // @loc user/emerald/pelipper/pelipper_core.hydro:2378
-            movi @t0, 3539137525
+            movi @t0, 3471239147
             mem64[stack + frame.l16] = t0
         // @loc user/emerald/pelipper/pelipper_core.hydro:2379
-            movi @t0, 3301888472
+            movi @t0, 3267939025
             mem64[stack + frame.l17] = t0
         // @loc user/emerald/pelipper/pelipper_core.hydro:2380
             movi @t0, 2181038080
@@ -14373,7 +14373,7 @@ render:
             t0 = mem64[stack + frame.l13]
             if t0 >u 0 then
         // @loc user/emerald/pelipper/pelipper_core.hydro:2400
-            movi @a0, 3539137525
+            movi @a0, 3471239147
             movi @a1, 2989239340
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
@@ -14381,7 +14381,7 @@ render:
             t0:32 := t0:32
             mem64[stack + frame.l16] = t0
         // @loc user/emerald/pelipper/pelipper_core.hydro:2401
-            movi @a0, 3301888472
+            movi @a0, 3267939025
             movi @a1, 2921209374
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
@@ -15850,14 +15850,14 @@ _hstr_11882:
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=a947b1f04a42a215dcd65a093832166e4e73f7254a1c6d88a5f4c55e09aba440 target=portable
-// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=dc3daff7a861e49de344a0ea714f080bb1ddda141fa14160def15db6f0457774
+// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=4e1cd59e954c03b9b0345aaeba23188be2143cd05a965d2298e11aacbd57b771
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=8552f5df7d7e47661d4f607e9f47fba185e2b44b69b7441875fde0278f7f18a2
-// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=694aad0ac77694e059264c7f581fdf20ccba297fe5dd5edd6bd9a8055005b85e
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=895e5f10b13a058c01d3af36f6ad6ca0216ea605d9494eba50ba7946d7c590c0
+// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=86792ab3ff981538e98adb526143f236e549975314e5813e489979146ea4d13d
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=57da419e327f032877c5e4f2c8d7660c6f3205158df816af51deaaa5ab6426f1
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
 // @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=34faa10490a8e286482044c35e29e247234a54261602f4d6b5c58bd9727f6200
