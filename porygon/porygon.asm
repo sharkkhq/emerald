@@ -36,6 +36,7 @@ import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/vex/vector.asm" as vector
 import "user/lib/gfx/font.asm" as font
 import "user/lib/gfx/jpeg.asm" as jpeg
+import "user/lib/gfx/swapchain_ruby.asm" as swap
 import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/client.asm" as window
 import "user/lib/emerald/menu.asm" as gmenu
@@ -4332,6 +4333,9 @@ region text, exec, align=16
                         a1 += 1
                         mem32[t0 + pstate.CompositorState.next_surface_id] = a1:32
                         mem32[slotp + pstate.SurfaceSlot.surface_id] = a0:32
+                        a0 := sidx
+                        invoke pstate.init_swap_slot
+                        addr @a5, rx_msg_buf
                     end
 
                     a1:32 = mem32[a5 + proto.OpenRequest.role]
@@ -4988,13 +4992,354 @@ region text, exec, align=16
                     mem32[slotp + pstate.SurfaceSlot.pend_pixel_fmt] = t0:32
                     t0 = 1
                     mem32[slotp + pstate.SurfaceSlot.pend_ready] = t0:32
+                    a0 := sidx
+                    invoke pstate.swap_slot_ptr
+                    t0 = proto.PRESENT_MODE_VSYNC
+                    mem8[r0 + pstate.SurfaceSwapSlot.pend_present_mode] = t0
+                    t0 = 0
+                    mem8[r0 + pstate.SurfaceSwapSlot.pend_swap_flags] = t0
                     rxh = 0                     // ownership transferred to pend_vmo!
+
+                // ---- MSG_ATTACH_SWAPCHAIN (v1 additive 2..4 slot 3D VSync/Mailbox & underlay subsurface) ----
+                when proto.MSG_ATTACH_SWAPCHAIN then
+                    if blen <u proto.AttachSwapchainRequest.SIZE then
+                        goto .drop_rx_h
+                    end
+                    if rxh == 0 then
+                        goto .loop
+                    end
+                    a0:32 = mem32[a5 + proto.AttachSwapchainRequest.width]
+                    a1:32 = mem32[a5 + proto.AttachSwapchainRequest.height]
+                    a2:32 = mem32[a5 + proto.AttachSwapchainRequest.stride_bytes]
+                    a3:32 = mem32[a5 + proto.AttachSwapchainRequest.slot_count]
+                    a4:32 = mem32[a5 + proto.AttachSwapchainRequest.pixel_format]
+
+                    if a0 == 0 then
+                        goto .drop_rx_h
+                    end
+                    if a1 == 0 then
+                        goto .drop_rx_h
+                    end
+                    movi @t0, 7680
+                    if a0 >u t0 then
+                        goto .drop_rx_h
+                    end
+                    movi @t0, 4320
+                    if a1 >u t0 then
+                        goto .drop_rx_h
+                    end
+                    if a3 <u 2 then
+                        goto .drop_rx_h
+                    end
+                    if a3 >u proto.SWAP_MAX_SLOTS then
+                        goto .drop_rx_h
+                    end
+                    if a4 >u proto.PIXEL_RGBA16F then
+                        goto .drop_rx_h
+                    end
+                    t0:32 = mem32[a5 + proto.AttachSwapchainRequest.present_mode]
+                    if t0:32 >u proto.PRESENT_MODE_MAILBOX then
+                        goto .drop_rx_h
+                    end
+                    // Reject negative viewport origin or oversized viewport dimensions (> 8K)
+                    t0 = smem32[a5 + proto.AttachSwapchainRequest.viewport_x]
+                    if t0 <s 0 then
+                        goto .drop_rx_h
+                    end
+                    t0 = smem32[a5 + proto.AttachSwapchainRequest.viewport_y]
+                    if t0 <s 0 then
+                        goto .drop_rx_h
+                    end
+                    t0:32 = mem32[a5 + proto.AttachSwapchainRequest.viewport_w]
+                    movi @t1, 7680
+                    if t0:32 >u t1:32 then
+                        goto .drop_rx_h
+                    end
+                    t0:32 = mem32[a5 + proto.AttachSwapchainRequest.viewport_h]
+                    movi @t1, 4320
+                    if t0:32 >u t1:32 then
+                        goto .drop_rx_h
+                    end
+
+                    // Adversarial overflow-checked u64 bounds: bpp = 8 for PIXEL_RGBA16F else 4
+                    if a4:32 == proto.PIXEL_RGBA16F then
+                        t0 := a0
+                        t0 <<= 3                // width * 8
+                        t1 := a2
+                        t1 &= 7
+                    else
+                        t0 := a0
+                        t0 <<= 2                // width * 4
+                        t1 := a2
+                        t1 &= 3
+                    end
+                    if t1 ~= 0 then
+                        goto .drop_rx_h
+                    end
+                    if a2 <u t0 then
+                        goto .drop_rx_h
+                    end
+                    movi @t0, 131072            // 128 KiB/row ceiling (prevents stride*height overflow)
+                    if a2 >u t0 then
+                        goto .drop_rx_h
+                    end
+
+                    t0 := a1
+                    t0 *= a2                    // frame_bytes = height * stride_bytes (exact u64)
+                    t1 = mem64[a5 + proto.AttachSwapchainRequest.slot_stride]
+                    if t1 <u t0 then
+                        goto .drop_rx_h
+                    end
+                    movi @t0, 0x40000000        // 1 GiB/slot ceiling (4 * 1 GiB fits cleanly in u64)
+                    if t1 >u t0 then
+                        goto .drop_rx_h
+                    end
+                    t0 := t1
+                    t0 *= a3                    // total_bytes = slot_stride * slot_count
+                    if t0 <u t1 then
+                        goto .drop_rx_h
+                    end
+                    t1 := t0
+                    t0 += 4095
+                    if t0 <u t1 then
+                        goto .drop_rx_h
+                    end
+                    movi @t1, typ.PAGE_MASK
+                    t0 &= t1
+                    if t0 == 0 then
+                        goto .drop_rx_h
+                    end
+                    mem64[stack + frame.map_b] = t0
+
+                    // Map transferred RO VmObj zero-copy into Porygon's VmSpace (kernel validates VMO size >= map_b!)
+                    movi @a0, pstate.HANDLE_SELF_SPACE
+                    a1 = 0
+                    a2 := rxh
+                    a3 = 0
+                    a4 := t0
+                    a5 = mm.VM_PROT_READ
+                    invoke usys.u_sys_vm_map
+                    if r1 ~= err.OK then
+                        goto .drop_rx_h
+                    end
+                    mem64[stack + frame.old_va] = r0    // save new mapped VA across helper calls
+
+                    addr @a5, rx_msg_buf
+                    t0:32 = mem32[a5 + proto.AttachSwapchainRequest.swap_flags]
+                    t0 &= proto.SWAP_FLAG_SUBSURFACE_3D
+                    if t0 ~= 0 then
+                        // Route to underlay 3D subsurface (SWAP_FLAG_SUBSURFACE_3D)
+                        a0 := sidx
+                        invoke pstate.swap_slot_ptr
+                        a4 := r0
+                        mem64[stack + frame.old_vmo] = a4   // swp
+                        a0 = mem64[a4 + pstate.SurfaceSwapSlot.sub_vmo]
+                        if a0 ~= 0 then
+                            a1 = mem64[a4 + pstate.SurfaceSwapSlot.sub_va]
+                            a2 = mem64[a4 + pstate.SurfaceSwapSlot.sub_map_bytes]
+                            invoke pstate.unmap_and_close_vmo
+                        end
+                        a4 = mem64[stack + frame.old_vmo]   // swp
+                        addr @a5, rx_msg_buf
+                        mem64[a4 + pstate.SurfaceSwapSlot.sub_vmo] = rxh
+                        t0 = mem64[stack + frame.old_va]
+                        mem64[a4 + pstate.SurfaceSwapSlot.sub_va] = t0
+                        t0 = mem64[stack + frame.map_b]
+                        mem64[a4 + pstate.SurfaceSwapSlot.sub_map_bytes] = t0
+                        t0 = mem64[a5 + proto.AttachSwapchainRequest.slot_stride]
+                        mem64[a4 + pstate.SurfaceSwapSlot.sub_slot_stride] = t0
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.width]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_width] = t0:32
+                        t1:32 = mem32[a5 + proto.AttachSwapchainRequest.height]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_height] = t1:32
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.stride_bytes]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_stride_bytes] = a0:32
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.slot_count]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_buf_count] = a0:32
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.pixel_format]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_pixel_fmt] = a0:32
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.present_mode]
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_present_mode] = a0
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.swap_flags]
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_swap_flags] = a0
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.viewport_x]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_vp_x] = a0:32
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.viewport_y]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_vp_y] = a0:32
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.viewport_w]
+                        if a0:32 == 0 then
+                            a0:32 := t0:32
+                        end
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_vp_w] = a0:32
+                        a0:32 = mem32[a5 + proto.AttachSwapchainRequest.viewport_h]
+                        if a0:32 == 0 then
+                            a0:32 := t1:32
+                        end
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_vp_h] = a0:32
+                        t0 = 0xFF
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_front_slot] = t0
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_queued_slot] = t0
+                        t0 = 1
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_active] = t0
+                        t0 = 0
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_pending_notify] = t0
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_release_mask] = t0:32
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_act_slot_idx] = t0:32
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_has_presented] = t0:32
+                        rxh = 0                 // ownership transferred to sub_vmo!
+                    else
+                        // Stage into main surface pending pool (promoted atomically on next MSG_PRESENT)
+                        t0 = mem64[slotp + pstate.SurfaceSlot.pend_vmo]
+                        if t0 ~= 0 then
+                            a0 := t0
+                            a1 = mem64[slotp + pstate.SurfaceSlot.pend_va]
+                            a2 = mem64[slotp + pstate.SurfaceSlot.pend_map_bytes]
+                            invoke pstate.unmap_and_close_vmo
+                        end
+                        addr @a5, rx_msg_buf
+                        mem64[slotp + pstate.SurfaceSlot.pend_vmo] = rxh
+                        t0 = mem64[stack + frame.old_va]
+                        mem64[slotp + pstate.SurfaceSlot.pend_va] = t0
+                        t0 = mem64[stack + frame.map_b]
+                        mem64[slotp + pstate.SurfaceSlot.pend_map_bytes] = t0
+                        t0 = mem64[a5 + proto.AttachSwapchainRequest.slot_stride]
+                        mem64[slotp + pstate.SurfaceSlot.pend_slot_stride] = t0
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.width]
+                        mem32[slotp + pstate.SurfaceSlot.pend_width] = t0:32
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.height]
+                        mem32[slotp + pstate.SurfaceSlot.pend_height] = t0:32
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.stride_bytes]
+                        mem32[slotp + pstate.SurfaceSlot.pend_stride_bytes] = t0:32
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.slot_count]
+                        mem32[slotp + pstate.SurfaceSlot.pend_buf_count] = t0:32
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.pixel_format]
+                        mem32[slotp + pstate.SurfaceSlot.pend_pixel_fmt] = t0:32
+                        t0 = 1
+                        mem32[slotp + pstate.SurfaceSlot.pend_ready] = t0:32
+
+                        a0 := sidx
+                        invoke pstate.swap_slot_ptr
+                        addr @a5, rx_msg_buf
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.present_mode]
+                        mem8[r0 + pstate.SurfaceSwapSlot.pend_present_mode] = t0
+                        t0:32 = mem32[a5 + proto.AttachSwapchainRequest.swap_flags]
+                        mem8[r0 + pstate.SurfaceSwapSlot.pend_swap_flags] = t0
+                        rxh = 0                 // ownership transferred to pend_vmo!
+                    end
 
                 // ---- MSG_PRESENT ----
                 when proto.MSG_PRESENT then
                     if blen <u proto.PresentRequest.SIZE then
                         goto .drop_rx_h
                     end
+
+                    // Check PRESENT_FLAG_SUBSURFACE_3D (bit 31 of header.aux) for underlay 3D subsurface present
+                    t0:32 = mem32[a5 + proto.Header.aux]
+                    movi @t1, proto.PRESENT_FLAG_SUBSURFACE_3D
+                    t0 &= t1
+                    if t0 ~= 0 then
+                        a0 := sidx
+                        invoke pstate.swap_slot_ptr
+                        a4 := r0
+                        mem64[stack + frame.old_vmo] = a4       // swp
+                        t0 = mem8[a4 + pstate.SurfaceSwapSlot.sub_active]
+                        if t0 == 0 then
+                            goto .drop_rx_h
+                        end
+                        t0 = mem64[a4 + pstate.SurfaceSwapSlot.sub_va]
+                        if t0 == 0 then
+                            goto .drop_rx_h
+                        end
+                        addr @a5, rx_msg_buf
+                        a0:32 = mem32[a5 + proto.PresentRequest.slot]
+                        a1:32 = mem32[a4 + pstate.SurfaceSwapSlot.sub_buf_count]
+                        if a0:32 >=u a1:32 then
+                            goto .drop_rx_h
+                        end
+                        mem64[stack + frame.dmg_i] = a0         // save req_slot
+
+                        // Tear-free Mailbox replacement on underlay 3D subsurface:
+                        // Immediately release any superseded uncomposited queued slot (zero VSync stall!).
+                        // On ERR_AGAIN (r0 != 0), fold slot bit back into sub_release_mask for retry on next compose!
+                        t0 = mem8[a4 + pstate.SurfaceSwapSlot.sub_present_mode]
+                        if t0 == proto.PRESENT_MODE_MAILBOX then
+                            a1 = smem8[a4 + pstate.SurfaceSwapSlot.sub_queued_slot]
+                            a2 = smem8[a4 + pstate.SurfaceSwapSlot.sub_front_slot]
+                            if a1 >=s 0 then
+                                if a1 ~= a2 then
+                                    if a1 ~= a0 then
+                                        mem64[stack + frame.old_va] = a1        // save superseded slot across call
+                                        a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                        a2 := a1
+                                        a1:32 = mem32[a5 + proto.Header.serial]
+                                        a3 = proto.SWAP_FLAG_SUBSURFACE_3D
+                                        invoke pstate.send_buffer_released
+                                        if r0 ~= 0 then
+                                            a1 = mem64[stack + frame.old_va]
+                                            if a1 <u 32 then
+                                                a0 = 1
+                                                invoke math.shift_left_var_64
+                                                a4 = mem64[stack + frame.old_vmo]
+                                                t1:32 = mem32[a4 + pstate.SurfaceSwapSlot.sub_release_mask]
+                                                t1 |= r0
+                                                mem32[a4 + pstate.SurfaceSwapSlot.sub_release_mask] = t1:32
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                            // Clear req_slot bit from sub_release_mask if present
+                            a0 = mem64[stack + frame.dmg_i]
+                            if a0:32 <u 32 then
+                                a1 := a0
+                                a0 = 1
+                                invoke math.shift_left_var_64
+                                r0 = ~r0
+                                a4 = mem64[stack + frame.old_vmo]
+                                t1:32 = mem32[a4 + pstate.SurfaceSwapSlot.sub_release_mask]
+                                t1 &= r0
+                                mem32[a4 + pstate.SurfaceSwapSlot.sub_release_mask] = t1:32
+                            end
+                        else
+                            // VSync subsurface: accumulate retired slot into sub_release_mask (never front)
+                            t0:32 = mem32[a4 + pstate.SurfaceSwapSlot.sub_has_presented]
+                            if t0:32 ~= 0 then
+                                a1:32 = mem32[a4 + pstate.SurfaceSwapSlot.sub_act_slot_idx]
+                                if a1:32 ~= a0:32 then
+                                    if a1:32 <u 32 then
+                                        a0 = 1
+                                        invoke math.shift_left_var_64
+                                        a4 = mem64[stack + frame.old_vmo]
+                                        t1:32 = mem32[a4 + pstate.SurfaceSwapSlot.sub_release_mask]
+                                        t1 |= r0
+                                        mem32[a4 + pstate.SurfaceSwapSlot.sub_release_mask] = t1:32
+                                    end
+                                end
+                            end
+                        end
+
+                        a4 = mem64[stack + frame.old_vmo]
+                        a0 = mem64[stack + frame.dmg_i]
+                        addr @a5, rx_msg_buf
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_queued_slot] = a0
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_act_slot_idx] = a0:32
+                        t0:32 = mem32[a5 + proto.Header.serial]
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_last_serial] = t0:32
+                        t0 = 1
+                        mem32[a4 + pstate.SurfaceSwapSlot.sub_has_presented] = t0:32
+                        mem8[a4 + pstate.SurfaceSwapSlot.sub_pending_notify] = t0
+
+                        // Fail-closed LOCKED mode: silently ack without screen damage
+                        addr @t0, pstate.comp
+                        t1:32 = mem32[t0 + pstate.CompositorState.locked]
+                        if t1:32 ~= 0 then
+                            invoke comp.flush_client_frame_events
+                            goto .drop_rx_h
+                        end
+                        // Dirty parent window viewport region on screen
+                        goto .dirty_full_surf
+                    end
+
                     t0 = 0
                     mem64[stack + frame.pool_chg] = t0
 
@@ -5091,6 +5436,17 @@ region text, exec, align=16
                         mem64[slotp + pstate.SurfaceSlot.pend_map_bytes] = t1
                         mem32[slotp + pstate.SurfaceSlot.pend_ready] = t1:32
 
+                        // Promote staged swapchain present_mode & swap_flags atomically
+                        a0 := sidx
+                        invoke pstate.swap_slot_ptr
+                        t1 = mem8[r0 + pstate.SurfaceSwapSlot.pend_present_mode]
+                        mem8[r0 + pstate.SurfaceSwapSlot.act_present_mode] = t1
+                        t1 = mem8[r0 + pstate.SurfaceSwapSlot.pend_swap_flags]
+                        mem8[r0 + pstate.SurfaceSwapSlot.act_swap_flags] = t1
+                        t1 = 0xFF
+                        mem8[r0 + pstate.SurfaceSwapSlot.front_slot_idx] = t1
+                        mem8[r0 + pstate.SurfaceSwapSlot.queued_slot_idx] = t1
+
                         // Now safely unmap & close the old active VMO
                         a0 = mem64[stack + frame.old_vmo]
                         a1 = mem64[stack + frame.old_va]
@@ -5113,45 +5469,98 @@ region text, exec, align=16
                     end
                     mem64[stack + frame.dmg_i] = a0             // save req_slot safely across helper calls
 
-                    // Track retired buffer slots in release_mask so rapid double-presents neither
-                    // release the active scanout slot nor lose pending EVENT_BUFFER_RELEASED events.
-                    t0:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
-                    t1 = mem64[stack + frame.pool_chg]
-                    if t0:32 == 0 then
-                        t0 = 0
-                        mem32[slotp + pstate.SurfaceSlot.release_mask] = t0:32
-                        if a1:32 >=u 2 then
-                            t0 := a0
-                            t0 ^= 1
-                        end
-                    elseif t1 ~= 0 then
-                        t0 = 0
-                        mem32[slotp + pstate.SurfaceSlot.release_mask] = t0:32
-                        if a1:32 >=u 2 then
-                            t0 := a0
-                            t0 ^= 1
-                        end
-                    else
-                        t0:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
-                        a2:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
-                        if t0:32 ~= a0:32 then
-                            if t0:32 <u 32 then
-                                a0 = 1
-                                a1 := t0
-                                invoke math.shift_left_var_64
-                                a2 |= r0
+                    // Track retired buffer slots cleanly for VSync (1..4 slots) AND tear-free Mailbox!
+                    a0 := sidx
+                    invoke pstate.swap_slot_ptr
+                    a4 := r0
+                    mem64[stack + frame.old_vmo] = a4           // save swp across calls
+                    t0 = mem8[a4 + pstate.SurfaceSwapSlot.act_present_mode]
+                    if t0 == proto.PRESENT_MODE_MAILBOX then
+                        // Tear-free Mailbox replacement: if an uncomposited queued_slot_idx exists
+                        // and is NOT front_slot_idx and NOT req_slot, immediately send EVENT_BUFFER_RELEASED!
+                        // On ERR_AGAIN (r0 != 0), fold slot bit back into release_mask for retry on next compose!
+                        // Never release front_slot_idx until AFTER composition finishes!
+                        a0 = mem64[stack + frame.dmg_i]         // req_slot
+                        a1 = smem8[a4 + pstate.SurfaceSwapSlot.queued_slot_idx]
+                        a2 = smem8[a4 + pstate.SurfaceSwapSlot.front_slot_idx]
+                        if a1 >=s 0 then
+                            if a1 ~= a2 then
+                                if a1 ~= a0 then
+                                    mem64[stack + frame.old_va] = a1        // save superseded slot across call
+                                    addr @a5, rx_msg_buf
+                                    a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                    a2 := a1
+                                    a1:32 = mem32[a5 + proto.Header.serial]
+                                    a3 = 0
+                                    invoke pstate.send_buffer_released
+                                    if r0 ~= 0 then
+                                        a1 = mem64[stack + frame.old_va]
+                                        if a1 <u 32 then
+                                            a0 = 1
+                                            invoke math.shift_left_var_64
+                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                                            t1 |= r0
+                                            mem32[slotp + pstate.SurfaceSlot.release_mask] = t1:32
+                                        end
+                                    end
+                                end
                             end
                         end
-                        a1 = mem64[stack + frame.dmg_i]
-                        if a1:32 <u 32 then
+                        a4 = mem64[stack + frame.old_vmo]
+                        a0 = mem64[stack + frame.dmg_i]
+                        mem8[a4 + pstate.SurfaceSwapSlot.queued_slot_idx] = a0
+                        // Clear req_slot bit from release_mask if present
+                        if a0:32 <u 32 then
+                            a1 := a0
                             a0 = 1
                             invoke math.shift_left_var_64
                             r0 = ~r0
-                            a2 &= r0
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                            t1 &= r0
+                            mem32[slotp + pstate.SurfaceSlot.release_mask] = t1:32
                         end
-                        mem32[slotp + pstate.SurfaceSlot.release_mask] = a2:32
+                    else
+                        a0 = mem64[stack + frame.dmg_i]
+                        a1:32 = mem32[slotp + pstate.SurfaceSlot.act_buf_count]
+                        mem8[a4 + pstate.SurfaceSwapSlot.queued_slot_idx] = a0
+                        t0:32 = mem32[slotp + pstate.SurfaceSlot.has_presented]
+                        t1 = mem64[stack + frame.pool_chg]
+                        if t0:32 == 0 then
+                            t0 = 0
+                            mem32[slotp + pstate.SurfaceSlot.release_mask] = t0:32
+                            if a1:32 >=u 2 then
+                                t0 := a0
+                                t0 ^= 1
+                            end
+                        elseif t1 ~= 0 then
+                            t0 = 0
+                            mem32[slotp + pstate.SurfaceSlot.release_mask] = t0:32
+                            if a1:32 >=u 2 then
+                                t0 := a0
+                                t0 ^= 1
+                            end
+                        else
+                            t0:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                            a2:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                            if t0:32 ~= a0:32 then
+                                if t0:32 <u 32 then
+                                    a0 = 1
+                                    a1 := t0
+                                    invoke math.shift_left_var_64
+                                    a2 |= r0
+                                end
+                            end
+                            a1 = mem64[stack + frame.dmg_i]
+                            if a1:32 <u 32 then
+                                a0 = 1
+                                invoke math.shift_left_var_64
+                                r0 = ~r0
+                                a2 &= r0
+                            end
+                            mem32[slotp + pstate.SurfaceSlot.release_mask] = a2:32
+                        end
+                        mem32[slotp + pstate.SurfaceSlot.prev_slot_idx] = t0:32
                     end
-                    mem32[slotp + pstate.SurfaceSlot.prev_slot_idx] = t0:32
 
                     // Atomic staged geometry promotion (panel resize / MSG_SET_SIZE) synchronized with matching MSG_PRESENT!
                     t0:32 = mem32[slotp + pstate.SurfaceSlot.pend_geom_ready]
@@ -6654,6 +7063,7 @@ region text, exec, align=16
     emit vector.text
     emit font.text
     emit jpeg.text
+    emit swap.text
     emit window.text
     emit gmenu.text
     emit rt.text

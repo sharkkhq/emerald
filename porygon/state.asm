@@ -121,7 +121,7 @@ struct SurfaceSlot, layout=c
     act_width:           u32        // +0x088  active physical width (px)
     act_height:          u32        // +0x08C  active physical height (px)
     act_stride_bytes:    u32        // +0x090  active row stride (bytes)
-    act_buf_count:       u32        // +0x094  1 or 2
+    act_buf_count:       u32        // +0x094  1..4 (up to SWAP_MAX_SLOTS)
     act_pixel_fmt:       u32        // +0x098  proto.PIXEL_*
     act_slot_idx:        u32        // +0x09C  currently presented slot (0 or 1)
     pend_vmo:            u64        // +0x0A0  pending staged RO VmObj handle
@@ -180,6 +180,44 @@ assert SurfaceSlot.pend_geom_ready == 0x180
 assert SurfaceSlot.prev_slot_idx == 0x1A0
 assert SurfaceSlot.resize_settle == 0x1A4
 assert SurfaceSlot.release_mask == 0x1AC
+
+// Parallel per-surface 3D swapchain, tear-free Mailbox & underlay 3D subsurface metadata
+// (keeps SurfaceSlot.SIZE == 432 & CompositorState offsets 100% intact for VOPR!)
+struct SurfaceSwapSlot, layout=c
+    act_present_mode:   u8          // +0x00  0=VSYNC, 1=MAILBOX
+    pend_present_mode:  u8          // +0x01  0=VSYNC, 1=MAILBOX
+    act_swap_flags:     u8          // +0x02  proto.SWAP_FLAG_*
+    pend_swap_flags:    u8          // +0x03  proto.SWAP_FLAG_*
+    front_slot_idx:     i8          // +0x04  last composited/sampled slot (-1 if none)
+    queued_slot_idx:    i8          // +0x05  latest uncomposited presented slot (-1 if none)
+    sub_present_mode:   u8          // +0x06  underlay 3D present mode (0=VSYNC, 1=MAILBOX)
+    sub_swap_flags:     u8          // +0x07  underlay 3D proto.SWAP_FLAG_*
+    sub_front_slot:     i8          // +0x08  underlay 3D last composited slot (-1 if none)
+    sub_queued_slot:    i8          // +0x09  underlay 3D latest uncomposited slot (-1 if none)
+    sub_active:         u8          // +0x0A  1 if underlay 3D subsurface is attached
+    sub_pending_notify: u8          // +0x0B  1 while awaiting post-compose FRAME_SHOWN + BUFFER_RELEASED
+    sub_release_mask:   u32         // +0x0C  bitmask of underlay 3D slots pending EVENT_BUFFER_RELEASED
+    sub_vmo:            u64         // +0x10  underlay 3D RO VmObj handle
+    sub_va:             u64         // +0x18  underlay 3D mapped VA
+    sub_map_bytes:      u64         // +0x20  underlay 3D mapped pool byte length (page-aligned)
+    sub_slot_stride:    u64         // +0x28  underlay 3D byte stride between consecutive slots
+    sub_width:          u32         // +0x30  underlay 3D physical width (px)
+    sub_height:         u32         // +0x34  underlay 3D physical height (px)
+    sub_stride_bytes:   u32         // +0x38  underlay 3D row stride (bytes)
+    sub_buf_count:      u32         // +0x3C  underlay 3D slot count (2..4)
+    sub_pixel_fmt:      u32         // +0x40  underlay 3D proto.PIXEL_* (0..4)
+    sub_act_slot_idx:   u32         // +0x44  underlay 3D active slot index (0..3)
+    sub_last_serial:    u32         // +0x48  underlay 3D latest frame serial
+    sub_has_presented:  u32         // +0x4C  1 once underlay 3D presented at least one frame
+    sub_vp_x:           i32         // +0x50  underlay 3D viewport X (relative to window origin, px)
+    sub_vp_y:           i32         // +0x54  underlay 3D viewport Y (relative to window origin, px)
+    sub_vp_w:           u32         // +0x58  underlay 3D viewport width (px)
+    sub_vp_h:           u32         // +0x5C  underlay 3D viewport height (px)
+end
+assert SurfaceSwapSlot.SIZE == 96
+assert SurfaceSwapSlot.ALIGN == 8
+assert SurfaceSwapSlot.sub_vmo == 0x10
+assert SurfaceSwapSlot.sub_vp_x == 0x50
 
 struct OutputSlot, layout=c
     origin_x_px:        i32         // +0x00  virtual desktop X origin (px)
@@ -536,6 +574,38 @@ contract slot_ptr
     stack_net 0
 end
 
+contract swap_slot_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.t0, abi.t1, flags
+    stack_max 0
+    stack_net 0
+end
+
+contract swap_slot_for_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract init_swap_slot
+    inputs    abi.arg0
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 96
+    stack_net 0
+end
+
+contract send_buffer_released
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 320
+    stack_net 0
+end
+
 contract find_slot_by_id
     inputs    abi.arg0
     outputs   abi.ret0
@@ -837,6 +907,7 @@ region bss, nobits, align=16
     surface_allow_panel:    reserve u32[MAX_SURFACES]
     surface_menu_len:       reserve u32[MAX_SURFACES]
     surface_menu_gen:       reserve u32[MAX_SURFACES]
+    surface_swap:           reserve u8[MAX_SURFACES * SurfaceSwapSlot.SIZE]
     active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
 end
 
@@ -951,6 +1022,104 @@ region text, align=16
             r0 *= t0
             addr @t0, surfaces
             r0 += t0
+            ret
+        end
+
+    // swap_slot_ptr(slot_idx) -> *SurfaceSwapSlot
+    align 4
+    swap_slot_ptr:
+        do
+            let a0 @ abi.arg0, r0 @ abi.ret0, t0 @ abi.t0
+            r0 := a0
+            movi @t0, SurfaceSwapSlot.SIZE
+            r0 *= t0
+            addr @t0, surface_swap
+            r0 += t0
+            ret
+        end
+
+    // swap_slot_for_ptr(slot_ptr) -> *SurfaceSwapSlot (or 0 if out of range)
+    align 4
+    swap_slot_for_ptr:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0
+            addr @t0, surfaces
+            if a0 <u t0 then
+                r0 = 0
+                ret
+            end
+            a0 -= t0
+            frame save abi.lr, align 16
+                movi @a1, SurfaceSlot.SIZE
+                invoke math.divide_unsigned_64
+                if r0 >=u MAX_SURFACES then
+                    r0 = 0
+                else
+                    a0 := r0
+                    invoke swap_slot_ptr
+                end
+            end
+            ret
+        end
+
+    // init_swap_slot(slot_idx) — zeroes SurfaceSwapSlot and initializes signed front/queued indices to -1
+    align 4
+    init_swap_slot:
+        do
+            let swp @ abi.s0
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0
+            if a0 >=u MAX_SURFACES then
+                ret
+            end
+            frame save abi.lr, abi.s0, align 16
+                invoke swap_slot_ptr
+                swp := r0
+                a0 := swp
+                a1 = SurfaceSwapSlot.SIZE
+                invoke mem.zero
+                t0 = 0xFF
+                mem8[swp + SurfaceSwapSlot.front_slot_idx] = t0
+                mem8[swp + SurfaceSwapSlot.queued_slot_idx] = t0
+                mem8[swp + SurfaceSwapSlot.sub_front_slot] = t0
+                mem8[swp + SurfaceSwapSlot.sub_queued_slot] = t0
+            end
+            ret
+        end
+
+    // send_buffer_released(chan_h, frame_serial, slot_idx, hdr_flags) -> err
+    // Immediately emits EVENT_BUFFER_RELEASED (used for Mailbox superseded slots & post-compose release).
+    align 4
+    send_buffer_released:
+        do
+            let ch_s @ abi.s0, ser_s @ abi.s1, sl_s @ abi.s2, flg_s @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+            if a0 == 0 then
+                r0 = err.ERR_BAD_HANDLE
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(fev: u8[proto.FrameEvent.SIZE]), align 16
+                ch_s := a0
+                ser_s:32 := a1:32
+                sl_s:32 := a2:32
+                flg_s:32 := a3:32
+
+                invoke usys.u_clock_monotonic
+                addr_stack @t0, frame.fev
+                t1 = proto.EVENT_BUFFER_RELEASED
+                mem16[t0 + proto.Header.kind] = t1
+                mem16[t0 + proto.Header.flags] = flg_s
+                t1 = proto.FrameEvent.SIZE
+                mem32[t0 + proto.Header.size] = t1:32
+                mem32[t0 + proto.Header.serial] = ser_s:32
+                mem32[t0 + proto.Header.aux] = sl_s:32
+                mem64[t0 + proto.FrameEvent.timestamp_ns] = r0
+
+                a0 := ch_s
+                a1 := t0
+                a2 = proto.FrameEvent.SIZE
+                invoke send_channel_bytes
+            end
             ret
         end
 
@@ -2025,6 +2194,17 @@ region text, align=16
                 a2 = mem64[slotp + SurfaceSlot.pend_map_bytes]
                 invoke unmap_and_close_vmo
 
+                // Unmap & close underlay 3D subsurface VMO (if attached) and reset SurfaceSwapSlot
+                a0 := slot_i
+                invoke swap_slot_ptr
+                t0 := r0
+                a0 = mem64[t0 + SurfaceSwapSlot.sub_vmo]
+                a1 = mem64[t0 + SurfaceSwapSlot.sub_va]
+                a2 = mem64[t0 + SurfaceSwapSlot.sub_map_bytes]
+                invoke unmap_and_close_vmo
+                a0 := slot_i
+                invoke init_swap_slot
+
                 // Close client channel if still open
                 a1 = mem64[slotp + SurfaceSlot.channel]
                 if a1 ~= 0 then
@@ -2163,6 +2343,11 @@ region text, align=16
                 mem32[slotp + SurfaceSlot.pending_notify] = t1:32
                 mem32[slotp + SurfaceSlot.release_mask] = t1:32
                 mem32[slotp + SurfaceSlot.press_serial] = t1:32
+                a0 := slot_i
+                invoke swap_slot_ptr
+                t1 = 0
+                mem8[r0 + SurfaceSwapSlot.sub_pending_notify] = t1
+                mem32[r0 + SurfaceSwapSlot.sub_release_mask] = t1:32
                 t0:32 = mem32[slotp + SurfaceSlot.states]
                 t1 = proto.STATE_FOCUSED
                 t1 = ~t1

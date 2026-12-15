@@ -24,6 +24,7 @@ import "user/lib/gfx/blur_shadow.asm" as effects
 import "user/vex/vector.asm" as vector
 import "user/lib/gfx/font.asm" as font
 import "user/lib/gfx/jpeg.asm" as jpeg
+import "user/lib/gfx/swapchain_ruby.asm" as swap
 import "user/lib/emerald/protocol.asm" as proto
 import "user/lib/emerald/runtime.asm" as rt
 import "user/emerald/porygon/state.asm" as pstate
@@ -116,6 +117,23 @@ struct OvScrimCtx, layout=c
 end
 assert OvScrimCtx.SIZE == 16
 assert OvScrimCtx.ALIGN == 8
+
+// Extended 3D swapchain blit spec for RGBA8888 / BGRA8888 / RGBA16F (48 bytes, align 8)
+struct SwapBlitSpec, layout=c
+    src_pixels:       u64                               // +0x00 *const u8 source slot base
+    src_width:        u32                               // +0x08 source width (px)
+    src_height:       u32                               // +0x0C source height (px)
+    src_stride_bytes: u32                               // +0x10 source row stride (bytes)
+    pixel_fmt:        u32                               // +0x14 proto.PIXEL_RGBA8888 / BGRA8888 / RGBA16F
+    dst_x:            i32                               // +0x18 destination left (px)
+    dst_y:            i32                               // +0x1C destination top (px)
+    dst_width:        i32                               // +0x20 destination width (px)
+    dst_height:       i32                               // +0x24 destination height (px)
+    alpha_u8:         u32                               // +0x28 global alpha (0..255)
+    _pad:             u32                               // +0x2C 0
+end
+assert SwapBlitSpec.SIZE == 48
+assert SwapBlitSpec.ALIGN == 8
 
 // ============================================================================
 // Machine-Checked Routine Contracts
@@ -539,6 +557,14 @@ end
 
 contract restore_wallpaper_rect
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+    outputs   none
+    clobbers  abi.volatile_gp, flags
+    stack_max 384
+    stack_net 0
+end
+
+contract blit_swapchain_surface
+    inputs    abi.arg0, abi.arg1
     outputs   none
     clobbers  abi.volatile_gp, flags
     stack_max 384
@@ -5642,8 +5668,207 @@ region text, align=16
             ret
         end
 
+    // blit_swapchain_surface(dst_surf_ptr, spec_ptr: *SwapBlitSpec)
+    // Pure-integer (--no-simd) clipped blitter for PIXEL_RGBA8888, PIXEL_BGRA8888, and
+    // PIXEL_RGBA16F (with NaN/+-Inf/negative sanitization -> Reinhard HDR tonemap -> IEC sRGB).
+    align 4
+    blit_swapchain_surface:
+        do
+            let dst_s @ abi.s0, sp_s @ abi.s1, cy_s @ abi.s2, cx_s @ abi.s3, x0_s @ abi.s4, x1_s @ abi.s5
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+            let r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
+
+            if a0 == 0 then
+                ret
+            end
+            if a1 == 0 then
+                ret
+            end
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(y1_l: u64, dst_x_l: u64, dst_y_l: u64, dst_w_l: u64, dst_h_l: u64, src_w_l: u64, src_h_l: u64, src_row_l: u64, dst_row_l: u64, fmt_l: u64, alp_l: u64), align 16
+                dst_s := a0
+                sp_s := a1
+
+                a0 = smem32[sp_s + SwapBlitSpec.dst_width]
+                a1 = smem32[sp_s + SwapBlitSpec.dst_height]
+                if a0 <=s 0 then
+                    goto .done
+                end
+                if a1 <=s 0 then
+                    goto .done
+                end
+                mem64[stack + frame.dst_w_l] = a0
+                mem64[stack + frame.dst_h_l] = a1
+
+                t0:32 = mem32[sp_s + SwapBlitSpec.src_width]
+                t1:32 = mem32[sp_s + SwapBlitSpec.src_height]
+                if t0 == 0 then
+                    goto .done
+                end
+                if t1 == 0 then
+                    goto .done
+                end
+                mem64[stack + frame.src_w_l] = t0
+                mem64[stack + frame.src_h_l] = t1
+
+                t0:32 = mem32[sp_s + SwapBlitSpec.pixel_fmt]
+                mem64[stack + frame.fmt_l] = t0
+                t0:32 = mem32[sp_s + SwapBlitSpec.alpha_u8]
+                if t0 == 0 then
+                    goto .done
+                end
+                if t0 >u 255 then
+                    t0 = 255
+                end
+                mem64[stack + frame.alp_l] = t0
+
+                // Clip destination rect against BlitSurface clip_x0/y0/x1/y1
+                x0_s = smem32[sp_s + SwapBlitSpec.dst_x]
+                cy_s = smem32[sp_s + SwapBlitSpec.dst_y]
+                mem64[stack + frame.dst_x_l] = x0_s
+                mem64[stack + frame.dst_y_l] = cy_s
+                x1_s := x0_s
+                x1_s += a0
+                t0 := cy_s
+                t0 += a1
+
+                t1 = smem32[dst_s + blit.BlitSurface.clip_x0]
+                if x0_s <s t1 then
+                    x0_s := t1
+                end
+                t1 = smem32[dst_s + blit.BlitSurface.clip_y0]
+                if cy_s <s t1 then
+                    cy_s := t1
+                end
+                t1 = smem32[dst_s + blit.BlitSurface.clip_x1]
+                if x1_s >s t1 then
+                    x1_s := t1
+                end
+                t1 = smem32[dst_s + blit.BlitSurface.clip_y1]
+                if t0 >s t1 then
+                    t0 := t1
+                end
+                if x0_s >=s x1_s then
+                    goto .done
+                end
+                if cy_s >=s t0 then
+                    goto .done
+                end
+                mem64[stack + frame.y1_l] = t0
+
+                // Outer scanline loop: cy_s in [y0..y1)
+                t0 = mem64[stack + frame.y1_l]
+                while cy_s <s t0 do
+                    // Compute sy = ((cy_s - dst_y) * src_h) / dst_h (1:1 fast path if src_h == dst_h)
+                    a0 := cy_s
+                    t0 = mem64[stack + frame.dst_y_l]
+                    a0 -= t0
+                    t0 = mem64[stack + frame.src_h_l]
+                    a1 = mem64[stack + frame.dst_h_l]
+                    if t0 ~= a1 then
+                        a0 *= t0
+                        invoke math.divide_unsigned_64
+                        a0 := r0
+                    end
+                    t1 = mem64[stack + frame.src_h_l]
+                    if a0 >=u t1 then
+                        a0 := t1
+                        a0 -= 1
+                    end
+                    t0:32 = mem32[sp_s + SwapBlitSpec.src_stride_bytes]
+                    a0 *= t0
+                    t0 = mem64[sp_s + SwapBlitSpec.src_pixels]
+                    a0 += t0
+                    mem64[stack + frame.src_row_l] = a0
+
+                    // dst_row = dst.pixels + cy_s * dst.stride_px * 4
+                    t0:32 = mem32[dst_s + blit.BlitSurface.stride_px]
+                    t0 *= cy_s
+                    t0 <<= 2
+                    t1 = mem64[dst_s + blit.BlitSurface.pixels]
+                    t0 += t1
+                    mem64[stack + frame.dst_row_l] = t0
+
+                    cx_s := x0_s
+                    while cx_s <s x1_s do
+                        // Compute sx = ((cx_s - dst_x) * src_w) / dst_w (1:1 fast path if src_w == dst_w)
+                        a0 := cx_s
+                        t0 = mem64[stack + frame.dst_x_l]
+                        a0 -= t0
+                        t0 = mem64[stack + frame.src_w_l]
+                        a1 = mem64[stack + frame.dst_w_l]
+                        if t0 ~= a1 then
+                            a0 *= t0
+                            invoke math.divide_unsigned_64
+                            a0 := r0
+                        end
+                        t1 = mem64[stack + frame.src_w_l]
+                        if a0 >=u t1 then
+                            a0 := t1
+                            a0 -= 1
+                        end
+
+                        t0 = mem64[stack + frame.fmt_l]
+                        t1 = mem64[stack + frame.src_row_l]
+                        if t0 == proto.PIXEL_RGBA16F then
+                            a0 <<= 3
+                            a0 = mem64[t1 + a0]
+                            invoke swap.rgba16f_to_xrgb8888
+                            a1 := r0
+                        elseif t0 == proto.PIXEL_RGBA8888 then
+                            // LE u32 0xAABBGGRR -> 0xFFRRGGBB (swap R and B)
+                            a0 <<= 2
+                            a2:32 = mem32[t1 + a0]
+                            a1 := a2
+                            a1 &= 0xFF              // R
+                            a1 <<= 16
+                            t0 := a2
+                            movi @t1, 0x0000FF00
+                            t0 &= t1                // G
+                            a1 |= t0
+                            t0 := a2
+                            t0 >>= 16
+                            t0 &= 0xFF              // B
+                            a1 |= t0
+                            movi @t0, 0xFF000000
+                            a1 |= t0
+                        else
+                            // PIXEL_BGRA8888: LE u32 0xAARRGGBB -> 0xFFRRGGBB
+                            a0 <<= 2
+                            a1:32 = mem32[t1 + a0]
+                            movi @t0, 0xFF000000
+                            a1 |= t0
+                        end
+
+                        // Store or alpha-blend into dst_row[cx_s]
+                        t0 = mem64[stack + frame.dst_row_l]
+                        t1 := cx_s
+                        t1 <<= 2
+                        a2 = mem64[stack + frame.alp_l]
+                        if a2 <u 255 then
+                            a0:32 = mem32[t0 + t1]
+                            invoke color.blend_straight_over
+                            t0 = mem64[stack + frame.dst_row_l]
+                            t1 := cx_s
+                            t1 <<= 2
+                            mem32[t0 + t1] = r0:32
+                        else
+                            mem32[t0 + t1] = a1:32
+                        end
+
+                        cx_s += 1
+                    end
+
+                    cy_s += 1
+                    t0 = mem64[stack + frame.y1_l]
+                end
+            .done:
+            end
+            ret
+        end
+
     // composite_surface_slot(dst_surf_ptr, slot_ptr)
-    // Draws shadow (unless FLAG_NO_SHADOW), backdrop blur (if FLAG_BACKDROP_BLUR), and surface via blit_retina.
+    // Draws shadow (unless FLAG_NO_SHADOW), backdrop blur (if FLAG_BACKDROP_BLUR), optional
+    // underlay 3D subsurface (SWAP_FLAG_SUBSURFACE_3D), and main surface via blit_retina / blit_swapchain_surface.
     align 4
     composite_surface_slot:
         do
@@ -5660,7 +5885,7 @@ region text, align=16
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sc_q: u64, rad_px: u64, sflags: u64, win_alpha: u64, geom_act: u64, sh_min: u64, pan_src_x: u64, pan_src_y: u64, sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sc_q: u64, rad_px: u64, sflags: u64, win_alpha: u64, geom_act: u64, sh_min: u64, pan_src_x: u64, pan_src_y: u64, swp_p: u64, save_clip: u32[4], sub_vp: u32[4], sh_spec: u8[effects.ShadowSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
                 dst_s := a0
                 slotp := a1
 
@@ -6173,13 +6398,271 @@ region text, align=16
                     invoke blur_rounded_rect
                 end
 
-                // 3. Blit active surface buffer via surface.blit_retina
+                // 2b. Underlay 3D subsurface punch-through (SWAP_FLAG_SUBSURFACE_3D):
+                // Strictly clips dst_s to parent window bounds [px_x, px_y, px_x + px_w, px_y + px_h),
+                // scales (sub_vp_x/y/w/h) proportionally during open/close/geom animations, blits UNDER
+                // the parent window's UI surface, and restores dst_s's original clip rect!
+                a0 := slotp
+                invoke pstate.swap_slot_for_ptr
+                a5 := r0
+                if a5 ~= 0 then
+                    t0 = mem8[a5 + pstate.SurfaceSwapSlot.sub_active]
+                    if t0 ~= 0 then
+                        t0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_has_presented]
+                        if t0:32 ~= 0 then
+                            t0 = mem64[a5 + pstate.SurfaceSwapSlot.sub_va]
+                            if t0 ~= 0 then
+                                mem64[stack + frame.swp_p] = a5
+
+                                // Save dst_s's existing clip_x0/y0/x1/y1
+                                addr_stack @a4, frame.save_clip
+                                a0 = smem32[dst_s + blit.BlitSurface.clip_x0]
+                                a1 = smem32[dst_s + blit.BlitSurface.clip_y0]
+                                a2 = smem32[dst_s + blit.BlitSurface.clip_x1]
+                                a3 = smem32[dst_s + blit.BlitSurface.clip_y1]
+                                mem32[a4 + 0] = a0:32
+                                mem32[a4 + 4] = a1:32
+                                mem32[a4 + 8] = a2:32
+                                mem32[a4 + 12] = a3:32
+
+                                // Intersect strictly with parent window screen rect [px_x, px_y, px_x+px_w, px_y+px_h)
+                                if a0 <s px_x then
+                                    a0 := px_x
+                                end
+                                if a1 <s px_y then
+                                    a1 := px_y
+                                end
+                                t0 := px_x
+                                t0 += px_w
+                                if a2 >s t0 then
+                                    a2 := t0
+                                end
+                                t0 := px_y
+                                t0 += px_h
+                                if a3 >s t0 then
+                                    a3 := t0
+                                end
+
+                                if a0 <s a2 then
+                                    if a1 <s a3 then
+                                        mem32[dst_s + blit.BlitSurface.clip_x0] = a0:32
+                                        mem32[dst_s + blit.BlitSurface.clip_y0] = a1:32
+                                        mem32[dst_s + blit.BlitSurface.clip_x1] = a2:32
+                                        mem32[dst_s + blit.BlitSurface.clip_y1] = a3:32
+
+                                        // Compute proportionally scaled viewport when px_w != act_width / px_h != act_height
+                                        a5 = mem64[stack + frame.swp_p]
+                                        a0 = smem32[a5 + pstate.SurfaceSwapSlot.sub_vp_x]
+                                        if a0 <s 0 then
+                                            a0 = 0
+                                        end
+                                        a2:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_vp_w]
+                                        a1:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                                        if a1:32 ~= 0 then
+                                            if px_w:32 ~= a1:32 then
+                                                a0 *= px_w
+                                                invoke math.divide_unsigned_64
+                                                addr_stack @t0, frame.sub_vp
+                                                r0 += px_x
+                                                mem32[t0 + 0] = r0:32
+
+                                                a5 = mem64[stack + frame.swp_p]
+                                                a0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_vp_w]
+                                                if a0:32 ~= 0 then
+                                                    a0 *= px_w
+                                                    a1:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                                                    invoke math.divide_unsigned_64
+                                                    if r0 == 0 then
+                                                        r0 = 1
+                                                    end
+                                                else
+                                                    r0 = 0
+                                                end
+                                                addr_stack @t0, frame.sub_vp
+                                                mem32[t0 + 8] = r0:32
+                                            else
+                                                addr_stack @t0, frame.sub_vp
+                                                a0 += px_x
+                                                mem32[t0 + 0] = a0:32
+                                                mem32[t0 + 8] = a2:32
+                                            end
+                                        else
+                                            addr_stack @t0, frame.sub_vp
+                                            a0 += px_x
+                                            mem32[t0 + 0] = a0:32
+                                            mem32[t0 + 8] = a2:32
+                                        end
+
+                                        a5 = mem64[stack + frame.swp_p]
+                                        a0 = smem32[a5 + pstate.SurfaceSwapSlot.sub_vp_y]
+                                        if a0 <s 0 then
+                                            a0 = 0
+                                        end
+                                        a2:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_vp_h]
+                                        a1:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                                        if a1:32 ~= 0 then
+                                            if px_h:32 ~= a1:32 then
+                                                a0 *= px_h
+                                                invoke math.divide_unsigned_64
+                                                addr_stack @t0, frame.sub_vp
+                                                r0 += px_y
+                                                mem32[t0 + 4] = r0:32
+
+                                                a5 = mem64[stack + frame.swp_p]
+                                                a0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_vp_h]
+                                                if a0:32 ~= 0 then
+                                                    a0 *= px_h
+                                                    a1:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                                                    invoke math.divide_unsigned_64
+                                                    if r0 == 0 then
+                                                        r0 = 1
+                                                    end
+                                                else
+                                                    r0 = 0
+                                                end
+                                                addr_stack @t0, frame.sub_vp
+                                                mem32[t0 + 12] = r0:32
+                                            else
+                                                addr_stack @t0, frame.sub_vp
+                                                a0 += px_y
+                                                mem32[t0 + 4] = a0:32
+                                                mem32[t0 + 12] = a2:32
+                                            end
+                                        else
+                                            addr_stack @t0, frame.sub_vp
+                                            a0 += px_y
+                                            mem32[t0 + 4] = a0:32
+                                            mem32[t0 + 12] = a2:32
+                                        end
+
+                                        // Sample latest presented slot (sub_queued_slot if >= 0 else sub_act_slot_idx)
+                                        a5 = mem64[stack + frame.swp_p]
+                                        t0 = mem64[a5 + pstate.SurfaceSwapSlot.sub_va]
+                                        t1 = smem8[a5 + pstate.SurfaceSwapSlot.sub_queued_slot]
+                                        if t1 <s 0 then
+                                            t1:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_act_slot_idx]
+                                        end
+                                        a0 = mem64[a5 + pstate.SurfaceSwapSlot.sub_slot_stride]
+                                        t1 *= a0
+                                        t0 += t1
+
+                                        a2:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_pixel_fmt]
+                                        if a2:32 >=u proto.PIXEL_RGBA8888 then
+                                            // Reuse frame.bl_spec storage (48 B == SwapBlitSpec.SIZE!)
+                                            addr_stack @a1, frame.bl_spec
+                                            mem64[a1 + SwapBlitSpec.src_pixels] = t0
+                                            t0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_width]
+                                            mem32[a1 + SwapBlitSpec.src_width] = t0:32
+                                            t0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_height]
+                                            mem32[a1 + SwapBlitSpec.src_height] = t0:32
+                                            t0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_stride_bytes]
+                                            mem32[a1 + SwapBlitSpec.src_stride_bytes] = t0:32
+                                            mem32[a1 + SwapBlitSpec.pixel_fmt] = a2:32
+                                            addr_stack @a4, frame.sub_vp
+                                            t0:32 = mem32[a4 + 0]
+                                            mem32[a1 + SwapBlitSpec.dst_x] = t0:32
+                                            t0:32 = mem32[a4 + 4]
+                                            mem32[a1 + SwapBlitSpec.dst_y] = t0:32
+                                            t0:32 = mem32[a4 + 8]
+                                            mem32[a1 + SwapBlitSpec.dst_width] = t0:32
+                                            t0:32 = mem32[a4 + 12]
+                                            mem32[a1 + SwapBlitSpec.dst_height] = t0:32
+                                            t0 = mem64[stack + frame.win_alpha]
+                                            mem32[a1 + SwapBlitSpec.alpha_u8] = t0:32
+                                            t0 = 0
+                                            mem32[a1 + SwapBlitSpec._pad] = t0:32
+                                            a0 := dst_s
+                                            invoke blit_swapchain_surface
+                                        else
+                                            addr_stack @a1, frame.bl_spec
+                                            mem64[a1 + surface.RetinaBlitSpec.src_pixels] = t0
+                                            t0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_width]
+                                            mem32[a1 + surface.RetinaBlitSpec.src_width] = t0:32
+                                            t1:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_height]
+                                            mem32[a1 + surface.RetinaBlitSpec.src_height] = t1:32
+                                            a0:32 = mem32[a5 + pstate.SurfaceSwapSlot.sub_stride_bytes]
+                                            a0 >>= 2
+                                            mem32[a1 + surface.RetinaBlitSpec.src_stride_px] = a0:32
+                                            addr_stack @a4, frame.sub_vp
+                                            a0:32 = mem32[a4 + 0]
+                                            mem32[a1 + surface.RetinaBlitSpec.dst_x] = a0:32
+                                            a0:32 = mem32[a4 + 4]
+                                            mem32[a1 + surface.RetinaBlitSpec.dst_y] = a0:32
+                                            a3:32 = mem32[a4 + 8]
+                                            mem32[a1 + surface.RetinaBlitSpec.dst_width] = a3:32
+                                            a4:32 = mem32[a4 + 12]
+                                            mem32[a1 + surface.RetinaBlitSpec.dst_height] = a4:32
+                                            a0 = 0
+                                            mem32[a1 + surface.RetinaBlitSpec.corner_radius] = a0:32
+                                            if a2:32 == proto.PIXEL_ARGB8888_PREMUL then
+                                                a0 |= surface.BLIT_FLAG_PREMUL
+                                            end
+                                            if t0:32 ~= a3:32 then
+                                                a0 |= surface.BLIT_FLAG_BILINEAR
+                                            elseif t1:32 ~= a4:32 then
+                                                a0 |= surface.BLIT_FLAG_BILINEAR
+                                            end
+                                            t0 = mem64[stack + frame.win_alpha]
+                                            if t0 <u 255 then
+                                                t0 <<= surface.BLIT_ALPHA_SHIFT
+                                                a0 |= surface.BLIT_FLAG_GLOBAL_ALPHA
+                                                a0 |= t0
+                                            end
+                                            mem32[a1 + surface.RetinaBlitSpec.flags] = a0:32
+                                            t0 = 0
+                                            mem32[a1 + surface.RetinaBlitSpec._pad] = t0:32
+                                            a0 := dst_s
+                                            invoke surface.blit_retina
+                                        end
+
+                                        // Restore dst_s's original clip rect
+                                        addr_stack @a4, frame.save_clip
+                                        a0:32 = mem32[a4 + 0]
+                                        a1:32 = mem32[a4 + 4]
+                                        a2:32 = mem32[a4 + 8]
+                                        a3:32 = mem32[a4 + 12]
+                                        mem32[dst_s + blit.BlitSurface.clip_x0] = a0:32
+                                        mem32[dst_s + blit.BlitSurface.clip_y0] = a1:32
+                                        mem32[dst_s + blit.BlitSurface.clip_x1] = a2:32
+                                        mem32[dst_s + blit.BlitSurface.clip_y1] = a3:32
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+
+                // 3. Blit active surface buffer via surface.blit_retina (or blit_swapchain_surface for RGBA8/BGRA8/RGBA16F)
                 addr_stack @a1, frame.bl_spec
                 t0 = mem64[slotp + pstate.SurfaceSlot.act_va]
                 t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
                 if t1 ~= 0 then
                     a0 = mem64[slotp + pstate.SurfaceSlot.act_slot_stride]
-                    t0 += a0
+                    t1 *= a0
+                    t0 += t1
+                end
+                // Extended 3D pixel formats (RGBA8888 / BGRA8888 / RGBA16F)
+                a0:32 = mem32[slotp + pstate.SurfaceSlot.act_pixel_fmt]
+                if a0:32 >=u proto.PIXEL_RGBA8888 then
+                    mem64[a1 + SwapBlitSpec.src_pixels] = t0
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
+                    mem32[a1 + SwapBlitSpec.src_width] = t0:32
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.act_height]
+                    mem32[a1 + SwapBlitSpec.src_height] = t0:32
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.act_stride_bytes]
+                    mem32[a1 + SwapBlitSpec.src_stride_bytes] = t0:32
+                    mem32[a1 + SwapBlitSpec.pixel_fmt] = a0:32
+                    mem32[a1 + SwapBlitSpec.dst_x] = px_x:32
+                    mem32[a1 + SwapBlitSpec.dst_y] = px_y:32
+                    mem32[a1 + SwapBlitSpec.dst_width] = px_w:32
+                    mem32[a1 + SwapBlitSpec.dst_height] = px_h:32
+                    t0 = mem64[stack + frame.win_alpha]
+                    mem32[a1 + SwapBlitSpec.alpha_u8] = t0:32
+                    t0 = 0
+                    mem32[a1 + SwapBlitSpec._pad] = t0:32
+                    a0 := dst_s
+                    invoke blit_swapchain_surface
+                    goto .after_main_blit
                 end
                 // Apply bottom-aligned / centered source crop offset for ANCHOR_BOTTOM panels if needed
                 a2 = mem64[stack + frame.pan_src_y]
@@ -6250,6 +6733,7 @@ region text, align=16
                 a0 := dst_s
                 invoke surface.blit_retina
 
+            .after_main_blit:
                 // 4. Crisp 1px outer Pantheon hairline border on non-maximized, non-tiled windows/dialogs
                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                 a2 = 0
@@ -6891,7 +7375,8 @@ region text, align=16
                         t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
                         if t1 ~= 0 then
                             a0 = mem64[slotp + pstate.SurfaceSlot.act_slot_stride]
-                            t0 += a0
+                            t1 *= a0
+                            t0 += t1
                         end
                         addr_stack @a1, frame.bl_spec
                         mem64[a1 + surface.RetinaBlitSpec.src_pixels] = t0
@@ -8316,7 +8801,8 @@ region text, align=16
                                 t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
                                 if t1 ~= 0 then
                                     a0 = mem64[slotp + pstate.SurfaceSlot.act_slot_stride]
-                                    t0 += a0
+                                    t1 *= a0
+                                    t0 += t1
                                 end
                                 // Preserve window true aspect ratio (letterbox/fit centered inside inset tile box)
                                 a0 = mem64[stack + frame.tw]
@@ -8372,7 +8858,8 @@ region text, align=16
                                 t1:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
                                 if t1 ~= 0 then
                                     a0 = mem64[slotp + pstate.SurfaceSlot.act_slot_stride]
-                                    t0 += a0
+                                    t1 *= a0
+                                    t0 += t1
                                 end
                                 mem64[a1 + surface.RetinaBlitSpec.src_pixels] = t0
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.act_width]
@@ -9734,7 +10221,7 @@ region text, align=16
         do
             let i @ abi.s0, slotp @ abi.s1, now_ns @ abi.s2, rel_mask @ abi.s3, bit_idx @ abi.s4
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, r0 @ abi.ret0, t0 @ abi.t0, t1 @ abi.t1
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(fev: u8[proto.FrameEvent.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(fev: u8[proto.FrameEvent.SIZE], retry_bit: u64), align 16
                 invoke usys.u_clock_monotonic
                 now_ns := r0
 
@@ -9773,6 +10260,25 @@ region text, align=16
                                 rel_mask:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
                                 t1 = 0
                                 mem32[slotp + pstate.SurfaceSlot.release_mask] = t1:32
+
+                                // Promote queued_slot_idx -> front_slot_idx and retire old front ONLY AFTER sampling!
+                                a0 := i
+                                invoke pstate.swap_slot_ptr
+                                a1 = smem8[r0 + pstate.SurfaceSwapSlot.front_slot_idx]
+                                a2:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                                mem8[r0 + pstate.SurfaceSwapSlot.front_slot_idx] = a2
+                                t1 = 0xFF
+                                mem8[r0 + pstate.SurfaceSwapSlot.queued_slot_idx] = t1
+                                if a1 >=s 0 then
+                                    if a1 ~= a2 then
+                                        if a1 <u 32 then
+                                            a0 = 1
+                                            invoke math.shift_left_var_64
+                                            rel_mask |= r0
+                                        end
+                                    end
+                                end
+
                                 t0:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
                                 if t0:32 <u 32 then
                                     a0 = 1
@@ -9789,14 +10295,215 @@ region text, align=16
                                         addr_stack @t0, frame.fev
                                         t1 = proto.EVENT_BUFFER_RELEASED
                                         mem16[t0 + proto.Header.kind] = t1
+                                        t1 = 0
+                                        mem16[t0 + proto.Header.flags] = t1
                                         mem32[t0 + proto.Header.aux] = bit_idx:32
                                         a0 = mem64[slotp + pstate.SurfaceSlot.channel]
                                         addr_stack @a1, frame.fev
                                         a2 = proto.FrameEvent.SIZE
                                         invoke pstate.send_channel_bytes
+                                        if r0 ~= 0 then
+                                            // Backpressure (ERR_AGAIN): re-set bit in release_mask so it is retried!
+                                            a0 = 1
+                                            a1 := bit_idx
+                                            invoke math.shift_left_var_64
+                                            t1:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                                            t1 |= r0
+                                            mem32[slotp + pstate.SurfaceSlot.release_mask] = t1:32
+                                        end
                                     end
                                     rel_mask >>= 1
                                     bit_idx += 1
+                                end
+                            else
+                                // Retry any unsent EVENT_BUFFER_RELEASED bits left over from prior ERR_AGAIN backpressure
+                                rel_mask:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                                if rel_mask:32 ~= 0 then
+                                    t1 = 0
+                                    mem32[slotp + pstate.SurfaceSlot.release_mask] = t1:32
+                                    t0:32 = mem32[slotp + pstate.SurfaceSlot.act_slot_idx]
+                                    if t0:32 <u 32 then
+                                        a0 = 1
+                                        a1 := t0
+                                        invoke math.shift_left_var_64
+                                        r0 = ~r0
+                                        rel_mask &= r0
+                                    end
+                                    addr_stack @t0, frame.fev
+                                    t1 = 0
+                                    mem16[t0 + proto.Header.flags] = t1
+                                    t1 = proto.FrameEvent.SIZE
+                                    mem32[t0 + proto.Header.size] = t1:32
+                                    t1:32 = mem32[slotp + pstate.SurfaceSlot.last_frame_serial]
+                                    mem32[t0 + proto.Header.serial] = t1:32
+                                    mem64[t0 + proto.FrameEvent.timestamp_ns] = now_ns
+                                    bit_idx = 0
+                                    while rel_mask:32 ~= 0 do
+                                        t0 := rel_mask
+                                        t0 &= 1
+                                        if t0 ~= 0 then
+                                            addr_stack @t0, frame.fev
+                                            t1 = proto.EVENT_BUFFER_RELEASED
+                                            mem16[t0 + proto.Header.kind] = t1
+                                            mem32[t0 + proto.Header.aux] = bit_idx:32
+                                            a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                            addr_stack @a1, frame.fev
+                                            a2 = proto.FrameEvent.SIZE
+                                            invoke pstate.send_channel_bytes
+                                            if r0 ~= 0 then
+                                                a0 = 1
+                                                a1 := bit_idx
+                                                invoke math.shift_left_var_64
+                                                t1:32 = mem32[slotp + pstate.SurfaceSlot.release_mask]
+                                                t1 |= r0
+                                                mem32[slotp + pstate.SurfaceSlot.release_mask] = t1:32
+                                            end
+                                        end
+                                        rel_mask >>= 1
+                                        bit_idx += 1
+                                    end
+                                end
+                            end
+
+                            // Also promote & flush underlay 3D subsurface frame events strictly AFTER compose!
+                            a0 := i
+                            invoke pstate.swap_slot_ptr
+                            t0 = mem8[r0 + pstate.SurfaceSwapSlot.sub_pending_notify]
+                            if t0 ~= 0 then
+                                t1 = 0
+                                mem8[r0 + pstate.SurfaceSwapSlot.sub_pending_notify] = t1
+
+                                rel_mask:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask]
+                                mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask] = t1:32
+
+                                a1 = smem8[r0 + pstate.SurfaceSwapSlot.sub_front_slot]
+                                a2:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_act_slot_idx]
+                                mem8[r0 + pstate.SurfaceSwapSlot.sub_front_slot] = a2
+                                t1 = 0xFF
+                                mem8[r0 + pstate.SurfaceSwapSlot.sub_queued_slot] = t1
+
+                                // Emit EVENT_FRAME_SHOWN for underlay 3D subsurface
+                                addr_stack @t0, frame.fev
+                                t1 = proto.EVENT_FRAME_SHOWN
+                                mem16[t0 + proto.Header.kind] = t1
+                                t1 = proto.SWAP_FLAG_SUBSURFACE_3D
+                                mem16[t0 + proto.Header.flags] = t1
+                                t1 = proto.FrameEvent.SIZE
+                                mem32[t0 + proto.Header.size] = t1:32
+                                t1:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_last_serial]
+                                mem32[t0 + proto.Header.serial] = t1:32
+                                mem32[t0 + proto.Header.aux] = a2:32
+                                mem64[t0 + proto.FrameEvent.timestamp_ns] = now_ns
+
+                                // Promote old sub_front_slot into rel_mask before send clobbers registers
+                                if a1 >=s 0 then
+                                    if a1 ~= a2 then
+                                        if a1 <u 32 then
+                                            a0 = 1
+                                            invoke math.shift_left_var_64
+                                            rel_mask |= r0
+                                        end
+                                    end
+                                end
+                                a0 := i
+                                invoke pstate.swap_slot_ptr
+                                t0:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_act_slot_idx]
+                                if t0:32 <u 32 then
+                                    a0 = 1
+                                    a1 := t0
+                                    invoke math.shift_left_var_64
+                                    r0 = ~r0
+                                    rel_mask &= r0
+                                end
+
+                                a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                addr_stack @a1, frame.fev
+                                a2 = proto.FrameEvent.SIZE
+                                invoke pstate.send_channel_bytes
+
+                                bit_idx = 0
+                                while rel_mask:32 ~= 0 do
+                                    t0 := rel_mask
+                                    t0 &= 1
+                                    if t0 ~= 0 then
+                                        addr_stack @t0, frame.fev
+                                        t1 = proto.EVENT_BUFFER_RELEASED
+                                        mem16[t0 + proto.Header.kind] = t1
+                                        t1 = proto.SWAP_FLAG_SUBSURFACE_3D
+                                        mem16[t0 + proto.Header.flags] = t1
+                                        mem32[t0 + proto.Header.aux] = bit_idx:32
+                                        a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                        addr_stack @a1, frame.fev
+                                        a2 = proto.FrameEvent.SIZE
+                                        invoke pstate.send_channel_bytes
+                                        if r0 ~= 0 then
+                                            // Backpressure (ERR_AGAIN): re-set bit in sub_release_mask so it is retried!
+                                            a0 = 1
+                                            a1 := bit_idx
+                                            invoke math.shift_left_var_64
+                                            mem64[stack + frame.retry_bit] = r0
+                                            a0 := i
+                                            invoke pstate.swap_slot_ptr
+                                            t0 = mem64[stack + frame.retry_bit]
+                                            t1:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask]
+                                            t1 |= t0
+                                            mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask] = t1:32
+                                        end
+                                    end
+                                    rel_mask >>= 1
+                                    bit_idx += 1
+                                end
+                            else
+                                // Retry any unsent subsurface EVENT_BUFFER_RELEASED bits from prior ERR_AGAIN
+                                rel_mask:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask]
+                                if rel_mask:32 ~= 0 then
+                                    t1 = 0
+                                    mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask] = t1:32
+                                    t1:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_last_serial]
+                                    addr_stack @t0, frame.fev
+                                    mem32[t0 + proto.Header.serial] = t1:32
+                                    t1 = proto.FrameEvent.SIZE
+                                    mem32[t0 + proto.Header.size] = t1:32
+                                    mem64[t0 + proto.FrameEvent.timestamp_ns] = now_ns
+                                    t0:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_act_slot_idx]
+                                    if t0:32 <u 32 then
+                                        a0 = 1
+                                        a1 := t0
+                                        invoke math.shift_left_var_64
+                                        r0 = ~r0
+                                        rel_mask &= r0
+                                    end
+                                    bit_idx = 0
+                                    while rel_mask:32 ~= 0 do
+                                        t0 := rel_mask
+                                        t0 &= 1
+                                        if t0 ~= 0 then
+                                            addr_stack @t0, frame.fev
+                                            t1 = proto.EVENT_BUFFER_RELEASED
+                                            mem16[t0 + proto.Header.kind] = t1
+                                            t1 = proto.SWAP_FLAG_SUBSURFACE_3D
+                                            mem16[t0 + proto.Header.flags] = t1
+                                            mem32[t0 + proto.Header.aux] = bit_idx:32
+                                            a0 = mem64[slotp + pstate.SurfaceSlot.channel]
+                                            addr_stack @a1, frame.fev
+                                            a2 = proto.FrameEvent.SIZE
+                                            invoke pstate.send_channel_bytes
+                                            if r0 ~= 0 then
+                                                a0 = 1
+                                                a1 := bit_idx
+                                                invoke math.shift_left_var_64
+                                                mem64[stack + frame.retry_bit] = r0
+                                                a0 := i
+                                                invoke pstate.swap_slot_ptr
+                                                t0 = mem64[stack + frame.retry_bit]
+                                                t1:32 = mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask]
+                                                t1 |= t0
+                                                mem32[r0 + pstate.SurfaceSwapSlot.sub_release_mask] = t1:32
+                                            end
+                                        end
+                                        rel_mask >>= 1
+                                        bit_idx += 1
+                                    end
                                 end
                             end
                         end
