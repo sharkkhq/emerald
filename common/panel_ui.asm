@@ -1840,10 +1840,10 @@ resolve_popover_palette:
             movi @t0, 2283675686
             mem32[r_s0 + 8] = t0
         // @loc panel_ui.hydro:304
-            movi @t0, 1879048192
+            movi @t0, 1241513984
             mem32[r_s0 + 12] = t0
         // @loc panel_ui.hydro:305
-            movi @t0, 402653183
+            movi @t0, 352321535
             mem32[r_s0 + 16] = t0
         // @loc panel_ui.hydro:306
             movi @t0, 4293980400
@@ -1855,7 +1855,7 @@ resolve_popover_palette:
             movi @t0, 1559294192
             mem32[r_s0 + 28] = t0
         // @loc panel_ui.hydro:309
-            movi @t0, 385875967
+            movi @t0, 352321535
             mem32[r_s0 + 32] = t0
         // @loc panel_ui.hydro:310
             movi @t0, 402653183
@@ -1867,7 +1867,7 @@ resolve_popover_palette:
             movi @t0, 939524096
             mem32[r_s0 + 44] = t0
         // @loc panel_ui.hydro:313
-            movi @t0, 1207959552
+            movi @t0, 872415232
             mem32[r_s0 + 48] = t0
         // @loc panel_ui.hydro:314
             movi @t0, 4283058762
@@ -1876,7 +1876,7 @@ resolve_popover_palette:
             movi @t0, 419430399
             mem32[r_s0 + 56] = t0
         // @loc panel_ui.hydro:316
-            t0 = 96
+            t0 = 64
             mem32[r_s0 + 60] = t0
             else
         // @loc panel_ui.hydro:318
@@ -1889,10 +1889,10 @@ resolve_popover_palette:
             movi @t0, 1895101944
             mem32[r_s0 + 8] = t0
         // @loc panel_ui.hydro:321
-            movi @t0, 687865856
+            movi @t0, 570425344
             mem32[r_s0 + 12] = t0
         // @loc panel_ui.hydro:322
-            movi @t0, 704643071
+            movi @t0, 654311423
             mem32[r_s0 + 16] = t0
         // @loc panel_ui.hydro:323
             movi @t0, 4280164130
@@ -1904,7 +1904,7 @@ resolve_popover_palette:
             movi @t0, 4286283398
             mem32[r_s0 + 28] = t0
         // @loc panel_ui.hydro:326
-            movi @t0, 369098752
+            movi @t0, 335544320
             mem32[r_s0 + 32] = t0
         // @loc panel_ui.hydro:327
             movi @t0, 268435456
@@ -1916,7 +1916,7 @@ resolve_popover_palette:
             movi @t0, 2164260863
             mem32[r_s0 + 44] = t0
         // @loc panel_ui.hydro:330
-            movi @t0, 603979776
+            movi @t0, 469762048
             mem32[r_s0 + 48] = t0
         // @loc panel_ui.hydro:331
             movi @t0, 4290033082
@@ -1925,7 +1925,7 @@ resolve_popover_palette:
             movi @t0, 402653184
             mem32[r_s0 + 56] = t0
         // @loc panel_ui.hydro:333
-            t0 = 104
+            t0 = 68
             mem32[r_s0 + 60] = t0
             end
         .ret:
@@ -3570,9 +3570,9 @@ draw_button_pill_ex:
         // @loc panel_ui.hydro:596
             movi @r_s2, 4292533472
         // @loc panel_ui.hydro:597
-            movi @r_s3, 1644167168
+            movi @r_s3, 939524096
         // @loc panel_ui.hydro:598
-            movi @t0, 2801795071
+            movi @t0, 2164260863
             mem64[stack + frame.l9] = t0
         // @loc panel_ui.hydro:599
             t0 = mem64[stack + frame.l3]
@@ -3582,9 +3582,9 @@ draw_button_pill_ex:
         // @loc panel_ui.hydro:601
             movi @r_s2, 4282071867
         // @loc panel_ui.hydro:602
-            movi @r_s3, 2348810240
+            movi @r_s3, 1409286144
         // @loc panel_ui.hydro:603
-            movi @t0, 313569456
+            movi @t0, 280015024
             mem64[stack + frame.l9] = t0
         // @loc panel_ui.hydro:604
             t0 = mem64[stack + frame.l4]
@@ -3594,7 +3594,7 @@ draw_button_pill_ex:
         // @loc panel_ui.hydro:606
             movi @r_s2, 4280887593
         // @loc panel_ui.hydro:607
-            movi @r_s3, 3087007744
+            movi @r_s3, 2013265920
         // @loc panel_ui.hydro:608
             t0 = 0
             mem64[stack + frame.l9] = t0
@@ -3607,7 +3607,7 @@ draw_button_pill_ex:
         // @loc panel_ui.hydro:611
             movi @r_s2, 4282598211
         // @loc panel_ui.hydro:612
-            movi @r_s3, 3087007744
+            movi @r_s3, 2013265920
             end
             end
             else
@@ -3619,7 +3619,7 @@ draw_button_pill_ex:
         // @loc panel_ui.hydro:616
             movi @r_s2, 4290559685
         // @loc panel_ui.hydro:617
-            movi @r_s3, 2415919104
+            movi @r_s3, 1442840576
         // @loc panel_ui.hydro:618
             t0 = 0
             mem64[stack + frame.l9] = t0
@@ -3632,7 +3632,7 @@ draw_button_pill_ex:
         // @loc panel_ui.hydro:621
             movi @r_s2, 4291349200
         // @loc panel_ui.hydro:622
-            movi @r_s3, 2415919104
+            movi @r_s3, 1442840576
             end
             end
             end
@@ -7130,14 +7130,14 @@ _hstr_5144:
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=49ebcbf1fed19a800864cdc8aadf6f779389a5c708e7f4dbdee9bc29836a2477
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=1893561293b8172e466263ad4196ec9392e1a980917555672a1f20ed30e7f810
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
-// @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=1e5424acdb4ccadf91e0ad1451fa78e6740c9f236ba97244d2d2f5c1f2d3a41a
-// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=cc5713cf6d4b225bf7f7eddb27fe76dc5ab2d9b125d0d554b1438cbaab848911
+// @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=e3ac5880a333d55ca19c534f2937d5b31ab8db14cdc3352361938ef82829a859
+// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=d968bd30acff7a3c0dc7e14e8107184c9615a702db902d432a6e776aac3ed09a
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=06ec7e96295bd105b5487da9c46f256827eb9d55b546c13355992a3e30bdf0a3
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=37a7a6f53426cab11dc4ceef7db71af17e3ccb9a142aeb039b6cd1c749dd126e
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec

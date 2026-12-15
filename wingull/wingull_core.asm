@@ -18833,8 +18833,8 @@ draw_switch:
             t1 += 8
             mem32[t1] = t0
             a0 := r_s1
-            movi @a1, 2013265920
-            movi @a2, 1677721600
+            movi @a1, 872415232
+            movi @a2, 1207959552
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
@@ -18842,8 +18842,8 @@ draw_switch:
             t1 += 12
             mem32[t1] = t0
             a0 := r_s1
-            movi @a1, 1207959552
-            movi @a2, 939524096
+            movi @a1, 603979776
+            movi @a2, 738197504
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
@@ -18947,9 +18947,9 @@ draw_switch:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-            t0 = 92
+            t0 = 42
             mem64[stack + frame.e1] = t0
-            t0 = 48
+            t0 = 32
             mem64[stack + frame.e2] = t0
             a0 := r_s1
             invoke theme_dark_q16
@@ -18999,13 +18999,13 @@ draw_switch:
             t0:32 := t0:32
             mem64[stack + frame.e3] = t0
             a0 := r_s1
-            movi @a1, 2214592512
-            movi @a2, 1677721600
+            movi @a1, 939524096
+            movi @a2, 1207959552
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.e4] = t0
-            movi @t0, 3439329279
+            movi @t0, 2164260863
             if_abi win64_x64
                 mov [rsp + 40], @t0
             elseif_arch x86_64
@@ -37362,8 +37362,8 @@ render:
             t0 = mem64[stack + frame.l21]
             mem64[stack + frame.l22] = t0
         // @loc wingull_core.hydro:5295
-            movi @a0, 603979776
-            movi @a1, 1879048192
+            movi @a0, 536870912
+            movi @a1, 1241513984
             a2 = mem64[stack + frame.l19]
             invoke color.lerp_linear_rgb
             t0 := r0
@@ -40311,16 +40311,16 @@ end
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=49ebcbf1fed19a800864cdc8aadf6f779389a5c708e7f4dbdee9bc29836a2477
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=1893561293b8172e466263ad4196ec9392e1a980917555672a1f20ed30e7f810
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
-// @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=1e5424acdb4ccadf91e0ad1451fa78e6740c9f236ba97244d2d2f5c1f2d3a41a
-// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=cc5713cf6d4b225bf7f7eddb27fe76dc5ab2d9b125d0d554b1438cbaab848911
+// @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=e3ac5880a333d55ca19c534f2937d5b31ab8db14cdc3352361938ef82829a859
+// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=d968bd30acff7a3c0dc7e14e8107184c9615a702db902d432a6e776aac3ed09a
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=06ec7e96295bd105b5487da9c46f256827eb9d55b546c13355992a3e30bdf0a3
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-input kind=asm path=user/lib/gfx/motion.asm ver=0.0.0 blake3=53509cf421746ace410e17a41fa2b452b9f24dd21963e1bc7a0b4ab565e3d53d
 // @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=37a7a6f53426cab11dc4ceef7db71af17e3ccb9a142aeb039b6cd1c749dd126e
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
 // @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
 // @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7
-// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=a3987159514df973f15fda5df7635ca02e9d2c19b5f9e5382b9395356c5356a5
+// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=6d5d125315d8b6f8696310785aee02d4deb115147fe0f295c35de9db2c2088cf
 // @hydro-provenance-end

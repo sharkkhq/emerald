@@ -301,36 +301,36 @@ region text
             out.bg           = 0x881E2026
             out.bg_top       = 0x881E2026
             out.bg_bottom    = 0x881E2026
-            out.border       = 0x70000000
-            out.highlight    = 0x17FFFFFF
+            out.border       = 0x4A000000
+            out.highlight    = 0x14FFFFFF
             out.fg           = 0xFFF0F0F0
             out.fg_muted     = 0xFFB0B0B0
             out.fg_dim       = 0x5CF0F0F0
-            out.divider      = 0x16FFFFFF
+            out.divider      = 0x14FFFFFF
             out.pill_bg      = 0x17FFFFFF
             out.card_bg      = 0x17FFFFFF
             out.entry_bg     = 0x38000000
-            out.entry_border = 0x48000000
+            out.entry_border = 0x34000000
             out.track_off    = 0xFF4A4A4A
             out.hover_bg     = 0x18FFFFFF
-            out.shadow_alpha = 96
+            out.shadow_alpha = 64
         else
             out.bg           = 0x70F4F5F8
             out.bg_top       = 0x70F4F5F8
             out.bg_bottom    = 0x70F4F5F8
-            out.border       = 0x29000000
-            out.highlight    = 0x29FFFFFF
+            out.border       = 0x22000000
+            out.highlight    = 0x26FFFFFF
             out.fg           = 0xFF1E1F22
             out.fg_muted     = 0xFF4E5056
             out.fg_dim       = 0xFF7B7E86
-            out.divider      = 0x16000000
+            out.divider      = 0x14000000
             out.pill_bg      = 0x10000000
             out.card_bg      = 0x10000000
             out.entry_bg     = 0x80FFFFFF
-            out.entry_border = 0x24000000
+            out.entry_border = 0x1C000000
             out.track_off    = 0xFFB4B5BA
             out.hover_bg     = 0x18000000
-            out.shadow_alpha = 104
+            out.shadow_alpha = 68
         end
     end
 
@@ -594,32 +594,32 @@ region text
         if r.w <= 0 or r.h <= 0 then return end
         local top_c: u32 = 0xFFFBFBFB
         local bot_c: u32 = 0xFFDADCE0
-        local border_c: u32 = 0x62000000
-        local hi_c: u32 = 0xA6FFFFFF
+        local border_c: u32 = 0x38000000
+        local hi_c: u32 = 0x80FFFFFF
         if is_dark then
             top_c = 0xFF454545
             bot_c = 0xFF3B3B3B
-            border_c = 0x8C000000
-            hi_c = 0x12B0B0B0
+            border_c = 0x54000000
+            hi_c = 0x10B0B0B0
             if state == 2 then
                 top_c = 0xFF292929
                 bot_c = 0xFF292929
-                border_c = 0xB8000000
+                border_c = 0x78000000
                 hi_c = 0
             elseif state == 1 then
                 top_c = 0xFF4F4F4F
                 bot_c = 0xFF434343
-                border_c = 0xB8000000
+                border_c = 0x78000000
             end
         elseif state == 2 then
             top_c = 0xFFBCBEC5
             bot_c = 0xFFBCBEC5
-            border_c = 0x90000000
+            border_c = 0x56000000
             hi_c = 0
         elseif state == 1 then
             top_c = 0xFFEEEDF0
             bot_c = 0xFFC8CAD0
-            border_c = 0x90000000
+            border_c = 0x56000000
         end
         local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local spec: surf.CornerBoxSpec = {

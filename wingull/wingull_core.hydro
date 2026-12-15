@@ -3576,8 +3576,8 @@ region text
             radius_px = trad,
             scale_q16 = q,
             fill = sw_c,
-            border = lerp_theme_color(st, 0x78000000, 0x64000000),
-            inset = lerp_theme_color(st, 0x48000000, 0x38000000)
+            border = lerp_theme_color(st, 0x34000000, 0x48000000),
+            inset = lerp_theme_color(st, 0x24000000, 0x2C000000)
         }
         ui.draw_recessed_box(s, &r, &sw_st)
 
@@ -3595,14 +3595,14 @@ region text
             corner_radius = krad,
             offset_y = ui.scale_px_min1(1, q),
             spread = ui.scale_px_min1(2, q),
-            alpha = motion.lerp_u32(92, 48, theme_dark_q16(st))
+            alpha = motion.lerp_u32(42, 32, theme_dark_q16(st))
         }
         effects.draw_elevation_shadow(s, &ksh)
         ui.set_rect(&r, kx, ky, ksz, ksz)
         ui.draw_card(s, &r, krad,
             lerp_theme_color(st, 0xFFFFFFFF, 0xFFFAFAFA),
-            lerp_theme_color(st, 0x84000000, 0x64000000),
-            0xCCFFFFFF)
+            lerp_theme_color(st, 0x38000000, 0x48000000),
+            0x80FFFFFF)
     end
 
     // ========================================================================
@@ -5292,7 +5292,7 @@ region text
 
             local glass_top: u32    = color.lerp_linear_rgb(0x7EF4F5F8, 0x941E2026, dark_t)
             local glass_bot: u32    = glass_top
-            local glass_border: u32 = color.lerp_linear_rgb(0x24000000, 0x70000000, dark_t)
+            local glass_border: u32 = color.lerp_linear_rgb(0x20000000, 0x4A000000, dark_t)
             local glass_fg: u32     = color.lerp_linear_rgb(0xFF1E1F22, 0xFFF2F3F5, dark_t)
             local glass_hover: u32  = color.lerp_linear_rgb(0x1C000000, 0x1AFFFFFF, dark_t)
 

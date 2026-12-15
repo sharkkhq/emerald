@@ -6417,7 +6417,7 @@ region text, align=16
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sc_q: u64, rad_px: u64, sflags: u64, win_alpha: u64, geom_act: u64, pan_src_x: u64, pan_src_y: u64, swp_p: u64, save_clip: u32[4], sub_vp: u32[4], bbox: u64[5], sh_spec: u8[effects.ElevationSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.RoundedBoxSpec.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(sc_q: u64, rad_px: u64, sflags: u64, win_alpha: u64, geom_act: u64, pan_src_x: u64, pan_src_y: u64, swp_p: u64, save_clip: u32[4], sub_vp: u32[4], bbox: u64[5], sh_spec: u8[effects.ElevationSpec.SIZE], bl_spec: u8[surface.RetinaBlitSpec.SIZE], box_spec: u8[surface.CornerBoxSpec.SIZE]), align 16
                 dst_s := a0
                 slotp := a1
 
@@ -7299,7 +7299,7 @@ region text, align=16
                 invoke surface.blit_retina
 
             .after_main_blit:
-                // 4. Crisp 1px outer Pantheon hairline border on non-maximized, non-tiled windows/dialogs
+                // 4. Yosemite-calibrated 1px outer hairline border (+ whisper inner light rim in Dark Mode)
                 t0:32 = mem32[slotp + pstate.SurfaceSlot.role]
                 a2 = 0
                 if t0:32 == proto.ROLE_WINDOW then
@@ -7316,24 +7316,43 @@ region text, align=16
                         t0 &= t1
                         if t0 == 0 then
                             addr_stack @a1, frame.box_spec
-                            mem32[a1 + surface.RoundedBoxSpec.x] = px_x:32
-                            mem32[a1 + surface.RoundedBoxSpec.y] = px_y:32
-                            mem32[a1 + surface.RoundedBoxSpec.width] = px_w:32
-                            mem32[a1 + surface.RoundedBoxSpec.height] = px_h:32
+                            mem32[a1 + surface.CornerBoxSpec.x] = px_x:32
+                            mem32[a1 + surface.CornerBoxSpec.y] = px_y:32
+                            mem32[a1 + surface.CornerBoxSpec.width] = px_w:32
+                            mem32[a1 + surface.CornerBoxSpec.height] = px_h:32
                             t0 = mem64[stack + frame.rad_px]
-                            mem32[a1 + surface.RoundedBoxSpec.radius_px] = t0:32
+                            mem32[a1 + surface.CornerBoxSpec.radius_tl] = t0:32
+                            mem32[a1 + surface.CornerBoxSpec.radius_tr] = t0:32
+                            mem32[a1 + surface.CornerBoxSpec.radius_br] = t0:32
+                            mem32[a1 + surface.CornerBoxSpec.radius_bl] = t0:32
                             t0 = 0
-                            mem32[a1 + surface.RoundedBoxSpec._pad] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.fill_top] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.fill_bottom] = t0:32
-                            mem32[a1 + surface.RoundedBoxSpec.highlight_color] = t0:32
+                            mem32[a1 + surface.CornerBoxSpec.fill_top_argb] = t0:32
+                            mem32[a1 + surface.CornerBoxSpec.fill_bottom_argb] = t0:32
+                            mem32[a1 + surface.CornerBoxSpec.inner_highlight_argb] = t0:32
+                            t0 = 1
+                            mem32[a1 + surface.CornerBoxSpec.border_width_px] = t0:32
+                            t0 = surface.BORDER_SIDE_ALL
+                            mem32[a1 + surface.CornerBoxSpec.border_sides_mask] = t0:32
+
                             addr @t0, pstate.comp
                             t1:32 = mem32[t0 + pstate.CompositorState.theme]
                             if t1:32 == color.THEME_DARK then
-                                movi @a0, 0xA6000000
+                                // Calm dark outer seam + whisper macOS-style translucent inner light rim
+                                movi @a0, 0x0CB0B0B0
+                                a1 = mem64[stack + frame.win_alpha]
+                                if a1 <u 255 then
+                                    invoke color.scale_alpha
+                                    a0 := r0
+                                end
+                                addr_stack @a1, frame.box_spec
+                                mem32[a1 + surface.CornerBoxSpec.inner_highlight_argb] = a0:32
+                                movi @t0, surface.BORDER_SIDE_ALL | surface.BOX_FLAG_OUTSET_BEVEL | (1 << surface.BOX_BEVEL_WIDTH_SHIFT)
+                                mem32[a1 + surface.CornerBoxSpec.border_sides_mask] = t0:32
+
+                                movi @a0, 0x5C000000
                             else
-                                a0 = 0x62
-                                a1 = 0x84
+                                a0 = 0x32
+                                a1 = 0x46
                                 a2:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
                                 invoke motion.lerp_i32
                                 a0 := r0
@@ -7345,9 +7364,9 @@ region text, align=16
                                 a0 := r0
                             end
                             addr_stack @a1, frame.box_spec
-                            mem32[a1 + surface.RoundedBoxSpec.border_color] = a0:32
+                            mem32[a1 + surface.CornerBoxSpec.border_argb] = a0:32
                             a0 := dst_s
-                            invoke surface.draw_bordered_box
+                            invoke surface.draw_bordered_box_ex
                         end
                     end
                 end
