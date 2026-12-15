@@ -756,6 +756,22 @@ contract set_pixel
     stack_net 0
 end
 end
+// hydro: function replace_rect_argb(s: *blit.BlitSurface, x: i32, y: i32, w: i32, h: i32, argb: u32)
+if_abi win64_x64
+    contract replace_rect_argb
+        inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3
+        outputs   none
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
+contract replace_rect_argb
+    inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
+    outputs   none
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_net 0
+end
+end
 // hydro: function draw_caret(s: *blit.BlitSurface, spec: *const CaretSpec)
 if_abi win64_x64
     contract draw_caret
@@ -3629,9 +3645,9 @@ draw_button_pill_ex:
             goto .ret
             .L54:
         // @loc panel_ui.hydro:595
-            movi @r_s1, 4294704123
+            movi @r_s1, 4294967295
         // @loc panel_ui.hydro:596
-            movi @r_s2, 4292533472
+            movi @r_s2, 4293914610
         // @loc panel_ui.hydro:597
             movi @r_s3, 939524096
         // @loc panel_ui.hydro:598
@@ -3641,9 +3657,9 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l3]
             if t0 ~= 0 then
         // @loc panel_ui.hydro:600
-            movi @r_s1, 4282729797
+            movi @r_s1, 4282796110
         // @loc panel_ui.hydro:601
-            movi @r_s2, 4282071867
+            movi @r_s2, 4282138180
         // @loc panel_ui.hydro:602
             movi @r_s3, 1409286144
         // @loc panel_ui.hydro:603
@@ -3653,9 +3669,9 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l4]
             if t0 == 2 then
         // @loc panel_ui.hydro:605
-            movi @r_s1, 4280887593
+            movi @r_s1, 4281348664
         // @loc panel_ui.hydro:606
-            movi @r_s2, 4280887593
+            movi @r_s2, 4281348664
         // @loc panel_ui.hydro:607
             movi @r_s3, 2013265920
         // @loc panel_ui.hydro:608
@@ -3666,9 +3682,9 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l4]
             if t0 == 1 then
         // @loc panel_ui.hydro:610
-            movi @r_s1, 4283387727
+            movi @r_s1, 4283454041
         // @loc panel_ui.hydro:611
-            movi @r_s2, 4282598211
+            movi @r_s2, 4282730318
         // @loc panel_ui.hydro:612
             movi @r_s3, 2013265920
             end
@@ -3678,9 +3694,9 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l4]
             if t0 == 2 then
         // @loc panel_ui.hydro:615
-            movi @r_s1, 4290559685
+            movi @r_s1, 4292664802
         // @loc panel_ui.hydro:616
-            movi @r_s2, 4290559685
+            movi @r_s2, 4292664802
         // @loc panel_ui.hydro:617
             movi @r_s3, 1442840576
         // @loc panel_ui.hydro:618
@@ -3691,9 +3707,9 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l4]
             if t0 == 1 then
         // @loc panel_ui.hydro:620
-            movi @r_s1, 4293848560
+            movi @r_s1, 4294440953
         // @loc panel_ui.hydro:621
-            movi @r_s2, 4291349200
+            movi @r_s2, 4293191146
         // @loc panel_ui.hydro:622
             movi @r_s3, 1442840576
             end
@@ -4301,37 +4317,266 @@ set_pixel:
         ret
     end
 
-// @hydro-local draw_caret s *blit.BlitSurface panel_ui.hydro 711 1 0 0 8 7
-// @hydro-local draw_caret spec const*CaretSpec panel_ui.hydro 711 0 0 0 8 3
-// @hydro-local draw_caret h_px i32 panel_ui.hydro 712 0 0 8 4 2
-// @hydro-local draw_caret cx_px i32 panel_ui.hydro 714 1 1 0 4 6
-// @hydro-local draw_caret base_y_px i32 panel_ui.hydro 715 0 0 16 4 2
-// @hydro-local draw_caret fill_c u32 panel_ui.hydro 716 1 2 0 4 6
-// @hydro-local draw_caret border_c u32 panel_ui.hydro 717 0 0 24 4 2
-// @hydro-local draw_caret has_border bool panel_ui.hydro 718 0 0 32 1 2
-// @hydro-local draw_caret bw i32 panel_ui.hydro 719 0 0 40 4 2
-// @hydro-local draw_caret seam_rows i32 panel_ui.hydro 723 0 0 48 4 2
-// @hydro-local draw_caret seam_hw i32 panel_ui.hydro 724 0 0 56 4 2
-// @hydro-local draw_caret tip_y i32 panel_ui.hydro 726 0 0 64 4 2
-// @hydro-local draw_caret b i32 panel_ui.hydro 728 0 0 72 4 0
-// @hydro-local draw_caret row i32 panel_ui.hydro 732 0 0 80 4 0
-// @hydro-local draw_caret y i32 panel_ui.hydro 733 0 0 88 4 2
-// @hydro-local draw_caret hw i32 panel_ui.hydro 734 0 0 96 4 2
-// @hydro-local draw_caret b i32 panel_ui.hydro 736 0 0 104 4 0
-// @hydro-local draw_caret x i32 panel_ui.hydro 741 1 3 0 4 6
-// @hydro-local draw_caret sr i32 panel_ui.hydro 752 0 0 112 4 0
-// @hydro-local draw_caret sy i32 panel_ui.hydro 753 0 0 120 4 2
-// @hydro-local draw_caret x i32 panel_ui.hydro 754 0 0 128 4 2
-// @hydro-local draw_caret sr i32 panel_ui.hydro 763 0 0 136 4 0
-// @hydro-local draw_caret sy i32 panel_ui.hydro 764 0 0 144 4 2
-// @hydro-local draw_caret x i32 panel_ui.hydro 765 0 0 152 4 2
-// @hydro-local draw_caret row i32 panel_ui.hydro 772 0 0 160 4 0
-// @hydro-local draw_caret y i32 panel_ui.hydro 773 0 0 168 4 2
-// @hydro-local draw_caret hw i32 panel_ui.hydro 774 0 0 176 4 2
-// @hydro-local draw_caret b i32 panel_ui.hydro 776 0 0 184 4 0
-// @hydro-local draw_caret x i32 panel_ui.hydro 781 1 4 0 4 6
-// @hydro-local draw_caret b i32 panel_ui.hydro 792 0 0 192 4 0
+// @hydro-local replace_rect_argb s *blit.BlitSurface panel_ui.hydro 711 1 3 0 8 7
+// @hydro-local replace_rect_argb x i32 panel_ui.hydro 711 0 0 0 4 3
+// @hydro-local replace_rect_argb y i32 panel_ui.hydro 711 0 0 8 4 3
+// @hydro-local replace_rect_argb w i32 panel_ui.hydro 711 0 0 16 4 3
+// @hydro-local replace_rect_argb h i32 panel_ui.hydro 711 0 0 24 4 3
+// @hydro-local replace_rect_argb argb u32 panel_ui.hydro 711 1 4 0 4 7
+// @hydro-local replace_rect_argb x0 i32 panel_ui.hydro 713 0 0 32 4 2
+// @hydro-local replace_rect_argb y0 i32 panel_ui.hydro 714 0 0 40 4 2
+// @hydro-local replace_rect_argb x1 i32 panel_ui.hydro 715 1 1 0 4 6
+// @hydro-local replace_rect_argb y1 i32 panel_ui.hydro 716 0 0 48 4 2
+// @hydro-local replace_rect_argb stride u64 panel_ui.hydro 726 0 0 56 8 2
+// @hydro-local replace_rect_argb pixels *u32 panel_ui.hydro 727 0 0 64 8 2
+// @hydro-local replace_rect_argb cy i32 panel_ui.hydro 728 0 0 72 4 2
+// @hydro-local replace_rect_argb row u64 panel_ui.hydro 730 1 2 0 8 6
+// @hydro-local replace_rect_argb cx i32 panel_ui.hydro 731 1 0 0 4 6
 // @loc panel_ui.hydro:711
+align 4
+replace_rect_argb:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
+        if_abi win64_x64
+            mov @t0, [rsp + 40]
+            mov @t1, [rsp + 48]
+        elseif_arch x86_64
+            mov @t0, r8
+            mov @t1, r9
+        elseif_arch aarch64
+            mov @t0, x4
+            mov @t1, x5
+        end
+        frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l3: u64, l4: u64, l6: u64, l7: u64, l9: u64, l10: u64, l11: u64, l12: u64, e0: u64, e1: u64), align 16
+            t0 = sext32(t0)
+            mem64[stack + frame.l4] = t0
+            t0 := t1
+            t0:32 := t0:32
+            r_s4 := t0
+            r_s3 := a0
+            t0 := a1
+            t0 = sext32(t0)
+            mem64[stack + frame.l1] = t0
+            t0 := a2
+            t0 = sext32(t0)
+            mem64[stack + frame.l2] = t0
+            t0 := a3
+            t0 = sext32(t0)
+            mem64[stack + frame.l3] = t0
+        // @loc panel_ui.hydro:712
+            t0 := r_s3
+            if t0 == 0 then
+                goto .L69
+            end
+            t0 = mem64[r_s3]
+            if t0 == 0 then
+                goto .L69
+            end
+            t0 = mem64[stack + frame.l3]
+            if t0 <=s 0 then
+                goto .L69
+            end
+            t0 = mem64[stack + frame.l4]
+            if t0 >s 0 then
+                goto .L68
+            end
+            .L69:
+            goto .ret
+            .L68:
+        // @loc panel_ui.hydro:713
+            t0 = mem64[stack + frame.l1]
+            mem64[stack + frame.l6] = t0
+        // @loc panel_ui.hydro:714
+            t0 = mem64[stack + frame.l2]
+            mem64[stack + frame.l7] = t0
+        // @loc panel_ui.hydro:715
+            t0 = mem64[stack + frame.l1]
+            t1 = mem64[stack + frame.l3]
+            t0 += t1
+            t0 = sext32(t0)
+            r_s1 := t0
+        // @loc panel_ui.hydro:716
+            t0 = mem64[stack + frame.l2]
+            t1 = mem64[stack + frame.l4]
+            t0 += t1
+            t0 = sext32(t0)
+            mem64[stack + frame.l9] = t0
+        // @loc panel_ui.hydro:717
+            t0 = mem64[stack + frame.l6]
+            mem64[stack + frame.e0] = t0
+            t0 = smem32[r_s3 + 24]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <s t1 then
+            t0 = smem32[r_s3 + 24]
+            mem64[stack + frame.l6] = t0
+            end
+        // @loc panel_ui.hydro:718
+            t0 = mem64[stack + frame.l7]
+            mem64[stack + frame.e0] = t0
+            t0 = smem32[r_s3 + 28]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 <s t1 then
+            t0 = smem32[r_s3 + 28]
+            mem64[stack + frame.l7] = t0
+            end
+        // @loc panel_ui.hydro:719
+            t0 = smem32[r_s3 + 32]
+            if r_s1 >s t0 then
+            t0 = smem32[r_s3 + 32]
+            r_s1 := t0
+            end
+        // @loc panel_ui.hydro:720
+            t0 = mem64[stack + frame.l9]
+            mem64[stack + frame.e0] = t0
+            t0 = smem32[r_s3 + 36]
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >s t1 then
+            t0 = smem32[r_s3 + 36]
+            mem64[stack + frame.l9] = t0
+            end
+        // @loc panel_ui.hydro:721
+            t0 = mem64[stack + frame.l6]
+            if t0 <s 0 then
+            t0 = 0
+            mem64[stack + frame.l6] = t0
+            end
+        // @loc panel_ui.hydro:722
+            t0 = mem64[stack + frame.l7]
+            if t0 <s 0 then
+            t0 = 0
+            mem64[stack + frame.l7] = t0
+            end
+        // @loc panel_ui.hydro:723
+            t0 = mem32[r_s3 + 8]
+            t0 = sext32(t0)
+            if r_s1 >s t0 then
+            t0 = mem32[r_s3 + 8]
+            t0 = sext32(t0)
+            r_s1 := t0
+            end
+        // @loc panel_ui.hydro:724
+            t0 = mem64[stack + frame.l9]
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[r_s3 + 12]
+            t0 = sext32(t0)
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 >s t1 then
+            t0 = mem32[r_s3 + 12]
+            t0 = sext32(t0)
+            mem64[stack + frame.l9] = t0
+            end
+        // @loc panel_ui.hydro:725
+            t0 = mem64[stack + frame.l6]
+            if t0 >=s r_s1 then
+                goto .L71
+            end
+            t0 = mem64[stack + frame.l7]
+            t1 = mem64[stack + frame.l9]
+            if t0 <s t1 then
+                goto .L70
+            end
+            .L71:
+            goto .ret
+            .L70:
+        // @loc panel_ui.hydro:726
+            t0 = mem32[r_s3 + 16]
+            mem64[stack + frame.l10] = t0
+        // @loc panel_ui.hydro:727
+            t0 = mem64[r_s3]
+            mem64[stack + frame.l11] = t0
+        // @loc panel_ui.hydro:728
+            t0 = mem64[stack + frame.l7]
+            mem64[stack + frame.l12] = t0
+        // @loc panel_ui.hydro:729
+            .L72:
+            t0 = mem64[stack + frame.l12]
+            t1 = mem64[stack + frame.l9]
+            if t0 >=s t1 then
+                goto .L73
+            end
+        // @loc panel_ui.hydro:730
+            t0 = mem64[stack + frame.l12]
+            t1 = mem64[stack + frame.l10]
+            t0 *= t1
+            r_s2 := t0
+        // @loc panel_ui.hydro:731
+            r_s0 = mem64[stack + frame.l6]
+        // @loc panel_ui.hydro:732
+            .L74:
+            if r_s0 >=s r_s1 then
+                goto .L75
+            end
+        // @loc panel_ui.hydro:733
+            t0 = mem64[stack + frame.l11]
+            mem64[stack + frame.e0] = t0
+            t0 := r_s2
+            mem64[stack + frame.e1] = t0
+            t0 := r_s0
+            t1 := t0
+            t0 = mem64[stack + frame.e1]
+            t0 += t1
+            t0 <<= 2
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 := r_s4
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+        // @loc panel_ui.hydro:734
+            r_s0 += 1
+            r_s0 = sext32(r_s0)
+            goto .L74
+            .L75:
+        // @loc panel_ui.hydro:736
+            t0 = mem64[stack + frame.l12]
+            t0 += 1
+            t0 = sext32(t0)
+            mem64[stack + frame.l12] = t0
+            goto .L72
+            .L73:
+        .ret:
+        end
+        ret
+    end
+
+// @hydro-local draw_caret s *blit.BlitSurface panel_ui.hydro 742 1 0 0 8 7
+// @hydro-local draw_caret spec const*CaretSpec panel_ui.hydro 742 0 0 0 8 3
+// @hydro-local draw_caret h_px i32 panel_ui.hydro 743 0 0 8 4 2
+// @hydro-local draw_caret cx_px i32 panel_ui.hydro 745 1 1 0 4 6
+// @hydro-local draw_caret base_y_px i32 panel_ui.hydro 746 0 0 16 4 2
+// @hydro-local draw_caret fill_c u32 panel_ui.hydro 747 1 2 0 4 6
+// @hydro-local draw_caret border_c u32 panel_ui.hydro 748 0 0 24 4 2
+// @hydro-local draw_caret has_border bool panel_ui.hydro 749 0 0 32 1 2
+// @hydro-local draw_caret bw i32 panel_ui.hydro 750 0 0 40 4 2
+// @hydro-local draw_caret seam_rows i32 panel_ui.hydro 754 0 0 48 4 2
+// @hydro-local draw_caret seam_hw i32 panel_ui.hydro 755 0 0 56 4 2
+// @hydro-local draw_caret tip_y i32 panel_ui.hydro 757 0 0 64 4 2
+// @hydro-local draw_caret b i32 panel_ui.hydro 759 0 0 72 4 0
+// @hydro-local draw_caret row i32 panel_ui.hydro 763 0 0 80 4 0
+// @hydro-local draw_caret y i32 panel_ui.hydro 764 0 0 88 4 2
+// @hydro-local draw_caret hw i32 panel_ui.hydro 765 0 0 96 4 2
+// @hydro-local draw_caret b i32 panel_ui.hydro 767 0 0 104 4 0
+// @hydro-local draw_caret x i32 panel_ui.hydro 772 1 3 0 4 6
+// @hydro-local draw_caret sr i32 panel_ui.hydro 783 0 0 112 4 0
+// @hydro-local draw_caret sy i32 panel_ui.hydro 784 0 0 120 4 2
+// @hydro-local draw_caret x i32 panel_ui.hydro 785 0 0 128 4 2
+// @hydro-local draw_caret sr i32 panel_ui.hydro 794 0 0 136 4 0
+// @hydro-local draw_caret sy i32 panel_ui.hydro 795 0 0 144 4 2
+// @hydro-local draw_caret x i32 panel_ui.hydro 796 0 0 152 4 2
+// @hydro-local draw_caret row i32 panel_ui.hydro 803 0 0 160 4 0
+// @hydro-local draw_caret y i32 panel_ui.hydro 804 0 0 168 4 2
+// @hydro-local draw_caret hw i32 panel_ui.hydro 805 0 0 176 4 2
+// @hydro-local draw_caret b i32 panel_ui.hydro 807 0 0 184 4 0
+// @hydro-local draw_caret x i32 panel_ui.hydro 812 1 4 0 4 6
+// @hydro-local draw_caret b i32 panel_ui.hydro 823 0 0 192 4 0
+// @loc panel_ui.hydro:742
 align 4
 draw_caret:
     do
@@ -4342,32 +4587,32 @@ draw_caret:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l1: u64, l2: u64, l4: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l29: u64, e0: u64, e1: u64), align 16
             r_s0 := a0
             mem64[stack + frame.l1] = a1
-        // @loc panel_ui.hydro:712
+        // @loc panel_ui.hydro:743
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0 + 8]
             mem64[stack + frame.l2] = t0
-        // @loc panel_ui.hydro:713
+        // @loc panel_ui.hydro:744
             t0 = mem64[stack + frame.l2]
             if t0 <=s 0 then
             goto .ret
             end
-        // @loc panel_ui.hydro:714
+        // @loc panel_ui.hydro:745
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0]
             r_s1 := t0
-        // @loc panel_ui.hydro:715
+        // @loc panel_ui.hydro:746
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0 + 4]
             mem64[stack + frame.l4] = t0
-        // @loc panel_ui.hydro:716
+        // @loc panel_ui.hydro:747
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 16]
             r_s2 := t0
-        // @loc panel_ui.hydro:717
+        // @loc panel_ui.hydro:748
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 20]
             mem64[stack + frame.l6] = t0
-        // @loc panel_ui.hydro:718
+        // @loc panel_ui.hydro:749
             t0 = mem64[stack + frame.l6]
             t0 >>= 24
             t1 = 255
@@ -4379,14 +4624,14 @@ draw_caret:
                 t0 = 0
             end
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:719
+        // @loc panel_ui.hydro:750
             t0 = 1
             mem64[stack + frame.l8] = t0
-        // @loc panel_ui.hydro:720
+        // @loc panel_ui.hydro:751
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 24]
             if t0 >u 0 then
-        // @loc panel_ui.hydro:721
+        // @loc panel_ui.hydro:752
             a0 = 1
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 24]
@@ -4396,41 +4641,41 @@ draw_caret:
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
             end
-        // @loc panel_ui.hydro:723
+        // @loc panel_ui.hydro:754
             t0 = mem64[stack + frame.l8]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:724
+        // @loc panel_ui.hydro:755
             t0 = mem64[stack + frame.l2]
             t0 -= 1
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:725
+        // @loc panel_ui.hydro:756
             t0 = mem64[stack + frame.l1]
             t0 = mem32[t0 + 12]
             if t0 == 0 then
-        // @loc panel_ui.hydro:726
+        // @loc panel_ui.hydro:757
             t0 = mem64[stack + frame.l4]
             t1 = mem64[stack + frame.l2]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc panel_ui.hydro:727
+        // @loc panel_ui.hydro:758
             t0 = mem64[stack + frame.l7]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:728
+        // @loc panel_ui.hydro:759
             t0 = 0
             mem64[stack + frame.l12] = t0
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
-            .L68:
+            .L76:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l12]
             if t0 >=s t1 then
-                goto .L70
+                goto .L78
             end
-        // @loc panel_ui.hydro:729
+        // @loc panel_ui.hydro:760
             a0 := r_s0
             a1 := r_s1
             t0 = mem64[stack + frame.l11]
@@ -4442,49 +4687,49 @@ draw_caret:
             a2 := t0
             a3 = mem64[stack + frame.l6]
             invoke blend_pixel
-            .L69:
+            .L77:
             t0 = mem64[stack + frame.l12]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-            goto .L68
-            .L70:
+            goto .L76
+            .L78:
             end
-        // @loc panel_ui.hydro:732
+        // @loc panel_ui.hydro:763
             t0 = 0
             mem64[stack + frame.l13] = t0
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
-            .L71:
+            .L79:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l13]
             if t0 >=s t1 then
-                goto .L73
+                goto .L81
             end
-        // @loc panel_ui.hydro:733
+        // @loc panel_ui.hydro:764
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.l13]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:734
+        // @loc panel_ui.hydro:765
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.l15] = t0
-        // @loc panel_ui.hydro:735
+        // @loc panel_ui.hydro:766
             t0 = mem64[stack + frame.l7]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:736
+        // @loc panel_ui.hydro:767
             t0 = 0
             mem64[stack + frame.l16] = t0
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e1] = t0
-            .L74:
+            .L82:
             t1 = mem64[stack + frame.e1]
             t0 = mem64[stack + frame.l16]
             if t0 >=s t1 then
-                goto .L76
+                goto .L84
             end
-        // @loc panel_ui.hydro:737
+        // @loc panel_ui.hydro:768
             a0 := r_s0
             t0 := r_s1
             t1 = mem64[stack + frame.l15]
@@ -4499,7 +4744,7 @@ draw_caret:
             a2 = mem64[stack + frame.l14]
             a3 = mem64[stack + frame.l6]
             invoke blend_pixel
-        // @loc panel_ui.hydro:738
+        // @loc panel_ui.hydro:769
             a0 := r_s0
             t0 := r_s1
             t1 = mem64[stack + frame.l15]
@@ -4514,92 +4759,92 @@ draw_caret:
             a2 = mem64[stack + frame.l14]
             a3 = mem64[stack + frame.l6]
             invoke blend_pixel
-            .L75:
+            .L83:
             t0 = mem64[stack + frame.l16]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
-            goto .L74
-            .L76:
+            goto .L82
+            .L84:
             end
-        // @loc panel_ui.hydro:741
+        // @loc panel_ui.hydro:772
             t0 := r_s1
             t1 = mem64[stack + frame.l15]
             t0 -= t1
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc panel_ui.hydro:742
-            .L77:
+        // @loc panel_ui.hydro:773
+            .L85:
             t0 := r_s1
             t1 = mem64[stack + frame.l15]
             t0 += t1
             t0 = sext32(t0)
             if r_s3 >s t0 then
-                goto .L78
+                goto .L86
             end
-        // @loc panel_ui.hydro:743
+        // @loc panel_ui.hydro:774
             t0 = mem64[stack + frame.l7]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:744
+        // @loc panel_ui.hydro:775
             a0 := r_s0
             a1 := r_s3
             a2 = mem64[stack + frame.l14]
             a3 := r_s2
             invoke blend_pixel
             else
-        // @loc panel_ui.hydro:746
+        // @loc panel_ui.hydro:777
             a0 := r_s0
             a1 := r_s3
             a2 = mem64[stack + frame.l14]
             a3 := r_s2
             invoke set_pixel
             end
-        // @loc panel_ui.hydro:748
+        // @loc panel_ui.hydro:779
             r_s3 += 1
             r_s3 = sext32(r_s3)
-            goto .L77
-            .L78:
-            .L72:
+            goto .L85
+            .L86:
+            .L80:
             t0 = mem64[stack + frame.l13]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-            goto .L71
-            .L73:
-        // @loc panel_ui.hydro:751
+            goto .L79
+            .L81:
+        // @loc panel_ui.hydro:782
             t0 = mem64[stack + frame.l7]
             if t0 == 0 then
-                goto .L79
+                goto .L87
             end
             t0 = mem64[stack + frame.l10]
             if t0 <=s 0 then
-                goto .L79
+                goto .L87
             end
-        // @loc panel_ui.hydro:752
+        // @loc panel_ui.hydro:783
             t0 = 0
             mem64[stack + frame.l18] = t0
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
-            .L80:
+            .L88:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l18]
             if t0 >=s t1 then
-                goto .L82
+                goto .L90
             end
-        // @loc panel_ui.hydro:753
+        // @loc panel_ui.hydro:784
             t0 = mem64[stack + frame.l4]
             t1 = mem64[stack + frame.l18]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l19] = t0
-        // @loc panel_ui.hydro:754
+        // @loc panel_ui.hydro:785
             t0 := r_s1
             t1 = mem64[stack + frame.l10]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l20] = t0
-        // @loc panel_ui.hydro:755
-            .L83:
+        // @loc panel_ui.hydro:786
+            .L91:
             t0 = mem64[stack + frame.l20]
             mem64[stack + frame.e1] = t0
             t0 := r_s1
@@ -4609,51 +4854,51 @@ draw_caret:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 >s t1 then
-                goto .L84
+                goto .L92
             end
-        // @loc panel_ui.hydro:756
+        // @loc panel_ui.hydro:787
             a0 := r_s0
             a1 = mem64[stack + frame.l20]
             a2 = mem64[stack + frame.l19]
             a3 := r_s2
             invoke blend_pixel
-        // @loc panel_ui.hydro:757
+        // @loc panel_ui.hydro:788
             t0 = mem64[stack + frame.l20]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l20] = t0
-            goto .L83
-            .L84:
-            .L81:
+            goto .L91
+            .L92:
+            .L89:
             t0 = mem64[stack + frame.l18]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-            goto .L80
-            .L82:
-            .L79:
+            goto .L88
+            .L90:
+            .L87:
             else
-        // @loc panel_ui.hydro:762
+        // @loc panel_ui.hydro:793
             t0 = mem64[stack + frame.l7]
             if t0 == 0 then
-                goto .L85
+                goto .L93
             end
             t0 = mem64[stack + frame.l10]
             if t0 <=s 0 then
-                goto .L85
+                goto .L93
             end
-        // @loc panel_ui.hydro:763
+        // @loc panel_ui.hydro:794
             t0 = 0
             mem64[stack + frame.l21] = t0
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
-            .L86:
+            .L94:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l21]
             if t0 >=s t1 then
-                goto .L88
+                goto .L96
             end
-        // @loc panel_ui.hydro:764
+        // @loc panel_ui.hydro:795
             t0 = mem64[stack + frame.l4]
             t0 -= 1
             t0 = sext32(t0)
@@ -4661,14 +4906,14 @@ draw_caret:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:765
+        // @loc panel_ui.hydro:796
             t0 := r_s1
             t1 = mem64[stack + frame.l10]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l23] = t0
-        // @loc panel_ui.hydro:766
-            .L89:
+        // @loc panel_ui.hydro:797
+            .L97:
             t0 = mem64[stack + frame.l23]
             mem64[stack + frame.e1] = t0
             t0 := r_s1
@@ -4678,47 +4923,47 @@ draw_caret:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 >s t1 then
-                goto .L90
+                goto .L98
             end
-        // @loc panel_ui.hydro:767
+        // @loc panel_ui.hydro:798
             a0 := r_s0
             a1 = mem64[stack + frame.l23]
             a2 = mem64[stack + frame.l22]
             a3 := r_s2
             invoke blend_pixel
-        // @loc panel_ui.hydro:768
+        // @loc panel_ui.hydro:799
             t0 = mem64[stack + frame.l23]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l23] = t0
-            goto .L89
-            .L90:
-            .L87:
+            goto .L97
+            .L98:
+            .L95:
             t0 = mem64[stack + frame.l21]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l21] = t0
-            goto .L86
-            .L88:
-            .L85:
-        // @loc panel_ui.hydro:772
+            goto .L94
+            .L96:
+            .L93:
+        // @loc panel_ui.hydro:803
             t0 = 0
             mem64[stack + frame.l24] = t0
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
-            .L91:
+            .L99:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l24]
             if t0 >=s t1 then
-                goto .L93
+                goto .L101
             end
-        // @loc panel_ui.hydro:773
+        // @loc panel_ui.hydro:804
             t0 = mem64[stack + frame.l4]
             t1 = mem64[stack + frame.l24]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l25] = t0
-        // @loc panel_ui.hydro:774
+        // @loc panel_ui.hydro:805
             t0 = mem64[stack + frame.l2]
             t0 -= 1
             t0 = sext32(t0)
@@ -4726,21 +4971,21 @@ draw_caret:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l26] = t0
-        // @loc panel_ui.hydro:775
+        // @loc panel_ui.hydro:806
             t0 = mem64[stack + frame.l7]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:776
+        // @loc panel_ui.hydro:807
             t0 = 0
             mem64[stack + frame.l27] = t0
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e1] = t0
-            .L94:
+            .L102:
             t1 = mem64[stack + frame.e1]
             t0 = mem64[stack + frame.l27]
             if t0 >=s t1 then
-                goto .L96
+                goto .L104
             end
-        // @loc panel_ui.hydro:777
+        // @loc panel_ui.hydro:808
             a0 := r_s0
             t0 := r_s1
             t1 = mem64[stack + frame.l26]
@@ -4755,7 +5000,7 @@ draw_caret:
             a2 = mem64[stack + frame.l25]
             a3 = mem64[stack + frame.l6]
             invoke blend_pixel
-        // @loc panel_ui.hydro:778
+        // @loc panel_ui.hydro:809
             a0 := r_s0
             t0 := r_s1
             t1 = mem64[stack + frame.l26]
@@ -4770,73 +5015,73 @@ draw_caret:
             a2 = mem64[stack + frame.l25]
             a3 = mem64[stack + frame.l6]
             invoke blend_pixel
-            .L95:
+            .L103:
             t0 = mem64[stack + frame.l27]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l27] = t0
-            goto .L94
-            .L96:
+            goto .L102
+            .L104:
             end
-        // @loc panel_ui.hydro:781
+        // @loc panel_ui.hydro:812
             t0 := r_s1
             t1 = mem64[stack + frame.l26]
             t0 -= t1
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc panel_ui.hydro:782
-            .L97:
+        // @loc panel_ui.hydro:813
+            .L105:
             t0 := r_s1
             t1 = mem64[stack + frame.l26]
             t0 += t1
             t0 = sext32(t0)
             if r_s4 >s t0 then
-                goto .L98
+                goto .L106
             end
-        // @loc panel_ui.hydro:783
+        // @loc panel_ui.hydro:814
             t0 = mem64[stack + frame.l7]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:784
+        // @loc panel_ui.hydro:815
             a0 := r_s0
             a1 := r_s4
             a2 = mem64[stack + frame.l25]
             a3 := r_s2
             invoke blend_pixel
             else
-        // @loc panel_ui.hydro:786
+        // @loc panel_ui.hydro:817
             a0 := r_s0
             a1 := r_s4
             a2 = mem64[stack + frame.l25]
             a3 := r_s2
             invoke set_pixel
             end
-        // @loc panel_ui.hydro:788
+        // @loc panel_ui.hydro:819
             r_s4 += 1
             r_s4 = sext32(r_s4)
-            goto .L97
-            .L98:
-            .L92:
+            goto .L105
+            .L106:
+            .L100:
             t0 = mem64[stack + frame.l24]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l24] = t0
-            goto .L91
-            .L93:
-        // @loc panel_ui.hydro:791
+            goto .L99
+            .L101:
+        // @loc panel_ui.hydro:822
             t0 = mem64[stack + frame.l7]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:792
+        // @loc panel_ui.hydro:823
             t0 = 0
             mem64[stack + frame.l29] = t0
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
-            .L99:
+            .L107:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l29]
             if t0 >=s t1 then
-                goto .L101
+                goto .L109
             end
-        // @loc panel_ui.hydro:793
+        // @loc panel_ui.hydro:824
             a0 := r_s0
             a1 := r_s1
             t0 = mem64[stack + frame.l4]
@@ -4849,13 +5094,13 @@ draw_caret:
             a2 := t0
             a3 = mem64[stack + frame.l6]
             invoke blend_pixel
-            .L100:
+            .L108:
             t0 = mem64[stack + frame.l29]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l29] = t0
-            goto .L99
-            .L101:
+            goto .L107
+            .L109:
             end
             end
         .ret:
@@ -4863,39 +5108,39 @@ draw_caret:
         ret
     end
 
-// @hydro-local compute_icon_glow_rgb pix const*u32 panel_ui.hydro 800 0 0 0 8 3
-// @hydro-local compute_icon_glow_rgb w i32 panel_ui.hydro 800 0 0 8 4 3
-// @hydro-local compute_icon_glow_rgb h i32 panel_ui.hydro 800 0 0 16 4 3
-// @hydro-local compute_icon_glow_rgb sum_r u64 panel_ui.hydro 802 0 0 24 8 2
-// @hydro-local compute_icon_glow_rgb sum_g u64 panel_ui.hydro 803 0 0 32 8 2
-// @hydro-local compute_icon_glow_rgb sum_b u64 panel_ui.hydro 804 0 0 40 8 2
-// @hydro-local compute_icon_glow_rgb sum_w u64 panel_ui.hydro 805 0 0 48 8 2
-// @hydro-local compute_icon_glow_rgb half_y i32 panel_ui.hydro 806 0 0 56 4 2
-// @hydro-local compute_icon_glow_rgb y i32 panel_ui.hydro 807 0 0 64 4 0
-// @hydro-local compute_icon_glow_rgb row_off u64 panel_ui.hydro 808 0 0 72 8 2
-// @hydro-local compute_icon_glow_rgb wy u64 panel_ui.hydro 809 0 0 80 8 2
-// @hydro-local compute_icon_glow_rgb x i32 panel_ui.hydro 811 0 0 88 4 0
-// @hydro-local compute_icon_glow_rgb p u32 panel_ui.hydro 812 0 0 96 4 2
-// @hydro-local compute_icon_glow_rgb a u32 panel_ui.hydro 813 0 0 104 4 2
-// @hydro-local compute_icon_glow_rgb r u32 panel_ui.hydro 815 0 0 112 4 2
-// @hydro-local compute_icon_glow_rgb g u32 panel_ui.hydro 816 1 1 0 4 6
-// @hydro-local compute_icon_glow_rgb b u32 panel_ui.hydro 817 1 2 0 4 6
-// @hydro-local compute_icon_glow_rgb mx u32 panel_ui.hydro 818 1 3 0 4 6
-// @hydro-local compute_icon_glow_rgb mn u32 panel_ui.hydro 821 1 4 0 4 6
-// @hydro-local compute_icon_glow_rgb chroma u64 panel_ui.hydro 824 0 0 120 8 2
-// @hydro-local compute_icon_glow_rgb wt u64 panel_ui.hydro 825 1 0 0 8 6
-// @hydro-local compute_icon_glow_rgb lr i64 panel_ui.hydro 835 0 0 128 8 2
-// @hydro-local compute_icon_glow_rgb lg i64 panel_ui.hydro 836 0 0 136 8 2
-// @hydro-local compute_icon_glow_rgb lb i64 panel_ui.hydro 837 0 0 144 8 2
-// @hydro-local compute_icon_glow_rgb peak i64 panel_ui.hydro 841 0 0 152 8 2
-// @hydro-local compute_icon_glow_rgb low i64 panel_ui.hydro 844 0 0 160 8 2
-// @hydro-local compute_icon_glow_rgb sat_ratio i64 panel_ui.hydro 848 0 0 168 8 2
-// @hydro-local compute_icon_glow_rgb target_peak i64 panel_ui.hydro 849 0 0 176 8 2
-// @hydro-local compute_icon_glow_rgb luma i64 panel_ui.hydro 860 0 0 184 8 2
-// @hydro-local compute_icon_glow_rgb sr u32 panel_ui.hydro 868 0 0 192 4 2
-// @hydro-local compute_icon_glow_rgb sg u32 panel_ui.hydro 869 0 0 200 4 2
-// @hydro-local compute_icon_glow_rgb sb u32 panel_ui.hydro 870 0 0 208 4 2
-// @loc panel_ui.hydro:800
+// @hydro-local compute_icon_glow_rgb pix const*u32 panel_ui.hydro 831 0 0 0 8 3
+// @hydro-local compute_icon_glow_rgb w i32 panel_ui.hydro 831 0 0 8 4 3
+// @hydro-local compute_icon_glow_rgb h i32 panel_ui.hydro 831 0 0 16 4 3
+// @hydro-local compute_icon_glow_rgb sum_r u64 panel_ui.hydro 833 0 0 24 8 2
+// @hydro-local compute_icon_glow_rgb sum_g u64 panel_ui.hydro 834 0 0 32 8 2
+// @hydro-local compute_icon_glow_rgb sum_b u64 panel_ui.hydro 835 0 0 40 8 2
+// @hydro-local compute_icon_glow_rgb sum_w u64 panel_ui.hydro 836 0 0 48 8 2
+// @hydro-local compute_icon_glow_rgb half_y i32 panel_ui.hydro 837 0 0 56 4 2
+// @hydro-local compute_icon_glow_rgb y i32 panel_ui.hydro 838 0 0 64 4 0
+// @hydro-local compute_icon_glow_rgb row_off u64 panel_ui.hydro 839 0 0 72 8 2
+// @hydro-local compute_icon_glow_rgb wy u64 panel_ui.hydro 840 0 0 80 8 2
+// @hydro-local compute_icon_glow_rgb x i32 panel_ui.hydro 842 0 0 88 4 0
+// @hydro-local compute_icon_glow_rgb p u32 panel_ui.hydro 843 0 0 96 4 2
+// @hydro-local compute_icon_glow_rgb a u32 panel_ui.hydro 844 0 0 104 4 2
+// @hydro-local compute_icon_glow_rgb r u32 panel_ui.hydro 846 0 0 112 4 2
+// @hydro-local compute_icon_glow_rgb g u32 panel_ui.hydro 847 1 1 0 4 6
+// @hydro-local compute_icon_glow_rgb b u32 panel_ui.hydro 848 1 2 0 4 6
+// @hydro-local compute_icon_glow_rgb mx u32 panel_ui.hydro 849 1 3 0 4 6
+// @hydro-local compute_icon_glow_rgb mn u32 panel_ui.hydro 852 1 4 0 4 6
+// @hydro-local compute_icon_glow_rgb chroma u64 panel_ui.hydro 855 0 0 120 8 2
+// @hydro-local compute_icon_glow_rgb wt u64 panel_ui.hydro 856 1 0 0 8 6
+// @hydro-local compute_icon_glow_rgb lr i64 panel_ui.hydro 866 0 0 128 8 2
+// @hydro-local compute_icon_glow_rgb lg i64 panel_ui.hydro 867 0 0 136 8 2
+// @hydro-local compute_icon_glow_rgb lb i64 panel_ui.hydro 868 0 0 144 8 2
+// @hydro-local compute_icon_glow_rgb peak i64 panel_ui.hydro 872 0 0 152 8 2
+// @hydro-local compute_icon_glow_rgb low i64 panel_ui.hydro 875 0 0 160 8 2
+// @hydro-local compute_icon_glow_rgb sat_ratio i64 panel_ui.hydro 879 0 0 168 8 2
+// @hydro-local compute_icon_glow_rgb target_peak i64 panel_ui.hydro 880 0 0 176 8 2
+// @hydro-local compute_icon_glow_rgb luma i64 panel_ui.hydro 891 0 0 184 8 2
+// @hydro-local compute_icon_glow_rgb sr u32 panel_ui.hydro 899 0 0 192 4 2
+// @hydro-local compute_icon_glow_rgb sg u32 panel_ui.hydro 900 0 0 200 4 2
+// @hydro-local compute_icon_glow_rgb sb u32 panel_ui.hydro 901 0 0 208 4 2
+// @loc panel_ui.hydro:831
 align 4
 compute_icon_glow_rgb:
     do
@@ -4911,48 +5156,48 @@ compute_icon_glow_rgb:
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc panel_ui.hydro:801
+        // @loc panel_ui.hydro:832
             t0 = mem64[stack + frame.l1]
             if t0 <=s 0 then
-                goto .L103
+                goto .L111
             end
             t0 = mem64[stack + frame.l2]
             if t0 >s 0 then
-                goto .L102
+                goto .L110
             end
-            .L103:
+            .L111:
             movi @t0, 10537215
             r0 := t0
             goto .ret
-            .L102:
-        // @loc panel_ui.hydro:802
+            .L110:
+        // @loc panel_ui.hydro:833
             t0 = 0
             mem64[stack + frame.l3] = t0
-        // @loc panel_ui.hydro:803
+        // @loc panel_ui.hydro:834
             t0 = 0
             mem64[stack + frame.l4] = t0
-        // @loc panel_ui.hydro:804
+        // @loc panel_ui.hydro:835
             t0 = 0
             mem64[stack + frame.l5] = t0
-        // @loc panel_ui.hydro:805
+        // @loc panel_ui.hydro:836
             t0 = 0
             mem64[stack + frame.l6] = t0
-        // @loc panel_ui.hydro:806
+        // @loc panel_ui.hydro:837
             t0 = mem64[stack + frame.l2]
             t0 >>>= 1
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:807
+        // @loc panel_ui.hydro:838
             t0 = 0
             mem64[stack + frame.l8] = t0
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
-            .L104:
+            .L112:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l8]
             if t0 >=s t1 then
-                goto .L106
+                goto .L114
             end
-        // @loc panel_ui.hydro:808
+        // @loc panel_ui.hydro:839
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l1]
@@ -4960,28 +5205,28 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.e1]
             t0 *= t1
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:809
+        // @loc panel_ui.hydro:840
             t0 = 1
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:810
+        // @loc panel_ui.hydro:841
             t0 = mem64[stack + frame.l8]
             t1 = mem64[stack + frame.l7]
             if t0 >=s t1 then
             t0 = 2
             mem64[stack + frame.l10] = t0
             end
-        // @loc panel_ui.hydro:811
+        // @loc panel_ui.hydro:842
             t0 = 0
             mem64[stack + frame.l11] = t0
             t0 = mem64[stack + frame.l1]
             mem64[stack + frame.e1] = t0
-            .L107:
+            .L115:
             t1 = mem64[stack + frame.e1]
             t0 = mem64[stack + frame.l11]
             if t0 >=s t1 then
-                goto .L109
+                goto .L117
             end
-        // @loc panel_ui.hydro:812
+        // @loc panel_ui.hydro:843
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l11]
@@ -4991,58 +5236,58 @@ compute_icon_glow_rgb:
             t1 = mem64[stack + frame.l0]
             t0 = mem32[t1 + t0 * 4]
             mem64[stack + frame.l12] = t0
-        // @loc panel_ui.hydro:813
+        // @loc panel_ui.hydro:844
             t0 = mem64[stack + frame.l12]
             t0 >>= 24
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l13] = t0
-        // @loc panel_ui.hydro:814
+        // @loc panel_ui.hydro:845
             t0 = mem64[stack + frame.l13]
             if t0 >=u 48 then
-        // @loc panel_ui.hydro:815
+        // @loc panel_ui.hydro:846
             t0 = mem64[stack + frame.l12]
             t0 >>= 16
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:816
+        // @loc panel_ui.hydro:847
             t0 = mem64[stack + frame.l12]
             t0 >>= 8
             t1 = 255
             t0 &= t1
             r_s1 := t0
-        // @loc panel_ui.hydro:817
+        // @loc panel_ui.hydro:848
             t0 = mem64[stack + frame.l12]
             t1 = 255
             t0 &= t1
             r_s2 := t0
-        // @loc panel_ui.hydro:818
+        // @loc panel_ui.hydro:849
             r_s3 = mem64[stack + frame.l14]
-        // @loc panel_ui.hydro:819
+        // @loc panel_ui.hydro:850
             if r_s1 >u r_s3 then
             r_s3 := r_s1
             end
-        // @loc panel_ui.hydro:820
+        // @loc panel_ui.hydro:851
             if r_s2 >u r_s3 then
             r_s3 := r_s2
             end
-        // @loc panel_ui.hydro:821
+        // @loc panel_ui.hydro:852
             r_s4 = mem64[stack + frame.l14]
-        // @loc panel_ui.hydro:822
+        // @loc panel_ui.hydro:853
             if r_s1 <u r_s4 then
             r_s4 := r_s1
             end
-        // @loc panel_ui.hydro:823
+        // @loc panel_ui.hydro:854
             if r_s2 <u r_s4 then
             r_s4 := r_s2
             end
-        // @loc panel_ui.hydro:824
+        // @loc panel_ui.hydro:855
             t0 := r_s3
             t0 -= r_s4
             t0:32 := t0:32
             mem64[stack + frame.l19] = t0
-        // @loc panel_ui.hydro:825
+        // @loc panel_ui.hydro:856
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.e2] = t0
             t0 = 12
@@ -5060,11 +5305,11 @@ compute_icon_glow_rgb:
             t0 *= t1
             t0 >>= 8
             r_s0 := t0
-        // @loc panel_ui.hydro:826
+        // @loc panel_ui.hydro:857
             if r_s0 == 0 then
             r_s0 = 1
             end
-        // @loc panel_ui.hydro:827
+        // @loc panel_ui.hydro:858
             t0 := r_s0
             mem64[stack + frame.e2] = t0
             a0 = mem64[stack + frame.l14]
@@ -5078,7 +5323,7 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.l3]
             t0 += t1
             mem64[stack + frame.l3] = t0
-        // @loc panel_ui.hydro:828
+        // @loc panel_ui.hydro:859
             t0 := r_s0
             mem64[stack + frame.e2] = t0
             a0 := r_s1
@@ -5092,7 +5337,7 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.l4]
             t0 += t1
             mem64[stack + frame.l4] = t0
-        // @loc panel_ui.hydro:829
+        // @loc panel_ui.hydro:860
             t0 := r_s0
             mem64[stack + frame.e2] = t0
             a0 := r_s2
@@ -5106,34 +5351,34 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.l5]
             t0 += t1
             mem64[stack + frame.l5] = t0
-        // @loc panel_ui.hydro:830
+        // @loc panel_ui.hydro:861
             t0 = mem64[stack + frame.l6]
             t1 := r_s0
             t0 += t1
             mem64[stack + frame.l6] = t0
             end
-            .L108:
+            .L116:
             t0 = mem64[stack + frame.l11]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-            goto .L107
-            .L109:
-            .L105:
+            goto .L115
+            .L117:
+            .L113:
             t0 = mem64[stack + frame.l8]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-            goto .L104
-            .L106:
-        // @loc panel_ui.hydro:834
+            goto .L112
+            .L114:
+        // @loc panel_ui.hydro:865
             t0 = mem64[stack + frame.l6]
             if t0 == 0 then
             movi @t0, 10537215
             r0 := t0
             goto .ret
             end
-        // @loc panel_ui.hydro:835
+        // @loc panel_ui.hydro:866
             t0 = mem64[stack + frame.l3]
             t1 = mem64[stack + frame.l6]
             if t1 == 0 then
@@ -5149,7 +5394,7 @@ compute_icon_glow_rgb:
                 end
             end
             mem64[stack + frame.l21] = t0
-        // @loc panel_ui.hydro:836
+        // @loc panel_ui.hydro:867
             t0 = mem64[stack + frame.l4]
             t1 = mem64[stack + frame.l6]
             if t1 == 0 then
@@ -5165,7 +5410,7 @@ compute_icon_glow_rgb:
                 end
             end
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:837
+        // @loc panel_ui.hydro:868
             t0 = mem64[stack + frame.l5]
             t1 = mem64[stack + frame.l6]
             if t1 == 0 then
@@ -5181,44 +5426,44 @@ compute_icon_glow_rgb:
                 end
             end
             mem64[stack + frame.l23] = t0
-        // @loc panel_ui.hydro:841
+        // @loc panel_ui.hydro:872
             t0 = mem64[stack + frame.l21]
             mem64[stack + frame.l24] = t0
-        // @loc panel_ui.hydro:842
+        // @loc panel_ui.hydro:873
             t0 = mem64[stack + frame.l22]
             t1 = mem64[stack + frame.l24]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l22]
             mem64[stack + frame.l24] = t0
             end
-        // @loc panel_ui.hydro:843
+        // @loc panel_ui.hydro:874
             t0 = mem64[stack + frame.l23]
             t1 = mem64[stack + frame.l24]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l23]
             mem64[stack + frame.l24] = t0
             end
-        // @loc panel_ui.hydro:844
+        // @loc panel_ui.hydro:875
             t0 = mem64[stack + frame.l21]
             mem64[stack + frame.l25] = t0
-        // @loc panel_ui.hydro:845
+        // @loc panel_ui.hydro:876
             t0 = mem64[stack + frame.l22]
             t1 = mem64[stack + frame.l25]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l22]
             mem64[stack + frame.l25] = t0
             end
-        // @loc panel_ui.hydro:846
+        // @loc panel_ui.hydro:877
             t0 = mem64[stack + frame.l23]
             t1 = mem64[stack + frame.l25]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l23]
             mem64[stack + frame.l25] = t0
             end
-        // @loc panel_ui.hydro:847
+        // @loc panel_ui.hydro:878
             t0 = mem64[stack + frame.l24]
             if t0 >s 0 then
-        // @loc panel_ui.hydro:848
+        // @loc panel_ui.hydro:879
             t0 = mem64[stack + frame.l24]
             t1 = mem64[stack + frame.l25]
             t0 -= t1
@@ -5229,21 +5474,21 @@ compute_icon_glow_rgb:
             else
                 if_arch x86
                     cmp @t1, -1
-                    je .L110
+                    je .L118
                     mov rax, @t0
                     cqo
                     idiv @t1
                     mov @t0, rax
-                    jmp .L111
-                .L110:
+                    jmp .L119
+                .L118:
                     neg @t0
-                .L111:
+                .L119:
                 elseif_arch aarch64
                     sdiv @t0, @t0, @t1
                 end
             end
             mem64[stack + frame.l26] = t0
-        // @loc panel_ui.hydro:849
+        // @loc panel_ui.hydro:880
             t0 = 1500
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l26]
@@ -5254,11 +5499,11 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l27] = t0
-        // @loc panel_ui.hydro:850
+        // @loc panel_ui.hydro:881
             t0 = mem64[stack + frame.l24]
             t1 = mem64[stack + frame.l27]
             if t0 <s t1 then
-        // @loc panel_ui.hydro:851
+        // @loc panel_ui.hydro:882
             t0 = mem64[stack + frame.l21]
             t1 = mem64[stack + frame.l27]
             t0 *= t1
@@ -5268,21 +5513,21 @@ compute_icon_glow_rgb:
             else
                 if_arch x86
                     cmp @t1, -1
-                    je .L112
+                    je .L120
                     mov rax, @t0
                     cqo
                     idiv @t1
                     mov @t0, rax
-                    jmp .L113
-                .L112:
+                    jmp .L121
+                .L120:
                     neg @t0
-                .L113:
+                .L121:
                 elseif_arch aarch64
                     sdiv @t0, @t0, @t1
                 end
             end
             mem64[stack + frame.l21] = t0
-        // @loc panel_ui.hydro:852
+        // @loc panel_ui.hydro:883
             t0 = mem64[stack + frame.l22]
             t1 = mem64[stack + frame.l27]
             t0 *= t1
@@ -5292,21 +5537,21 @@ compute_icon_glow_rgb:
             else
                 if_arch x86
                     cmp @t1, -1
-                    je .L114
+                    je .L122
                     mov rax, @t0
                     cqo
                     idiv @t1
                     mov @t0, rax
-                    jmp .L115
-                .L114:
+                    jmp .L123
+                .L122:
                     neg @t0
-                .L115:
+                .L123:
                 elseif_arch aarch64
                     sdiv @t0, @t0, @t1
                 end
             end
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:853
+        // @loc panel_ui.hydro:884
             t0 = mem64[stack + frame.l23]
             t1 = mem64[stack + frame.l27]
             t0 *= t1
@@ -5316,15 +5561,15 @@ compute_icon_glow_rgb:
             else
                 if_arch x86
                     cmp @t1, -1
-                    je .L116
+                    je .L124
                     mov rax, @t0
                     cqo
                     idiv @t1
                     mov @t0, rax
-                    jmp .L117
-                .L116:
+                    jmp .L125
+                .L124:
                     neg @t0
-                .L117:
+                .L125:
                 elseif_arch aarch64
                     sdiv @t0, @t0, @t1
                 end
@@ -5332,12 +5577,12 @@ compute_icon_glow_rgb:
             mem64[stack + frame.l23] = t0
             end
             else
-        // @loc panel_ui.hydro:856
+        // @loc panel_ui.hydro:887
             movi @t0, 7898262
             r0 := t0
             goto .ret
             end
-        // @loc panel_ui.hydro:860
+        // @loc panel_ui.hydro:891
             t0 = 54
             t1 = mem64[stack + frame.l21]
             t0 *= t1
@@ -5357,7 +5602,7 @@ compute_icon_glow_rgb:
             t0 += t1
             t0 >>>= 8
             mem64[stack + frame.l28] = t0
-        // @loc panel_ui.hydro:861
+        // @loc panel_ui.hydro:892
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l21]
@@ -5370,7 +5615,7 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l21] = t0
-        // @loc panel_ui.hydro:862
+        // @loc panel_ui.hydro:893
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l22]
@@ -5383,7 +5628,7 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:863
+        // @loc panel_ui.hydro:894
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l23]
@@ -5396,7 +5641,7 @@ compute_icon_glow_rgb:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l23] = t0
-        // @loc panel_ui.hydro:864
+        // @loc panel_ui.hydro:895
             t0 = mem64[stack + frame.l21]
             if t0 <s 0 then
             t0 = 0
@@ -5408,7 +5653,7 @@ compute_icon_glow_rgb:
             mem64[stack + frame.l21] = t0
             end
             end
-        // @loc panel_ui.hydro:865
+        // @loc panel_ui.hydro:896
             t0 = mem64[stack + frame.l22]
             if t0 <s 0 then
             t0 = 0
@@ -5420,7 +5665,7 @@ compute_icon_glow_rgb:
             mem64[stack + frame.l22] = t0
             end
             end
-        // @loc panel_ui.hydro:866
+        // @loc panel_ui.hydro:897
             t0 = mem64[stack + frame.l23]
             if t0 <s 0 then
             t0 = 0
@@ -5432,7 +5677,7 @@ compute_icon_glow_rgb:
             mem64[stack + frame.l23] = t0
             end
             end
-        // @loc panel_ui.hydro:868
+        // @loc panel_ui.hydro:899
             t0 = mem64[stack + frame.l21]
             t0:32 := t0:32
             a0 := t0
@@ -5442,7 +5687,7 @@ compute_icon_glow_rgb:
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l29] = t0
-        // @loc panel_ui.hydro:869
+        // @loc panel_ui.hydro:900
             t0 = mem64[stack + frame.l22]
             t0:32 := t0:32
             a0 := t0
@@ -5452,7 +5697,7 @@ compute_icon_glow_rgb:
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l30] = t0
-        // @loc panel_ui.hydro:870
+        // @loc panel_ui.hydro:901
             t0 = mem64[stack + frame.l23]
             t0:32 := t0:32
             a0 := t0
@@ -5462,7 +5707,7 @@ compute_icon_glow_rgb:
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l31] = t0
-        // @loc panel_ui.hydro:871
+        // @loc panel_ui.hydro:902
             t0 = mem64[stack + frame.l29]
             t0 <<= 16
             t0:32 := t0:32
@@ -5481,34 +5726,34 @@ compute_icon_glow_rgb:
         ret
     end
 
-// @hydro-local draw_radial_light s *blit.BlitSurface panel_ui.hydro 876 0 0 0 8 3
-// @hydro-local draw_radial_light cx i32 panel_ui.hydro 876 0 0 8 4 3
-// @hydro-local draw_radial_light cy i32 panel_ui.hydro 876 0 0 16 4 3
-// @hydro-local draw_radial_light rx i32 panel_ui.hydro 876 0 0 24 4 3
-// @hydro-local draw_radial_light ry i32 panel_ui.hydro 876 0 0 32 4 3
-// @hydro-local draw_radial_light argb u32 panel_ui.hydro 876 0 0 40 4 3
-// @hydro-local draw_radial_light pa u32 panel_ui.hydro 877 0 0 48 4 2
-// @hydro-local draw_radial_light x0 i32 panel_ui.hydro 880 0 0 56 4 2
-// @hydro-local draw_radial_light x1 i32 panel_ui.hydro 881 0 0 64 4 2
-// @hydro-local draw_radial_light y0 i32 panel_ui.hydro 882 0 0 72 4 2
-// @hydro-local draw_radial_light y1 i32 panel_ui.hydro 883 0 0 80 4 2
-// @hydro-local draw_radial_light inv_rx2 u64 panel_ui.hydro 894 0 0 88 8 2
-// @hydro-local draw_radial_light inv_ry2 u64 panel_ui.hydro 895 0 0 96 8 2
-// @hydro-local draw_radial_light src_argb u32 panel_ui.hydro 899 0 0 104 4 2
-// @hydro-local draw_radial_light stride u64 panel_ui.hydro 900 0 0 112 8 2
-// @hydro-local draw_radial_light pixels *u32 panel_ui.hydro 901 0 0 120 8 2
-// @hydro-local draw_radial_light y i32 panel_ui.hydro 902 0 0 128 4 2
-// @hydro-local draw_radial_light dy i64 panel_ui.hydro 904 0 0 136 8 2
-// @hydro-local draw_radial_light dy2_q16 u64 panel_ui.hydro 905 0 0 144 8 2
-// @hydro-local draw_radial_light row u64 panel_ui.hydro 907 0 0 152 8 2
-// @hydro-local draw_radial_light x i32 panel_ui.hydro 908 1 0 0 4 6
-// @hydro-local draw_radial_light dx i64 panel_ui.hydro 910 1 2 0 8 6
-// @hydro-local draw_radial_light d2 u64 panel_ui.hydro 911 1 3 0 8 6
-// @hydro-local draw_radial_light u u64 panel_ui.hydro 913 1 1 0 8 6
-// @hydro-local draw_radial_light falloff u64 panel_ui.hydro 914 0 0 160 8 2
-// @hydro-local draw_radial_light a u32 panel_ui.hydro 915 1 4 0 4 6
-// @hydro-local draw_radial_light idx u64 panel_ui.hydro 917 0 0 168 8 2
-// @loc panel_ui.hydro:876
+// @hydro-local draw_radial_light s *blit.BlitSurface panel_ui.hydro 907 0 0 0 8 3
+// @hydro-local draw_radial_light cx i32 panel_ui.hydro 907 0 0 8 4 3
+// @hydro-local draw_radial_light cy i32 panel_ui.hydro 907 0 0 16 4 3
+// @hydro-local draw_radial_light rx i32 panel_ui.hydro 907 0 0 24 4 3
+// @hydro-local draw_radial_light ry i32 panel_ui.hydro 907 0 0 32 4 3
+// @hydro-local draw_radial_light argb u32 panel_ui.hydro 907 0 0 40 4 3
+// @hydro-local draw_radial_light pa u32 panel_ui.hydro 908 0 0 48 4 2
+// @hydro-local draw_radial_light x0 i32 panel_ui.hydro 911 0 0 56 4 2
+// @hydro-local draw_radial_light x1 i32 panel_ui.hydro 912 0 0 64 4 2
+// @hydro-local draw_radial_light y0 i32 panel_ui.hydro 913 0 0 72 4 2
+// @hydro-local draw_radial_light y1 i32 panel_ui.hydro 914 0 0 80 4 2
+// @hydro-local draw_radial_light inv_rx2 u64 panel_ui.hydro 925 0 0 88 8 2
+// @hydro-local draw_radial_light inv_ry2 u64 panel_ui.hydro 926 0 0 96 8 2
+// @hydro-local draw_radial_light src_argb u32 panel_ui.hydro 930 0 0 104 4 2
+// @hydro-local draw_radial_light stride u64 panel_ui.hydro 931 0 0 112 8 2
+// @hydro-local draw_radial_light pixels *u32 panel_ui.hydro 932 0 0 120 8 2
+// @hydro-local draw_radial_light y i32 panel_ui.hydro 933 0 0 128 4 2
+// @hydro-local draw_radial_light dy i64 panel_ui.hydro 935 0 0 136 8 2
+// @hydro-local draw_radial_light dy2_q16 u64 panel_ui.hydro 936 0 0 144 8 2
+// @hydro-local draw_radial_light row u64 panel_ui.hydro 938 0 0 152 8 2
+// @hydro-local draw_radial_light x i32 panel_ui.hydro 939 1 0 0 4 6
+// @hydro-local draw_radial_light dx i64 panel_ui.hydro 941 1 2 0 8 6
+// @hydro-local draw_radial_light d2 u64 panel_ui.hydro 942 1 3 0 8 6
+// @hydro-local draw_radial_light u u64 panel_ui.hydro 944 1 1 0 8 6
+// @hydro-local draw_radial_light falloff u64 panel_ui.hydro 945 0 0 160 8 2
+// @hydro-local draw_radial_light a u32 panel_ui.hydro 946 1 4 0 4 6
+// @hydro-local draw_radial_light idx u64 panel_ui.hydro 948 0 0 168 8 2
+// @loc panel_ui.hydro:907
 align 4
 draw_radial_light:
     do
@@ -5542,44 +5787,44 @@ draw_radial_light:
             t0 := a3
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc panel_ui.hydro:877
+        // @loc panel_ui.hydro:908
             t0 = mem64[stack + frame.l5]
             t0 >>= 24
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l6] = t0
-        // @loc panel_ui.hydro:878
+        // @loc panel_ui.hydro:909
             t0 = mem64[stack + frame.l0]
             if t0 == 0 then
-                goto .L119
+                goto .L127
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             if t0 == 0 then
-                goto .L119
+                goto .L127
             end
             t0 = mem64[stack + frame.l3]
             if t0 <=s 0 then
-                goto .L119
+                goto .L127
             end
             t0 = mem64[stack + frame.l4]
             if t0 <=s 0 then
-                goto .L119
+                goto .L127
             end
             t0 = mem64[stack + frame.l6]
             if t0 ~= 0 then
-                goto .L118
+                goto .L126
             end
-            .L119:
+            .L127:
             goto .ret
-            .L118:
-        // @loc panel_ui.hydro:880
+            .L126:
+        // @loc panel_ui.hydro:911
             t0 = mem64[stack + frame.l1]
             t1 = mem64[stack + frame.l3]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:881
+        // @loc panel_ui.hydro:912
             t0 = mem64[stack + frame.l1]
             t1 = mem64[stack + frame.l3]
             t0 += t1
@@ -5587,13 +5832,13 @@ draw_radial_light:
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc panel_ui.hydro:882
+        // @loc panel_ui.hydro:913
             t0 = mem64[stack + frame.l2]
             t1 = mem64[stack + frame.l4]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:883
+        // @loc panel_ui.hydro:914
             t0 = mem64[stack + frame.l2]
             t1 = mem64[stack + frame.l4]
             t0 += t1
@@ -5601,7 +5846,7 @@ draw_radial_light:
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:884
+        // @loc panel_ui.hydro:915
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l0]
@@ -5613,7 +5858,7 @@ draw_radial_light:
             t0 = smem32[t0 + 24]
             mem64[stack + frame.l7] = t0
             end
-        // @loc panel_ui.hydro:885
+        // @loc panel_ui.hydro:916
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l0]
@@ -5625,7 +5870,7 @@ draw_radial_light:
             t0 = smem32[t0 + 28]
             mem64[stack + frame.l9] = t0
             end
-        // @loc panel_ui.hydro:886
+        // @loc panel_ui.hydro:917
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l0]
@@ -5637,7 +5882,7 @@ draw_radial_light:
             t0 = smem32[t0 + 32]
             mem64[stack + frame.l8] = t0
             end
-        // @loc panel_ui.hydro:887
+        // @loc panel_ui.hydro:918
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l0]
@@ -5649,19 +5894,19 @@ draw_radial_light:
             t0 = smem32[t0 + 36]
             mem64[stack + frame.l10] = t0
             end
-        // @loc panel_ui.hydro:888
+        // @loc panel_ui.hydro:919
             t0 = mem64[stack + frame.l7]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l7] = t0
             end
-        // @loc panel_ui.hydro:889
+        // @loc panel_ui.hydro:920
             t0 = mem64[stack + frame.l9]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l9] = t0
             end
-        // @loc panel_ui.hydro:890
+        // @loc panel_ui.hydro:921
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l0]
@@ -5675,7 +5920,7 @@ draw_radial_light:
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
             end
-        // @loc panel_ui.hydro:891
+        // @loc panel_ui.hydro:922
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l0]
@@ -5689,21 +5934,21 @@ draw_radial_light:
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
             end
-        // @loc panel_ui.hydro:892
+        // @loc panel_ui.hydro:923
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.l8]
             if t0 >=s t1 then
-                goto .L121
+                goto .L129
             end
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.l10]
             if t0 <s t1 then
-                goto .L120
+                goto .L128
             end
-            .L121:
+            .L129:
             goto .ret
-            .L120:
-        // @loc panel_ui.hydro:894
+            .L128:
+        // @loc panel_ui.hydro:925
             movi @t0, 65536
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l3]
@@ -5727,7 +5972,7 @@ draw_radial_light:
                 end
             end
             mem64[stack + frame.l11] = t0
-        // @loc panel_ui.hydro:895
+        // @loc panel_ui.hydro:926
             movi @t0, 65536
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l4]
@@ -5751,19 +5996,19 @@ draw_radial_light:
                 end
             end
             mem64[stack + frame.l12] = t0
-        // @loc panel_ui.hydro:896
+        // @loc panel_ui.hydro:927
             t0 = mem64[stack + frame.l11]
             if t0 == 0 then
             t0 = 1
             mem64[stack + frame.l11] = t0
             end
-        // @loc panel_ui.hydro:897
+        // @loc panel_ui.hydro:928
             t0 = mem64[stack + frame.l12]
             if t0 == 0 then
             t0 = 1
             mem64[stack + frame.l12] = t0
             end
-        // @loc panel_ui.hydro:899
+        // @loc panel_ui.hydro:930
             movi @t0, 4278190080
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -5773,61 +6018,61 @@ draw_radial_light:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             mem64[stack + frame.l13] = t0
-        // @loc panel_ui.hydro:900
+        // @loc panel_ui.hydro:931
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 16]
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:901
+        // @loc panel_ui.hydro:932
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             mem64[stack + frame.l15] = t0
-        // @loc panel_ui.hydro:902
+        // @loc panel_ui.hydro:933
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.l16] = t0
-        // @loc panel_ui.hydro:903
-            .L122:
+        // @loc panel_ui.hydro:934
+            .L130:
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.l10]
             if t0 >=s t1 then
-                goto .L123
+                goto .L131
             end
-        // @loc panel_ui.hydro:904
+        // @loc panel_ui.hydro:935
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.l2]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc panel_ui.hydro:905
+        // @loc panel_ui.hydro:936
             t0 = mem64[stack + frame.l17]
             t1 = mem64[stack + frame.l17]
             t0 *= t1
             t1 = mem64[stack + frame.l12]
             t0 *= t1
             mem64[stack + frame.l18] = t0
-        // @loc panel_ui.hydro:906
+        // @loc panel_ui.hydro:937
             t0 = mem64[stack + frame.l18]
             movi @t1, 65536
             if t0 <u t1 then
-        // @loc panel_ui.hydro:907
+        // @loc panel_ui.hydro:938
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.l14]
             t0 *= t1
             mem64[stack + frame.l19] = t0
-        // @loc panel_ui.hydro:908
+        // @loc panel_ui.hydro:939
             r_s0 = mem64[stack + frame.l7]
-        // @loc panel_ui.hydro:909
-            .L124:
+        // @loc panel_ui.hydro:940
+            .L132:
             t0 = mem64[stack + frame.l8]
             if r_s0 >=s t0 then
-                goto .L125
+                goto .L133
             end
-        // @loc panel_ui.hydro:910
+        // @loc panel_ui.hydro:941
             t0 := r_s0
             t1 = mem64[stack + frame.l1]
             t0 -= t1
             t0 = sext32(t0)
             r_s2 := t0
-        // @loc panel_ui.hydro:911
+        // @loc panel_ui.hydro:942
             t0 = mem64[stack + frame.l18]
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -5838,21 +6083,21 @@ draw_radial_light:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
-        // @loc panel_ui.hydro:912
+        // @loc panel_ui.hydro:943
             movi @t0, 65536
             if r_s3 <u t0 then
-        // @loc panel_ui.hydro:913
+        // @loc panel_ui.hydro:944
             movi @t0, 65536
             t0 -= r_s3
             t0 >>= 8
             r_s1 := t0
-        // @loc panel_ui.hydro:914
+        // @loc panel_ui.hydro:945
             t0 := r_s1
             t0 *= r_s1
             t0 *= r_s1
             t0 >>= 16
             mem64[stack + frame.l24] = t0
-        // @loc panel_ui.hydro:915
+        // @loc panel_ui.hydro:946
             t0 = mem64[stack + frame.l24]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l6]
@@ -5863,9 +6108,9 @@ draw_radial_light:
             t0 >>= 8
             t0:32 := t0:32
             r_s4 := t0
-        // @loc panel_ui.hydro:916
+        // @loc panel_ui.hydro:947
             if r_s4 >u 0 then
-        // @loc panel_ui.hydro:917
+        // @loc panel_ui.hydro:948
             t0 = mem64[stack + frame.l19]
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -5873,7 +6118,7 @@ draw_radial_light:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l26] = t0
-        // @loc panel_ui.hydro:918
+        // @loc panel_ui.hydro:949
             t0 = mem64[stack + frame.l15]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l26]
@@ -5894,30 +6139,30 @@ draw_radial_light:
             mem32[t1] = t0
             end
             end
-        // @loc panel_ui.hydro:921
+        // @loc panel_ui.hydro:952
             r_s0 += 1
             r_s0 = sext32(r_s0)
-            goto .L124
-            .L125:
+            goto .L132
+            .L133:
             end
-        // @loc panel_ui.hydro:924
+        // @loc panel_ui.hydro:955
             t0 = mem64[stack + frame.l16]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
-            goto .L122
-            .L123:
+            goto .L130
+            .L131:
         .ret:
         end
         ret
     end
 
-// @hydro-local utf8_step ptr const*u8 panel_ui.hydro 928 1 4 0 8 7
-// @hydro-local utf8_step pos u64 panel_ui.hydro 928 1 1 0 8 7
-// @hydro-local utf8_step len u64 panel_ui.hydro 928 1 2 0 8 7
-// @hydro-local utf8_step b u8 panel_ui.hydro 930 1 3 0 1 6
-// @hydro-local utf8_step n u64 panel_ui.hydro 931 1 0 0 8 6
-// @loc panel_ui.hydro:928
+// @hydro-local utf8_step ptr const*u8 panel_ui.hydro 959 1 4 0 8 7
+// @hydro-local utf8_step pos u64 panel_ui.hydro 959 1 1 0 8 7
+// @hydro-local utf8_step len u64 panel_ui.hydro 959 1 2 0 8 7
+// @hydro-local utf8_step b u8 panel_ui.hydro 961 1 3 0 1 6
+// @hydro-local utf8_step n u64 panel_ui.hydro 962 1 0 0 8 6
+// @loc panel_ui.hydro:959
 align 4
 utf8_step:
     do
@@ -5929,35 +6174,35 @@ utf8_step:
             r_s4 := a0
             r_s1 := a1
             r_s2 := a2
-        // @loc panel_ui.hydro:929
+        // @loc panel_ui.hydro:960
             if r_s1 >=u r_s2 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc panel_ui.hydro:930
+        // @loc panel_ui.hydro:961
             t0 = mem8[r_s4 + r_s1]
             r_s3 := t0
-        // @loc panel_ui.hydro:931
+        // @loc panel_ui.hydro:962
             r_s0 = 1
-        // @loc panel_ui.hydro:932
+        // @loc panel_ui.hydro:963
             if r_s3 >=u 240 then
-        // @loc panel_ui.hydro:933
+        // @loc panel_ui.hydro:964
             r_s0 = 4
             else
-        // @loc panel_ui.hydro:934
+        // @loc panel_ui.hydro:965
             if r_s3 >=u 224 then
-        // @loc panel_ui.hydro:935
+        // @loc panel_ui.hydro:966
             r_s0 = 3
             else
-        // @loc panel_ui.hydro:936
+        // @loc panel_ui.hydro:967
             if r_s3 >=u 192 then
-        // @loc panel_ui.hydro:937
+        // @loc panel_ui.hydro:968
             r_s0 = 2
             end
             end
             end
-        // @loc panel_ui.hydro:939
+        // @loc panel_ui.hydro:970
             t0 := r_s1
             t0 += r_s0
             if t0 >u r_s2 then
@@ -5965,7 +6210,7 @@ utf8_step:
             t0 -= r_s1
             r_s0 := t0
             end
-        // @loc panel_ui.hydro:940
+        // @loc panel_ui.hydro:971
             t0 := r_s0
             r0 := t0
         .ret:
@@ -5973,40 +6218,40 @@ utf8_step:
         ret
     end
 
-// @hydro-local draw_text env const*RenderEnv panel_ui.hydro 943 0 0 0 8 3
-// @hydro-local draw_text r const*Rect panel_ui.hydro 943 1 1 0 8 7
-// @hydro-local draw_text ts const*TextStyle panel_ui.hydro 943 0 0 8 8 3
-// @hydro-local draw_text ptr const*u8 panel_ui.hydro 943 1 3 0 8 7
-// @hydro-local draw_text len u64 panel_ui.hydro 943 0 0 16 8 3
-// @hydro-local draw_text s *blit.BlitSurface panel_ui.hydro 947 1 2 0 8 6
-// @hydro-local draw_text old_cx0 i32 panel_ui.hydro 948 0 0 24 4 2
-// @hydro-local draw_text old_cy0 i32 panel_ui.hydro 949 0 0 32 4 2
-// @hydro-local draw_text old_cx1 i32 panel_ui.hydro 950 0 0 40 4 2
-// @hydro-local draw_text old_cy1 i32 panel_ui.hydro 951 0 0 48 4 2
-// @hydro-local draw_text nx0 i32 panel_ui.hydro 953 0 0 56 4 2
-// @hydro-local draw_text ny0 i32 panel_ui.hydro 954 0 0 64 4 2
-// @hydro-local draw_text nx1 i32 panel_ui.hydro 955 0 0 72 4 2
-// @hydro-local draw_text ny1 i32 panel_ui.hydro 956 0 0 80 4 2
-// @hydro-local draw_text ppem u32 panel_ui.hydro 968 0 0 88 4 2
-// @hydro-local draw_text lm font.LineMetrics panel_ui.hydro 969 0 0 96 24 2
-// @hydro-local draw_text asc i32 panel_ui.hydro 970 0 0 120 4 2
-// @hydro-local draw_text lh i32 panel_ui.hydro 971 0 0 128 4 2
-// @hydro-local draw_text base_y i32 panel_ui.hydro 976 0 0 136 4 2
-// @hydro-local draw_text dp font.DrawParams panel_ui.hydro 978 0 0 144 32 2
-// @hydro-local draw_text tw_px i32 panel_ui.hydro 986 0 0 176 4 2
-// @hydro-local draw_text tx i32 panel_ui.hydro 987 0 0 184 4 2
-// @hydro-local draw_text draw_len u64 panel_ui.hydro 988 0 0 192 8 2
-// @hydro-local draw_text use_ell bool panel_ui.hydro 989 0 0 200 1 2
-// @hydro-local draw_text ell [3]u8 panel_ui.hydro 990 0 0 208 3 2
-// @hydro-local draw_text ell_w i32 panel_ui.hydro 997 0 0 216 4 2
-// @hydro-local draw_text avail i32 panel_ui.hydro 999 0 0 224 4 2
-// @hydro-local draw_text fit u64 panel_ui.hydro 1000 1 0 0 8 6
-// @hydro-local draw_text step u64 panel_ui.hydro 1002 1 4 0 8 6
-// @hydro-local draw_text sw i32 panel_ui.hydro 1004 0 0 232 4 2
-// @hydro-local draw_text sh_off i32 panel_ui.hydro 1019 0 0 240 4 2
-// @hydro-local draw_text sh_end_q6 i32 panel_ui.hydro 1023 0 0 248 4 2
-// @hydro-local draw_text end_q6 i32 panel_ui.hydro 1036 0 0 256 4 2
-// @loc panel_ui.hydro:943
+// @hydro-local draw_text env const*RenderEnv panel_ui.hydro 974 0 0 0 8 3
+// @hydro-local draw_text r const*Rect panel_ui.hydro 974 1 1 0 8 7
+// @hydro-local draw_text ts const*TextStyle panel_ui.hydro 974 0 0 8 8 3
+// @hydro-local draw_text ptr const*u8 panel_ui.hydro 974 1 3 0 8 7
+// @hydro-local draw_text len u64 panel_ui.hydro 974 0 0 16 8 3
+// @hydro-local draw_text s *blit.BlitSurface panel_ui.hydro 978 1 2 0 8 6
+// @hydro-local draw_text old_cx0 i32 panel_ui.hydro 979 0 0 24 4 2
+// @hydro-local draw_text old_cy0 i32 panel_ui.hydro 980 0 0 32 4 2
+// @hydro-local draw_text old_cx1 i32 panel_ui.hydro 981 0 0 40 4 2
+// @hydro-local draw_text old_cy1 i32 panel_ui.hydro 982 0 0 48 4 2
+// @hydro-local draw_text nx0 i32 panel_ui.hydro 984 0 0 56 4 2
+// @hydro-local draw_text ny0 i32 panel_ui.hydro 985 0 0 64 4 2
+// @hydro-local draw_text nx1 i32 panel_ui.hydro 986 0 0 72 4 2
+// @hydro-local draw_text ny1 i32 panel_ui.hydro 987 0 0 80 4 2
+// @hydro-local draw_text ppem u32 panel_ui.hydro 999 0 0 88 4 2
+// @hydro-local draw_text lm font.LineMetrics panel_ui.hydro 1000 0 0 96 24 2
+// @hydro-local draw_text asc i32 panel_ui.hydro 1001 0 0 120 4 2
+// @hydro-local draw_text lh i32 panel_ui.hydro 1002 0 0 128 4 2
+// @hydro-local draw_text base_y i32 panel_ui.hydro 1007 0 0 136 4 2
+// @hydro-local draw_text dp font.DrawParams panel_ui.hydro 1009 0 0 144 32 2
+// @hydro-local draw_text tw_px i32 panel_ui.hydro 1017 0 0 176 4 2
+// @hydro-local draw_text tx i32 panel_ui.hydro 1018 0 0 184 4 2
+// @hydro-local draw_text draw_len u64 panel_ui.hydro 1019 0 0 192 8 2
+// @hydro-local draw_text use_ell bool panel_ui.hydro 1020 0 0 200 1 2
+// @hydro-local draw_text ell [3]u8 panel_ui.hydro 1021 0 0 208 3 2
+// @hydro-local draw_text ell_w i32 panel_ui.hydro 1028 0 0 216 4 2
+// @hydro-local draw_text avail i32 panel_ui.hydro 1030 0 0 224 4 2
+// @hydro-local draw_text fit u64 panel_ui.hydro 1031 1 0 0 8 6
+// @hydro-local draw_text step u64 panel_ui.hydro 1033 1 4 0 8 6
+// @hydro-local draw_text sw i32 panel_ui.hydro 1035 0 0 232 4 2
+// @hydro-local draw_text sh_off i32 panel_ui.hydro 1050 0 0 240 4 2
+// @hydro-local draw_text sh_end_q6 i32 panel_ui.hydro 1054 0 0 248 4 2
+// @hydro-local draw_text end_q6 i32 panel_ui.hydro 1067 0 0 256 4 2
+// @loc panel_ui.hydro:974
 align 4
 draw_text:
     do
@@ -6027,54 +6272,54 @@ draw_text:
             r_s1 := a1
             mem64[stack + frame.l2] = a2
             r_s3 := a3
-        // @loc panel_ui.hydro:944
+        // @loc panel_ui.hydro:975
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             if t0 == 0 then
-                goto .L127
+                goto .L135
             end
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
-                goto .L126
+                goto .L134
             end
-            .L127:
+            .L135:
             goto .ret
-            .L126:
-        // @loc panel_ui.hydro:945
+            .L134:
+        // @loc panel_ui.hydro:976
             t0 = smem32[r_s1 + 8]
             if t0 <=s 0 then
-                goto .L129
+                goto .L137
             end
             t0 = smem32[r_s1 + 12]
             if t0 >s 0 then
-                goto .L128
+                goto .L136
             end
-            .L129:
+            .L137:
             goto .ret
-            .L128:
-        // @loc panel_ui.hydro:947
+            .L136:
+        // @loc panel_ui.hydro:978
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             r_s2 := t0
-        // @loc panel_ui.hydro:948
+        // @loc panel_ui.hydro:979
             t0 = smem32[r_s2 + 24]
             mem64[stack + frame.l6] = t0
-        // @loc panel_ui.hydro:949
+        // @loc panel_ui.hydro:980
             t0 = smem32[r_s2 + 28]
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:950
+        // @loc panel_ui.hydro:981
             t0 = smem32[r_s2 + 32]
             mem64[stack + frame.l8] = t0
-        // @loc panel_ui.hydro:951
+        // @loc panel_ui.hydro:982
             t0 = smem32[r_s2 + 36]
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:953
+        // @loc panel_ui.hydro:984
             t0 = smem32[r_s1]
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:954
+        // @loc panel_ui.hydro:985
             t0 = smem32[r_s1 + 4]
             mem64[stack + frame.l11] = t0
-        // @loc panel_ui.hydro:955
+        // @loc panel_ui.hydro:986
             t0 = smem32[r_s1]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s1 + 8]
@@ -6083,7 +6328,7 @@ draw_text:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc panel_ui.hydro:956
+        // @loc panel_ui.hydro:987
             t0 = smem32[r_s1 + 4]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s1 + 12]
@@ -6092,61 +6337,61 @@ draw_text:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc panel_ui.hydro:957
+        // @loc panel_ui.hydro:988
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.l6]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.l10] = t0
             end
-        // @loc panel_ui.hydro:958
+        // @loc panel_ui.hydro:989
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.l7]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.l11] = t0
             end
-        // @loc panel_ui.hydro:959
+        // @loc panel_ui.hydro:990
             t0 = mem64[stack + frame.l12]
             t1 = mem64[stack + frame.l8]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.l12] = t0
             end
-        // @loc panel_ui.hydro:960
+        // @loc panel_ui.hydro:991
             t0 = mem64[stack + frame.l13]
             t1 = mem64[stack + frame.l9]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.l13] = t0
             end
-        // @loc panel_ui.hydro:961
+        // @loc panel_ui.hydro:992
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.l12]
             if t0 >=s t1 then
-                goto .L131
+                goto .L139
             end
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.l13]
             if t0 <s t1 then
-                goto .L130
+                goto .L138
             end
-            .L131:
+            .L139:
             goto .ret
-            .L130:
-        // @loc panel_ui.hydro:963
+            .L138:
+        // @loc panel_ui.hydro:994
             t0 = mem64[stack + frame.l10]
             mem32[r_s2 + 24] = t0
-        // @loc panel_ui.hydro:964
+        // @loc panel_ui.hydro:995
             t0 = mem64[stack + frame.l11]
             mem32[r_s2 + 28] = t0
-        // @loc panel_ui.hydro:965
+        // @loc panel_ui.hydro:996
             t0 = mem64[stack + frame.l12]
             mem32[r_s2 + 32] = t0
-        // @loc panel_ui.hydro:966
+        // @loc panel_ui.hydro:997
             t0 = mem64[stack + frame.l13]
             mem32[r_s2 + 36] = t0
-        // @loc panel_ui.hydro:968
+        // @loc panel_ui.hydro:999
             t0 = mem64[stack + frame.l2]
             t0 = mem32[t0 + 4]
             a0 := t0
@@ -6157,18 +6402,18 @@ draw_text:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:969
-        // @loc panel_ui.hydro:970
+        // @loc panel_ui.hydro:1000
+        // @loc panel_ui.hydro:1001
             t0 = mem64[stack + frame.l14]
             t0 >>= 6
             t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
-        // @loc panel_ui.hydro:971
+        // @loc panel_ui.hydro:1002
             t0 = mem64[stack + frame.l16]
             t0 += 4
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc panel_ui.hydro:972
+        // @loc panel_ui.hydro:1003
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6181,11 +6426,11 @@ draw_text:
             invoke font.line_metrics
             t0 := r0
             if t0 == 0 then
-        // @loc panel_ui.hydro:973
+        // @loc panel_ui.hydro:1004
             addr_stack @t0, frame.l15
             t0 = smem32[t0]
             mem64[stack + frame.l16] = t0
-        // @loc panel_ui.hydro:974
+        // @loc panel_ui.hydro:1005
             addr_stack @t0, frame.l15
             t0 = smem32[t0 + 8]
             if t0 >s 0 then
@@ -6194,7 +6439,7 @@ draw_text:
             mem64[stack + frame.l17] = t0
             end
             end
-        // @loc panel_ui.hydro:976
+        // @loc panel_ui.hydro:1007
             t0 = smem32[r_s1 + 4]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s1 + 12]
@@ -6210,7 +6455,7 @@ draw_text:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-        // @loc panel_ui.hydro:978
+        // @loc panel_ui.hydro:1009
             addr_stack @t0, frame.l19
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -6236,7 +6481,7 @@ draw_text:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc panel_ui.hydro:986
+        // @loc panel_ui.hydro:1017
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6251,17 +6496,17 @@ draw_text:
             t0 = sext32(t0)
             t0 >>>= 6
             mem64[stack + frame.l20] = t0
-        // @loc panel_ui.hydro:987
+        // @loc panel_ui.hydro:1018
             t0 = smem32[r_s1]
             mem64[stack + frame.l21] = t0
-        // @loc panel_ui.hydro:988
+        // @loc panel_ui.hydro:1019
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:989
+        // @loc panel_ui.hydro:1020
             t0 = 0
             mem64[stack + frame.l23] = t0
-        // @loc panel_ui.hydro:990
-        // @loc panel_ui.hydro:991
+        // @loc panel_ui.hydro:1021
+        // @loc panel_ui.hydro:1022
             addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -6271,7 +6516,7 @@ draw_text:
             t0 = 226
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc panel_ui.hydro:992
+        // @loc panel_ui.hydro:1023
             addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -6281,7 +6526,7 @@ draw_text:
             t0 = 128
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc panel_ui.hydro:993
+        // @loc panel_ui.hydro:1024
             addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -6291,17 +6536,17 @@ draw_text:
             t0 = 166
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc panel_ui.hydro:995
+        // @loc panel_ui.hydro:1026
             t0 = mem64[stack + frame.l20]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s1 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
-        // @loc panel_ui.hydro:996
+        // @loc panel_ui.hydro:1027
             t0 = smem32[r_s1]
             mem64[stack + frame.l21] = t0
-        // @loc panel_ui.hydro:997
+        // @loc panel_ui.hydro:1028
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6321,39 +6566,39 @@ draw_text:
             t0 = sext32(t0)
             t0 >>>= 6
             mem64[stack + frame.l25] = t0
-        // @loc panel_ui.hydro:998
+        // @loc panel_ui.hydro:1029
             t0 = mem64[stack + frame.l25]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s1 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <=s t1 then
-        // @loc panel_ui.hydro:999
+        // @loc panel_ui.hydro:1030
             t0 = smem32[r_s1 + 8]
             t1 = mem64[stack + frame.l25]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l26] = t0
-        // @loc panel_ui.hydro:1000
+        // @loc panel_ui.hydro:1031
             r_s0 = 0
-        // @loc panel_ui.hydro:1001
-            .L132:
+        // @loc panel_ui.hydro:1032
+            .L140:
             t0 = mem64[stack + frame.l4]
             if r_s0 >=u t0 then
-                goto .L133
+                goto .L141
             end
-        // @loc panel_ui.hydro:1002
+        // @loc panel_ui.hydro:1033
             a0 := r_s3
             a1 := r_s0
             a2 = mem64[stack + frame.l4]
             invoke utf8_step
             t0 := r0
             r_s4 := t0
-        // @loc panel_ui.hydro:1003
+        // @loc panel_ui.hydro:1034
             if r_s4 == 0 then
-            goto .L133
+            goto .L141
             end
-        // @loc panel_ui.hydro:1004
+        // @loc panel_ui.hydro:1035
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6370,46 +6615,46 @@ draw_text:
             t0 = sext32(t0)
             t0 >>>= 6
             mem64[stack + frame.l29] = t0
-        // @loc panel_ui.hydro:1005
+        // @loc panel_ui.hydro:1036
             t0 = mem64[stack + frame.l29]
             t1 = mem64[stack + frame.l26]
             if t0 >s t1 then
-            goto .L133
+            goto .L141
             end
-        // @loc panel_ui.hydro:1006
+        // @loc panel_ui.hydro:1037
             r_s0 += r_s4
-            goto .L132
-            .L133:
-        // @loc panel_ui.hydro:1008
-            .L134:
+            goto .L140
+            .L141:
+        // @loc panel_ui.hydro:1039
+            .L142:
             if r_s0 <=u 0 then
-                goto .L135
+                goto .L143
             end
             t0 := r_s0
             t0 -= 1
             t0 = mem8[r_s3 + t0]
             if t0 ~= 32 then
-                goto .L135
+                goto .L143
             end
-        // @loc panel_ui.hydro:1009
+        // @loc panel_ui.hydro:1040
             r_s0 -= 1
-            goto .L134
-            .L135:
-        // @loc panel_ui.hydro:1011
+            goto .L142
+            .L143:
+        // @loc panel_ui.hydro:1042
             t0 := r_s0
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:1012
+        // @loc panel_ui.hydro:1043
             t0 = 1
             mem64[stack + frame.l23] = t0
             end
             else
-        // @loc panel_ui.hydro:1014
+        // @loc panel_ui.hydro:1045
             t0 = mem64[stack + frame.l2]
             t0 = mem32[t0 + 16]
             t1 = 2
             t0 &= t1
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1015
+        // @loc panel_ui.hydro:1046
             t0 = smem32[r_s1]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s1 + 8]
@@ -6424,13 +6669,13 @@ draw_text:
             mem64[stack + frame.l21] = t0
             end
             end
-        // @loc panel_ui.hydro:1018
+        // @loc panel_ui.hydro:1049
             t0 = mem64[stack + frame.l2]
             t0 = mem32[t0 + 16]
             t1 = 1
             t0 &= t1
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1019
+        // @loc panel_ui.hydro:1050
             a0 = 1
             t0 = mem64[stack + frame.l2]
             t0 = mem32[t0 + 8]
@@ -6439,7 +6684,7 @@ draw_text:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l30] = t0
-        // @loc panel_ui.hydro:1020
+        // @loc panel_ui.hydro:1051
             addr_stack @t0, frame.l19
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -6448,7 +6693,7 @@ draw_text:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1021
+        // @loc panel_ui.hydro:1052
             addr_stack @t0, frame.l19
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -6458,21 +6703,21 @@ draw_text:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1022
+        // @loc panel_ui.hydro:1053
             addr_stack @t0, frame.l19
             t0 += 16
             mem64[stack + frame.e0] = t0
             movi @t0, 3087007744
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1023
+        // @loc panel_ui.hydro:1054
             addr_stack @t0, frame.l19
             t0 = smem32[t0 + 8]
             mem64[stack + frame.l31] = t0
-        // @loc panel_ui.hydro:1024
+        // @loc panel_ui.hydro:1055
             t0 = mem64[stack + frame.l22]
             if t0 >u 0 then
-        // @loc panel_ui.hydro:1025
+        // @loc panel_ui.hydro:1056
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6493,17 +6738,17 @@ draw_text:
             t0 = sext32(t0)
             mem64[stack + frame.l31] = t0
             end
-        // @loc panel_ui.hydro:1027
+        // @loc panel_ui.hydro:1058
             t0 = mem64[stack + frame.l23]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1028
+        // @loc panel_ui.hydro:1059
             addr_stack @t0, frame.l19
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l31]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1029
+        // @loc panel_ui.hydro:1060
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6529,7 +6774,7 @@ draw_text:
             t0 = sext32(t0)
             end
             end
-        // @loc panel_ui.hydro:1033
+        // @loc panel_ui.hydro:1064
             addr_stack @t0, frame.l19
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -6538,14 +6783,14 @@ draw_text:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1034
+        // @loc panel_ui.hydro:1065
             addr_stack @t0, frame.l19
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l18]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1035
+        // @loc panel_ui.hydro:1066
             addr_stack @t0, frame.l19
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -6553,14 +6798,14 @@ draw_text:
             t0 = mem32[t0 + 12]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1036
+        // @loc panel_ui.hydro:1067
             addr_stack @t0, frame.l19
             t0 = smem32[t0 + 8]
             mem64[stack + frame.l32] = t0
-        // @loc panel_ui.hydro:1037
+        // @loc panel_ui.hydro:1068
             t0 = mem64[stack + frame.l22]
             if t0 >u 0 then
-        // @loc panel_ui.hydro:1038
+        // @loc panel_ui.hydro:1069
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6581,17 +6826,17 @@ draw_text:
             t0 = sext32(t0)
             mem64[stack + frame.l32] = t0
             end
-        // @loc panel_ui.hydro:1040
+        // @loc panel_ui.hydro:1071
             t0 = mem64[stack + frame.l23]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1041
+        // @loc panel_ui.hydro:1072
             addr_stack @t0, frame.l19
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l32]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1042
+        // @loc panel_ui.hydro:1073
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 8]
             a0 := t0
@@ -6616,16 +6861,16 @@ draw_text:
             t0 := r0
             t0 = sext32(t0)
             end
-        // @loc panel_ui.hydro:1045
+        // @loc panel_ui.hydro:1076
             t0 = mem64[stack + frame.l6]
             mem32[r_s2 + 24] = t0
-        // @loc panel_ui.hydro:1046
+        // @loc panel_ui.hydro:1077
             t0 = mem64[stack + frame.l7]
             mem32[r_s2 + 28] = t0
-        // @loc panel_ui.hydro:1047
+        // @loc panel_ui.hydro:1078
             t0 = mem64[stack + frame.l8]
             mem32[r_s2 + 32] = t0
-        // @loc panel_ui.hydro:1048
+        // @loc panel_ui.hydro:1079
             t0 = mem64[stack + frame.l9]
             mem32[r_s2 + 36] = t0
         .ret:
@@ -6633,28 +6878,28 @@ draw_text:
         ret
     end
 
-// @hydro-local draw_text_wrapped2 env const*RenderEnv panel_ui.hydro 1051 1 4 0 8 7
-// @hydro-local draw_text_wrapped2 r const*Rect panel_ui.hydro 1051 1 0 0 8 7
-// @hydro-local draw_text_wrapped2 ts const*TextStyle panel_ui.hydro 1051 0 0 0 8 3
-// @hydro-local draw_text_wrapped2 ptr const*u8 panel_ui.hydro 1051 1 3 0 8 7
-// @hydro-local draw_text_wrapped2 len u64 panel_ui.hydro 1051 0 0 8 8 3
-// @hydro-local draw_text_wrapped2 ppem u32 panel_ui.hydro 1055 0 0 16 4 2
-// @hydro-local draw_text_wrapped2 dp font.DrawParams panel_ui.hydro 1056 0 0 24 32 2
-// @hydro-local draw_text_wrapped2 tw_px i32 panel_ui.hydro 1061 0 0 56 4 2
-// @hydro-local draw_text_wrapped2 split u64 panel_ui.hydro 1068 0 0 64 8 2
-// @hydro-local draw_text_wrapped2 i u64 panel_ui.hydro 1069 1 1 0 8 4
-// @hydro-local draw_text_wrapped2 w1 i32 panel_ui.hydro 1071 0 0 72 4 2
-// @hydro-local draw_text_wrapped2 l2_start u64 panel_ui.hydro 1085 1 2 0 8 6
-// @hydro-local draw_text_wrapped2 l2_len u64 panel_ui.hydro 1093 0 0 80 8 2
-// @hydro-local draw_text_wrapped2 lm font.LineMetrics panel_ui.hydro 1095 0 0 88 24 2
-// @hydro-local draw_text_wrapped2 lh i32 panel_ui.hydro 1096 0 0 112 4 2
-// @hydro-local draw_text_wrapped2 r1 Rect panel_ui.hydro 1101 0 0 120 16 2
-// @hydro-local draw_text_wrapped2 r2 Rect panel_ui.hydro 1102 0 0 136 16 2
-// @hydro-local draw_text_wrapped2 total_h i32 panel_ui.hydro 1103 0 0 152 4 2
-// @hydro-local draw_text_wrapped2 y0 i32 panel_ui.hydro 1105 0 0 160 4 2
-// @hydro-local draw_text_wrapped2 half_h i32 panel_ui.hydro 1109 0 0 168 4 2
-// @hydro-local draw_text_wrapped2 ts2 TextStyle panel_ui.hydro 1114 0 0 176 20 2
-// @loc panel_ui.hydro:1051
+// @hydro-local draw_text_wrapped2 env const*RenderEnv panel_ui.hydro 1082 1 4 0 8 7
+// @hydro-local draw_text_wrapped2 r const*Rect panel_ui.hydro 1082 1 0 0 8 7
+// @hydro-local draw_text_wrapped2 ts const*TextStyle panel_ui.hydro 1082 0 0 0 8 3
+// @hydro-local draw_text_wrapped2 ptr const*u8 panel_ui.hydro 1082 1 3 0 8 7
+// @hydro-local draw_text_wrapped2 len u64 panel_ui.hydro 1082 0 0 8 8 3
+// @hydro-local draw_text_wrapped2 ppem u32 panel_ui.hydro 1086 0 0 16 4 2
+// @hydro-local draw_text_wrapped2 dp font.DrawParams panel_ui.hydro 1087 0 0 24 32 2
+// @hydro-local draw_text_wrapped2 tw_px i32 panel_ui.hydro 1092 0 0 56 4 2
+// @hydro-local draw_text_wrapped2 split u64 panel_ui.hydro 1099 0 0 64 8 2
+// @hydro-local draw_text_wrapped2 i u64 panel_ui.hydro 1100 1 1 0 8 4
+// @hydro-local draw_text_wrapped2 w1 i32 panel_ui.hydro 1102 0 0 72 4 2
+// @hydro-local draw_text_wrapped2 l2_start u64 panel_ui.hydro 1116 1 2 0 8 6
+// @hydro-local draw_text_wrapped2 l2_len u64 panel_ui.hydro 1124 0 0 80 8 2
+// @hydro-local draw_text_wrapped2 lm font.LineMetrics panel_ui.hydro 1126 0 0 88 24 2
+// @hydro-local draw_text_wrapped2 lh i32 panel_ui.hydro 1127 0 0 112 4 2
+// @hydro-local draw_text_wrapped2 r1 Rect panel_ui.hydro 1132 0 0 120 16 2
+// @hydro-local draw_text_wrapped2 r2 Rect panel_ui.hydro 1133 0 0 136 16 2
+// @hydro-local draw_text_wrapped2 total_h i32 panel_ui.hydro 1134 0 0 152 4 2
+// @hydro-local draw_text_wrapped2 y0 i32 panel_ui.hydro 1136 0 0 160 4 2
+// @hydro-local draw_text_wrapped2 half_h i32 panel_ui.hydro 1140 0 0 168 4 2
+// @hydro-local draw_text_wrapped2 ts2 TextStyle panel_ui.hydro 1145 0 0 176 20 2
+// @loc panel_ui.hydro:1082
 align 4
 draw_text_wrapped2:
     do
@@ -6675,31 +6920,31 @@ draw_text_wrapped2:
             r_s0 := a1
             mem64[stack + frame.l2] = a2
             r_s3 := a3
-        // @loc panel_ui.hydro:1052
+        // @loc panel_ui.hydro:1083
             t0 = mem64[r_s4 + 8]
             if t0 == 0 then
-                goto .L137
+                goto .L145
             end
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
-                goto .L136
+                goto .L144
             end
-            .L137:
+            .L145:
             goto .ret
-            .L136:
-        // @loc panel_ui.hydro:1053
+            .L144:
+        // @loc panel_ui.hydro:1084
             t0 = smem32[r_s0 + 8]
             if t0 <=s 0 then
-                goto .L139
+                goto .L147
             end
             t0 = smem32[r_s0 + 12]
             if t0 >s 0 then
-                goto .L138
+                goto .L146
             end
-            .L139:
+            .L147:
             goto .ret
-            .L138:
-        // @loc panel_ui.hydro:1055
+            .L146:
+        // @loc panel_ui.hydro:1086
             t0 = mem64[stack + frame.l2]
             t0 = mem32[t0 + 4]
             a0 := t0
@@ -6710,7 +6955,7 @@ draw_text_wrapped2:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l5] = t0
-        // @loc panel_ui.hydro:1056
+        // @loc panel_ui.hydro:1087
             addr_stack @t0, frame.l6
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -6727,7 +6972,7 @@ draw_text_wrapped2:
             t1 = mem64[stack + frame.e0]
             t1 += 4
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1061
+        // @loc panel_ui.hydro:1092
             t0 = mem64[r_s4 + 8]
             a0 := t0
             addr_stack @t0, frame.l6
@@ -6741,14 +6986,14 @@ draw_text_wrapped2:
             t0 = sext32(t0)
             t0 >>>= 6
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:1062
+        // @loc panel_ui.hydro:1093
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <=s t1 then
-        // @loc panel_ui.hydro:1063
+        // @loc panel_ui.hydro:1094
             a0 := r_s4
             a1 := r_s0
             a2 = mem64[stack + frame.l2]
@@ -6762,26 +7007,26 @@ draw_text_wrapped2:
                 mov x4, @t0
             end
             invoke draw_text
-        // @loc panel_ui.hydro:1064
+        // @loc panel_ui.hydro:1095
             goto .ret
             end
-        // @loc panel_ui.hydro:1068
+        // @loc panel_ui.hydro:1099
             t0 = 0
             mem64[stack + frame.l8] = t0
-        // @loc panel_ui.hydro:1069
+        // @loc panel_ui.hydro:1100
             t0 = 1
             r_s1 := t0
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
-            .L140:
+            .L148:
             t1 = mem64[stack + frame.e0]
             if r_s1 >=u t1 then
-                goto .L142
+                goto .L150
             end
-        // @loc panel_ui.hydro:1070
+        // @loc panel_ui.hydro:1101
             t0 = mem8[r_s3 + r_s1]
             if t0 == 32 then
-        // @loc panel_ui.hydro:1071
+        // @loc panel_ui.hydro:1102
             t0 = mem64[r_s4 + 8]
             a0 := t0
             addr_stack @t0, frame.l6
@@ -6795,29 +7040,29 @@ draw_text_wrapped2:
             t0 = sext32(t0)
             t0 >>>= 6
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:1072
+        // @loc panel_ui.hydro:1103
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e1] = t0
             t0 = smem32[r_s0 + 8]
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 <=s t1 then
-        // @loc panel_ui.hydro:1073
+        // @loc panel_ui.hydro:1104
             t0 := r_s1
             mem64[stack + frame.l8] = t0
             else
-        // @loc panel_ui.hydro:1075
-            goto .L142
+        // @loc panel_ui.hydro:1106
+            goto .L150
             end
             end
-            .L141:
+            .L149:
             r_s1 += 1
-            goto .L140
-            .L142:
-        // @loc panel_ui.hydro:1080
+            goto .L148
+            .L150:
+        // @loc panel_ui.hydro:1111
             t0 = mem64[stack + frame.l8]
             if t0 == 0 then
-        // @loc panel_ui.hydro:1081
+        // @loc panel_ui.hydro:1112
             a0 := r_s4
             a1 := r_s0
             a2 = mem64[stack + frame.l2]
@@ -6831,31 +7076,31 @@ draw_text_wrapped2:
                 mov x4, @t0
             end
             invoke draw_text
-        // @loc panel_ui.hydro:1082
+        // @loc panel_ui.hydro:1113
             goto .ret
             end
-        // @loc panel_ui.hydro:1085
+        // @loc panel_ui.hydro:1116
             t0 = mem64[stack + frame.l8]
             t0 += 1
             r_s2 := t0
-        // @loc panel_ui.hydro:1086
-            .L143:
+        // @loc panel_ui.hydro:1117
+            .L151:
             t0 = mem64[stack + frame.l4]
             if r_s2 >=u t0 then
-                goto .L144
+                goto .L152
             end
             t0 = mem8[r_s3 + r_s2]
             if t0 ~= 32 then
-                goto .L144
+                goto .L152
             end
-        // @loc panel_ui.hydro:1087
+        // @loc panel_ui.hydro:1118
             r_s2 += 1
-            goto .L143
-            .L144:
-        // @loc panel_ui.hydro:1089
+            goto .L151
+            .L152:
+        // @loc panel_ui.hydro:1120
             t0 = mem64[stack + frame.l4]
             if r_s2 >=u t0 then
-        // @loc panel_ui.hydro:1090
+        // @loc panel_ui.hydro:1121
             a0 := r_s4
             a1 := r_s0
             a2 = mem64[stack + frame.l2]
@@ -6869,22 +7114,22 @@ draw_text_wrapped2:
                 mov x4, @t0
             end
             invoke draw_text
-        // @loc panel_ui.hydro:1091
+        // @loc panel_ui.hydro:1122
             goto .ret
             end
-        // @loc panel_ui.hydro:1093
+        // @loc panel_ui.hydro:1124
             t0 = mem64[stack + frame.l4]
             t0 -= r_s2
             mem64[stack + frame.l12] = t0
-        // @loc panel_ui.hydro:1095
-        // @loc panel_ui.hydro:1096
+        // @loc panel_ui.hydro:1126
+        // @loc panel_ui.hydro:1127
             t0 = mem64[stack + frame.l5]
             t0 >>= 6
             t0 = sext32(t0)
             t0 += 2
             t0 = sext32(t0)
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:1097
+        // @loc panel_ui.hydro:1128
             t0 = mem64[r_s4 + 8]
             a0 := t0
             t0 = mem64[stack + frame.l2]
@@ -6896,7 +7141,7 @@ draw_text_wrapped2:
             invoke font.line_metrics
             t0 := r0
             if t0 == 0 then
-        // @loc panel_ui.hydro:1098
+        // @loc panel_ui.hydro:1129
             addr_stack @t0, frame.l13
             t0 = smem32[t0 + 8]
             if t0 >s 0 then
@@ -6905,21 +7150,21 @@ draw_text_wrapped2:
             mem64[stack + frame.l14] = t0
             end
             end
-        // @loc panel_ui.hydro:1101
-        // @loc panel_ui.hydro:1102
-        // @loc panel_ui.hydro:1103
+        // @loc panel_ui.hydro:1132
+        // @loc panel_ui.hydro:1133
+        // @loc panel_ui.hydro:1134
             t0 = mem64[stack + frame.l14]
             t0 <<= 1
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc panel_ui.hydro:1104
+        // @loc panel_ui.hydro:1135
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s0 + 12]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <=s t1 then
-        // @loc panel_ui.hydro:1105
+        // @loc panel_ui.hydro:1136
             t0 = smem32[r_s0 + 4]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s0 + 12]
@@ -6932,7 +7177,7 @@ draw_text_wrapped2:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-        // @loc panel_ui.hydro:1106
+        // @loc panel_ui.hydro:1137
             addr_stack @t0, frame.l15
             a0 := t0
             t0 = smem32[r_s0]
@@ -6949,7 +7194,7 @@ draw_text_wrapped2:
                 mov x4, @t0
             end
             invoke set_rect
-        // @loc panel_ui.hydro:1107
+        // @loc panel_ui.hydro:1138
             addr_stack @t0, frame.l16
             a0 := t0
             t0 = smem32[r_s0]
@@ -6971,11 +7216,11 @@ draw_text_wrapped2:
             end
             invoke set_rect
             else
-        // @loc panel_ui.hydro:1109
+        // @loc panel_ui.hydro:1140
             t0 = smem32[r_s0 + 12]
             t0 >>>= 1
             mem64[stack + frame.l19] = t0
-        // @loc panel_ui.hydro:1110
+        // @loc panel_ui.hydro:1141
             addr_stack @t0, frame.l15
             a0 := t0
             t0 = smem32[r_s0]
@@ -6993,7 +7238,7 @@ draw_text_wrapped2:
                 mov x4, @t0
             end
             invoke set_rect
-        // @loc panel_ui.hydro:1111
+        // @loc panel_ui.hydro:1142
             addr_stack @t0, frame.l16
             a0 := t0
             t0 = smem32[r_s0]
@@ -7018,7 +7263,7 @@ draw_text_wrapped2:
             end
             invoke set_rect
             end
-        // @loc panel_ui.hydro:1114
+        // @loc panel_ui.hydro:1145
             addr_stack @t0, frame.l20
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l2]
@@ -7045,7 +7290,7 @@ draw_text_wrapped2:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1121
+        // @loc panel_ui.hydro:1152
             a0 := r_s4
             addr_stack @t0, frame.l15
             a1 := t0
@@ -7061,7 +7306,7 @@ draw_text_wrapped2:
                 mov x4, @t0
             end
             invoke draw_text
-        // @loc panel_ui.hydro:1122
+        // @loc panel_ui.hydro:1153
             a0 := r_s4
             addr_stack @t0, frame.l16
             a1 := t0
@@ -7087,32 +7332,32 @@ draw_text_wrapped2:
         ret
     end
 
-// @hydro-local blit_cached_icon dst *blit.BlitSurface panel_ui.hydro 1127 0 0 0 8 3
-// @hydro-local blit_cached_icon r const*Rect panel_ui.hydro 1127 0 0 8 8 3
-// @hydro-local blit_cached_icon src_pix const*u32 panel_ui.hydro 1127 0 0 16 8 3
-// @hydro-local blit_cached_icon cx0 i32 panel_ui.hydro 1129 0 0 24 4 2
-// @hydro-local blit_cached_icon cy0 i32 panel_ui.hydro 1131 0 0 32 4 2
-// @hydro-local blit_cached_icon cx1 i32 panel_ui.hydro 1133 0 0 40 4 2
-// @hydro-local blit_cached_icon dw i32 panel_ui.hydro 1134 0 0 48 4 2
-// @hydro-local blit_cached_icon cy1 i32 panel_ui.hydro 1136 0 0 56 4 2
-// @hydro-local blit_cached_icon dh i32 panel_ui.hydro 1137 0 0 64 4 2
-// @hydro-local blit_cached_icon x0 i32 panel_ui.hydro 1140 0 0 72 4 2
-// @hydro-local blit_cached_icon y0 i32 panel_ui.hydro 1142 0 0 80 4 2
-// @hydro-local blit_cached_icon x1 i32 panel_ui.hydro 1144 0 0 88 4 2
-// @hydro-local blit_cached_icon y1 i32 panel_ui.hydro 1146 0 0 96 4 2
-// @hydro-local blit_cached_icon dst_pix *u32 panel_ui.hydro 1150 1 3 0 8 6
-// @hydro-local blit_cached_icon d_stride u64 panel_ui.hydro 1151 0 0 104 8 2
-// @hydro-local blit_cached_icon s_w u64 panel_ui.hydro 1152 0 0 112 8 2
-// @hydro-local blit_cached_icon sx0 u64 panel_ui.hydro 1153 0 0 120 8 2
-// @hydro-local blit_cached_icon span u64 panel_ui.hydro 1154 0 0 128 8 2
-// @hydro-local blit_cached_icon dy i32 panel_ui.hydro 1156 0 0 136 4 0
-// @hydro-local blit_cached_icon sy u64 panel_ui.hydro 1157 0 0 144 8 2
-// @hydro-local blit_cached_icon s_row u64 panel_ui.hydro 1158 0 0 152 8 2
-// @hydro-local blit_cached_icon d_row u64 panel_ui.hydro 1159 1 2 0 8 6
-// @hydro-local blit_cached_icon i u64 panel_ui.hydro 1160 1 0 0 8 4
-// @hydro-local blit_cached_icon sp u32 panel_ui.hydro 1161 1 1 0 4 6
-// @hydro-local blit_cached_icon sa u32 panel_ui.hydro 1162 1 4 0 4 6
-// @loc panel_ui.hydro:1127
+// @hydro-local blit_cached_icon dst *blit.BlitSurface panel_ui.hydro 1158 0 0 0 8 3
+// @hydro-local blit_cached_icon r const*Rect panel_ui.hydro 1158 0 0 8 8 3
+// @hydro-local blit_cached_icon src_pix const*u32 panel_ui.hydro 1158 0 0 16 8 3
+// @hydro-local blit_cached_icon cx0 i32 panel_ui.hydro 1160 0 0 24 4 2
+// @hydro-local blit_cached_icon cy0 i32 panel_ui.hydro 1162 0 0 32 4 2
+// @hydro-local blit_cached_icon cx1 i32 panel_ui.hydro 1164 0 0 40 4 2
+// @hydro-local blit_cached_icon dw i32 panel_ui.hydro 1165 0 0 48 4 2
+// @hydro-local blit_cached_icon cy1 i32 panel_ui.hydro 1167 0 0 56 4 2
+// @hydro-local blit_cached_icon dh i32 panel_ui.hydro 1168 0 0 64 4 2
+// @hydro-local blit_cached_icon x0 i32 panel_ui.hydro 1171 0 0 72 4 2
+// @hydro-local blit_cached_icon y0 i32 panel_ui.hydro 1173 0 0 80 4 2
+// @hydro-local blit_cached_icon x1 i32 panel_ui.hydro 1175 0 0 88 4 2
+// @hydro-local blit_cached_icon y1 i32 panel_ui.hydro 1177 0 0 96 4 2
+// @hydro-local blit_cached_icon dst_pix *u32 panel_ui.hydro 1181 1 3 0 8 6
+// @hydro-local blit_cached_icon d_stride u64 panel_ui.hydro 1182 0 0 104 8 2
+// @hydro-local blit_cached_icon s_w u64 panel_ui.hydro 1183 0 0 112 8 2
+// @hydro-local blit_cached_icon sx0 u64 panel_ui.hydro 1184 0 0 120 8 2
+// @hydro-local blit_cached_icon span u64 panel_ui.hydro 1185 0 0 128 8 2
+// @hydro-local blit_cached_icon dy i32 panel_ui.hydro 1187 0 0 136 4 0
+// @hydro-local blit_cached_icon sy u64 panel_ui.hydro 1188 0 0 144 8 2
+// @hydro-local blit_cached_icon s_row u64 panel_ui.hydro 1189 0 0 152 8 2
+// @hydro-local blit_cached_icon d_row u64 panel_ui.hydro 1190 1 2 0 8 6
+// @hydro-local blit_cached_icon i u64 panel_ui.hydro 1191 1 0 0 8 4
+// @hydro-local blit_cached_icon sp u32 panel_ui.hydro 1192 1 1 0 4 6
+// @hydro-local blit_cached_icon sa u32 panel_ui.hydro 1193 1 4 0 4 6
+// @loc panel_ui.hydro:1158
 align 4
 blit_cached_icon:
     do
@@ -7124,94 +7369,94 @@ blit_cached_icon:
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
-        // @loc panel_ui.hydro:1128
+        // @loc panel_ui.hydro:1159
             t0 = mem64[stack + frame.l0]
             if t0 == 0 then
-                goto .L146
+                goto .L154
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             if t0 ~= 0 then
-                goto .L145
+                goto .L153
             end
-            .L146:
+            .L154:
             goto .ret
-            .L145:
-        // @loc panel_ui.hydro:1129
+            .L153:
+        // @loc panel_ui.hydro:1160
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 24]
             mem64[stack + frame.l3] = t0
-        // @loc panel_ui.hydro:1130
+        // @loc panel_ui.hydro:1161
             t0 = mem64[stack + frame.l3]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l3] = t0
             end
-        // @loc panel_ui.hydro:1131
+        // @loc panel_ui.hydro:1162
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 28]
             mem64[stack + frame.l4] = t0
-        // @loc panel_ui.hydro:1132
+        // @loc panel_ui.hydro:1163
             t0 = mem64[stack + frame.l4]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l4] = t0
             end
-        // @loc panel_ui.hydro:1133
+        // @loc panel_ui.hydro:1164
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 32]
             mem64[stack + frame.l5] = t0
-        // @loc panel_ui.hydro:1134
+        // @loc panel_ui.hydro:1165
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 8]
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc panel_ui.hydro:1135
+        // @loc panel_ui.hydro:1166
             t0 = mem64[stack + frame.l5]
             t1 = mem64[stack + frame.l6]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.l5] = t0
             end
-        // @loc panel_ui.hydro:1136
+        // @loc panel_ui.hydro:1167
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 36]
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:1137
+        // @loc panel_ui.hydro:1168
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 12]
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc panel_ui.hydro:1138
+        // @loc panel_ui.hydro:1169
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.l8]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.l7] = t0
             end
-        // @loc panel_ui.hydro:1140
+        // @loc panel_ui.hydro:1171
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0]
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:1141
+        // @loc panel_ui.hydro:1172
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.l3]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.l9] = t0
             end
-        // @loc panel_ui.hydro:1142
+        // @loc panel_ui.hydro:1173
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0 + 4]
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:1143
+        // @loc panel_ui.hydro:1174
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.l4]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.l10] = t0
             end
-        // @loc panel_ui.hydro:1144
+        // @loc panel_ui.hydro:1175
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0]
             mem64[stack + frame.e0] = t0
@@ -7222,14 +7467,14 @@ blit_cached_icon:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc panel_ui.hydro:1145
+        // @loc panel_ui.hydro:1176
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.l5]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l11] = t0
             end
-        // @loc panel_ui.hydro:1146
+        // @loc panel_ui.hydro:1177
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e0] = t0
@@ -7240,40 +7485,40 @@ blit_cached_icon:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc panel_ui.hydro:1147
+        // @loc panel_ui.hydro:1178
             t0 = mem64[stack + frame.l12]
             t1 = mem64[stack + frame.l7]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.l12] = t0
             end
-        // @loc panel_ui.hydro:1148
+        // @loc panel_ui.hydro:1179
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.l11]
             if t0 >=s t1 then
-                goto .L148
+                goto .L156
             end
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.l12]
             if t0 <s t1 then
-                goto .L147
+                goto .L155
             end
-            .L148:
+            .L156:
             goto .ret
-            .L147:
-        // @loc panel_ui.hydro:1150
+            .L155:
+        // @loc panel_ui.hydro:1181
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             r_s3 := t0
-        // @loc panel_ui.hydro:1151
+        // @loc panel_ui.hydro:1182
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 16]
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:1152
+        // @loc panel_ui.hydro:1183
             t0 = mem64[stack + frame.l1]
             t0 = smem32[t0 + 8]
             mem64[stack + frame.l15] = t0
-        // @loc panel_ui.hydro:1153
+        // @loc panel_ui.hydro:1184
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l1]
@@ -7283,24 +7528,24 @@ blit_cached_icon:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
-        // @loc panel_ui.hydro:1154
+        // @loc panel_ui.hydro:1185
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.l9]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc panel_ui.hydro:1156
+        // @loc panel_ui.hydro:1187
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.l18] = t0
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
-            .L149:
+            .L157:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l18]
             if t0 >=s t1 then
-                goto .L151
+                goto .L159
             end
-        // @loc panel_ui.hydro:1157
+        // @loc panel_ui.hydro:1188
             t0 = mem64[stack + frame.l18]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l1]
@@ -7310,14 +7555,14 @@ blit_cached_icon:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l19] = t0
-        // @loc panel_ui.hydro:1158
+        // @loc panel_ui.hydro:1189
             t0 = mem64[stack + frame.l19]
             t1 = mem64[stack + frame.l15]
             t0 *= t1
             t1 = mem64[stack + frame.l16]
             t0 += t1
             mem64[stack + frame.l20] = t0
-        // @loc panel_ui.hydro:1159
+        // @loc panel_ui.hydro:1190
             t0 = mem64[stack + frame.l18]
             t1 = mem64[stack + frame.l14]
             t0 *= t1
@@ -7327,38 +7572,38 @@ blit_cached_icon:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             r_s2 := t0
-        // @loc panel_ui.hydro:1160
+        // @loc panel_ui.hydro:1191
             t0 = 0
             r_s0 := t0
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.e1] = t0
-            .L152:
+            .L160:
             t1 = mem64[stack + frame.e1]
             if r_s0 >=u t1 then
-                goto .L154
+                goto .L162
             end
-        // @loc panel_ui.hydro:1161
+        // @loc panel_ui.hydro:1192
             t0 = mem64[stack + frame.l20]
             t0 += r_s0
             t1 = mem64[stack + frame.l2]
             t0 = mem32[t1 + t0 * 4]
             r_s1 := t0
-        // @loc panel_ui.hydro:1162
+        // @loc panel_ui.hydro:1193
             t0 := r_s1
             t0 >>= 24
             r_s4 := t0
-        // @loc panel_ui.hydro:1163
+        // @loc panel_ui.hydro:1194
             if r_s4 == 255 then
-        // @loc panel_ui.hydro:1164
+        // @loc panel_ui.hydro:1195
             t0 := r_s2
             t0 += r_s0
             t1 := t0
             t0 := r_s1
             mem32[r_s3 + t1 * 4] = t0
             else
-        // @loc panel_ui.hydro:1165
+        // @loc panel_ui.hydro:1196
             if r_s4 ~= 0 then
-        // @loc panel_ui.hydro:1166
+        // @loc panel_ui.hydro:1197
             t0 := r_s3
             mem64[stack + frame.e2] = t0
             t0 := r_s2
@@ -7380,62 +7625,62 @@ blit_cached_icon:
             mem32[t1] = t0
             end
             end
-            .L153:
+            .L161:
             r_s0 += 1
-            goto .L152
-            .L154:
-            .L150:
+            goto .L160
+            .L162:
+            .L158:
             t0 = mem64[stack + frame.l18]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-            goto .L149
-            .L151:
+            goto .L157
+            .L159:
         .ret:
         end
         ret
     end
 
-// @hydro-local draw_icon env const*RenderEnv panel_ui.hydro 1172 0 0 0 8 3
-// @hydro-local draw_icon r const*Rect panel_ui.hydro 1172 1 2 0 8 7
-// @hydro-local draw_icon name const*u8 panel_ui.hydro 1172 1 3 0 8 7
-// @hydro-local draw_icon nlen u64 panel_ui.hydro 1172 0 0 8 8 3
-// @hydro-local draw_icon tint_argb u32 panel_ui.hydro 1172 0 0 16 4 3
-// @hydro-local draw_icon dst *blit.BlitSurface panel_ui.hydro 1181 0 0 24 8 2
-// @hydro-local draw_icon cx0 i32 panel_ui.hydro 1182 0 0 32 4 2
-// @hydro-local draw_icon cy0 i32 panel_ui.hydro 1184 0 0 40 4 2
-// @hydro-local draw_icon cx1 i32 panel_ui.hydro 1186 0 0 48 4 2
-// @hydro-local draw_icon cy1 i32 panel_ui.hydro 1188 0 0 56 4 2
-// @hydro-local draw_icon cache *IconCache panel_ui.hydro 1194 0 0 64 8 2
-// @hydro-local draw_icon vpk_ptr u64 panel_ui.hydro 1196 0 0 72 8 2
-// @hydro-local draw_icon vpk_len u64 panel_ui.hydro 1197 0 0 80 8 2
-// @hydro-local draw_icon h u64 panel_ui.hydro 1198 0 0 88 8 2
-// @hydro-local draw_icon f8 u64 panel_ui.hydro 1199 0 0 96 8 2
-// @hydro-local draw_icon k u64 panel_ui.hydro 1200 0 0 104 8 0
-// @hydro-local draw_icon b u64 panel_ui.hydro 1201 0 0 112 8 2
-// @hydro-local draw_icon victim u32 panel_ui.hydro 1208 0 0 120 4 2
-// @hydro-local draw_icon has_free bool panel_ui.hydro 1209 0 0 128 1 2
-// @hydro-local draw_icon min_tick u64 panel_ui.hydro 1210 0 0 136 8 2
-// @hydro-local draw_icon i u32 panel_ui.hydro 1211 1 4 0 4 4
-// @hydro-local draw_icon e *IconCacheEntry panel_ui.hydro 1212 1 0 0 8 6
-// @hydro-local draw_icon matched bool panel_ui.hydro 1215 0 0 144 1 2
-// @hydro-local draw_icon k u64 panel_ui.hydro 1216 1 1 0 8 4
-// @hydro-local draw_icon hit_pix const*u32 panel_ui.hydro 1225 0 0 152 8 2
-// @hydro-local draw_icon entry vec.PackEntry panel_ui.hydro 1241 0 0 160 24 2
-// @hydro-local draw_icon tint u32 panel_ui.hydro 1247 0 0 184 4 2
-// @hydro-local draw_icon flags u32 panel_ui.hydro 1251 0 0 192 4 2
-// @hydro-local draw_icon slot_pix *u32 panel_ui.hydro 1256 0 0 200 8 2
-// @hydro-local draw_icon pix_count u64 panel_ui.hydro 1257 0 0 208 8 2
-// @hydro-local draw_icon p u64 panel_ui.hydro 1258 0 0 216 8 0
-// @hydro-local draw_icon tmp_surf blit.BlitSurface panel_ui.hydro 1262 0 0 224 40 2
-// @hydro-local draw_icon rspec vec.RenderSpec panel_ui.hydro 1265 0 0 264 64 2
-// @hydro-local draw_icon ve *IconCacheEntry panel_ui.hydro 1280 0 0 328 8 2
-// @hydro-local draw_icon k u64 panel_ui.hydro 1290 0 0 336 8 0
-// @hydro-local draw_icon entry vec.PackEntry panel_ui.hydro 1302 0 0 344 24 2
-// @hydro-local draw_icon tint u32 panel_ui.hydro 1308 0 0 368 4 2
-// @hydro-local draw_icon flags u32 panel_ui.hydro 1312 0 0 376 4 2
-// @hydro-local draw_icon rspec vec.RenderSpec panel_ui.hydro 1316 0 0 384 64 2
-// @loc panel_ui.hydro:1172
+// @hydro-local draw_icon env const*RenderEnv panel_ui.hydro 1203 0 0 0 8 3
+// @hydro-local draw_icon r const*Rect panel_ui.hydro 1203 1 2 0 8 7
+// @hydro-local draw_icon name const*u8 panel_ui.hydro 1203 1 3 0 8 7
+// @hydro-local draw_icon nlen u64 panel_ui.hydro 1203 0 0 8 8 3
+// @hydro-local draw_icon tint_argb u32 panel_ui.hydro 1203 0 0 16 4 3
+// @hydro-local draw_icon dst *blit.BlitSurface panel_ui.hydro 1212 0 0 24 8 2
+// @hydro-local draw_icon cx0 i32 panel_ui.hydro 1213 0 0 32 4 2
+// @hydro-local draw_icon cy0 i32 panel_ui.hydro 1215 0 0 40 4 2
+// @hydro-local draw_icon cx1 i32 panel_ui.hydro 1217 0 0 48 4 2
+// @hydro-local draw_icon cy1 i32 panel_ui.hydro 1219 0 0 56 4 2
+// @hydro-local draw_icon cache *IconCache panel_ui.hydro 1225 0 0 64 8 2
+// @hydro-local draw_icon vpk_ptr u64 panel_ui.hydro 1227 0 0 72 8 2
+// @hydro-local draw_icon vpk_len u64 panel_ui.hydro 1228 0 0 80 8 2
+// @hydro-local draw_icon h u64 panel_ui.hydro 1229 0 0 88 8 2
+// @hydro-local draw_icon f8 u64 panel_ui.hydro 1230 0 0 96 8 2
+// @hydro-local draw_icon k u64 panel_ui.hydro 1231 0 0 104 8 0
+// @hydro-local draw_icon b u64 panel_ui.hydro 1232 0 0 112 8 2
+// @hydro-local draw_icon victim u32 panel_ui.hydro 1239 0 0 120 4 2
+// @hydro-local draw_icon has_free bool panel_ui.hydro 1240 0 0 128 1 2
+// @hydro-local draw_icon min_tick u64 panel_ui.hydro 1241 0 0 136 8 2
+// @hydro-local draw_icon i u32 panel_ui.hydro 1242 1 4 0 4 4
+// @hydro-local draw_icon e *IconCacheEntry panel_ui.hydro 1243 1 0 0 8 6
+// @hydro-local draw_icon matched bool panel_ui.hydro 1246 0 0 144 1 2
+// @hydro-local draw_icon k u64 panel_ui.hydro 1247 1 1 0 8 4
+// @hydro-local draw_icon hit_pix const*u32 panel_ui.hydro 1256 0 0 152 8 2
+// @hydro-local draw_icon entry vec.PackEntry panel_ui.hydro 1272 0 0 160 24 2
+// @hydro-local draw_icon tint u32 panel_ui.hydro 1278 0 0 184 4 2
+// @hydro-local draw_icon flags u32 panel_ui.hydro 1282 0 0 192 4 2
+// @hydro-local draw_icon slot_pix *u32 panel_ui.hydro 1287 0 0 200 8 2
+// @hydro-local draw_icon pix_count u64 panel_ui.hydro 1288 0 0 208 8 2
+// @hydro-local draw_icon p u64 panel_ui.hydro 1289 0 0 216 8 0
+// @hydro-local draw_icon tmp_surf blit.BlitSurface panel_ui.hydro 1293 0 0 224 40 2
+// @hydro-local draw_icon rspec vec.RenderSpec panel_ui.hydro 1296 0 0 264 64 2
+// @hydro-local draw_icon ve *IconCacheEntry panel_ui.hydro 1311 0 0 328 8 2
+// @hydro-local draw_icon k u64 panel_ui.hydro 1321 0 0 336 8 0
+// @hydro-local draw_icon entry vec.PackEntry panel_ui.hydro 1333 0 0 344 24 2
+// @hydro-local draw_icon tint u32 panel_ui.hydro 1339 0 0 368 4 2
+// @hydro-local draw_icon flags u32 panel_ui.hydro 1343 0 0 376 4 2
+// @hydro-local draw_icon rspec vec.RenderSpec panel_ui.hydro 1347 0 0 384 64 2
+// @loc panel_ui.hydro:1203
 align 4
 draw_icon:
     do
@@ -7457,78 +7702,78 @@ draw_icon:
             r_s2 := a1
             r_s3 := a2
             mem64[stack + frame.l3] = a3
-        // @loc panel_ui.hydro:1173
+        // @loc panel_ui.hydro:1204
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             if t0 == 0 then
-                goto .L156
+                goto .L164
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             if t0 == 0 then
-                goto .L156
+                goto .L164
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 32]
             if t0 == 0 then
-                goto .L156
+                goto .L164
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 40]
             if t0 ~= 0 then
-                goto .L155
+                goto .L163
             end
-            .L156:
-        // @loc panel_ui.hydro:1174
+            .L164:
+        // @loc panel_ui.hydro:1205
             goto .ret
-            .L155:
-        // @loc panel_ui.hydro:1176
+            .L163:
+        // @loc panel_ui.hydro:1207
             t0 = smem32[r_s2 + 8]
             if t0 <=s 0 then
-                goto .L158
+                goto .L166
             end
             t0 = smem32[r_s2 + 12]
             if t0 <=s 0 then
-                goto .L158
+                goto .L166
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             if t0 ~= 0 then
-                goto .L157
+                goto .L165
             end
-            .L158:
-        // @loc panel_ui.hydro:1177
+            .L166:
+        // @loc panel_ui.hydro:1208
             goto .ret
-            .L157:
-        // @loc panel_ui.hydro:1181
+            .L165:
+        // @loc panel_ui.hydro:1212
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0]
             mem64[stack + frame.l5] = t0
-        // @loc panel_ui.hydro:1182
+        // @loc panel_ui.hydro:1213
             t0 = mem64[stack + frame.l5]
             t0 = smem32[t0 + 24]
             mem64[stack + frame.l6] = t0
-        // @loc panel_ui.hydro:1183
+        // @loc panel_ui.hydro:1214
             t0 = mem64[stack + frame.l6]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l6] = t0
             end
-        // @loc panel_ui.hydro:1184
+        // @loc panel_ui.hydro:1215
             t0 = mem64[stack + frame.l5]
             t0 = smem32[t0 + 28]
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:1185
+        // @loc panel_ui.hydro:1216
             t0 = mem64[stack + frame.l7]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l7] = t0
             end
-        // @loc panel_ui.hydro:1186
+        // @loc panel_ui.hydro:1217
             t0 = mem64[stack + frame.l5]
             t0 = smem32[t0 + 32]
             mem64[stack + frame.l8] = t0
-        // @loc panel_ui.hydro:1187
+        // @loc panel_ui.hydro:1218
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -7542,11 +7787,11 @@ draw_icon:
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
             end
-        // @loc panel_ui.hydro:1188
+        // @loc panel_ui.hydro:1219
             t0 = mem64[stack + frame.l5]
             t0 = smem32[t0 + 36]
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:1189
+        // @loc panel_ui.hydro:1220
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -7560,16 +7805,16 @@ draw_icon:
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
             end
-        // @loc panel_ui.hydro:1190
+        // @loc panel_ui.hydro:1221
             t0 = smem32[r_s2]
             t1 = mem64[stack + frame.l8]
             if t0 >=s t1 then
-                goto .L160
+                goto .L168
             end
             t0 = smem32[r_s2 + 4]
             t1 = mem64[stack + frame.l9]
             if t0 >=s t1 then
-                goto .L160
+                goto .L168
             end
             t0 = smem32[r_s2]
             mem64[stack + frame.e0] = t0
@@ -7580,7 +7825,7 @@ draw_icon:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.l6]
             if t0 <=s t1 then
-                goto .L160
+                goto .L168
             end
             t0 = smem32[r_s2 + 4]
             mem64[stack + frame.e0] = t0
@@ -7591,77 +7836,77 @@ draw_icon:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.l7]
             if t0 >s t1 then
-                goto .L159
+                goto .L167
             end
-            .L160:
-        // @loc panel_ui.hydro:1191
+            .L168:
+        // @loc panel_ui.hydro:1222
             goto .ret
-            .L159:
-        // @loc panel_ui.hydro:1194
+            .L167:
+        // @loc panel_ui.hydro:1225
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 48]
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:1195
+        // @loc panel_ui.hydro:1226
             t0 = mem64[stack + frame.l10]
             if t0 == 0 then
-                goto .L161
+                goto .L169
             end
             t0 = smem32[r_s2 + 8]
             if t0 >s 96 then
-                goto .L161
+                goto .L169
             end
             t0 = smem32[r_s2 + 12]
             if t0 >s 96 then
-                goto .L161
+                goto .L169
             end
             t0 = mem64[stack + frame.l3]
             if t0 <=u 0 then
-                goto .L161
+                goto .L169
             end
             t0 = mem64[stack + frame.l3]
             if t0 >u 48 then
-                goto .L161
+                goto .L169
             end
-        // @loc panel_ui.hydro:1196
+        // @loc panel_ui.hydro:1227
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l11] = t0
-        // @loc panel_ui.hydro:1197
+        // @loc panel_ui.hydro:1228
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l12] = t0
-        // @loc panel_ui.hydro:1198
+        // @loc panel_ui.hydro:1229
             movi @t0, 14695981039346656037
             mem64[stack + frame.l13] = t0
-        // @loc panel_ui.hydro:1199
+        // @loc panel_ui.hydro:1230
             t0 = 0
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:1200
+        // @loc panel_ui.hydro:1231
             t0 = 0
             mem64[stack + frame.l15] = t0
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.e0] = t0
-            .L162:
+            .L170:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l15]
             if t0 >=u t1 then
-                goto .L164
+                goto .L172
             end
-        // @loc panel_ui.hydro:1201
+        // @loc panel_ui.hydro:1232
             t0 = mem64[stack + frame.l15]
             t0 = mem8[r_s3 + t0]
             mem64[stack + frame.l16] = t0
-        // @loc panel_ui.hydro:1202
+        // @loc panel_ui.hydro:1233
             t0 = mem64[stack + frame.l13]
             t1 = mem64[stack + frame.l16]
             t0 ~= t1
             movi @t1, 1099511628211
             t0 *= t1
             mem64[stack + frame.l13] = t0
-        // @loc panel_ui.hydro:1203
+        // @loc panel_ui.hydro:1234
             t0 = mem64[stack + frame.l15]
             if t0 <u 8 then
-        // @loc panel_ui.hydro:1204
+        // @loc panel_ui.hydro:1235
             t0 = mem64[stack + frame.l14]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l16]
@@ -7699,32 +7944,32 @@ draw_icon:
             t0 |= t1
             mem64[stack + frame.l14] = t0
             end
-            .L163:
+            .L171:
             t0 = mem64[stack + frame.l15]
             t0 += 1
             mem64[stack + frame.l15] = t0
-            goto .L162
-            .L164:
-        // @loc panel_ui.hydro:1208
+            goto .L170
+            .L172:
+        // @loc panel_ui.hydro:1239
             t0 = 0
             mem64[stack + frame.l17] = t0
-        // @loc panel_ui.hydro:1209
+        // @loc panel_ui.hydro:1240
             t0 = 0
             mem64[stack + frame.l18] = t0
-        // @loc panel_ui.hydro:1210
+        // @loc panel_ui.hydro:1241
             movi @t0, 18446744073709551615
             mem64[stack + frame.l19] = t0
-        // @loc panel_ui.hydro:1211
+        // @loc panel_ui.hydro:1242
             t0 = 0
             r_s4 := t0
             t0 = 24
             mem64[stack + frame.e0] = t0
-            .L165:
+            .L173:
             t1 = mem64[stack + frame.e0]
             if r_s4 >=u t1 then
-                goto .L167
+                goto .L175
             end
-        // @loc panel_ui.hydro:1212
+        // @loc panel_ui.hydro:1243
             t0 = mem64[stack + frame.l10]
             t0 += 8
             mem64[stack + frame.e1] = t0
@@ -7734,14 +7979,14 @@ draw_icon:
             t1 = mem64[stack + frame.e1]
             t0 += t1
             r_s0 := t0
-        // @loc panel_ui.hydro:1213
+        // @loc panel_ui.hydro:1244
             t0 = mem32[r_s0 + 56]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1214
+        // @loc panel_ui.hydro:1245
             t0 = mem64[r_s0 + 16]
             t1 = mem64[stack + frame.l13]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
             t0 = mem32[r_s0 + 52]
             mem64[stack + frame.e1] = t0
@@ -7750,12 +7995,12 @@ draw_icon:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
             t0 = mem64[r_s0 + 24]
             t1 = mem64[stack + frame.l14]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
             t0 = smem32[r_s0 + 40]
             mem64[stack + frame.e1] = t0
@@ -7763,7 +8008,7 @@ draw_icon:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
             t0 = smem32[r_s0 + 44]
             mem64[stack + frame.e1] = t0
@@ -7771,37 +8016,37 @@ draw_icon:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
             t0 = mem32[r_s0 + 48]
             t1 = mem64[stack + frame.l4]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
             t0 = mem64[r_s0]
             t1 = mem64[stack + frame.l11]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
             t0 = mem64[r_s0 + 8]
             t1 = mem64[stack + frame.l12]
             if t0 ~= t1 then
-                goto .L168
+                goto .L176
             end
-        // @loc panel_ui.hydro:1215
+        // @loc panel_ui.hydro:1246
             t0 = 1
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:1216
+        // @loc panel_ui.hydro:1247
             t0 = 0
             r_s1 := t0
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.e1] = t0
-            .L169:
+            .L177:
             t1 = mem64[stack + frame.e1]
             if r_s1 >=u t1 then
-                goto .L171
+                goto .L179
             end
-        // @loc panel_ui.hydro:1217
+        // @loc panel_ui.hydro:1248
             t0 := r_s0
             t0 += 64
             mem64[stack + frame.e2] = t0
@@ -7814,31 +8059,31 @@ draw_icon:
             t1 := t0
             t0 = mem64[stack + frame.e2]
             if t0 ~= t1 then
-        // @loc panel_ui.hydro:1218
+        // @loc panel_ui.hydro:1249
             t0 = 0
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:1219
-            goto .L171
+        // @loc panel_ui.hydro:1250
+            goto .L179
             end
-            .L170:
+            .L178:
             r_s1 += 1
-            goto .L169
-            .L171:
-        // @loc panel_ui.hydro:1222
+            goto .L177
+            .L179:
+        // @loc panel_ui.hydro:1253
             t0 = mem64[stack + frame.l22]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1223
+        // @loc panel_ui.hydro:1254
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e1] = t0
             t0 = mem64[t0]
             t0 += 1
             t1 = mem64[stack + frame.e1]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1224
+        // @loc panel_ui.hydro:1255
             t0 = mem64[stack + frame.l10]
             t0 = mem64[t0]
             mem64[r_s0 + 32] = t0
-        // @loc panel_ui.hydro:1225
+        // @loc panel_ui.hydro:1256
             t0 = mem64[stack + frame.l10]
             t0 += 2696
             mem64[stack + frame.e1] = t0
@@ -7849,53 +8094,53 @@ draw_icon:
             t1 = mem64[stack + frame.e1]
             t0 += t1
             mem64[stack + frame.l24] = t0
-        // @loc panel_ui.hydro:1226
+        // @loc panel_ui.hydro:1257
             a0 = mem64[stack + frame.l5]
             a1 := r_s2
             a2 = mem64[stack + frame.l24]
             invoke blit_cached_icon
-        // @loc panel_ui.hydro:1227
+        // @loc panel_ui.hydro:1258
             goto .ret
             end
-            .L168:
-        // @loc panel_ui.hydro:1230
+            .L176:
+        // @loc panel_ui.hydro:1261
             t0 = mem64[stack + frame.l18]
             if t0 ~= 0 then
-                goto .L172
+                goto .L180
             end
             t0 = mem64[r_s0 + 32]
             t1 = mem64[stack + frame.l19]
             if t0 >=u t1 then
-                goto .L172
+                goto .L180
             end
-        // @loc panel_ui.hydro:1231
+        // @loc panel_ui.hydro:1262
             t0 = mem64[r_s0 + 32]
             mem64[stack + frame.l19] = t0
-        // @loc panel_ui.hydro:1232
+        // @loc panel_ui.hydro:1263
             t0 := r_s4
             mem64[stack + frame.l17] = t0
-            .L172:
+            .L180:
             else
-        // @loc panel_ui.hydro:1234
+        // @loc panel_ui.hydro:1265
             t0 = mem64[stack + frame.l18]
             if t0 ~= 0 then
-                goto .L173
+                goto .L181
             end
-        // @loc panel_ui.hydro:1235
+        // @loc panel_ui.hydro:1266
             t0 = 1
             mem64[stack + frame.l18] = t0
-        // @loc panel_ui.hydro:1236
+        // @loc panel_ui.hydro:1267
             t0 := r_s4
             mem64[stack + frame.l17] = t0
-            .L173:
+            .L181:
             end
-            .L166:
+            .L174:
             r_s4 += 1
             r_s4:32 := r_s4:32
-            goto .L165
-            .L167:
-        // @loc panel_ui.hydro:1241
-        // @loc panel_ui.hydro:1242
+            goto .L173
+            .L175:
+        // @loc panel_ui.hydro:1272
+        // @loc panel_ui.hydro:1273
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             a0 := t0
@@ -7915,14 +8160,14 @@ draw_icon:
             invoke vec.pack_find
             t0 := r0
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1243
+        // @loc panel_ui.hydro:1274
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             a0 := t0
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_5844
+            addr.near @t0, _hstr_6045
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l25
@@ -7936,14 +8181,14 @@ draw_icon:
             invoke vec.pack_find
             t0 := r0
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1244
+        // @loc panel_ui.hydro:1275
             goto .ret
             end
             end
-        // @loc panel_ui.hydro:1247
+        // @loc panel_ui.hydro:1278
             t0 = 0
             mem64[stack + frame.l26] = t0
-        // @loc panel_ui.hydro:1248
+        // @loc panel_ui.hydro:1279
             addr_stack @t0, frame.l25
             t0 = mem8[t0 + 17]
             t0:32 := t0:32
@@ -7954,14 +8199,14 @@ draw_icon:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1249
+        // @loc panel_ui.hydro:1280
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.l26] = t0
             end
-        // @loc panel_ui.hydro:1251
+        // @loc panel_ui.hydro:1282
             t0 = 0
             mem64[stack + frame.l27] = t0
-        // @loc panel_ui.hydro:1252
+        // @loc panel_ui.hydro:1283
             addr_stack @t0, frame.l25
             t0 = mem8[t0 + 16]
             t0:32 := t0:32
@@ -7971,12 +8216,12 @@ draw_icon:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc panel_ui.hydro:1253
+        // @loc panel_ui.hydro:1284
             t0 = 2
             t0:32 := t0:32
             mem64[stack + frame.l27] = t0
             end
-        // @loc panel_ui.hydro:1256
+        // @loc panel_ui.hydro:1287
             t0 = mem64[stack + frame.l10]
             t0 += 2696
             mem64[stack + frame.e0] = t0
@@ -7987,7 +8232,7 @@ draw_icon:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l28] = t0
-        // @loc panel_ui.hydro:1257
+        // @loc panel_ui.hydro:1288
             t0 = smem32[r_s2 + 8]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s2 + 12]
@@ -7995,18 +8240,18 @@ draw_icon:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l29] = t0
-        // @loc panel_ui.hydro:1258
+        // @loc panel_ui.hydro:1289
             t0 = 0
             mem64[stack + frame.l30] = t0
             t0 = mem64[stack + frame.l29]
             mem64[stack + frame.e0] = t0
-            .L174:
+            .L182:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l30]
             if t0 >=u t1 then
-                goto .L176
+                goto .L184
             end
-        // @loc panel_ui.hydro:1259
+        // @loc panel_ui.hydro:1290
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l30]
@@ -8017,14 +8262,14 @@ draw_icon:
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-            .L175:
+            .L183:
             t0 = mem64[stack + frame.l30]
             t0 += 1
             mem64[stack + frame.l30] = t0
-            goto .L174
-            .L176:
-        // @loc panel_ui.hydro:1262
-        // @loc panel_ui.hydro:1263
+            goto .L182
+            .L184:
+        // @loc panel_ui.hydro:1293
+        // @loc panel_ui.hydro:1294
             addr_stack @t0, frame.l31
             a0 := t0
             a1 = mem64[stack + frame.l28]
@@ -8045,7 +8290,7 @@ draw_icon:
             end
             invoke blit.surface_init
             t0 := r0
-        // @loc panel_ui.hydro:1265
+        // @loc panel_ui.hydro:1296
             addr_stack @t0, frame.l32
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -8101,14 +8346,14 @@ draw_icon:
             t1 = mem64[stack + frame.e0]
             t1 += 52
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1278
+        // @loc panel_ui.hydro:1309
             addr_stack @t0, frame.l31
             a0 := t0
             addr_stack @t0, frame.l32
             a1 := t0
             invoke vec.render
             t0 := r0
-        // @loc panel_ui.hydro:1280
+        // @loc panel_ui.hydro:1311
             t0 = mem64[stack + frame.l10]
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -8118,55 +8363,55 @@ draw_icon:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l33] = t0
-        // @loc panel_ui.hydro:1281
+        // @loc panel_ui.hydro:1312
             t0 = mem64[stack + frame.l33]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1282
+        // @loc panel_ui.hydro:1313
             t0 = mem64[stack + frame.l33]
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l12]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1283
+        // @loc panel_ui.hydro:1314
             t0 = mem64[stack + frame.l33]
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l13]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1284
+        // @loc panel_ui.hydro:1315
             t0 = mem64[stack + frame.l33]
             t0 += 24
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l14]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1285
+        // @loc panel_ui.hydro:1316
             t0 = mem64[stack + frame.l33]
             t0 += 40
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s2 + 8]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1286
+        // @loc panel_ui.hydro:1317
             t0 = mem64[stack + frame.l33]
             t0 += 44
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s2 + 12]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1287
+        // @loc panel_ui.hydro:1318
             t0 = mem64[stack + frame.l33]
             t0 += 48
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l4]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1288
+        // @loc panel_ui.hydro:1319
             t0 = mem64[stack + frame.l33]
             t0 += 52
             mem64[stack + frame.e0] = t0
@@ -8174,7 +8419,7 @@ draw_icon:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1289
+        // @loc panel_ui.hydro:1320
             t0 = mem64[stack + frame.l33]
             t0 += 60
             mem64[stack + frame.e0] = t0
@@ -8188,18 +8433,18 @@ draw_icon:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1290
+        // @loc panel_ui.hydro:1321
             t0 = 0
             mem64[stack + frame.l34] = t0
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.e0] = t0
-            .L177:
+            .L185:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l34]
             if t0 >=u t1 then
-                goto .L179
+                goto .L187
             end
-        // @loc panel_ui.hydro:1291
+        // @loc panel_ui.hydro:1322
             t0 = mem64[stack + frame.l33]
             t0 += 64
             mem64[stack + frame.e1] = t0
@@ -8211,20 +8456,20 @@ draw_icon:
             t0 = mem8[r_s3 + t0]
             t1 = mem64[stack + frame.e1]
             mem8[t1] = t0
-            .L178:
+            .L186:
             t0 = mem64[stack + frame.l34]
             t0 += 1
             mem64[stack + frame.l34] = t0
-            goto .L177
-            .L179:
-        // @loc panel_ui.hydro:1293
+            goto .L185
+            .L187:
+        // @loc panel_ui.hydro:1324
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             t0 = mem64[t0]
             t0 += 1
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1294
+        // @loc panel_ui.hydro:1325
             t0 = mem64[stack + frame.l33]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -8232,23 +8477,23 @@ draw_icon:
             t0 = mem64[t0]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1295
+        // @loc panel_ui.hydro:1326
             t0 = mem64[stack + frame.l33]
             t0 += 56
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1297
+        // @loc panel_ui.hydro:1328
             a0 = mem64[stack + frame.l5]
             a1 := r_s2
             a2 = mem64[stack + frame.l28]
             invoke blit_cached_icon
-        // @loc panel_ui.hydro:1298
+        // @loc panel_ui.hydro:1329
             goto .ret
-            .L161:
-        // @loc panel_ui.hydro:1302
-        // @loc panel_ui.hydro:1303
+            .L169:
+        // @loc panel_ui.hydro:1333
+        // @loc panel_ui.hydro:1334
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             a0 := t0
@@ -8268,14 +8513,14 @@ draw_icon:
             invoke vec.pack_find
             t0 := r0
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1304
+        // @loc panel_ui.hydro:1335
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             a0 := t0
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_6100
+            addr.near @t0, _hstr_6301
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l35
@@ -8289,14 +8534,14 @@ draw_icon:
             invoke vec.pack_find
             t0 := r0
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1305
+        // @loc panel_ui.hydro:1336
             goto .ret
             end
             end
-        // @loc panel_ui.hydro:1308
+        // @loc panel_ui.hydro:1339
             t0 = 0
             mem64[stack + frame.l36] = t0
-        // @loc panel_ui.hydro:1309
+        // @loc panel_ui.hydro:1340
             addr_stack @t0, frame.l35
             t0 = mem8[t0 + 17]
             t0:32 := t0:32
@@ -8307,14 +8552,14 @@ draw_icon:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1310
+        // @loc panel_ui.hydro:1341
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.l36] = t0
             end
-        // @loc panel_ui.hydro:1312
+        // @loc panel_ui.hydro:1343
             t0 = 0
             mem64[stack + frame.l37] = t0
-        // @loc panel_ui.hydro:1313
+        // @loc panel_ui.hydro:1344
             addr_stack @t0, frame.l35
             t0 = mem8[t0 + 16]
             t0:32 := t0:32
@@ -8324,12 +8569,12 @@ draw_icon:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc panel_ui.hydro:1314
+        // @loc panel_ui.hydro:1345
             t0 = 2
             t0:32 := t0:32
             mem64[stack + frame.l37] = t0
             end
-        // @loc panel_ui.hydro:1316
+        // @loc panel_ui.hydro:1347
             addr_stack @t0, frame.l38
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -8385,7 +8630,7 @@ draw_icon:
             t1 = mem64[stack + frame.e0]
             t1 += 52
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1329
+        // @loc panel_ui.hydro:1360
             a0 = mem64[stack + frame.l5]
             addr_stack @t0, frame.l38
             a1 := t0
@@ -8396,38 +8641,38 @@ draw_icon:
         ret
     end
 
-// @hydro-local resolve_icon_glow env const*RenderEnv panel_ui.hydro 1333 0 0 0 8 3
-// @hydro-local resolve_icon_glow w_px i32 panel_ui.hydro 1333 0 0 8 4 3
-// @hydro-local resolve_icon_glow h_px i32 panel_ui.hydro 1333 0 0 16 4 3
-// @hydro-local resolve_icon_glow name const*u8 panel_ui.hydro 1333 1 2 0 8 7
-// @hydro-local resolve_icon_glow nlen u64 panel_ui.hydro 1333 0 0 24 8 3
-// @hydro-local resolve_icon_glow tint_argb u32 panel_ui.hydro 1333 0 0 32 4 3
-// @hydro-local resolve_icon_glow cache *IconCache panel_ui.hydro 1337 0 0 40 8 2
-// @hydro-local resolve_icon_glow vpk_ptr u64 panel_ui.hydro 1342 0 0 48 8 2
-// @hydro-local resolve_icon_glow vpk_len u64 panel_ui.hydro 1343 0 0 56 8 2
-// @hydro-local resolve_icon_glow h u64 panel_ui.hydro 1344 0 0 64 8 2
-// @hydro-local resolve_icon_glow f8 u64 panel_ui.hydro 1345 0 0 72 8 2
-// @hydro-local resolve_icon_glow k u64 panel_ui.hydro 1346 1 4 0 8 4
-// @hydro-local resolve_icon_glow b u64 panel_ui.hydro 1347 0 0 80 8 2
-// @hydro-local resolve_icon_glow victim u32 panel_ui.hydro 1354 0 0 88 4 2
-// @hydro-local resolve_icon_glow has_free bool panel_ui.hydro 1355 0 0 96 1 2
-// @hydro-local resolve_icon_glow min_tick u64 panel_ui.hydro 1356 0 0 104 8 2
-// @hydro-local resolve_icon_glow i u32 panel_ui.hydro 1357 0 0 112 4 0
-// @hydro-local resolve_icon_glow e *IconCacheEntry panel_ui.hydro 1358 1 0 0 8 6
-// @hydro-local resolve_icon_glow matched bool panel_ui.hydro 1361 1 3 0 1 6
-// @hydro-local resolve_icon_glow k u64 panel_ui.hydro 1362 1 1 0 8 4
-// @hydro-local resolve_icon_glow entry vec.PackEntry panel_ui.hydro 1384 0 0 120 24 2
-// @hydro-local resolve_icon_glow tint u32 panel_ui.hydro 1390 0 0 144 4 2
-// @hydro-local resolve_icon_glow flags u32 panel_ui.hydro 1394 0 0 152 4 2
-// @hydro-local resolve_icon_glow slot_pix *u32 panel_ui.hydro 1399 0 0 160 8 2
-// @hydro-local resolve_icon_glow pix_count u64 panel_ui.hydro 1400 0 0 168 8 2
-// @hydro-local resolve_icon_glow p u64 panel_ui.hydro 1401 0 0 176 8 0
-// @hydro-local resolve_icon_glow tmp_surf blit.BlitSurface panel_ui.hydro 1405 0 0 184 40 2
-// @hydro-local resolve_icon_glow rspec vec.RenderSpec panel_ui.hydro 1407 0 0 224 64 2
-// @hydro-local resolve_icon_glow glow u32 panel_ui.hydro 1422 0 0 288 4 2
-// @hydro-local resolve_icon_glow ve *IconCacheEntry panel_ui.hydro 1423 0 0 296 8 2
-// @hydro-local resolve_icon_glow k u64 panel_ui.hydro 1433 0 0 304 8 0
-// @loc panel_ui.hydro:1333
+// @hydro-local resolve_icon_glow env const*RenderEnv panel_ui.hydro 1364 0 0 0 8 3
+// @hydro-local resolve_icon_glow w_px i32 panel_ui.hydro 1364 0 0 8 4 3
+// @hydro-local resolve_icon_glow h_px i32 panel_ui.hydro 1364 0 0 16 4 3
+// @hydro-local resolve_icon_glow name const*u8 panel_ui.hydro 1364 1 2 0 8 7
+// @hydro-local resolve_icon_glow nlen u64 panel_ui.hydro 1364 0 0 24 8 3
+// @hydro-local resolve_icon_glow tint_argb u32 panel_ui.hydro 1364 0 0 32 4 3
+// @hydro-local resolve_icon_glow cache *IconCache panel_ui.hydro 1368 0 0 40 8 2
+// @hydro-local resolve_icon_glow vpk_ptr u64 panel_ui.hydro 1373 0 0 48 8 2
+// @hydro-local resolve_icon_glow vpk_len u64 panel_ui.hydro 1374 0 0 56 8 2
+// @hydro-local resolve_icon_glow h u64 panel_ui.hydro 1375 0 0 64 8 2
+// @hydro-local resolve_icon_glow f8 u64 panel_ui.hydro 1376 0 0 72 8 2
+// @hydro-local resolve_icon_glow k u64 panel_ui.hydro 1377 1 4 0 8 4
+// @hydro-local resolve_icon_glow b u64 panel_ui.hydro 1378 0 0 80 8 2
+// @hydro-local resolve_icon_glow victim u32 panel_ui.hydro 1385 0 0 88 4 2
+// @hydro-local resolve_icon_glow has_free bool panel_ui.hydro 1386 0 0 96 1 2
+// @hydro-local resolve_icon_glow min_tick u64 panel_ui.hydro 1387 0 0 104 8 2
+// @hydro-local resolve_icon_glow i u32 panel_ui.hydro 1388 0 0 112 4 0
+// @hydro-local resolve_icon_glow e *IconCacheEntry panel_ui.hydro 1389 1 0 0 8 6
+// @hydro-local resolve_icon_glow matched bool panel_ui.hydro 1392 1 3 0 1 6
+// @hydro-local resolve_icon_glow k u64 panel_ui.hydro 1393 1 1 0 8 4
+// @hydro-local resolve_icon_glow entry vec.PackEntry panel_ui.hydro 1415 0 0 120 24 2
+// @hydro-local resolve_icon_glow tint u32 panel_ui.hydro 1421 0 0 144 4 2
+// @hydro-local resolve_icon_glow flags u32 panel_ui.hydro 1425 0 0 152 4 2
+// @hydro-local resolve_icon_glow slot_pix *u32 panel_ui.hydro 1430 0 0 160 8 2
+// @hydro-local resolve_icon_glow pix_count u64 panel_ui.hydro 1431 0 0 168 8 2
+// @hydro-local resolve_icon_glow p u64 panel_ui.hydro 1432 0 0 176 8 0
+// @hydro-local resolve_icon_glow tmp_surf blit.BlitSurface panel_ui.hydro 1436 0 0 184 40 2
+// @hydro-local resolve_icon_glow rspec vec.RenderSpec panel_ui.hydro 1438 0 0 224 64 2
+// @hydro-local resolve_icon_glow glow u32 panel_ui.hydro 1453 0 0 288 4 2
+// @hydro-local resolve_icon_glow ve *IconCacheEntry panel_ui.hydro 1454 0 0 296 8 2
+// @hydro-local resolve_icon_glow k u64 panel_ui.hydro 1464 0 0 304 8 0
+// @loc panel_ui.hydro:1364
 align 4
 resolve_icon_glow:
     do
@@ -8458,109 +8703,109 @@ resolve_icon_glow:
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
             r_s2 := a3
-        // @loc panel_ui.hydro:1334
+        // @loc panel_ui.hydro:1365
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             if t0 == 0 then
-                goto .L181
+                goto .L189
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             if t0 == 0 then
-                goto .L181
+                goto .L189
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 32]
             if t0 == 0 then
-                goto .L181
+                goto .L189
             end
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 40]
             if t0 ~= 0 then
-                goto .L180
+                goto .L188
             end
-            .L181:
-        // @loc panel_ui.hydro:1335
+            .L189:
+        // @loc panel_ui.hydro:1366
             movi @t0, 10537215
             r0 := t0
             goto .ret
-            .L180:
-        // @loc panel_ui.hydro:1337
+            .L188:
+        // @loc panel_ui.hydro:1368
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 48]
             mem64[stack + frame.l6] = t0
-        // @loc panel_ui.hydro:1338
+        // @loc panel_ui.hydro:1369
             t0 = mem64[stack + frame.l6]
             if t0 == 0 then
-                goto .L183
+                goto .L191
             end
             t0 = mem64[stack + frame.l1]
             if t0 <=s 0 then
-                goto .L183
+                goto .L191
             end
             t0 = mem64[stack + frame.l2]
             if t0 <=s 0 then
-                goto .L183
+                goto .L191
             end
             t0 = mem64[stack + frame.l1]
             if t0 >s 96 then
-                goto .L183
+                goto .L191
             end
             t0 = mem64[stack + frame.l2]
             if t0 >s 96 then
-                goto .L183
+                goto .L191
             end
             t0 = mem64[stack + frame.l4]
             if t0 == 0 then
-                goto .L183
+                goto .L191
             end
             t0 = mem64[stack + frame.l4]
             if t0 <=u 48 then
-                goto .L182
+                goto .L190
             end
-            .L183:
-        // @loc panel_ui.hydro:1339
+            .L191:
+        // @loc panel_ui.hydro:1370
             movi @t0, 10537215
             r0 := t0
             goto .ret
-            .L182:
-        // @loc panel_ui.hydro:1342
+            .L190:
+        // @loc panel_ui.hydro:1373
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l7] = t0
-        // @loc panel_ui.hydro:1343
+        // @loc panel_ui.hydro:1374
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l8] = t0
-        // @loc panel_ui.hydro:1344
+        // @loc panel_ui.hydro:1375
             movi @t0, 14695981039346656037
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:1345
+        // @loc panel_ui.hydro:1376
             t0 = 0
             mem64[stack + frame.l10] = t0
-        // @loc panel_ui.hydro:1346
+        // @loc panel_ui.hydro:1377
             t0 = 0
             r_s4 := t0
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
-            .L184:
+            .L192:
             t1 = mem64[stack + frame.e0]
             if r_s4 >=u t1 then
-                goto .L186
+                goto .L194
             end
-        // @loc panel_ui.hydro:1347
+        // @loc panel_ui.hydro:1378
             t0 = mem8[r_s2 + r_s4]
             mem64[stack + frame.l12] = t0
-        // @loc panel_ui.hydro:1348
+        // @loc panel_ui.hydro:1379
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.l12]
             t0 ~= t1
             movi @t1, 1099511628211
             t0 *= t1
             mem64[stack + frame.l9] = t0
-        // @loc panel_ui.hydro:1349
+        // @loc panel_ui.hydro:1380
             if r_s4 <u 8 then
-        // @loc panel_ui.hydro:1350
+        // @loc panel_ui.hydro:1381
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l12]
@@ -8598,31 +8843,31 @@ resolve_icon_glow:
             t0 |= t1
             mem64[stack + frame.l10] = t0
             end
-            .L185:
+            .L193:
             r_s4 += 1
-            goto .L184
-            .L186:
-        // @loc panel_ui.hydro:1354
+            goto .L192
+            .L194:
+        // @loc panel_ui.hydro:1385
             t0 = 0
             mem64[stack + frame.l13] = t0
-        // @loc panel_ui.hydro:1355
+        // @loc panel_ui.hydro:1386
             t0 = 0
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:1356
+        // @loc panel_ui.hydro:1387
             movi @t0, 18446744073709551615
             mem64[stack + frame.l15] = t0
-        // @loc panel_ui.hydro:1357
+        // @loc panel_ui.hydro:1388
             t0 = 0
             mem64[stack + frame.l16] = t0
             t0 = 24
             mem64[stack + frame.e0] = t0
-            .L187:
+            .L195:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l16]
             if t0 >=u t1 then
-                goto .L189
+                goto .L197
             end
-        // @loc panel_ui.hydro:1358
+        // @loc panel_ui.hydro:1389
             t0 = mem64[stack + frame.l6]
             t0 += 8
             mem64[stack + frame.e1] = t0
@@ -8632,14 +8877,14 @@ resolve_icon_glow:
             t1 = mem64[stack + frame.e1]
             t0 += t1
             r_s0 := t0
-        // @loc panel_ui.hydro:1359
+        // @loc panel_ui.hydro:1390
             t0 = mem32[r_s0 + 56]
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1360
+        // @loc panel_ui.hydro:1391
             t0 = mem64[r_s0 + 16]
             t1 = mem64[stack + frame.l9]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
             t0 = mem32[r_s0 + 52]
             mem64[stack + frame.e1] = t0
@@ -8648,51 +8893,51 @@ resolve_icon_glow:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
             t0 = mem64[r_s0 + 24]
             t1 = mem64[stack + frame.l10]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
             t0 = smem32[r_s0 + 40]
             t1 = mem64[stack + frame.l1]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
             t0 = smem32[r_s0 + 44]
             t1 = mem64[stack + frame.l2]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
             t0 = mem32[r_s0 + 48]
             t1 = mem64[stack + frame.l5]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
             t0 = mem64[r_s0]
             t1 = mem64[stack + frame.l7]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
             t0 = mem64[r_s0 + 8]
             t1 = mem64[stack + frame.l8]
             if t0 ~= t1 then
-                goto .L190
+                goto .L198
             end
-        // @loc panel_ui.hydro:1361
+        // @loc panel_ui.hydro:1392
             r_s3 = 1
-        // @loc panel_ui.hydro:1362
+        // @loc panel_ui.hydro:1393
             t0 = 0
             r_s1 := t0
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e1] = t0
-            .L191:
+            .L199:
             t1 = mem64[stack + frame.e1]
             if r_s1 >=u t1 then
-                goto .L193
+                goto .L201
             end
-        // @loc panel_ui.hydro:1363
+        // @loc panel_ui.hydro:1394
             t0 := r_s0
             t0 += 64
             mem64[stack + frame.e2] = t0
@@ -8705,74 +8950,74 @@ resolve_icon_glow:
             t1 := t0
             t0 = mem64[stack + frame.e2]
             if t0 ~= t1 then
-        // @loc panel_ui.hydro:1364
+        // @loc panel_ui.hydro:1395
             r_s3 = 0
-        // @loc panel_ui.hydro:1365
-            goto .L193
+        // @loc panel_ui.hydro:1396
+            goto .L201
             end
-            .L192:
+            .L200:
             r_s1 += 1
-            goto .L191
-            .L193:
-        // @loc panel_ui.hydro:1368
+            goto .L199
+            .L201:
+        // @loc panel_ui.hydro:1399
             if r_s3 ~= 0 then
-        // @loc panel_ui.hydro:1369
+        // @loc panel_ui.hydro:1400
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e1] = t0
             t0 = mem64[t0]
             t0 += 1
             t1 = mem64[stack + frame.e1]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1370
+        // @loc panel_ui.hydro:1401
             t0 = mem64[stack + frame.l6]
             t0 = mem64[t0]
             mem64[r_s0 + 32] = t0
-        // @loc panel_ui.hydro:1371
+        // @loc panel_ui.hydro:1402
             t0 = mem32[r_s0 + 60]
             r0 := t0
             goto .ret
             end
-            .L190:
-        // @loc panel_ui.hydro:1374
+            .L198:
+        // @loc panel_ui.hydro:1405
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
-                goto .L194
+                goto .L202
             end
             t0 = mem64[r_s0 + 32]
             t1 = mem64[stack + frame.l15]
             if t0 >=u t1 then
-                goto .L194
+                goto .L202
             end
-        // @loc panel_ui.hydro:1375
+        // @loc panel_ui.hydro:1406
             t0 = mem64[r_s0 + 32]
             mem64[stack + frame.l15] = t0
-        // @loc panel_ui.hydro:1376
+        // @loc panel_ui.hydro:1407
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l13] = t0
-            .L194:
+            .L202:
             else
-        // @loc panel_ui.hydro:1378
+        // @loc panel_ui.hydro:1409
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
-                goto .L195
+                goto .L203
             end
-        // @loc panel_ui.hydro:1379
+        // @loc panel_ui.hydro:1410
             t0 = 1
             mem64[stack + frame.l14] = t0
-        // @loc panel_ui.hydro:1380
+        // @loc panel_ui.hydro:1411
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l13] = t0
-            .L195:
+            .L203:
             end
-            .L188:
+            .L196:
             t0 = mem64[stack + frame.l16]
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l16] = t0
-            goto .L187
-            .L189:
-        // @loc panel_ui.hydro:1384
-        // @loc panel_ui.hydro:1385
+            goto .L195
+            .L197:
+        // @loc panel_ui.hydro:1415
+        // @loc panel_ui.hydro:1416
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             a0 := t0
@@ -8792,14 +9037,14 @@ resolve_icon_glow:
             invoke vec.pack_find
             t0 := r0
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1386
+        // @loc panel_ui.hydro:1417
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 16]
             a0 := t0
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_6478
+            addr.near @t0, _hstr_6679
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l20
@@ -8813,16 +9058,16 @@ resolve_icon_glow:
             invoke vec.pack_find
             t0 := r0
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1387
+        // @loc panel_ui.hydro:1418
             movi @t0, 10537215
             r0 := t0
             goto .ret
             end
             end
-        // @loc panel_ui.hydro:1390
+        // @loc panel_ui.hydro:1421
             t0 = 0
             mem64[stack + frame.l21] = t0
-        // @loc panel_ui.hydro:1391
+        // @loc panel_ui.hydro:1422
             addr_stack @t0, frame.l20
             t0 = mem8[t0 + 17]
             t0:32 := t0:32
@@ -8833,14 +9078,14 @@ resolve_icon_glow:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc panel_ui.hydro:1392
+        // @loc panel_ui.hydro:1423
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l21] = t0
             end
-        // @loc panel_ui.hydro:1394
+        // @loc panel_ui.hydro:1425
             t0 = 0
             mem64[stack + frame.l22] = t0
-        // @loc panel_ui.hydro:1395
+        // @loc panel_ui.hydro:1426
             addr_stack @t0, frame.l20
             t0 = mem8[t0 + 16]
             t0:32 := t0:32
@@ -8850,12 +9095,12 @@ resolve_icon_glow:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc panel_ui.hydro:1396
+        // @loc panel_ui.hydro:1427
             t0 = 2
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
             end
-        // @loc panel_ui.hydro:1399
+        // @loc panel_ui.hydro:1430
             t0 = mem64[stack + frame.l6]
             t0 += 2696
             mem64[stack + frame.e0] = t0
@@ -8866,7 +9111,7 @@ resolve_icon_glow:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l23] = t0
-        // @loc panel_ui.hydro:1400
+        // @loc panel_ui.hydro:1431
             t0 = mem64[stack + frame.l1]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l2]
@@ -8874,18 +9119,18 @@ resolve_icon_glow:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l24] = t0
-        // @loc panel_ui.hydro:1401
+        // @loc panel_ui.hydro:1432
             t0 = 0
             mem64[stack + frame.l25] = t0
             t0 = mem64[stack + frame.l24]
             mem64[stack + frame.e0] = t0
-            .L196:
+            .L204:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l25]
             if t0 >=u t1 then
-                goto .L198
+                goto .L206
             end
-        // @loc panel_ui.hydro:1402
+        // @loc panel_ui.hydro:1433
             t0 = mem64[stack + frame.l23]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l25]
@@ -8896,14 +9141,14 @@ resolve_icon_glow:
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-            .L197:
+            .L205:
             t0 = mem64[stack + frame.l25]
             t0 += 1
             mem64[stack + frame.l25] = t0
-            goto .L196
-            .L198:
-        // @loc panel_ui.hydro:1405
-        // @loc panel_ui.hydro:1406
+            goto .L204
+            .L206:
+        // @loc panel_ui.hydro:1436
+        // @loc panel_ui.hydro:1437
             addr_stack @t0, frame.l26
             a0 := t0
             a1 = mem64[stack + frame.l23]
@@ -8924,7 +9169,7 @@ resolve_icon_glow:
             end
             invoke blit.surface_init
             t0 := r0
-        // @loc panel_ui.hydro:1407
+        // @loc panel_ui.hydro:1438
             addr_stack @t0, frame.l27
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -8980,14 +9225,14 @@ resolve_icon_glow:
             t1 = mem64[stack + frame.e0]
             t1 += 52
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1420
+        // @loc panel_ui.hydro:1451
             addr_stack @t0, frame.l26
             a0 := t0
             addr_stack @t0, frame.l27
             a1 := t0
             invoke vec.render
             t0 := r0
-        // @loc panel_ui.hydro:1422
+        // @loc panel_ui.hydro:1453
             a0 = mem64[stack + frame.l23]
             a1 = mem64[stack + frame.l1]
             a2 = mem64[stack + frame.l2]
@@ -8995,7 +9240,7 @@ resolve_icon_glow:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-        // @loc panel_ui.hydro:1423
+        // @loc panel_ui.hydro:1454
             t0 = mem64[stack + frame.l6]
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -9005,55 +9250,55 @@ resolve_icon_glow:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.l29] = t0
-        // @loc panel_ui.hydro:1424
+        // @loc panel_ui.hydro:1455
             t0 = mem64[stack + frame.l29]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1425
+        // @loc panel_ui.hydro:1456
             t0 = mem64[stack + frame.l29]
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l8]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1426
+        // @loc panel_ui.hydro:1457
             t0 = mem64[stack + frame.l29]
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1427
+        // @loc panel_ui.hydro:1458
             t0 = mem64[stack + frame.l29]
             t0 += 24
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l10]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1428
+        // @loc panel_ui.hydro:1459
             t0 = mem64[stack + frame.l29]
             t0 += 40
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l1]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1429
+        // @loc panel_ui.hydro:1460
             t0 = mem64[stack + frame.l29]
             t0 += 44
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l2]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1430
+        // @loc panel_ui.hydro:1461
             t0 = mem64[stack + frame.l29]
             t0 += 48
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1431
+        // @loc panel_ui.hydro:1462
             t0 = mem64[stack + frame.l29]
             t0 += 52
             mem64[stack + frame.e0] = t0
@@ -9061,25 +9306,25 @@ resolve_icon_glow:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1432
+        // @loc panel_ui.hydro:1463
             t0 = mem64[stack + frame.l29]
             t0 += 60
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l28]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1433
+        // @loc panel_ui.hydro:1464
             t0 = 0
             mem64[stack + frame.l30] = t0
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
-            .L199:
+            .L207:
             t1 = mem64[stack + frame.e0]
             t0 = mem64[stack + frame.l30]
             if t0 >=u t1 then
-                goto .L201
+                goto .L209
             end
-        // @loc panel_ui.hydro:1434
+        // @loc panel_ui.hydro:1465
             t0 = mem64[stack + frame.l29]
             t0 += 64
             mem64[stack + frame.e1] = t0
@@ -9091,20 +9336,20 @@ resolve_icon_glow:
             t0 = mem8[r_s2 + t0]
             t1 = mem64[stack + frame.e1]
             mem8[t1] = t0
-            .L200:
+            .L208:
             t0 = mem64[stack + frame.l30]
             t0 += 1
             mem64[stack + frame.l30] = t0
-            goto .L199
-            .L201:
-        // @loc panel_ui.hydro:1436
+            goto .L207
+            .L209:
+        // @loc panel_ui.hydro:1467
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = mem64[t0]
             t0 += 1
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1437
+        // @loc panel_ui.hydro:1468
             t0 = mem64[stack + frame.l29]
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -9112,14 +9357,14 @@ resolve_icon_glow:
             t0 = mem64[t0]
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc panel_ui.hydro:1438
+        // @loc panel_ui.hydro:1469
             t0 = mem64[stack + frame.l29]
             t0 += 56
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc panel_ui.hydro:1439
+        // @loc panel_ui.hydro:1470
             t0 = mem64[stack + frame.l28]
             r0 := t0
         .ret:
@@ -9130,16 +9375,16 @@ resolve_icon_glow:
 end
 
 region rodata
-_hstr_5844:
+_hstr_6045:
     byte "application-default-icon", 0
-_hstr_6100:
+_hstr_6301:
     byte "application-default-icon", 0
-_hstr_6478:
+_hstr_6679:
     byte "application-default-icon", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=35a84589e4212ba070fc01cf47a10caa06b9488868e8399bfbb64ae3f4a586b6
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=5b55792e7d981aeb1dcf627afd1b40276b07e1957f9e4d5c5a092c2db213c01b
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf

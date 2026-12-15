@@ -3496,14 +3496,26 @@ region text
         draw_popover_card_rad(st, env, pack_wh(x_pt, y_pt), size_packed, 0, 6)
     end
 
-    // End-to-end full-bleed panel hover strip: flush inside the left & right 1px panel border,
-    // rounding top/bottom corners to rad_px - 1 ONLY when flush with the card's top/bottom border.
+    // Translucent stained-glass Aqua tint for hovered menu rows & active pills on frosted glass panels.
+    // Replaces the neutral glass tint directly so the blurred desktop continues to shine through.
+    function glass_accent_tint(st: *const PanelState, accent500: u32): u32
+        local accent700: u32 = live_accent_shade(st, color.SHADE_700 as u32)
+        local light_c: u32 = (color.suggested_hover_bottom(accent500, accent700) & 0x00FFFFFF) | 0xC8000000
+        local dark_c: u32 = (accent500 & 0x00FFFFFF) | 0xB0000000
+        return lerp_theme_color(st, light_c, dark_c)
+    end
+
+    function glass_destructive_tint(st: *const PanelState): u32
+        return lerp_theme_color(st, 0xC8C6262E, 0xB8C6262E)
+    end
+
+    // Edge-to-edge full-bleed panel hover strip on borderless glass (corner-clipped by active corner_clip_begin).
     function draw_panel_row_hover(s: *blit.BlitSurface, card_r: *const ui.Rect, rad_px: i32, row_y_px: i32, row_h_px: i32, fill_c: u32)
-        if card_r.w <= 2 or row_h_px <= 0 then return end
-        local rx: i32 = card_r.x + 1
-        local rw: i32 = card_r.w - 2
-        local min_y: i32 = card_r.y + 1
-        local max_y: i32 = card_r.y + card_r.h - 1
+        if card_r.w <= 0 or row_h_px <= 0 then return end
+        local rx: i32 = card_r.x
+        local rw: i32 = card_r.w
+        local min_y: i32 = card_r.y
+        local max_y: i32 = card_r.y + card_r.h
         local ry: i32 = row_y_px
         local ry1: i32 = row_y_px + row_h_px
         if ry < min_y then ry = min_y end
@@ -3513,12 +3525,12 @@ region text
 
         local top_r: i32 = 0
         local bot_r: i32 = 0
-        if rad_px > 1 then
+        if rad_px > 0 then
             if ry <= (card_r.y + 2) then
-                top_r = rad_px - 1
+                top_r = rad_px
             end
             if (ry + rh) >= (card_r.y + card_r.h - 2) then
-                bot_r = rad_px - 1
+                bot_r = rad_px
             end
         end
 
@@ -3544,6 +3556,19 @@ region text
             local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
             ui.fill_box(s, &r, 0, fill_c)
         end
+    end
+
+    // Edge-to-edge stained-glass menu hover tint: replaces neutral glass pixels directly with translucent
+    // Aqua/Ruby tint (analytic corner clipping handled seamlessly by enclosing corner_clip_begin/end).
+    function draw_glass_tint_row(s: *blit.BlitSurface, card_r: *const ui.Rect, row_y_px: i32, row_h_px: i32, tint_argb: u32)
+        if card_r.w <= 0 or row_h_px <= 0 then return end
+        local ry: i32 = row_y_px
+        local ry1: i32 = row_y_px + row_h_px
+        if ry < card_r.y then ry = card_r.y end
+        if ry1 > (card_r.y + card_r.h) then ry1 = card_r.y + card_r.h end
+        local rh: i32 = ry1 - ry
+        if rh <= 0 then return end
+        ui.replace_rect_argb(s, card_r.x, ry, card_r.w, rh, tint_argb)
     end
 
     // Subtle inset panel separator hairline (14pt inset on both sides, 1px tall).
@@ -3576,8 +3601,8 @@ region text
             radius_px = trad,
             scale_q16 = q,
             fill = sw_c,
-            border = lerp_theme_color(st, 0x34000000, 0x48000000),
-            inset = lerp_theme_color(st, 0x24000000, 0x2C000000)
+            border = 0,
+            inset = lerp_theme_color(st, 0x20000000, 0x28000000)
         }
         ui.draw_recessed_box(s, &r, &sw_st)
 
@@ -3595,13 +3620,13 @@ region text
             corner_radius = krad,
             offset_y = ui.scale_px_min1(1, q),
             spread = ui.scale_px_min1(2, q),
-            alpha = motion.lerp_u32(42, 32, theme_dark_q16(st))
+            alpha = motion.lerp_u32(34, 28, theme_dark_q16(st))
         }
         effects.draw_elevation_shadow(s, &ksh)
         ui.set_rect(&r, kx, ky, ksz, ksz)
         ui.draw_card(s, &r, krad,
             lerp_theme_color(st, 0xFFFFFFFF, 0xFFFAFAFA),
-            lerp_theme_color(st, 0x38000000, 0x48000000),
+            lerp_theme_color(st, 0x24000000, 0x34000000),
             0x80FFFFFF)
     end
 
@@ -4378,10 +4403,10 @@ region text
             end
             ui.set_rect(&r, ui.scale_px(sx, q), ui.scale_px(sy, q), ui.scale_px_min1(56, q), ui.scale_px_min1(26, q))
             if active then
-                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pal.entry_border, act_hi)
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), glass_accent_tint(st, accent500))
                 ts.fg = on_acc
             else
-                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_SCALE_BASE + si), q)
+                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(5, q), button_zone_state(st, ZONE_SCALE_BASE + si), q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, 4)
@@ -4428,10 +4453,10 @@ region text
             end
             ui.set_rect(&r, ui.scale_px(tx, q), ui.scale_px(ty, q), ui.scale_px_min1(76, q), ui.scale_px_min1(24, q))
             if active then
-                ui.draw_card(env.surface, &r, ui.scale_px_min1(6, q), accent500, pal.entry_border, act_hi)
+                ui.fill_box(env.surface, &r, ui.scale_px_min1(5, q), glass_accent_tint(st, accent500))
                 ts.fg = on_acc
             else
-                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(6, q), button_zone_state(st, ZONE_TEXT_SCALE_BASE + ti), q)
+                draw_button_pill_lerp(st, env.surface, &r, ui.scale_px_min1(5, q), button_zone_state(st, ZONE_TEXT_SCALE_BASE + ti), q)
                 ts.fg = pal.fg
             end
             ui.draw_text(env, &r, &ts, lbl, llen)
@@ -4578,10 +4603,10 @@ region text
             local row_y_px: i32 = ui.scale_px(iy, q)
             local row_h_px: i32 = ui.scale_px_min1(28, q)
             if idx == 3 then
-                row_h_px = (card_r.y + card_r.h - 1) - row_y_px
+                row_h_px = (card_r.y + card_r.h) - row_y_px
             end
             if st.hover_zone == (ZONE_DMENU_BASE + idx) then
-                draw_panel_row_hover(env.surface, &card_r, rad_px, row_y_px, row_h_px, accent500)
+                draw_glass_tint_row(env.surface, &card_r, row_y_px, row_h_px, glass_accent_tint(st, accent500))
                 ts.fg = on_acc
             else
                 ts.fg = pal.fg
@@ -4687,7 +4712,7 @@ region text
             local row_y_px: i32 = ui.scale_px(ry, q)
             local row_h_px: i32 = ui.scale_px_min1(MENU_ROW_H, q)
             if i == (OMEGA_ITEM_COUNT - 1) then
-                row_h_px = (card_r.y + card_r.h - 1) - row_y_px
+                row_h_px = (card_r.y + card_r.h) - row_y_px
             end
             local enabled: bool = true
             local destructive: bool = (i == 8)
@@ -4695,9 +4720,15 @@ region text
             if i == 4 and st.active_surface_id == 0 then enabled = false end
             local is_hov: bool = enabled and (st.hover_zone == (ZONE_OMEGA_BASE + (i as i32)) or st.menu_sel_item == (i as i32))
             if is_hov then
-                local hc: u32 = accent500
-                if destructive then hc = 0xFFC6262E end
-                draw_panel_row_hover(env.surface, &card_r, rad_px, row_y_px, row_h_px, hc)
+                local hc: u32 = glass_accent_tint(st, accent500)
+                if destructive then hc = glass_destructive_tint(st) end
+                local hy: i32 = row_y_px
+                local hh: i32 = row_h_px
+                if i == 0 then
+                    hh += hy - card_r.y
+                    hy = card_r.y
+                end
+                draw_glass_tint_row(env.surface, &card_r, hy, hh, hc)
             end
 
             if not enabled then
@@ -4799,9 +4830,9 @@ region text
                 local destructive: bool = ((mv.flags & (proto.MENU_ITEM_DESTRUCTIVE as u32)) ~= 0)
                 local is_hov: bool = enabled and (st.hover_zone == (ZONE_MENU_ITEM_BASE + 0) or st.menu_sel_item == 0)
                 if is_hov then
-                    local hc: u32 = accent500
-                    if destructive then hc = 0xFFC6262E end
-                    draw_panel_row_hover(env.surface, &card_r, rad_px, card_r.y + 1, card_r.h - 2, hc)
+                    local hc: u32 = glass_accent_tint(st, accent500)
+                    if destructive then hc = glass_destructive_tint(st) end
+                    draw_glass_tint_row(env.surface, &card_r, card_r.y, card_r.h, hc)
                 end
 
                 if not enabled then
@@ -4848,14 +4879,18 @@ region text
                 local destructive: bool = ((mv.flags & (proto.MENU_ITEM_DESTRUCTIVE as u32)) ~= 0)
                 local is_hov: bool = enabled and (st.hover_zone == (ZONE_MENU_ITEM_BASE + (ii as i32)) or st.menu_sel_item == (ii as i32))
                 if is_hov then
-                    local hc: u32 = accent500
-                    if destructive then hc = 0xFFC6262E end
+                    local hc: u32 = glass_accent_tint(st, accent500)
+                    if destructive then hc = glass_destructive_tint(st) end
                     local row_y_px: i32 = ui.scale_px(cur_y, q)
                     local row_h_px: i32 = ui.scale_px_min1(MENU_ROW_H, q)
-                    if cur_y + MENU_ROW_H >= max_y then
-                        row_h_px = (card_r.y + card_r.h - 1) - row_y_px
+                    if ii == 0 then
+                        row_h_px += row_y_px - card_r.y
+                        row_y_px = card_r.y
                     end
-                    draw_panel_row_hover(env.surface, &card_r, rad_px, row_y_px, row_h_px, hc)
+                    if cur_y + MENU_ROW_H >= max_y then
+                        row_h_px = (card_r.y + card_r.h) - row_y_px
+                    end
+                    draw_glass_tint_row(env.surface, &card_r, row_y_px, row_h_px, hc)
                 end
 
                 if not enabled then
@@ -5304,6 +5339,7 @@ region text
         end
         local bar_fg_dim: u32 = ui.scale_alpha_color(bar_fg, 160)
         local accent500: u32  = live_accent_shade(st, color.SHADE_500 as u32)
+        local bar_acc_pill: u32 = glass_accent_tint(st, accent500)
         local on_acc: u32     = color.contrast_ink(accent500)
 
         ui.draw_grad_rect(s, &r, bar_top, bar_bot)
@@ -5316,9 +5352,9 @@ region text
         local omega_open: bool = (st.popover == POPOVER_OMEGA)
         if omega_open or st.hover_zone == ZONE_BAR_OMEGA then
             local pill_c: u32 = hover_pill
-            if omega_open then pill_c = accent500 end
+            if omega_open then pill_c = bar_acc_pill end
             ui.set_rect(&r, ui.scale_px(4, q), ui.scale_px(3, q), ui.scale_px_min1(30, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         local omega_utf8: [2]u8
         omega_utf8[0] = 0xCE; omega_utf8[1] = 0xA9        // U+03A9 'Ω'
@@ -5338,9 +5374,9 @@ region text
         local apps_open: bool = (st.popover == POPOVER_LAUNCHER)
         if apps_open or st.hover_zone == ZONE_BAR_APPS then
             local pill_c: u32 = hover_pill
-            if apps_open then pill_c = accent500 end
+            if apps_open then pill_c = bar_acc_pill end
             ui.set_rect(&r, ui.scale_px(36, q), ui.scale_px(3, q), ui.scale_px_min1(30, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         local apps_fg: u32 = bar_fg
         if apps_open then apps_fg = on_acc end
@@ -5355,9 +5391,9 @@ region text
             local is_hov: bool = (st.hover_zone == (ZONE_BAR_MENU_BASE + (mi as i32)))
             if is_open or is_hov then
                 local pill_c: u32 = hover_pill
-                if is_open then pill_c = accent500 end
+                if is_open then pill_c = bar_acc_pill end
                 ui.set_rect(&r, ui.scale_px(mx, q), ui.scale_px(3, q), ui.scale_px_min1(mw, q), ui.scale_px_min1(22, q))
-                ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+                ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
             end
             local tlen: u32 = 0
             local tfl: u32 = 0
@@ -5384,9 +5420,9 @@ region text
         local cal_open: bool = (st.popover == POPOVER_CALENDAR)
         if cal_open or st.hover_zone == ZONE_BAR_CLOCK then
             local pill_c: u32 = hover_pill
-            if cal_open then pill_c = accent500 end
+            if cal_open then pill_c = bar_acc_pill end
             ui.set_rect(&r, ui.scale_px(cx_pt - 78, q), ui.scale_px(3, q), ui.scale_px_min1(156, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         if cal_open then
             ts.fg = on_acc
@@ -5466,9 +5502,9 @@ region text
         local res_open: bool = (st.popover == POPOVER_RESOURCES)
         if res_open or st.hover_zone == ZONE_BAR_RESOURCES then
             local pill_c: u32 = hover_pill
-            if res_open then pill_c = accent500 end
+            if res_open then pill_c = bar_acc_pill end
             ui.set_rect(&r, ui.scale_px(rx_pt - 35, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         local res_fg: u32 = bar_fg
         if res_open then res_fg = on_acc end
@@ -5477,9 +5513,9 @@ region text
         local net_open: bool = (st.popover == POPOVER_NETWORK)
         if net_open or st.hover_zone == ZONE_BAR_NET then
             local pill_c: u32 = hover_pill
-            if net_open then pill_c = accent500 end
+            if net_open then pill_c = bar_acc_pill end
             ui.set_rect(&r, ui.scale_px(rx_pt - 5, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         ui.set_rect(&r, ui.scale_px(rx_pt, q), ico_y, ico_sz, ico_sz)
         if st.net_offline ~= 0 then
@@ -5495,9 +5531,9 @@ region text
         local notif_open: bool = (st.popover == POPOVER_NOTIF)
         if notif_open or st.hover_zone == ZONE_BAR_NOTIF then
             local pill_c: u32 = hover_pill
-            if notif_open then pill_c = accent500 end
+            if notif_open then pill_c = bar_acc_pill end
             ui.set_rect(&r, ui.scale_px(rx_pt + 23, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         ui.set_rect(&r, ui.scale_px(rx_pt + 28, q), ico_y, ico_sz, ico_sz)
         if st.dnd_enabled ~= 0 then
@@ -5517,9 +5553,9 @@ region text
         local quick_open: bool = (st.popover == POPOVER_QUICK)
         if quick_open or st.hover_zone == ZONE_BAR_QUICK then
             local pill_c: u32 = hover_pill
-            if quick_open then pill_c = accent500 end
+            if quick_open then pill_c = bar_acc_pill end
             ui.set_rect(&r, ui.scale_px(rx_pt + 51, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
         end
         local quick_fg: u32 = bar_fg
         if quick_open then quick_fg = on_acc end

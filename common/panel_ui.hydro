@@ -592,33 +592,33 @@ region text
 
     export function draw_button_pill_ex(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, state: u32, scale_q16: u32)
         if r.w <= 0 or r.h <= 0 then return end
-        local top_c: u32 = 0xFFFBFBFB
-        local bot_c: u32 = 0xFFDADCE0
+        local top_c: u32 = 0xFFFFFFFF
+        local bot_c: u32 = 0xFFEFEFF2
         local border_c: u32 = 0x38000000
         local hi_c: u32 = 0x80FFFFFF
         if is_dark then
-            top_c = 0xFF454545
-            bot_c = 0xFF3B3B3B
+            top_c = 0xFF46484E
+            bot_c = 0xFF3C3E44
             border_c = 0x54000000
             hi_c = 0x10B0B0B0
             if state == 2 then
-                top_c = 0xFF292929
-                bot_c = 0xFF292929
+                top_c = 0xFF303238
+                bot_c = 0xFF303238
                 border_c = 0x78000000
                 hi_c = 0
             elseif state == 1 then
-                top_c = 0xFF4F4F4F
-                bot_c = 0xFF434343
+                top_c = 0xFF505259
+                bot_c = 0xFF45474E
                 border_c = 0x78000000
             end
         elseif state == 2 then
-            top_c = 0xFFBCBEC5
-            bot_c = 0xFFBCBEC5
+            top_c = 0xFFDCDDE2
+            bot_c = 0xFFDCDDE2
             border_c = 0x56000000
             hi_c = 0
         elseif state == 1 then
-            top_c = 0xFFEEEDF0
-            bot_c = 0xFFC8CAD0
+            top_c = 0xFFF7F7F9
+            bot_c = 0xFFE4E5EA
             border_c = 0x56000000
         end
         local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
@@ -704,6 +704,37 @@ region text
         local idx: u64 = ((y as u64) * (s.stride_px as u64)) + (x as u64)
         local pixels: *u32 = s.pixels as *u32
         pixels[idx] = argb
+    end
+
+    // Replaces straight ARGB glass pixels directly over [x..x+w) x [y..y+h) (clipped to surface clip rect)
+    // so stained-glass hover rows tint the blurred backdrop cleanly without stacking alpha to opaque.
+    export function replace_rect_argb(s: *blit.BlitSurface, x: i32, y: i32, w: i32, h: i32, argb: u32)
+        if (s as u64) == 0 or (s.pixels as u64) == 0 or w <= 0 or h <= 0 then return end
+        local x0: i32 = x
+        local y0: i32 = y
+        local x1: i32 = x + w
+        local y1: i32 = y + h
+        if x0 < s.clip_x0 then x0 = s.clip_x0 end
+        if y0 < s.clip_y0 then y0 = s.clip_y0 end
+        if x1 > s.clip_x1 then x1 = s.clip_x1 end
+        if y1 > s.clip_y1 then y1 = s.clip_y1 end
+        if x0 < 0 then x0 = 0 end
+        if y0 < 0 then y0 = 0 end
+        if x1 > (s.width as i32) then x1 = s.width as i32 end
+        if y1 > (s.height as i32) then y1 = s.height as i32 end
+        if x0 >= x1 or y0 >= y1 then return end
+        local stride: u64 = s.stride_px as u64
+        local pixels: *u32 = s.pixels as *u32
+        local cy: i32 = y0
+        while cy < y1 do
+            local row: u64 = (cy as u64) * stride
+            local cx: i32 = x0
+            while cx < x1 do
+                pixels[row + (cx as u64)] = argb
+                cx += 1
+            end
+            cy += 1
+        end
     end
 
     // Draws an upward (`CARET_UP`) or downward (`CARET_DOWN`) triangular popover caret.

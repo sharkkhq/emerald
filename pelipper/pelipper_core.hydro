@@ -2215,15 +2215,13 @@ region text
         }
         effects.draw_elevation_tier(s, &elev)
 
-        local tip_bg: u32 = color.lerp_linear_rgb(0xF4F8F9FB, 0xEB1A1A1A, dark_t)
-        local tip_bd: u32 = color.lerp_linear_rgb(0x82000000, 0x20B0B0B0, dark_t)
-        local tip_hi: u32 = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
-        local tip_fg: u32 = color.lerp_linear_rgb(0xFF1E2025, 0xFFFFFFFF, dark_t)
+        local tip_bg: u32 = color.lerp_linear_rgb(0xEC1E2026, 0xEB181A20, dark_t)
+        local tip_fg: u32 = 0xFFFFFFFF
         local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
         ui.draw_card(s, &r, ui.scale_px_min1(6, q),
             ui.scale_alpha_color(tip_bg, alpha_u8),
-            ui.scale_alpha_color(tip_bd, alpha_u8),
-            ui.scale_alpha_color(tip_hi, alpha_u8))
+            0,
+            0)
 
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_SEMIBOLD as u32,
@@ -2348,14 +2346,15 @@ region text
         ui.draw_caret(s, &caret)
 
         local accent500: u32 = color.lerp_accent_shade(st.appear.prev_accent, st.appear.accent, color.SHADE_500 as u32, st.appear.progress_q16)
+        local accent700: u32 = color.lerp_accent_shade(st.appear.prev_accent, st.appear.accent, color.SHADE_700 as u32, st.appear.progress_q16)
         local on_acc: u32 = color.contrast_ink(accent500)
-        local acc_hov: u32 = ui.scale_alpha_color(accent500, alpha_u8)
+        local acc_light_t: u32 = (color.suggested_hover_bottom(accent500, accent700) & 0x00FFFFFF) | 0xC8000000
+        local acc_dark_t: u32 = (accent500 & 0x00FFFFFF) | 0xB0000000
+        local acc_hov: u32 = ui.scale_alpha_color(color.lerp_linear_rgb(acc_light_t, acc_dark_t, dark_t), alpha_u8)
         local on_acc_c: u32 = ui.scale_alpha_color(on_acc, alpha_u8)
-        local red_hov: u32 = ui.scale_alpha_color(0xFFC6262E, alpha_u8)
+        local red_hov: u32 = ui.scale_alpha_color(color.lerp_linear_rgb(0xC8C6262E, 0xB8C6262E, dark_t), alpha_u8)
         local white_c: u32 = ui.scale_alpha_color(0xFFFFFFFF, alpha_u8)
         local rad_px: i32 = ui.scale_px_min1(6, q)
-        local inner_rad: i32 = 0
-        if rad_px > 1 then inner_rad = rad_px - 1 end
         local has_close: bool = ctx_menu_has_close(st)
         local row_h_px: i32 = ui.scale_px_min1(CTX_ROW_H_PT, q)
 
@@ -2363,27 +2362,9 @@ region text
         local clip_spec: surf.CornerClipSpec
         ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
 
-        // Row 0: New Window (flush at top -> round top corners to rad - 1)
+        // Row 0: New Window (full edge-to-edge stained-glass tint; corner_clip_begin masks outer corners)
         if st.ctx_hover == 0 then
-            local h0: i32 = row_h_px - 1
-            if h0 < 1 then h0 = 1 end
-            local spec0: surf.CornerBoxSpec = {
-                x = rx + 1,
-                y = ry + 1,
-                width = rw - 2,
-                height = h0,
-                radius_tl = inner_rad,
-                radius_tr = inner_rad,
-                radius_br = 0,
-                radius_bl = 0,
-                fill_top_argb = acc_hov,
-                fill_bottom_argb = acc_hov,
-                border_argb = 0,
-                border_width_px = 0,
-                border_sides_mask = 0,
-                inner_highlight_argb = 0
-            }
-            surf.draw_bordered_box_ex(s, &spec0)
+            ui.replace_rect_argb(s, rx, ry, rw, row_h_px, acc_hov)
             ts.fg = on_acc_c
         else
             ts.fg = fg_c
@@ -2394,30 +2375,11 @@ region text
         // Row 1: Keep in Dock (transient) / Remove from Dock (pinned)
         local row1_y: i32 = ui.scale_px(my + 30, q) + rise_px
         if st.ctx_hover == 1 then
+            local h1: i32 = row_h_px
             if not has_close then
-                local h1: i32 = (ry + rh - 1) - row1_y
-                if h1 < 1 then h1 = 1 end
-                local spec1: surf.CornerBoxSpec = {
-                    x = rx + 1,
-                    y = row1_y,
-                    width = rw - 2,
-                    height = h1,
-                    radius_tl = 0,
-                    radius_tr = 0,
-                    radius_br = inner_rad,
-                    radius_bl = inner_rad,
-                    fill_top_argb = acc_hov,
-                    fill_bottom_argb = acc_hov,
-                    border_argb = 0,
-                    border_width_px = 0,
-                    border_sides_mask = 0,
-                    inner_highlight_argb = 0
-                }
-                surf.draw_bordered_box_ex(s, &spec1)
-            else
-                ui.set_rect(&r, rx + 1, row1_y, rw - 2, row_h_px)
-                ui.fill_box(s, &r, 0, acc_hov)
+                h1 = (ry + rh) - row1_y
             end
+            ui.replace_rect_argb(s, rx, row1_y, rw, h1, acc_hov)
             ts.fg = on_acc_c
         else
             ts.fg = fg_c
@@ -2439,25 +2401,8 @@ region text
             end
             local row2_y: i32 = ui.scale_px(my + 69, q) + rise_px
             if st.ctx_hover == 2 then
-                local h2: i32 = (ry + rh - 1) - row2_y
-                if h2 < 1 then h2 = 1 end
-                local spec2: surf.CornerBoxSpec = {
-                    x = rx + 1,
-                    y = row2_y,
-                    width = rw - 2,
-                    height = h2,
-                    radius_tl = 0,
-                    radius_tr = 0,
-                    radius_br = inner_rad,
-                    radius_bl = inner_rad,
-                    fill_top_argb = red_hov,
-                    fill_bottom_argb = red_hov,
-                    border_argb = 0,
-                    border_width_px = 0,
-                    border_sides_mask = 0,
-                    inner_highlight_argb = 0
-                }
-                surf.draw_bordered_box_ex(s, &spec2)
+                local h2: i32 = (ry + rh) - row2_y
+                ui.replace_rect_argb(s, rx, row2_y, rw, h2, red_hov)
                 ts.fg = white_c
             else
                 ts.fg = red_fg
