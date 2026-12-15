@@ -2236,11 +2236,13 @@ region text
     end
 
     export function dock_blur_aux(st: *const DockState): u32
-        local bri_q8: u32 = 276
+        local sat_q8: u32 = 328
+        local bri_q8: u32 = 246
         if st.appear.theme == (color.THEME_DARK as u32) then
-            bri_q8 = 200
+            sat_q8 = 371
+            bri_q8 = 194
         end
-        return 22 | (486 << 8) | (bri_q8 << 20)
+        return 22 | (sat_q8 << 8) | (bri_q8 << 20)
     end
 
     export function active_ctx_blur_rect(st: *const DockState, out_req: *proto.BlurSubrectRequest)
@@ -2442,27 +2444,27 @@ region text
             mem_zero(s.pixels as *u8, total_px << 2)
         end
 
-        // 2. Floating borderless frosted translucent glass capsule (flat Yosemite optical glass; 12-bit linear-light morph)
-        local cap_top: u32 = 0x70F4F5F8
-        local cap_bot: u32 = 0x70F4F5F8
-        local div_c: u32 = 0x1E000000
+        // 2. Floating borderless frosted translucent glass capsule (calm frosted mineral glass; 12-bit linear-light morph)
+        local cap_top: u32 = 0x92E2E4EA
+        local cap_bot: u32 = 0x92E2E4EA
+        local div_c: u32 = 0x22000000
         local dot_bg: u32 = 0xB0282C34
         local icon_tint: u32 = 0xFF1E2025
-        local light_base_a: u32 = 52
+        local light_base_a: u32 = 28
         if dark_t >= Q16_ONE then
-            cap_top = 0x881E2026
-            cap_bot = 0x881E2026
+            cap_top = 0x8E1E2026
+            cap_bot = 0x8E1E2026
             div_c = 0x1CFFFFFF
             dot_bg = 0x8CE4E4E4
             icon_tint = 0xFFF0F0F0
             light_base_a = 44
         elseif dark_t > 0 then
-            cap_top = color.lerp_linear_rgb(0x70F4F5F8, 0x881E2026, dark_t)
+            cap_top = color.lerp_linear_rgb(0x92E2E4EA, 0x8E1E2026, dark_t)
             cap_bot = cap_top
-            div_c = color.lerp_linear_rgb(0x1E000000, 0x1CFFFFFF, dark_t)
+            div_c = color.lerp_linear_rgb(0x22000000, 0x1CFFFFFF, dark_t)
             dot_bg = color.lerp_linear_rgb(0xB0282C34, 0x8CE4E4E4, dark_t)
             icon_tint = color.lerp_linear_rgb(0xFF1E2025, 0xFFF0F0F0, dark_t)
-            light_base_a = motion.lerp_u32(52, 44, dark_t)
+            light_base_a = motion.lerp_u32(28, 44, dark_t)
         end
 
         local cap_x_px: i32 = ui.scale_px(DOCK_SIDE_MARGIN_PT as i32, q)

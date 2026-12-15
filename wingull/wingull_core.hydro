@@ -1981,11 +1981,13 @@ region text
     end
 
     export function bar_blur_aux(st: *const PanelState): u32
-        local bri_q8: u32 = 276
+        local sat_q8: u32 = 328
+        local bri_q8: u32 = 246
         if st.appear.theme == (color.THEME_DARK as u32) then
-            bri_q8 = 200
+            sat_q8 = 371
+            bri_q8 = 194
         end
-        return 22 | (486 << 8) | (bri_q8 << 20)
+        return 22 | (sat_q8 << 8) | (bri_q8 << 20)
     end
 
     export function active_popover_blur_rect(st: *const PanelState, out_req: *proto.BlurSubrectRequest)
@@ -3590,9 +3592,9 @@ region text
         effects.draw_elevation_shadow(s, &ksh)
         ui.set_rect(&r, kx, ky, ksz, ksz)
         ui.draw_card(s, &r, krad,
-            lerp_theme_color(st, 0xFFFFFFFF, 0xFFFAFAFA),
-            lerp_theme_color(st, 0x34000000, 0x34000000),
-            0x80FFFFFF)
+            lerp_theme_color(st, 0xFFF5F6F9, 0xFFFAFAFA),
+            lerp_theme_color(st, 0x38000000, 0x34000000),
+            0x44FFFFFF)
     end
 
     // ========================================================================
@@ -5295,7 +5297,7 @@ region text
             local t_q16: u32  = solid_t * 257
             if solid_t >= 255 then t_q16 = 65536 end
 
-            local glass_top: u32    = color.lerp_linear_rgb(0x7EF4F5F8, 0x941E2026, dark_t)
+            local glass_top: u32    = color.lerp_linear_rgb(0x96E2E4EA, 0x941E2026, dark_t)
             local glass_bot: u32    = glass_top
             local glass_fg: u32     = color.lerp_linear_rgb(0xFF1E1F22, 0xFFF2F3F5, dark_t)
             local glass_hover: u32  = color.lerp_linear_rgb(0x1C000000, 0x1AFFFFFF, dark_t)

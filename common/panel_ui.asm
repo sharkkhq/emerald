@@ -1910,13 +1910,13 @@ resolve_popover_palette:
             t0:32 := t0:32
             if r_s1 == t0 then
         // @loc panel_ui.hydro:301
-            movi @t0, 2283675686
+            movi @t0, 2384338982
             mem32[r_s0] = t0
         // @loc panel_ui.hydro:302
-            movi @t0, 2283675686
+            movi @t0, 2384338982
             mem32[r_s0 + 4] = t0
         // @loc panel_ui.hydro:303
-            movi @t0, 2283675686
+            movi @t0, 2384338982
             mem32[r_s0 + 8] = t0
         // @loc panel_ui.hydro:304
             t0 = 0
@@ -1959,13 +1959,13 @@ resolve_popover_palette:
             mem32[r_s0 + 60] = t0
             else
         // @loc panel_ui.hydro:318
-            movi @t0, 2062874104
+            movi @t0, 2464343274
             mem32[r_s0] = t0
         // @loc panel_ui.hydro:319
-            movi @t0, 2062874104
+            movi @t0, 2464343274
             mem32[r_s0 + 4] = t0
         // @loc panel_ui.hydro:320
-            movi @t0, 2062874104
+            movi @t0, 2464343274
             mem32[r_s0 + 8] = t0
         // @loc panel_ui.hydro:321
             t0 = 0
@@ -1992,13 +1992,13 @@ resolve_popover_palette:
             movi @t0, 402653184
             mem32[r_s0 + 40] = t0
         // @loc panel_ui.hydro:329
-            movi @t0, 2365587455
+            movi @t0, 3102798324
             mem32[r_s0 + 44] = t0
         // @loc panel_ui.hydro:330
             movi @t0, 905969664
             mem32[r_s0 + 48] = t0
         // @loc panel_ui.hydro:331
-            movi @t0, 4289112758
+            movi @t0, 4288718000
             mem32[r_s0 + 52] = t0
         // @loc panel_ui.hydro:332
             movi @t0, 469762048
@@ -3633,13 +3633,13 @@ draw_button_pill_ex:
             goto .ret
             .L54:
         // @loc panel_ui.hydro:595
-            movi @r_s1, 4294967295
+            movi @r_s1, 4294112246
         // @loc panel_ui.hydro:596
-            movi @r_s2, 4293520110
+            movi @r_s2, 4292730853
         // @loc panel_ui.hydro:597
-            movi @r_s3, 1308622848
+            movi @r_s3, 1241513984
         // @loc panel_ui.hydro:598
-            movi @t0, 2164260863
+            movi @t0, 1090519039
             mem64[stack + frame.l9] = t0
         // @loc panel_ui.hydro:599
             t0 = mem64[stack + frame.l3]
@@ -3682,11 +3682,11 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l4]
             if t0 == 2 then
         // @loc panel_ui.hydro:615
-            movi @r_s1, 4291875803
+            movi @r_s1, 4291152082
         // @loc panel_ui.hydro:616
-            movi @r_s2, 4291875803
+            movi @r_s2, 4291152082
         // @loc panel_ui.hydro:617
-            movi @r_s3, 1879048192
+            movi @r_s3, 1811939328
         // @loc panel_ui.hydro:618
             t0 = 0
             mem64[stack + frame.l9] = t0
@@ -3695,11 +3695,11 @@ draw_button_pill_ex:
             t0 = mem64[stack + frame.l4]
             if t0 == 1 then
         // @loc panel_ui.hydro:620
-            movi @r_s1, 4294243832
+            movi @r_s1, 4293388783
         // @loc panel_ui.hydro:621
-            movi @r_s2, 4292731110
+            movi @r_s2, 4291875804
         // @loc panel_ui.hydro:622
-            movi @r_s3, 1879048192
+            movi @r_s3, 1811939328
             end
             end
             end
@@ -9372,7 +9372,7 @@ _hstr_6669:
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=fe5b1c7f3ea1c79186bcc9be641f35487bd957e799cf4b43b5c9f33f8803bc06
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=1420a8a20b7669e384b66abc45229787170375d02726d1397295bcc64f953cb9
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
