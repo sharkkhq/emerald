@@ -162,14 +162,6 @@ export struct DockState
     // Desktop theme & accent linear-light morph (160 ms, shared motion.AppearanceMorph)
     appear:              motion.AppearanceMorph
 
-    // Cached rendered device-pixel metrics for exact, zero-drift backdrop blur rects
-    last_surf_w_px:      i32
-    last_surf_h_px:      i32
-    tip_blur_x:          i32
-    tip_blur_y:          i32
-    tip_blur_w:          i32
-    tip_blur_h:          i32
-
     pins:                [64]PinItem
 end
 
@@ -2139,7 +2131,7 @@ region text
     // 1:1 elementary OS 8 Floating Frosted Capsule + Tooltip + Context Menu Renderer
     // ========================================================================
 
-    function render_tooltip_pill(st: *DockState, env: *const ui.RenderEnv, cap_y: i32, dark_t: u32)
+    function render_tooltip_pill(st: *const DockState, env: *const ui.RenderEnv, cap_y: i32, dark_t: u32)
         if st.tip_item == ITEM_NONE or st.tip_anim_q16 == 0 then return end
         local lbl_ptr: *const u8 = "Multitasking View"
         local lbl_len: u32 = 17
@@ -2189,11 +2181,6 @@ region text
         local alpha_u8: u32 = ui.q16_to_u8(st.tip_anim_q16)
         if alpha_u8 == 0 then return end
 
-        st.tip_blur_x = rx
-        st.tip_blur_y = ry
-        st.tip_blur_w = rw
-        st.tip_blur_h = rh
-
         // Analytical alpha on shadow/card/text — NEVER post-multiply the shared surface over
         // the dock capsule shadow or lifted icons (eliminates shadow-wipe flicker completely).
         local s: *blit.BlitSurface = env.surface
@@ -2216,23 +2203,21 @@ region text
         }
         effects.draw_elevation_tier(s, &elev)
 
-        local pal: ui.PopoverPalette
-        ui.resolve_popover_palette_lerp(st.appear.prev_theme, st.appear.theme, st.appear.progress_q16, &pal)
+        local tip_bg: u32 = color.lerp_linear_rgb(0xF4F8F9FB, 0xEB1A1A1A, dark_t)
+        local tip_bd: u32 = color.lerp_linear_rgb(0x82000000, 0x20B0B0B0, dark_t)
+        local tip_hi: u32 = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
+        local tip_fg: u32 = color.lerp_linear_rgb(0xFF1E2025, 0xFFFFFFFF, dark_t)
         local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
-        local card: ui.CardStyle = {
-            radius_px = ui.scale_px_min1(6, q),
-            fill_top = ui.scale_alpha_color(pal.bg_top, alpha_u8),
-            fill_bottom = ui.scale_alpha_color(pal.bg_bottom, alpha_u8),
-            border = ui.scale_alpha_color(pal.border, alpha_u8),
-            highlight = ui.scale_alpha_color(pal.highlight, alpha_u8)
-        }
-        ui.draw_card_grad(s, &r, &card)
+        ui.draw_card(s, &r, ui.scale_px_min1(6, q),
+            ui.scale_alpha_color(tip_bg, alpha_u8),
+            ui.scale_alpha_color(tip_bd, alpha_u8),
+            ui.scale_alpha_color(tip_hi, alpha_u8))
 
         local ts: ui.TextStyle = {
             face = font.FACE_SANS_SEMIBOLD as u32,
             size_pt = 12,
             scale_q16 = tq,
-            fg = ui.scale_alpha_color(pal.fg, alpha_u8),
+            fg = ui.scale_alpha_color(tip_fg, alpha_u8),
             flags = ui.TEXT_CENTER
         }
         ui.draw_text(env, &r, &ts, lbl_ptr, lbl_len as u64)
@@ -2366,14 +2351,11 @@ region text
         s.clip_y1 = old_cy1
     end
 
-    export function render(st: *DockState, env: *const ui.RenderEnv)
+    export function render(st: *const DockState, env: *const ui.RenderEnv)
         local s: *blit.BlitSurface = env.surface
         local q: u32 = st.scale_q16
         local w_px: i32 = s.width as i32
         local h_px: i32 = s.height as i32
-        st.last_surf_w_px = w_px
-        st.last_surf_h_px = h_px
-        st.tip_blur_w = 0
         local accent500: u32 = color.lerp_accent_shade(st.appear.prev_accent, st.appear.accent, color.SHADE_500 as u32, st.appear.progress_q16)
         local cap_y: i32 = capsule_y_pt(st)
         local cap_h: i32 = capsule_h_pt(st) as i32
@@ -2392,27 +2374,37 @@ region text
             mem_zero(s.pixels as *u8, total_px << 2)
         end
 
-        // 2. Floating frosted translucent glass capsule (canonical Yosemite vibrancy palette)
-        local pal: ui.PopoverPalette
-        ui.resolve_popover_palette_lerp(st.appear.prev_theme, st.appear.theme, st.appear.progress_q16, &pal)
-        local cap_top: u32 = pal.bg_top
-        local cap_bot: u32 = pal.bg_bottom
-        local border_c: u32 = pal.border
-        local hi_c: u32 = pal.highlight
-        local div_c: u32 = pal.divider
-        local icon_tint: u32 = pal.fg
+        // 2. Floating frosted translucent glass capsule (12-bit linear-light Light <-> Dark morph)
+        local cap_top: u32 = 0xCEE6E7EB
+        local cap_bot: u32 = 0xC2C8CAD1
+        local border_c: u32 = 0x82000000
+        local hi_c: u32 = 0xCCFFFFFF
+        local div_c: u32 = 0x64000000
         local dot_bg: u32 = 0xB0282C34
         local ico_sh_alpha: u32 = 48
+        local icon_tint: u32 = 0xFF1E2025
         local glow_base: u32 = 0x2C000000
         local press_glow: u32 = 0x42000000
         if dark_t >= Q16_ONE then
+            cap_top = 0xB22C2C2C
+            cap_bot = 0xAE1E1E1E
+            border_c = 0xB8000000
+            hi_c = 0x14B0B0B0
+            div_c = 0x1CB0B0B0
             dot_bg = 0x8CE4E4E4
             ico_sh_alpha = 54
+            icon_tint = 0xFFF0F0F0
             glow_base = 0x24FFFFFF
             press_glow = 0x24FFFFFF
         elseif dark_t > 0 then
+            cap_top = color.lerp_linear_rgb(0xCEE6E7EB, 0xB22C2C2C, dark_t)
+            cap_bot = color.lerp_linear_rgb(0xC2C8CAD1, 0xAE1E1E1E, dark_t)
+            border_c = color.lerp_linear_rgb(0x82000000, 0xB8000000, dark_t)
+            hi_c = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
+            div_c = color.lerp_linear_rgb(0x64000000, 0x1CB0B0B0, dark_t)
             dot_bg = color.lerp_linear_rgb(0xB0282C34, 0x8CE4E4E4, dark_t)
             ico_sh_alpha = motion.lerp_u32(48, 54, dark_t)
+            icon_tint = color.lerp_linear_rgb(0xFF1E2025, 0xFFF0F0F0, dark_t)
             glow_base = color.lerp_linear_rgb(0x2C000000, 0x24FFFFFF, dark_t)
             press_glow = color.lerp_linear_rgb(0x42000000, 0x24FFFFFF, dark_t)
         end
@@ -2619,124 +2611,6 @@ region text
         if drew_overlay and cap_band_top_px > 0 then
             blit.premul_buffer(pixels, (w_px as u64) * (cap_band_top_px as u64))
         end
-    end
-
-    export function fill_blur_rects(st: *const DockState, out_req: *proto.BlurRectsRequest)
-        mem_zero(out_req as *u8, sizeof(proto.BlurRectsRequest) as u64)
-
-        local q: u32 = st.scale_q16
-        local cap_y: i32 = capsule_y_pt(st)
-        local cap_h: i32 = capsule_h_pt(st) as i32
-        local w_px: i32 = st.last_surf_w_px
-        if w_px <= 0 then
-            w_px = ui.scale_px_min1(st.width_pt, q)
-        end
-
-        local cap_x_px: i32 = ui.scale_px(DOCK_SIDE_MARGIN_PT as i32, q)
-        local cap_y_px: i32 = ui.scale_px(cap_y, q)
-        local cap_w_px: i32 = w_px - (cap_x_px << 1)
-        if cap_w_px < 16 then cap_w_px = w_px end
-        local cap_h_px: i32 = ui.scale_px_min1(cap_h, q)
-        local cap_rad_px: i32 = ui.scale_px_min1(DOCK_RADIUS_PT as i32, q)
-
-        local cnt: u32 = 0
-        // Rect 0: floating dock capsule (inset 1px inside outer border to eliminate glowing corner ears)
-        local c_w: i32 = cap_w_px - 2
-        local c_h: i32 = cap_h_px - 2
-        if c_w > 0 and c_h > 0 then
-            local c_rad: i32 = cap_rad_px - 1
-            if c_rad < 0 then c_rad = 0 end
-            out_req.rects[0].x = cap_x_px + 1
-            out_req.rects[0].y = cap_y_px + 1
-            out_req.rects[0].width = c_w
-            out_req.rects[0].height = c_h
-            out_req.rects[0].corner_radius = c_rad as u32
-            out_req.rects[0].alpha_u8 = 255
-            cnt = 1
-        end
-
-        // Rect 1 (optional, strictly non-overlapping with Rect 0): context menu or hover tooltip
-        if st.ctx_item >= 0 and (st.ctx_item as u32) < st.pin_count then
-            local ctx_alpha: u32 = ui.q16_to_u8(st.ctx_anim_q16)
-            if ctx_alpha >= 16 then
-                local mx: i32 = ctx_menu_x_pt(st)
-                local my: i32 = ctx_menu_y_pt(st)
-                local mh: i32 = ctx_menu_h_pt(st)
-                local rise_px: i32 = motion.lerp_i32(ui.scale_px(2, q), 0, st.ctx_anim_q16)
-                local rx: i32 = ui.scale_px(mx, q) + 1
-                local ry: i32 = ui.scale_px(my, q) + rise_px + 1
-                local rw: i32 = ui.scale_px_min1(CTX_W_PT, q) - 2
-                local ry1: i32 = ui.scale_px(my, q) + rise_px + ui.scale_px_min1(mh, q) - 1
-                if ry1 > cap_y_px then ry1 = cap_y_px end
-                local rh: i32 = ry1 - ry
-                if rw > 0 and rh > 0 then
-                    local rad: i32 = ui.scale_px_min1(7, q) - 1
-                    if rad < 0 then rad = 0 end
-                    out_req.rects[cnt].x = rx
-                    out_req.rects[cnt].y = ry
-                    out_req.rects[cnt].width = rw
-                    out_req.rects[cnt].height = rh
-                    out_req.rects[cnt].corner_radius = rad as u32
-                    out_req.rects[cnt].alpha_u8 = ctx_alpha
-                    cnt += 1
-                end
-            end
-        elseif st.tip_item ~= ITEM_NONE then
-            local tip_alpha: u32 = ui.q16_to_u8(st.tip_anim_q16)
-            if tip_alpha >= 16 then
-                local tx: i32 = st.tip_blur_x
-                local ty: i32 = st.tip_blur_y
-                local tw: i32 = st.tip_blur_w
-                local th: i32 = st.tip_blur_h
-                if tw <= 0 then
-                    local lbl_len: u32 = 17
-                    if st.tip_item >= 0 and (st.tip_item as u32) < st.pin_count then
-                        lbl_len = st.pins[st.tip_item as u32].title_len
-                    end
-                    if lbl_len > 0 then
-                        local pill_w: i32 = (lbl_len as i32) * 8 + 20
-                        if pill_w < 54 then pill_w = 54 end
-                        if pill_w > (st.width_pt - 8) then pill_w = st.width_pt - 8 end
-                        local icon_cx: i32 = (st.tip_cx_q8 + 128) >> 8
-                        if st.tip_cx_q8 == 0 then
-                            icon_cx = item_center_x_pt(st, st.tip_item)
-                        end
-                        local px: i32 = icon_cx - (pill_w >> 1)
-                        if px < 4 then px = 4 end
-                        if px + pill_w > (st.width_pt - 4) then px = st.width_pt - pill_w - 4 end
-                        local py: i32 = cap_y - 32
-                        if py < 2 then py = 2 end
-                        local rise_px: i32 = motion.lerp_i32(ui.scale_px(4, q), 0, st.tip_anim_q16)
-                        tx = ui.scale_px(px, q)
-                        ty = ui.scale_px(py, q) + rise_px
-                        tw = ui.scale_px_min1(pill_w, q)
-                        th = ui.scale_px_min1(26, q)
-                    end
-                end
-                if tw > 2 and th > 2 then
-                    local rx: i32 = tx + 1
-                    local ry: i32 = ty + 1
-                    local rw: i32 = tw - 2
-                    local ry1: i32 = ty + th - 1
-                    local max_y1: i32 = ui.scale_px(cap_y - 3, q)
-                    if ry1 > max_y1 then ry1 = max_y1 end
-                    local rh: i32 = ry1 - ry
-                    if rw > 0 and rh > 0 then
-                        local rad: i32 = ui.scale_px_min1(6, q) - 1
-                        if rad < 0 then rad = 0 end
-                        out_req.rects[cnt].x = rx
-                        out_req.rects[cnt].y = ry
-                        out_req.rects[cnt].width = rw
-                        out_req.rects[cnt].height = rh
-                        out_req.rects[cnt].corner_radius = rad as u32
-                        out_req.rects[cnt].alpha_u8 = tip_alpha
-                        cnt += 1
-                    end
-                end
-            end
-        end
-
-        out_req.count = cnt
     end
 
 end

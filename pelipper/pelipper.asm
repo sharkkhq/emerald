@@ -161,7 +161,6 @@ region bss, write, nobits, align=16
     blit_surf:    reserve u8[blit.BlitSurface.SIZE]
     font_svc:     reserve u8[font.Service.SIZE]
     open_req:     reserve u8[proto.OpenRequest.SIZE]
-    blur_req:     reserve u8[proto.BlurRectsRequest.SIZE]
     rx_buf:       reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     rx_handle:    reserve u64
     pins_tx_buf:  reserve u8[proto.DockPinsHeader.SIZE + 2048]
@@ -516,13 +515,6 @@ region text, exec, align=16
                 addr @a0, dstate
                 addr @a1, ren_env
                 invoke core.render
-
-                addr @a0, dstate
-                addr @a1, blur_req
-                invoke core.fill_blur_rects
-                movi @a0, proto.HANDLE_WINDOW
-                addr @a1, blur_req
-                invoke window.set_blur_rects
 
                 addr @a0, pool
                 movi @a1, proto.HANDLE_WINDOW
