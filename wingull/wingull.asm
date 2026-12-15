@@ -244,7 +244,7 @@ region text, exec, align=16
                     t1 |= proto.FLAG_KEY_GRAB
                 end
                 mem32[t0 + proto.OpenRequest.surface_flags] = t1:32
-                t1 = 12
+                movi @t1, 12 | (410 << 8)
                 mem32[t0 + proto.Header.aux] = t1:32
 
                 // Copy "Wingull" (7 bytes)

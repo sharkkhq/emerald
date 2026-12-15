@@ -2252,7 +2252,7 @@ region text
         out_req.w_pt = CTX_W_PT as u32
         out_req.h_pt = ctx_menu_h_pt(st) as u32
         out_req.radius_pt = 6
-        out_req.sigma_pt = 14
+        out_req.sigma_pt = 14 | (410 << 8)
     end
 
     function render_ctx_menu(st: *const DockState, env: *const ui.RenderEnv, cap_y: i32, dark_t: u32)
@@ -2484,34 +2484,34 @@ region text
             mem_zero(s.pixels as *u8, total_px << 2)
         end
 
-        // 2. Floating frosted translucent glass capsule (12-bit linear-light Light <-> Dark morph)
-        local cap_top: u32 = 0xC2F4F5F8
-        local cap_bot: u32 = 0xB8E2E4EB
-        local border_c: u32 = 0x4A000000
-        local hi_c: u32 = 0xD8FFFFFF
-        local div_c: u32 = 0x38000000
+        // 2. Floating frosted translucent glass capsule (flat Yosemite optical glass; 12-bit linear-light Light <-> Dark morph)
+        local cap_top: u32 = 0xBDF4F5F8
+        local cap_bot: u32 = 0xBDF4F5F8
+        local border_c: u32 = 0x29000000
+        local hi_c: u32 = 0x30FFFFFF
+        local div_c: u32 = 0x24000000
         local dot_bg: u32 = 0xB0282C34
         local ico_sh_alpha: u32 = 48
         local icon_tint: u32 = 0xFF1E2025
         local glow_base: u32 = 0x2C000000
         local press_glow: u32 = 0x42000000
         if dark_t >= Q16_ONE then
-            cap_top = 0xAE2C2E34
-            cap_bot = 0xAA1E2025
-            border_c = 0xA8000000
-            hi_c = 0x22FFFFFF
-            div_c = 0x24FFFFFF
+            cap_top = 0xAE26282E
+            cap_bot = 0xAE26282E
+            border_c = 0x70000000
+            hi_c = 0x17FFFFFF
+            div_c = 0x20FFFFFF
             dot_bg = 0x8CE4E4E4
             ico_sh_alpha = 54
             icon_tint = 0xFFF0F0F0
             glow_base = 0x24FFFFFF
             press_glow = 0x24FFFFFF
         elseif dark_t > 0 then
-            cap_top = color.lerp_linear_rgb(0xC2F4F5F8, 0xAE2C2E34, dark_t)
-            cap_bot = color.lerp_linear_rgb(0xB8E2E4EB, 0xAA1E2025, dark_t)
-            border_c = color.lerp_linear_rgb(0x4A000000, 0xA8000000, dark_t)
-            hi_c = color.lerp_linear_rgb(0xD8FFFFFF, 0x22FFFFFF, dark_t)
-            div_c = color.lerp_linear_rgb(0x38000000, 0x24FFFFFF, dark_t)
+            cap_top = color.lerp_linear_rgb(0xBDF4F5F8, 0xAE26282E, dark_t)
+            cap_bot = cap_top
+            border_c = color.lerp_linear_rgb(0x29000000, 0x70000000, dark_t)
+            hi_c = color.lerp_linear_rgb(0x30FFFFFF, 0x17FFFFFF, dark_t)
+            div_c = color.lerp_linear_rgb(0x24000000, 0x20FFFFFF, dark_t)
             dot_bg = color.lerp_linear_rgb(0xB0282C34, 0x8CE4E4E4, dark_t)
             ico_sh_alpha = motion.lerp_u32(48, 54, dark_t)
             icon_tint = color.lerp_linear_rgb(0xFF1E2025, 0xFFF0F0F0, dark_t)

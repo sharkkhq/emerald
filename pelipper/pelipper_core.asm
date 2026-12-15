@@ -13124,7 +13124,7 @@ active_ctx_blur_rect:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64, e1: u64), align 16
             r_s1 := a0
             r_s0 := a1
         // @loc pelipper_core.hydro:2241
@@ -13214,6 +13214,13 @@ active_ctx_blur_rect:
             mem32[r_s0 + 32] = t0
         // @loc pelipper_core.hydro:2255
             t0 = 14
+            mem64[stack + frame.e0] = t0
+            t0 = 410
+            t0 <<= 8
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
             mem32[r_s0 + 36] = t0
         .ret:
         end
@@ -13999,7 +14006,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10663
+            addr.near @t0, _hstr_10667
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -14209,7 +14216,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10817
+            addr.near @t0, _hstr_10821
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -14227,7 +14234,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_10829
+            addr.near @t0, _hstr_10833
             a3 := t0
             t0 = 16
             if_abi win64_x64
@@ -14469,7 +14476,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_11006
+            addr.near @t0, _hstr_11010
             a3 := t0
             t0 = 17
             if_abi win64_x64
@@ -14487,7 +14494,7 @@ render_ctx_menu:
             a1 := t0
             addr_stack @t0, frame.l31
             a2 := t0
-            addr.near @t0, _hstr_11018
+            addr.near @t0, _hstr_11022
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -14720,19 +14727,19 @@ render:
             invoke mem_zero
             end
         // @loc pelipper_core.hydro:2488
-            movi @t0, 3270833656
+            movi @t0, 3186947576
             mem64[stack + frame.l16] = t0
         // @loc pelipper_core.hydro:2489
-            movi @t0, 3101877483
+            movi @t0, 3186947576
             mem64[stack + frame.l17] = t0
         // @loc pelipper_core.hydro:2490
-            movi @t0, 1241513984
+            movi @t0, 687865856
             mem64[stack + frame.l18] = t0
         // @loc pelipper_core.hydro:2491
-            movi @t0, 3640655871
+            movi @t0, 822083583
             mem64[stack + frame.l19] = t0
         // @loc pelipper_core.hydro:2492
-            movi @t0, 939524096
+            movi @t0, 603979776
             mem64[stack + frame.l20] = t0
         // @loc pelipper_core.hydro:2493
             movi @t0, 2955422772
@@ -14754,19 +14761,19 @@ render:
             movi @t1, 65536
             if t0 >=u t1 then
         // @loc pelipper_core.hydro:2499
-            movi @t0, 2922130996
+            movi @t0, 2921736238
             mem64[stack + frame.l16] = t0
         // @loc pelipper_core.hydro:2500
-            movi @t0, 2854101029
+            movi @t0, 2921736238
             mem64[stack + frame.l17] = t0
         // @loc pelipper_core.hydro:2501
-            movi @t0, 2818572288
+            movi @t0, 1879048192
             mem64[stack + frame.l18] = t0
         // @loc pelipper_core.hydro:2502
-            movi @t0, 587202559
+            movi @t0, 402653183
             mem64[stack + frame.l19] = t0
         // @loc pelipper_core.hydro:2503
-            movi @t0, 620756991
+            movi @t0, 553648127
             mem64[stack + frame.l20] = t0
         // @loc pelipper_core.hydro:2504
             movi @t0, 2363811044
@@ -14788,40 +14795,35 @@ render:
             t0 = mem64[stack + frame.l13]
             if t0 >u 0 then
         // @loc pelipper_core.hydro:2510
-            movi @a0, 3270833656
-            movi @a1, 2922130996
+            movi @a0, 3186947576
+            movi @a1, 2921736238
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l16] = t0
         // @loc pelipper_core.hydro:2511
-            movi @a0, 3101877483
-            movi @a1, 2854101029
-            a2 = mem64[stack + frame.l13]
-            invoke color.lerp_linear_rgb
-            t0 := r0
-            t0:32 := t0:32
+            t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l17] = t0
         // @loc pelipper_core.hydro:2512
-            movi @a0, 1241513984
-            movi @a1, 2818572288
+            movi @a0, 687865856
+            movi @a1, 1879048192
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l18] = t0
         // @loc pelipper_core.hydro:2513
-            movi @a0, 3640655871
-            movi @a1, 587202559
+            movi @a0, 822083583
+            movi @a1, 402653183
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l19] = t0
         // @loc pelipper_core.hydro:2514
-            movi @a0, 939524096
-            movi @a1, 620756991
+            movi @a0, 603979776
+            movi @a1, 553648127
             a2 = mem64[stack + frame.l13]
             invoke color.lerp_linear_rgb
             t0 := r0
@@ -16030,7 +16032,7 @@ render:
             a0 = mem64[stack + frame.l1]
             addr_stack @t0, frame.l34
             a1 := t0
-            addr.near @t0, _hstr_12218
+            addr.near @t0, _hstr_12217
             a2 := t0
             a3 = 17
             t0 = mem64[stack + frame.l23]
@@ -16250,35 +16252,35 @@ _hstr_7781:
     byte "App", 0
 _hstr_9436:
     byte "Multitasking View", 0
-_hstr_10663:
+_hstr_10667:
     byte "New Window", 0
-_hstr_10817:
+_hstr_10821:
     byte "Keep in Dock", 0
-_hstr_10829:
+_hstr_10833:
     byte "Remove from Dock", 0
-_hstr_11006:
+_hstr_11010:
     byte "Close All Windows", 0
-_hstr_11018:
+_hstr_11022:
     byte "Close Window", 0
-_hstr_12218:
+_hstr_12217:
     byte "multitasking-view", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=09d93085fad6f85e05fc428b1acdaee4caa581328877fec368c61bd3fbf9144c
+// @hydro-input kind=hydro path=pelipper_core.hydro ver=0.0.0 blake3=d920457a93322c5e4e910f395a127f50c7219efc4b9bc7aed93a8481d85692d2
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=e6e9a7f281d0fdc7abcc4deb1955a632aadc0fff7e7cc2135b69ec11f4747b54
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=bfd57f746ff817d73b68625c40df520f5c29768529f9caa004927feb341d3e0f
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
-// @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=90ab9d65af546356bd67808bedc0a1be3fccca75d461a1d570c319ac4f8d7a5b
+// @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=1e5424acdb4ccadf91e0ad1451fa78e6740c9f236ba97244d2d2f5c1f2d3a41a
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=34faa10490a8e286482044c35e29e247234a54261602f4d6b5c58bd9727f6200
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=06ec7e96295bd105b5487da9c46f256827eb9d55b546c13355992a3e30bdf0a3
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-input kind=asm path=user/lib/gfx/motion.asm ver=0.0.0 blake3=53509cf421746ace410e17a41fa2b452b9f24dd21963e1bc7a0b4ab565e3d53d
-// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=ca076531d2a65f4cbca9cb89cca9a0c21caaa7617e7de05265335a2aa6ed5d4b
+// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=6d2ddb29e65392f11051fee99421c4124b71343eddb5b977f23e89b836a0aa2b
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
 // @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
 // @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7

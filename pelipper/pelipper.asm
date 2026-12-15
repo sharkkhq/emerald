@@ -242,7 +242,7 @@ region text, exec, align=16
                     addr @t0, open_req
                 end
                 mem32[t0 + proto.OpenRequest.surface_flags] = t1:32
-                t1 = 14
+                movi @t1, 14 | (410 << 8)
                 mem32[t0 + proto.Header.aux] = t1:32
 
                 // Copy "Pelipper" (8 bytes)

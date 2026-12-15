@@ -5399,9 +5399,9 @@ region text, align=16
             ret
         end
 
-    // blur_rounded_rect(dst_s, rx0, ry0, rx1, ry1, rad_px | (sigma_pt << 16))
-    // Zero-cap downsampled 12-bit linear CSS Gaussian blur with analytic SDF rounded-corner AA.
-    // Used by Alt+Tab switcher and as the OOM fallback when per-surface backdrop cache VMO cannot be allocated.
+    // blur_rounded_rect(dst_s, rx0, ry0, rx1, ry1, rad_px | (sigma_pt << 16) | (sat_q8 << 32))
+    // Zero-cap downsampled 12-bit linear CSS Gaussian blur with analytic SDF rounded-corner AA & optional linear12 vibrancy.
+    // Used by Alt+Tab switcher, secondary blur subrects, and as the OOM fallback when per-surface backdrop cache VMO cannot be allocated.
     align 4
     blur_rounded_rect:
         do
@@ -5423,7 +5423,7 @@ region text, align=16
                 ret
             end
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(spec: u8[effects.BlurGaussRectSpec.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(spec: u8[effects.BlurGaussRectSpec.SIZE], sat_q8: u64), align 16
                 dst_s := a0
                 rx0 := a1
                 ry0 := a2
@@ -5434,7 +5434,13 @@ region text, align=16
                 rad := a5
                 rad &= 0xFFFF
 
-                // Unpack sigma_pt (default 7pt) and scale to physical px (clamped 1..128, zero <=24 cap)
+                // Unpack optional linear12 saturation sat_q8 (bits 32..43; 0 or 256 = identity)
+                t0 := a5
+                t0 >>= 32
+                t0 &= 0xFFF
+                mem64[stack + frame.sat_q8] = t0
+
+                // Unpack sigma_pt (bits 16..31; default 7pt) and scale to physical px (clamped 1..128, zero <=24 cap)
                 a0 := a5
                 a0 >>= 16
                 a0 &= 0xFFFF
@@ -5461,6 +5467,17 @@ region text, align=16
                 mem32[a1 + effects.BlurGaussRectSpec.r_bl] = rad:32
                 mem32[a1 + effects.BlurGaussRectSpec.sigma_px] = r0:32
                 t0 = effects.BLUR_FLAG_OPAQUE
+                t1 = mem64[stack + frame.sat_q8]
+                if t1 ~= 0 then
+                    if t1 ~= 256 then
+                        t1 &= effects.BLUR_SAT_MASK
+                        t1 <<= effects.BLUR_SAT_SHIFT
+                        t0 |= effects.BLUR_FLAG_HAS_GRADE
+                        t0 |= t1
+                        movi @t1, 256 << effects.BLUR_BRI_SHIFT
+                        t0 |= t1
+                    end
+                end
                 mem32[a1 + effects.BlurGaussRectSpec.flags] = t0:32
                 addr @t0, blur_scratch
                 mem64[a1 + effects.BlurGaussRectSpec.scratch_ptr] = t0
@@ -6024,6 +6041,19 @@ region text, align=16
                 a4 += a0                                // scratch_row right after dw*dh*8
                 invoke effects.blur_lin12_3pass
 
+                // 2b. Optional linear-light saturation vibrancy grade on coarse cached buffer (0.000 ms on cache hit!)
+                a0 := slotp
+                invoke pstate.blur_sat_for_ptr
+                if r0 ~= 256 then
+                    a3 := r0
+                    a0 = mem64[cp + pstate.SurfaceBackdropCache.va]
+                    addr_stack @t0, frame.plan
+                    a1:32 = mem32[t0 + effects.BlurPyramidPlan.dw]
+                    a2:32 = mem32[t0 + effects.BlurPyramidPlan.dh]
+                    a4 = 256
+                    invoke effects.blur_lin12_grade
+                end
+
                 // 3. Commit cache tags & mark clean
                 mem32[cp + pstate.SurfaceBackdropCache.cached_x0] = sx0:32
                 mem32[cp + pstate.SurfaceBackdropCache.cached_y0] = sy0:32
@@ -6117,6 +6147,11 @@ region text, align=16
                 goto .done
 
             .fallback_oom:
+                a0 := slotp
+                invoke pstate.blur_sat_for_ptr
+                t1 := r0
+                t1 &= 0xFFF
+                t1 <<= 32
                 a0 := dst_s
                 a1 = mem64[stack + frame.rx0]
                 a2 = mem64[stack + frame.ry0]
@@ -6127,6 +6162,7 @@ region text, align=16
                 t0 = mem64[stack + frame.sig_pt]
                 t0 <<= 16
                 a5 |= t0
+                a5 |= t1
                 invoke blur_rounded_rect
 
             .done:
@@ -6818,8 +6854,13 @@ region text, align=16
 
                                 addr_stack @a5, frame.bbox
                                 a4 = mem64[a5 + 0]
-                                a0:32 = mem32[a4 + pstate.BlurSubrect.sigma_pt]
-                                if a0:32 == 0 then
+                                t0:32 = mem32[a4 + pstate.BlurSubrect.sigma_pt]
+                                a0 := t0
+                                a0 &= 0xFF
+                                t0 >>= 8
+                                t0 &= 0xFFF
+                                mem64[a5 + 0] = t0                          // reuse bbox[0] for subrect sat_q8
+                                if a0 == 0 then
                                     a0 := slotp
                                     invoke pstate.blur_sigma_for_ptr
                                     a0 := r0
@@ -6830,6 +6871,19 @@ region text, align=16
                                 a0 <<= 16
                                 a5 = mem64[stack + frame.swp_p]
                                 a5 |= a0
+                                mem64[stack + frame.swp_p] = a5
+
+                                addr_stack @a4, frame.bbox
+                                t0 = mem64[a4 + 0]                          // sat_q8 (0 = inherit surface sat_q8)
+                                if t0 == 0 then
+                                    a0 := slotp
+                                    invoke pstate.blur_sat_for_ptr
+                                    t0 := r0
+                                end
+                                t0 &= 0xFFF
+                                t0 <<= 32
+                                a5 = mem64[stack + frame.swp_p]
+                                a5 |= t0
 
                                 // Clip subrect to primary screen [0..screen_w) x [0..screen_h)
                                 addr_stack @a4, frame.bbox
