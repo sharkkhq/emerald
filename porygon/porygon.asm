@@ -1588,6 +1588,8 @@ region text, exec, align=16
                                 mem16[t1 + i * 2] = a1
                                 addr @t1, pstate.surface_blur_sat_q8
                                 mem16[t1 + i * 2] = a1
+                                addr @t1, pstate.surface_blur_bri_q8
+                                mem16[t1 + i * 2] = a1
                                 a0 := i
                                 invoke pstate.free_backdrop_cache
                                 a0 := i
@@ -1648,6 +1650,8 @@ region text, exec, align=16
                                     addr @t1, pstate.surface_blur_sigma
                                     mem16[t1 + i * 2] = a1
                                     addr @t1, pstate.surface_blur_sat_q8
+                                    mem16[t1 + i * 2] = a1
+                                    addr @t1, pstate.surface_blur_bri_q8
                                     mem16[t1 + i * 2] = a1
                                     a0 := i
                                     invoke pstate.free_backdrop_cache
@@ -4212,7 +4216,7 @@ region text, exec, align=16
                                     mem64[stack + frame.old_va] = a2            // req_w
                                     mem64[stack + frame.old_mb] = a3            // req_h
 
-                                    // Update CSS backdrop-blur sigma (bits 0..7) & sat_q8 (bits 8..19) on staged ROLE_PANEL re-open & mark cache dirty
+                                    // Update CSS backdrop-blur sigma (bits 0..7), sat_q8 (bits 8..19) & bri_q8 (bits 20..31) on staged ROLE_PANEL re-open & mark cache dirty
                                     a1:32 = mem32[a5 + proto.Header.aux]
                                     a0 := a1
                                     a0 &= 0xFF
@@ -4221,12 +4225,20 @@ region text, exec, align=16
                                     end
                                     addr @t0, pstate.surface_blur_sigma
                                     mem16[t0 + sidx * 2] = a0
-                                    a1 >>= 8
+                                    a0 := a1
+                                    a0 >>= 8
+                                    a0 &= 0xFFF
+                                    if a0 >u 1024 then
+                                        a0 = 1024
+                                    end
+                                    addr @t0, pstate.surface_blur_sat_q8
+                                    mem16[t0 + sidx * 2] = a0
+                                    a1 >>= 20
                                     a1 &= 0xFFF
                                     if a1 >u 1024 then
                                         a1 = 1024
                                     end
-                                    addr @t0, pstate.surface_blur_sat_q8
+                                    addr @t0, pstate.surface_blur_bri_q8
                                     mem16[t0 + sidx * 2] = a1
                                     a0 := sidx
                                     invoke pstate.backdrop_cache_ptr
@@ -4433,8 +4445,9 @@ region text, exec, align=16
                     end
                     mem32[slotp + pstate.SurfaceSlot.parent_id] = a2:32
 
-                    // Requested CSS backdrop-blur sigma in pt (bits 0..7; 0 = default, clamped <= 48)
-                    // and optional linear12 saturation sat_q8 (bits 8..19; 0 = identity 256, clamped <= 1024)
+                    // Requested CSS backdrop-blur sigma in pt (bits 0..7; 0 = default, clamped <= 48),
+                    // optional linear12 saturation sat_q8 (bits 8..19; 0 = identity 256, clamped <= 1024),
+                    // and optional linear12 brightness bri_q8 (bits 20..31; 0 = identity 256, clamped <= 1024)
                     a3:32 = mem32[a5 + proto.Header.aux]
                     a2 := a3
                     a2 &= 0xFF
@@ -4443,12 +4456,20 @@ region text, exec, align=16
                     end
                     addr @t0, pstate.surface_blur_sigma
                     mem16[t0 + sidx * 2] = a2
-                    a3 >>= 8
+                    a2 := a3
+                    a2 >>= 8
+                    a2 &= 0xFFF
+                    if a2 >u 1024 then
+                        a2 = 1024
+                    end
+                    addr @t0, pstate.surface_blur_sat_q8
+                    mem16[t0 + sidx * 2] = a2
+                    a3 >>= 20
                     a3 &= 0xFFF
                     if a3 >u 1024 then
                         a3 = 1024
                     end
-                    addr @t0, pstate.surface_blur_sat_q8
+                    addr @t0, pstate.surface_blur_bri_q8
                     mem16[t0 + sidx * 2] = a3
 
                     // Free cached backdrop VMO if FLAG_BACKDROP_BLUR was cleared, else mark dirty for new sigma/geometry
@@ -6844,6 +6865,8 @@ region text, exec, align=16
                                                 mem16[t1 + a4 * 2] = a1
                                                 addr @t1, pstate.surface_blur_sat_q8
                                                 mem16[t1 + a4 * 2] = a1
+                                                addr @t1, pstate.surface_blur_bri_q8
+                                                mem16[t1 + a4 * 2] = a1
                                                 a0 := a4
                                                 invoke pstate.clear_blur_subrect
                                                 a0 := a4
@@ -7058,19 +7081,29 @@ region text, exec, align=16
                             if a4 >u 256 then
                                 a4 = 256
                             end
-                            // Unpack sigma_pt (bits 0..7, <= 48) & optional sat_q8 (bits 8..19, <= 1024)
-                            t0 := t1
+                            // Unpack sigma_pt (bits 0..7, <= 48), sat_q8 (bits 8..19, <= 1024), bri_q8 (bits 20..31, <= 1024)
+                            a5 := t1
+                            t0 := a5
                             t0 &= 0xFF
                             if t0 >u 48 then
                                 t0 = 48
                             end
+                            t1 := a5
                             t1 >>= 8
                             t1 &= 0xFFF
                             if t1 >u 1024 then
                                 t1 = 1024
                             end
                             t1 <<= 8
-                            t1 |= t0
+                            t0 |= t1
+                            a5 >>= 20
+                            a5 &= 0xFFF
+                            if a5 >u 1024 then
+                                a5 = 1024
+                            end
+                            a5 <<= 20
+                            t1 := t0
+                            t1 |= a5
                             if a2:32 == 0 then
                                 a3 = 0
                             elseif a3:32 == 0 then

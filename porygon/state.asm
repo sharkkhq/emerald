@@ -259,7 +259,7 @@ struct BlurSubrect, layout=c
     w_pt:       u32         // +0x08  logical width (pt; 0 = inactive)
     h_pt:       u32         // +0x0C  logical height (pt; 0 = inactive)
     radius_pt:  u32         // +0x10  corner radius (pt)
-    sigma_pt:   u32         // +0x14  optional blur sigma (pt; 0 = surface default)
+    sigma_pt:   u32         // +0x14  packed: bits 0..7=sigma_pt (0=default), bits 8..19=sat_q8, bits 20..31=bri_q8
 end
 assert BlurSubrect.SIZE  == 24
 assert BlurSubrect.ALIGN == 4
@@ -659,6 +659,14 @@ contract blur_sigma_for_ptr
 end
 
 contract blur_sat_for_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_max 64
+    stack_net 0
+end
+
+contract blur_bri_for_ptr
     inputs    abi.arg0
     outputs   abi.ret0
     clobbers  abi.arg0, abi.arg1, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
@@ -1097,6 +1105,7 @@ region bss, nobits, align=16
     surface_menu_gen:       reserve u32[MAX_SURFACES]
     surface_blur_sigma:     reserve u16[MAX_SURFACES]
     surface_blur_sat_q8:    reserve u16[MAX_SURFACES]
+    surface_blur_bri_q8:    reserve u16[MAX_SURFACES]
     surface_swap:           reserve u8[MAX_SURFACES * SurfaceSwapSlot.SIZE]
     surface_backdrop_cache: reserve u8[MAX_SURFACES * SurfaceBackdropCache.SIZE]
     surface_blur_subrect:   reserve u8[MAX_SURFACES * BlurSubrect.SIZE]
@@ -1299,6 +1308,33 @@ region text, align=16
                     r0 = 256
                 else
                     addr @t0, surface_blur_sat_q8
+                    r0 = mem16[t0 + r0 * 2]
+                    if r0 == 0 then
+                        r0 = 256
+                    end
+                end
+            end
+            ret
+        end
+
+    // blur_bri_for_ptr(slot_ptr) -> u32 (requested linear12 backdrop brightness in Q8; 256 if unset/0)
+    align 4
+    blur_bri_for_ptr:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0
+            addr @t0, surfaces
+            if a0 <u t0 then
+                r0 = 256
+                ret
+            end
+            a0 -= t0
+            frame save abi.lr, align 16
+                movi @a1, SurfaceSlot.SIZE
+                invoke math.divide_unsigned_64
+                if r0 >=u MAX_SURFACES then
+                    r0 = 256
+                else
+                    addr @t0, surface_blur_bri_q8
                     r0 = mem16[t0 + r0 * 2]
                     if r0 == 0 then
                         r0 = 256
@@ -2962,7 +2998,7 @@ region text, align=16
                     invoke usys.u_syscall5
                 end
 
-                // Zero entire SurfaceSlot & per-surface blur sigma/saturation
+                // Zero entire SurfaceSlot & per-surface blur sigma/saturation/brightness
                 a0 := slotp
                 a1 = SurfaceSlot.SIZE
                 invoke mem.zero
@@ -2970,6 +3006,8 @@ region text, align=16
                 addr @a0, surface_blur_sigma
                 mem16[a0 + slot_i * 2] = t0
                 addr @a0, surface_blur_sat_q8
+                mem16[a0 + slot_i * 2] = t0
+                addr @a0, surface_blur_bri_q8
                 mem16[a0 + slot_i * 2] = t0
             .done:
             end

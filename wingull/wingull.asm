@@ -180,6 +180,7 @@ region bss, write, nobits, align=16
     open_req:     reserve u8[proto.OpenRequest.SIZE]
     sub_req:      reserve u8[proto.BlurSubrectRequest.SIZE]
     last_sub_req: reserve u8[proto.BlurSubrectRequest.SIZE]
+    last_blur_aux: reserve u32
     prefs_req:    reserve u8[proto.PrefsRequest.SIZE]
     pin_req:      reserve u8[proto.LaunchRequest.SIZE]
     pwr_buf:        reserve u8[devt.PowerTelemetry.SIZE]
@@ -244,8 +245,12 @@ region text, exec, align=16
                     t1 |= proto.FLAG_KEY_GRAB
                 end
                 mem32[t0 + proto.OpenRequest.surface_flags] = t1:32
-                movi @t1, 12 | (410 << 8)
-                mem32[t0 + proto.Header.aux] = t1:32
+                addr @a0, pstate
+                invoke core.bar_blur_aux
+                addr @t0, open_req
+                mem32[t0 + proto.Header.aux] = r0:32
+                addr @t1, last_blur_aux
+                mem32[t1] = r0:32
 
                 // Copy "Wingull" (7 bytes)
                 t1 = 7
@@ -646,6 +651,11 @@ region text, exec, align=16
                 if a0:32 ~= a1:32 then
                     a2 = 1
                 end
+                a0:32 = mem32[t0 + proto.BlurSubrectRequest.sigma_pt]
+                a1:32 = mem32[t1 + proto.BlurSubrectRequest.sigma_pt]
+                if a0:32 ~= a1:32 then
+                    a2 = 1
+                end
                 if a2 ~= 0 then
                     a0 := t1
                     a1 := t0
@@ -892,6 +902,22 @@ region text, exec, align=16
                         addr @t0, hst
                         t1 = 0
                         mem32[t0 + HostState.wait_configure] = t1:32
+
+                        // Re-sync MSG_OPEN vibrancy aux whenever Light <-> Dark theme flips
+                        addr @a0, pstate
+                        invoke core.bar_blur_aux
+                        addr @t0, last_blur_aux
+                        t1:32 = mem32[t0]
+                        if r0:32 ~= t1:32 then
+                            addr @t0, pstate
+                            a0:32 = mem32[t0 + core.PanelState.height_pt]
+                            a1 = 0
+                            t1:32 = mem32[t0 + core.PanelState.popover]
+                            if t1:32 ~= core.POPOVER_NONE then
+                                a1 = 1
+                            end
+                            invoke send_panel_open
+                        end
                     end
 
                 when proto.EVENT_POINTER then

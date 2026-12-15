@@ -1201,6 +1201,22 @@ contract point_in_active_popover
     clobbers  abi.volatile_gp, flags
     stack_net 0
 end
+// hydro: function bar_blur_aux(st: *const PanelState): u32
+if_abi win64_x64
+    contract bar_blur_aux
+        inputs    abi.arg0
+        outputs   abi.ret0
+        clobbers  abi.volatile_gp, flags
+        stack_net 0
+    end
+else
+contract bar_blur_aux
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_net 0
+end
+end
 // hydro: function active_popover_blur_rect(st: *const PanelState, out_req: *proto.BlurSubrectRequest)
 contract active_popover_blur_rect
     inputs    abi.arg0, abi.arg1
@@ -10491,23 +10507,73 @@ point_in_active_popover:
         ret
     end
 
-// @hydro-local active_popover_blur_rect st const*PanelState wingull_core.hydro 1983 1 1 0 8 7
-// @hydro-local active_popover_blur_rect out_req *proto.BlurSubrectRequest wingull_core.hydro 1983 1 0 0 8 7
-// @hydro-local active_popover_blur_rect active_pop u32 wingull_core.hydro 1991 1 2 0 4 6
-// @hydro-local active_popover_blur_rect is_closing_pop bool wingull_core.hydro 1992 0 0 0 1 2
-// @hydro-local active_popover_blur_rect br ui.Rect wingull_core.hydro 2000 0 0 8 16 2
-// @hydro-local active_popover_blur_rect start_slide i32 wingull_core.hydro 2002 0 0 24 4 2
-// @hydro-local active_popover_blur_rect slide_pt i32 wingull_core.hydro 2006 0 0 32 4 2
-// @hydro-local active_popover_blur_rect y_pt i32 wingull_core.hydro 2007 1 3 0 4 6
-// @hydro-local active_popover_blur_rect h_pt i32 wingull_core.hydro 2008 1 4 0 4 6
-// @hydro-local active_popover_blur_rect cut i32 wingull_core.hydro 2010 0 0 40 4 2
-// @hydro-local active_popover_blur_rect blur_rad u32 wingull_core.hydro 2015 0 0 48 4 2
-// @hydro-local active_popover_blur_rect start_slide i32 wingull_core.hydro 2028 0 0 56 4 2
-// @hydro-local active_popover_blur_rect slide_pt i32 wingull_core.hydro 2030 0 0 64 4 2
-// @hydro-local active_popover_blur_rect y_pt i32 wingull_core.hydro 2031 0 0 72 4 2
-// @hydro-local active_popover_blur_rect h_pt i32 wingull_core.hydro 2032 0 0 80 4 2
-// @hydro-local active_popover_blur_rect cut i32 wingull_core.hydro 2034 0 0 88 4 2
+// @hydro-local bar_blur_aux st const*PanelState wingull_core.hydro 1983 1 1 0 8 7
+// @hydro-local bar_blur_aux bri_q8 u32 wingull_core.hydro 1984 1 0 0 4 6
 // @loc wingull_core.hydro:1983
+align 4
+bar_blur_aux:
+    do
+        let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3
+        let r0 @ abi.ret0, r1 @ abi.ret1
+        let t0 @ abi.t0, t1 @ abi.t1
+        let r_s0 @ abi.s0, r_s1 @ abi.s1
+        frame save abi.s0, abi.s1, locals(e0: u64), align 16
+            r_s1 := a0
+        // @loc wingull_core.hydro:1984
+            r_s0 = 276
+        // @loc wingull_core.hydro:1985
+            t0 := r_s1
+            t1 = 4584
+            t0 += t1
+            t0 = mem32[t0]
+            mem64[stack + frame.e0] = t0
+            t0 = 1
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            if t0 == t1 then
+        // @loc wingull_core.hydro:1986
+            r_s0 = 200
+            end
+        // @loc wingull_core.hydro:1988
+            t0 = 22
+            mem64[stack + frame.e0] = t0
+            t0 = 486
+            t0 <<= 8
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
+            mem64[stack + frame.e0] = t0
+            t0 := r_s0
+            t0 <<= 20
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 |= t1
+            r0 := t0
+        .ret:
+        end
+        ret
+    end
+
+// @hydro-local active_popover_blur_rect st const*PanelState wingull_core.hydro 1991 1 1 0 8 7
+// @hydro-local active_popover_blur_rect out_req *proto.BlurSubrectRequest wingull_core.hydro 1991 1 0 0 8 7
+// @hydro-local active_popover_blur_rect active_pop u32 wingull_core.hydro 1999 1 2 0 4 6
+// @hydro-local active_popover_blur_rect is_closing_pop bool wingull_core.hydro 2000 0 0 0 1 2
+// @hydro-local active_popover_blur_rect br ui.Rect wingull_core.hydro 2008 0 0 8 16 2
+// @hydro-local active_popover_blur_rect start_slide i32 wingull_core.hydro 2010 0 0 24 4 2
+// @hydro-local active_popover_blur_rect slide_pt i32 wingull_core.hydro 2014 0 0 32 4 2
+// @hydro-local active_popover_blur_rect y_pt i32 wingull_core.hydro 2015 1 3 0 4 6
+// @hydro-local active_popover_blur_rect h_pt i32 wingull_core.hydro 2016 1 4 0 4 6
+// @hydro-local active_popover_blur_rect cut i32 wingull_core.hydro 2018 0 0 40 4 2
+// @hydro-local active_popover_blur_rect blur_rad u32 wingull_core.hydro 2023 0 0 48 4 2
+// @hydro-local active_popover_blur_rect start_slide i32 wingull_core.hydro 2036 0 0 56 4 2
+// @hydro-local active_popover_blur_rect slide_pt i32 wingull_core.hydro 2038 0 0 64 4 2
+// @hydro-local active_popover_blur_rect y_pt i32 wingull_core.hydro 2039 0 0 72 4 2
+// @hydro-local active_popover_blur_rect h_pt i32 wingull_core.hydro 2040 0 0 80 4 2
+// @hydro-local active_popover_blur_rect cut i32 wingull_core.hydro 2042 0 0 88 4 2
+// @loc wingull_core.hydro:1991
 align 4
 active_popover_blur_rect:
     do
@@ -10515,34 +10581,34 @@ active_popover_blur_rect:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, l4: u8[16], l5: u64, l6: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, e0: u64, e1: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, l4: u8[16], l5: u64, l6: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, e0: u64), align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc wingull_core.hydro:1984
-            t0 = 0
-            mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:1985
-            t0 = 0
-            mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:1986
-            t0 = 0
-            mem32[r_s0 + 24] = t0
-        // @loc wingull_core.hydro:1987
-            t0 = 0
-            mem32[r_s0 + 28] = t0
-        // @loc wingull_core.hydro:1988
-            t0 = 0
-            mem32[r_s0 + 32] = t0
-        // @loc wingull_core.hydro:1989
-            t0 = 0
-            mem32[r_s0 + 36] = t0
-        // @loc wingull_core.hydro:1991
-            t0 = mem32[r_s1 + 32]
-            r_s2 := t0
         // @loc wingull_core.hydro:1992
             t0 = 0
-            mem64[stack + frame.l3] = t0
+            mem32[r_s0 + 16] = t0
         // @loc wingull_core.hydro:1993
+            t0 = 0
+            mem32[r_s0 + 20] = t0
+        // @loc wingull_core.hydro:1994
+            t0 = 0
+            mem32[r_s0 + 24] = t0
+        // @loc wingull_core.hydro:1995
+            t0 = 0
+            mem32[r_s0 + 28] = t0
+        // @loc wingull_core.hydro:1996
+            t0 = 0
+            mem32[r_s0 + 32] = t0
+        // @loc wingull_core.hydro:1997
+            t0 = 0
+            mem32[r_s0 + 36] = t0
+        // @loc wingull_core.hydro:1999
+            t0 = mem32[r_s1 + 32]
+            r_s2 := t0
+        // @loc wingull_core.hydro:2000
+            t0 = 0
+            mem64[stack + frame.l3] = t0
+        // @loc wingull_core.hydro:2001
             if r_s2 ~= 0 then
                 goto .L233
             end
@@ -10550,16 +10616,16 @@ active_popover_blur_rect:
             if t0 == 0 then
                 goto .L233
             end
-        // @loc wingull_core.hydro:1994
+        // @loc wingull_core.hydro:2002
             t0 = mem32[r_s1 + 4408]
             r_s2 := t0
-        // @loc wingull_core.hydro:1995
+        // @loc wingull_core.hydro:2003
             t0 = 1
             mem64[stack + frame.l3] = t0
             .L233:
-        // @loc wingull_core.hydro:1998
+        // @loc wingull_core.hydro:2006
             if r_s2 ~= 0 then
-        // @loc wingull_core.hydro:1999
+        // @loc wingull_core.hydro:2007
             t0 = mem32[r_s1 + 4412]
             a0 := t0
             invoke ui.q16_to_u8
@@ -10568,8 +10634,8 @@ active_popover_blur_rect:
             if t0 == 0 then
             goto .ret
             end
-        // @loc wingull_core.hydro:2000
-        // @loc wingull_core.hydro:2001
+        // @loc wingull_core.hydro:2008
+        // @loc wingull_core.hydro:2009
             a0 := r_s1
             a1 := r_s2
             addr_stack @t0, frame.l4
@@ -10581,12 +10647,12 @@ active_popover_blur_rect:
             end
             goto .ret
             .L234:
-        // @loc wingull_core.hydro:2002
+        // @loc wingull_core.hydro:2010
             t0 = 6
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:2003
+        // @loc wingull_core.hydro:2011
             t0 = mem64[stack + frame.l3]
             if t0 ~= 0 then
                 goto .L236
@@ -10600,13 +10666,13 @@ active_popover_blur_rect:
                 goto .L235
             end
             .L236:
-        // @loc wingull_core.hydro:2004
+        // @loc wingull_core.hydro:2012
             t0 = 4
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
             .L235:
-        // @loc wingull_core.hydro:2006
+        // @loc wingull_core.hydro:2014
             a0 = mem64[stack + frame.l5]
             a1 = 0
             t0 = mem32[r_s1 + 4412]
@@ -10615,37 +10681,37 @@ active_popover_blur_rect:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:2007
+        // @loc wingull_core.hydro:2015
             addr_stack @t0, frame.l4
             t0 = smem32[t0 + 4]
             t1 = mem64[stack + frame.l6]
             t0 += t1
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:2008
+        // @loc wingull_core.hydro:2016
             addr_stack @t0, frame.l4
             t0 = smem32[t0 + 12]
             r_s4 := t0
-        // @loc wingull_core.hydro:2009
+        // @loc wingull_core.hydro:2017
             t0 = 28
             t0 = sext32(t0)
             if r_s3 <s t0 then
-        // @loc wingull_core.hydro:2010
+        // @loc wingull_core.hydro:2018
             t0 = 28
             t0 = sext32(t0)
             t0 -= r_s3
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:2011
+        // @loc wingull_core.hydro:2019
             t0 = 28
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:2012
+        // @loc wingull_core.hydro:2020
             t0 = mem64[stack + frame.l9]
             r_s4 -= t0
             r_s4 = sext32(r_s4)
             end
-        // @loc wingull_core.hydro:2014
+        // @loc wingull_core.hydro:2022
             addr_stack @t0, frame.l4
             t0 = smem32[t0 + 8]
             if t0 <=s 0 then
@@ -10654,10 +10720,10 @@ active_popover_blur_rect:
             if r_s4 <=s 0 then
                 goto .L237
             end
-        // @loc wingull_core.hydro:2015
+        // @loc wingull_core.hydro:2023
             t0 = 8
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:2016
+        // @loc wingull_core.hydro:2024
             if r_s2 == 7 then
                 goto .L239
             end
@@ -10668,42 +10734,38 @@ active_popover_blur_rect:
                 goto .L238
             end
             .L239:
-        // @loc wingull_core.hydro:2017
+        // @loc wingull_core.hydro:2025
             t0 = 6
             mem64[stack + frame.l10] = t0
             .L238:
-        // @loc wingull_core.hydro:2019
+        // @loc wingull_core.hydro:2027
             addr_stack @t0, frame.l4
             t0 = smem32[t0]
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2020
+        // @loc wingull_core.hydro:2028
             t0 := r_s3
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2021
+        // @loc wingull_core.hydro:2029
             addr_stack @t0, frame.l4
             t0 = smem32[t0 + 8]
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
-        // @loc wingull_core.hydro:2022
+        // @loc wingull_core.hydro:2030
             t0 := r_s4
             t0:32 := t0:32
             mem32[r_s0 + 28] = t0
-        // @loc wingull_core.hydro:2023
+        // @loc wingull_core.hydro:2031
             t0 = mem64[stack + frame.l10]
             mem32[r_s0 + 32] = t0
-        // @loc wingull_core.hydro:2024
-            t0 = 14
-            mem64[stack + frame.e0] = t0
-            t0 = 410
-            t0 <<= 8
+        // @loc wingull_core.hydro:2032
+            a0 := r_s1
+            invoke bar_blur_aux
+            t0 := r0
             t0:32 := t0:32
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            t0 |= t1
             mem32[r_s0 + 36] = t0
             .L237:
             else
-        // @loc wingull_core.hydro:2026
+        // @loc wingull_core.hydro:2034
             t0 = mem32[r_s1 + 4396]
             if t0 == 0 then
                 goto .L240
@@ -10712,7 +10774,7 @@ active_popover_blur_rect:
             if t0 <=u 0 then
                 goto .L240
             end
-        // @loc wingull_core.hydro:2027
+        // @loc wingull_core.hydro:2035
             t0 = mem32[r_s1 + 4424]
             a0 := t0
             invoke ui.q16_to_u8
@@ -10721,12 +10783,12 @@ active_popover_blur_rect:
             if t0 == 0 then
             goto .ret
             end
-        // @loc wingull_core.hydro:2028
+        // @loc wingull_core.hydro:2036
             t0 = 8
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:2029
+        // @loc wingull_core.hydro:2037
             t0 = mem32[r_s1 + 4400]
             if t0 ~= 0 then
             t0 = 6
@@ -10734,7 +10796,7 @@ active_popover_blur_rect:
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
             end
-        // @loc wingull_core.hydro:2030
+        // @loc wingull_core.hydro:2038
             a0 = mem64[stack + frame.l11]
             a1 = 0
             t0 = mem32[r_s1 + 4424]
@@ -10743,16 +10805,16 @@ active_popover_blur_rect:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:2031
+        // @loc wingull_core.hydro:2039
             t0 = 34
             t1 = mem64[stack + frame.l12]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:2032
+        // @loc wingull_core.hydro:2040
             t0 = 70
             mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:2033
+        // @loc wingull_core.hydro:2041
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.e0] = t0
             t0 = 28
@@ -10760,56 +10822,52 @@ active_popover_blur_rect:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <s t1 then
-        // @loc wingull_core.hydro:2034
+        // @loc wingull_core.hydro:2042
             t0 = 28
             t0 = sext32(t0)
             t1 = mem64[stack + frame.l13]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:2035
+        // @loc wingull_core.hydro:2043
             t0 = 28
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:2036
+        // @loc wingull_core.hydro:2044
             t0 = mem64[stack + frame.l14]
             t1 = mem64[stack + frame.l15]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l14] = t0
             end
-        // @loc wingull_core.hydro:2038
+        // @loc wingull_core.hydro:2046
             t0 = mem64[stack + frame.l14]
             if t0 >s 0 then
-        // @loc wingull_core.hydro:2039
+        // @loc wingull_core.hydro:2047
             a0 := r_s1
             invoke toast_card_x
             t0 := r0
             t0 = sext32(t0)
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2040
+        // @loc wingull_core.hydro:2048
             t0 = mem64[stack + frame.l13]
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2041
+        // @loc wingull_core.hydro:2049
             t0 = 300
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
-        // @loc wingull_core.hydro:2042
+        // @loc wingull_core.hydro:2050
             t0 = mem64[stack + frame.l14]
             t0:32 := t0:32
             mem32[r_s0 + 28] = t0
-        // @loc wingull_core.hydro:2043
+        // @loc wingull_core.hydro:2051
             t0 = 8
             mem32[r_s0 + 32] = t0
-        // @loc wingull_core.hydro:2044
-            t0 = 14
-            mem64[stack + frame.e0] = t0
-            t0 = 410
-            t0 <<= 8
+        // @loc wingull_core.hydro:2052
+            a0 := r_s1
+            invoke bar_blur_aux
+            t0 := r0
             t0:32 := t0:32
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            t0 |= t1
             mem32[r_s0 + 36] = t0
             end
             .L240:
@@ -10819,14 +10877,14 @@ active_popover_blur_rect:
         ret
     end
 
-// @hydro-local hit_test_top_bar st const*PanelState wingull_core.hydro 2049 1 2 0 8 7
-// @hydro-local hit_test_top_bar x i32 wingull_core.hydro 2049 1 1 0 4 7
-// @hydro-local hit_test_top_bar mi u32 wingull_core.hydro 2060 1 0 0 4 4
-// @hydro-local hit_test_top_bar mx i32 wingull_core.hydro 2061 1 3 0 4 6
-// @hydro-local hit_test_top_bar m_end i32 wingull_core.hydro 2062 1 4 0 4 6
-// @hydro-local hit_test_top_bar rx_pt i32 wingull_core.hydro 2070 0 0 0 4 2
-// @hydro-local hit_test_top_bar cx i32 wingull_core.hydro 2087 0 0 8 4 2
-// @loc wingull_core.hydro:2049
+// @hydro-local hit_test_top_bar st const*PanelState wingull_core.hydro 2057 1 2 0 8 7
+// @hydro-local hit_test_top_bar x i32 wingull_core.hydro 2057 1 1 0 4 7
+// @hydro-local hit_test_top_bar mi u32 wingull_core.hydro 2068 1 0 0 4 4
+// @hydro-local hit_test_top_bar mx i32 wingull_core.hydro 2069 1 3 0 4 6
+// @hydro-local hit_test_top_bar m_end i32 wingull_core.hydro 2070 1 4 0 4 6
+// @hydro-local hit_test_top_bar rx_pt i32 wingull_core.hydro 2078 0 0 0 4 2
+// @hydro-local hit_test_top_bar cx i32 wingull_core.hydro 2095 0 0 8 4 2
+// @loc wingull_core.hydro:2057
 align 4
 hit_test_top_bar:
     do
@@ -10838,31 +10896,31 @@ hit_test_top_bar:
             r_s2 := a0
             r_s1 := a1
             r_s1 = sext32(r_s1)
-        // @loc wingull_core.hydro:2051
+        // @loc wingull_core.hydro:2059
             if r_s1 <s 0 then
                 goto .L241
             end
             if r_s1 >=s 35 then
                 goto .L241
             end
-        // @loc wingull_core.hydro:2052
+        // @loc wingull_core.hydro:2060
             t0 = 7
             r0 := t0
             goto .ret
             .L241:
-        // @loc wingull_core.hydro:2055
+        // @loc wingull_core.hydro:2063
             if r_s1 <s 35 then
                 goto .L242
             end
             if r_s1 >=s 68 then
                 goto .L242
             end
-        // @loc wingull_core.hydro:2056
+        // @loc wingull_core.hydro:2064
             t0 = 1
             r0 := t0
             goto .ret
             .L242:
-        // @loc wingull_core.hydro:2060
+        // @loc wingull_core.hydro:2068
             t0 = 0
             r_s0 := t0
             t0 = mem32[r_s2 + 264]
@@ -10872,7 +10930,7 @@ hit_test_top_bar:
             if r_s0 >=u t1 then
                 goto .L245
             end
-        // @loc wingull_core.hydro:2061
+        // @loc wingull_core.hydro:2069
             t0 := r_s2
             t0 += 268
             mem64[stack + frame.e1] = t0
@@ -10882,7 +10940,7 @@ hit_test_top_bar:
             t0 += t1
             t0 = smem32[t0]
             r_s3 := t0
-        // @loc wingull_core.hydro:2062
+        // @loc wingull_core.hydro:2070
             t0 := r_s3
             mem64[stack + frame.e1] = t0
             t0 := r_s2
@@ -10898,7 +10956,7 @@ hit_test_top_bar:
             t0 += t1
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:2063
+        // @loc wingull_core.hydro:2071
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
@@ -10907,7 +10965,7 @@ hit_test_top_bar:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 <u t1 then
-        // @loc wingull_core.hydro:2064
+        // @loc wingull_core.hydro:2072
             t0 := r_s2
             t0 += 268
             mem64[stack + frame.e1] = t0
@@ -10920,14 +10978,14 @@ hit_test_top_bar:
             t0 = smem32[t0]
             r_s4 := t0
             end
-        // @loc wingull_core.hydro:2066
+        // @loc wingull_core.hydro:2074
             if r_s1 <s r_s3 then
                 goto .L246
             end
             if r_s1 >=s r_s4 then
                 goto .L246
             end
-        // @loc wingull_core.hydro:2067
+        // @loc wingull_core.hydro:2075
             t0 = 600
             mem64[stack + frame.e1] = t0
             t0 := r_s0
@@ -10944,12 +11002,12 @@ hit_test_top_bar:
             r_s0:32 := r_s0:32
             goto .L243
             .L245:
-        // @loc wingull_core.hydro:2070
+        // @loc wingull_core.hydro:2078
             t0 = smem32[r_s2]
             t0 -= 96
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:2072
+        // @loc wingull_core.hydro:2080
             t0 = mem64[stack + frame.l5]
             t0 += 50
             t0 = sext32(t0)
@@ -10960,12 +11018,12 @@ hit_test_top_bar:
             if r_s1 >=s t0 then
                 goto .L247
             end
-        // @loc wingull_core.hydro:2073
+        // @loc wingull_core.hydro:2081
             t0 = 5
             r0 := t0
             goto .ret
             .L247:
-        // @loc wingull_core.hydro:2075
+        // @loc wingull_core.hydro:2083
             t0 = mem64[stack + frame.l5]
             t0 += 22
             t0 = sext32(t0)
@@ -10978,12 +11036,12 @@ hit_test_top_bar:
             if r_s1 >=s t0 then
                 goto .L248
             end
-        // @loc wingull_core.hydro:2076
+        // @loc wingull_core.hydro:2084
             t0 = 4
             r0 := t0
             goto .ret
             .L248:
-        // @loc wingull_core.hydro:2078
+        // @loc wingull_core.hydro:2086
             t0 = mem64[stack + frame.l5]
             t0 -= 8
             t0 = sext32(t0)
@@ -10996,12 +11054,12 @@ hit_test_top_bar:
             if r_s1 >=s t0 then
                 goto .L249
             end
-        // @loc wingull_core.hydro:2079
+        // @loc wingull_core.hydro:2087
             t0 = 3
             r0 := t0
             goto .ret
             .L249:
-        // @loc wingull_core.hydro:2081
+        // @loc wingull_core.hydro:2089
             t0 = mem64[stack + frame.l5]
             t0 -= 38
             t0 = sext32(t0)
@@ -11014,12 +11072,12 @@ hit_test_top_bar:
             if r_s1 >=s t0 then
                 goto .L250
             end
-        // @loc wingull_core.hydro:2082
+        // @loc wingull_core.hydro:2090
             t0 = 8
             r0 := t0
             goto .ret
             .L250:
-        // @loc wingull_core.hydro:2084
+        // @loc wingull_core.hydro:2092
             t0 = mem64[stack + frame.l5]
             t0 -= 70
             t0 = sext32(t0)
@@ -11032,16 +11090,16 @@ hit_test_top_bar:
             if r_s1 >=s t0 then
                 goto .L251
             end
-        // @loc wingull_core.hydro:2085
+        // @loc wingull_core.hydro:2093
             t0 = 6
             r0 := t0
             goto .ret
             .L251:
-        // @loc wingull_core.hydro:2087
+        // @loc wingull_core.hydro:2095
             t0 = smem32[r_s2]
             t0 >>>= 1
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:2088
+        // @loc wingull_core.hydro:2096
             t0 = mem64[stack + frame.l6]
             t0 -= 78
             t0 = sext32(t0)
@@ -11054,12 +11112,12 @@ hit_test_top_bar:
             if r_s1 >s t0 then
                 goto .L252
             end
-        // @loc wingull_core.hydro:2089
+        // @loc wingull_core.hydro:2097
             t0 = 2
             r0 := t0
             goto .ret
             .L252:
-        // @loc wingull_core.hydro:2091
+        // @loc wingull_core.hydro:2099
             t0 = 0
             r0 := t0
         .ret:
@@ -11067,67 +11125,67 @@ hit_test_top_bar:
         ret
     end
 
-// @hydro-local hit_test st const*PanelState wingull_core.hydro 2094 1 0 0 8 7
-// @hydro-local hit_test x i32 wingull_core.hydro 2094 1 3 0 4 7
-// @hydro-local hit_test y i32 wingull_core.hydro 2094 1 2 0 4 7
-// @hydro-local hit_test tx i32 wingull_core.hydro 2104 0 0 0 4 2
-// @hydro-local hit_test lx i32 wingull_core.hydro 2115 1 4 0 4 6
-// @hydro-local hit_test ly i32 wingull_core.hydro 2116 0 0 8 4 2
-// @hydro-local hit_test vis u32 wingull_core.hydro 2127 0 0 16 4 2
-// @hydro-local hit_test page_start u32 wingull_core.hydro 2128 0 0 24 4 2
-// @hydro-local hit_test i u32 wingull_core.hydro 2129 0 0 32 4 0
-// @hydro-local hit_test slot u32 wingull_core.hydro 2132 0 0 40 4 2
-// @hydro-local hit_test row i32 wingull_core.hydro 2133 0 0 48 4 2
-// @hydro-local hit_test col i32 wingull_core.hydro 2134 0 0 56 4 2
-// @hydro-local hit_test tx i32 wingull_core.hydro 2135 0 0 64 4 2
-// @hydro-local hit_test ty i32 wingull_core.hydro 2136 0 0 72 4 2
-// @hydro-local hit_test pages u32 wingull_core.hydro 2145 0 0 80 4 2
-// @hydro-local hit_test px0 i32 wingull_core.hydro 2147 0 0 88 4 2
-// @hydro-local hit_test pi u32 wingull_core.hydro 2148 0 0 96 4 0
-// @hydro-local hit_test dx i32 wingull_core.hydro 2149 0 0 104 4 2
-// @hydro-local hit_test ci i32 wingull_core.hydro 2157 0 0 112 4 2
-// @hydro-local hit_test pos_q8 i32 wingull_core.hydro 2163 0 0 120 4 2
-// @hydro-local hit_test scr_pt i32 wingull_core.hydro 2165 0 0 128 4 2
-// @hydro-local hit_test target i32 wingull_core.hydro 2166 0 0 136 4 2
-// @hydro-local hit_test idx i32 wingull_core.hydro 2168 0 0 144 4 2
-// @hydro-local hit_test cx i32 wingull_core.hydro 2178 0 0 152 4 2
-// @hydro-local hit_test lx i32 wingull_core.hydro 2182 0 0 160 4 2
-// @hydro-local hit_test ly i32 wingull_core.hydro 2183 0 0 168 4 2
-// @hydro-local hit_test col u32 wingull_core.hydro 2190 0 0 176 4 2
-// @hydro-local hit_test row u32 wingull_core.hydro 2191 0 0 184 4 2
-// @hydro-local hit_test first_dow u32 wingull_core.hydro 2192 0 0 192 4 2
-// @hydro-local hit_test dim u32 wingull_core.hydro 2193 0 0 200 4 2
-// @hydro-local hit_test cell u32 wingull_core.hydro 2194 0 0 208 4 2
-// @hydro-local hit_test day u32 wingull_core.hydro 2196 0 0 216 4 2
-// @hydro-local hit_test nx i32 wingull_core.hydro 2208 0 0 224 4 2
-// @hydro-local hit_test lx i32 wingull_core.hydro 2212 0 0 232 4 2
-// @hydro-local hit_test ly i32 wingull_core.hydro 2213 0 0 240 4 2
-// @hydro-local hit_test fx i32 wingull_core.hydro 2223 0 0 248 4 2
-// @hydro-local hit_test lx i32 wingull_core.hydro 2227 0 0 256 4 2
-// @hydro-local hit_test ly i32 wingull_core.hydro 2228 0 0 264 4 2
-// @hydro-local hit_test qx i32 wingull_core.hydro 2246 0 0 272 4 2
-// @hydro-local hit_test qh i32 wingull_core.hydro 2247 0 0 280 4 2
-// @hydro-local hit_test lx i32 wingull_core.hydro 2252 1 1 0 4 6
-// @hydro-local hit_test ly i32 wingull_core.hydro 2253 0 0 288 4 2
-// @hydro-local hit_test ai i32 wingull_core.hydro 2259 0 0 296 4 0
-// @hydro-local hit_test ax i32 wingull_core.hydro 2260 0 0 304 4 2
-// @hydro-local hit_test si i32 wingull_core.hydro 2267 0 0 312 4 0
-// @hydro-local hit_test sx i32 wingull_core.hydro 2268 0 0 320 4 2
-// @hydro-local hit_test ti i32 wingull_core.hydro 2278 0 0 328 4 0
-// @hydro-local hit_test tx i32 wingull_core.hydro 2279 0 0 336 4 2
-// @hydro-local hit_test foot_y0 i32 wingull_core.hydro 2299 0 0 344 4 2
-// @hydro-local hit_test rx i32 wingull_core.hydro 2309 0 0 352 4 2
-// @hydro-local hit_test ly i32 wingull_core.hydro 2313 0 0 360 4 2
-// @hydro-local hit_test ly i32 wingull_core.hydro 2325 0 0 368 4 2
-// @hydro-local hit_test ly i32 wingull_core.hydro 2336 0 0 376 4 2
-// @hydro-local hit_test br ui.Rect wingull_core.hydro 2351 0 0 384 16 2
-// @hydro-local hit_test ly i32 wingull_core.hydro 2356 0 0 400 4 2
-// @hydro-local hit_test icnt u32 wingull_core.hydro 2357 0 0 408 4 2
-// @hydro-local hit_test mv MenuItemView wingull_core.hydro 2358 0 0 416 32 2
-// @hydro-local hit_test cur_y i32 wingull_core.hydro 2370 0 0 448 4 2
-// @hydro-local hit_test ii u32 wingull_core.hydro 2371 0 0 456 4 0
-// @hydro-local hit_test ax i32 wingull_core.hydro 2388 0 0 464 4 2
-// @loc wingull_core.hydro:2094
+// @hydro-local hit_test st const*PanelState wingull_core.hydro 2102 1 0 0 8 7
+// @hydro-local hit_test x i32 wingull_core.hydro 2102 1 3 0 4 7
+// @hydro-local hit_test y i32 wingull_core.hydro 2102 1 2 0 4 7
+// @hydro-local hit_test tx i32 wingull_core.hydro 2112 0 0 0 4 2
+// @hydro-local hit_test lx i32 wingull_core.hydro 2123 1 4 0 4 6
+// @hydro-local hit_test ly i32 wingull_core.hydro 2124 0 0 8 4 2
+// @hydro-local hit_test vis u32 wingull_core.hydro 2135 0 0 16 4 2
+// @hydro-local hit_test page_start u32 wingull_core.hydro 2136 0 0 24 4 2
+// @hydro-local hit_test i u32 wingull_core.hydro 2137 0 0 32 4 0
+// @hydro-local hit_test slot u32 wingull_core.hydro 2140 0 0 40 4 2
+// @hydro-local hit_test row i32 wingull_core.hydro 2141 0 0 48 4 2
+// @hydro-local hit_test col i32 wingull_core.hydro 2142 0 0 56 4 2
+// @hydro-local hit_test tx i32 wingull_core.hydro 2143 0 0 64 4 2
+// @hydro-local hit_test ty i32 wingull_core.hydro 2144 0 0 72 4 2
+// @hydro-local hit_test pages u32 wingull_core.hydro 2153 0 0 80 4 2
+// @hydro-local hit_test px0 i32 wingull_core.hydro 2155 0 0 88 4 2
+// @hydro-local hit_test pi u32 wingull_core.hydro 2156 0 0 96 4 0
+// @hydro-local hit_test dx i32 wingull_core.hydro 2157 0 0 104 4 2
+// @hydro-local hit_test ci i32 wingull_core.hydro 2165 0 0 112 4 2
+// @hydro-local hit_test pos_q8 i32 wingull_core.hydro 2171 0 0 120 4 2
+// @hydro-local hit_test scr_pt i32 wingull_core.hydro 2173 0 0 128 4 2
+// @hydro-local hit_test target i32 wingull_core.hydro 2174 0 0 136 4 2
+// @hydro-local hit_test idx i32 wingull_core.hydro 2176 0 0 144 4 2
+// @hydro-local hit_test cx i32 wingull_core.hydro 2186 0 0 152 4 2
+// @hydro-local hit_test lx i32 wingull_core.hydro 2190 0 0 160 4 2
+// @hydro-local hit_test ly i32 wingull_core.hydro 2191 0 0 168 4 2
+// @hydro-local hit_test col u32 wingull_core.hydro 2198 0 0 176 4 2
+// @hydro-local hit_test row u32 wingull_core.hydro 2199 0 0 184 4 2
+// @hydro-local hit_test first_dow u32 wingull_core.hydro 2200 0 0 192 4 2
+// @hydro-local hit_test dim u32 wingull_core.hydro 2201 0 0 200 4 2
+// @hydro-local hit_test cell u32 wingull_core.hydro 2202 0 0 208 4 2
+// @hydro-local hit_test day u32 wingull_core.hydro 2204 0 0 216 4 2
+// @hydro-local hit_test nx i32 wingull_core.hydro 2216 0 0 224 4 2
+// @hydro-local hit_test lx i32 wingull_core.hydro 2220 0 0 232 4 2
+// @hydro-local hit_test ly i32 wingull_core.hydro 2221 0 0 240 4 2
+// @hydro-local hit_test fx i32 wingull_core.hydro 2231 0 0 248 4 2
+// @hydro-local hit_test lx i32 wingull_core.hydro 2235 0 0 256 4 2
+// @hydro-local hit_test ly i32 wingull_core.hydro 2236 0 0 264 4 2
+// @hydro-local hit_test qx i32 wingull_core.hydro 2254 0 0 272 4 2
+// @hydro-local hit_test qh i32 wingull_core.hydro 2255 0 0 280 4 2
+// @hydro-local hit_test lx i32 wingull_core.hydro 2260 1 1 0 4 6
+// @hydro-local hit_test ly i32 wingull_core.hydro 2261 0 0 288 4 2
+// @hydro-local hit_test ai i32 wingull_core.hydro 2267 0 0 296 4 0
+// @hydro-local hit_test ax i32 wingull_core.hydro 2268 0 0 304 4 2
+// @hydro-local hit_test si i32 wingull_core.hydro 2275 0 0 312 4 0
+// @hydro-local hit_test sx i32 wingull_core.hydro 2276 0 0 320 4 2
+// @hydro-local hit_test ti i32 wingull_core.hydro 2286 0 0 328 4 0
+// @hydro-local hit_test tx i32 wingull_core.hydro 2287 0 0 336 4 2
+// @hydro-local hit_test foot_y0 i32 wingull_core.hydro 2307 0 0 344 4 2
+// @hydro-local hit_test rx i32 wingull_core.hydro 2317 0 0 352 4 2
+// @hydro-local hit_test ly i32 wingull_core.hydro 2321 0 0 360 4 2
+// @hydro-local hit_test ly i32 wingull_core.hydro 2333 0 0 368 4 2
+// @hydro-local hit_test ly i32 wingull_core.hydro 2344 0 0 376 4 2
+// @hydro-local hit_test br ui.Rect wingull_core.hydro 2359 0 0 384 16 2
+// @hydro-local hit_test ly i32 wingull_core.hydro 2364 0 0 400 4 2
+// @hydro-local hit_test icnt u32 wingull_core.hydro 2365 0 0 408 4 2
+// @hydro-local hit_test mv MenuItemView wingull_core.hydro 2366 0 0 416 32 2
+// @hydro-local hit_test cur_y i32 wingull_core.hydro 2378 0 0 448 4 2
+// @hydro-local hit_test ii u32 wingull_core.hydro 2379 0 0 456 4 0
+// @hydro-local hit_test ax i32 wingull_core.hydro 2396 0 0 464 4 2
+// @loc wingull_core.hydro:2102
 align 4
 hit_test:
     do
@@ -11141,7 +11199,7 @@ hit_test:
             r_s3 = sext32(r_s3)
             r_s2 := a2
             r_s2 = sext32(r_s2)
-        // @loc wingull_core.hydro:2096
+        // @loc wingull_core.hydro:2104
             if r_s2 <s 0 then
                 goto .L253
             end
@@ -11150,13 +11208,13 @@ hit_test:
             if r_s2 >=s t0 then
                 goto .L253
             end
-        // @loc wingull_core.hydro:2097
+        // @loc wingull_core.hydro:2105
             a0 := r_s0
             a1 := r_s3
             invoke hit_test_top_bar
             goto .ret
             .L253:
-        // @loc wingull_core.hydro:2101
+        // @loc wingull_core.hydro:2109
             t0 = mem32[r_s0 + 32]
             match t0
             when 0 goto .L254
@@ -11173,7 +11231,7 @@ hit_test:
             else goto .L265
             end
             .L254:
-        // @loc wingull_core.hydro:2103
+        // @loc wingull_core.hydro:2111
             t0 = mem32[r_s0 + 4396]
             if t0 == 0 then
                 goto .L266
@@ -11182,13 +11240,13 @@ hit_test:
             if t0 ~= 0 then
                 goto .L266
             end
-        // @loc wingull_core.hydro:2104
+        // @loc wingull_core.hydro:2112
             a0 := r_s0
             invoke toast_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:2105
+        // @loc wingull_core.hydro:2113
             t0 = mem64[stack + frame.l3]
             if r_s3 <s t0 then
                 goto .L267
@@ -11208,19 +11266,19 @@ hit_test:
             if r_s2 >=s t0 then
                 goto .L267
             end
-        // @loc wingull_core.hydro:2106
+        // @loc wingull_core.hydro:2114
             t0 = 202
             r0 := t0
             goto .ret
             .L267:
             .L266:
-        // @loc wingull_core.hydro:2109
+        // @loc wingull_core.hydro:2117
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L255:
-        // @loc wingull_core.hydro:2112
+        // @loc wingull_core.hydro:2120
             if r_s3 <s 8 then
                 goto .L269
             end
@@ -11240,22 +11298,22 @@ hit_test:
                 goto .L268
             end
             .L269:
-        // @loc wingull_core.hydro:2113
+        // @loc wingull_core.hydro:2121
             t0 = 0
             r0 := t0
             goto .ret
             .L268:
-        // @loc wingull_core.hydro:2115
+        // @loc wingull_core.hydro:2123
             t0 := r_s3
             t0 -= 8
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:2116
+        // @loc wingull_core.hydro:2124
             t0 := r_s2
             t0 -= 34
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:2118
+        // @loc wingull_core.hydro:2126
             t0 = mem64[stack + frame.l5]
             if t0 <s 12 then
                 goto .L270
@@ -11264,7 +11322,7 @@ hit_test:
             if t0 >=s 40 then
                 goto .L270
             end
-        // @loc wingull_core.hydro:2119
+        // @loc wingull_core.hydro:2127
             if r_s4 <s 14 then
                 goto .L271
             end
@@ -11275,7 +11333,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L271:
-        // @loc wingull_core.hydro:2120
+        // @loc wingull_core.hydro:2128
             if r_s4 <s 44 then
                 goto .L272
             end
@@ -11286,7 +11344,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L272:
-        // @loc wingull_core.hydro:2121
+        // @loc wingull_core.hydro:2129
             t0 = mem32[r_s0 + 148]
             if t0 <=u 0 then
                 goto .L273
@@ -11303,25 +11361,25 @@ hit_test:
             if r_s4 >=s t0 then
                 goto .L273
             end
-        // @loc wingull_core.hydro:2122
+        // @loc wingull_core.hydro:2130
             t0 = 12
             r0 := t0
             goto .ret
             .L273:
             .L270:
-        // @loc wingull_core.hydro:2126
+        // @loc wingull_core.hydro:2134
             t0 = mem32[r_s0 + 128]
             if t0 == 0 then
-        // @loc wingull_core.hydro:2127
+        // @loc wingull_core.hydro:2135
             t0 = 0
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:2128
+        // @loc wingull_core.hydro:2136
             t0 = mem32[r_s0 + 136]
             t1 = 15
             t0 *= t1
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:2129
+        // @loc wingull_core.hydro:2137
             t0 = 0
             mem64[stack + frame.l8] = t0
             t0 = mem32[r_s0 + 208]
@@ -11332,13 +11390,13 @@ hit_test:
             if t0 >=u t1 then
                 goto .L276
             end
-        // @loc wingull_core.hydro:2130
+        // @loc wingull_core.hydro:2138
             a0 := r_s0
             a1 = mem64[stack + frame.l8]
             invoke app_matches_filter
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2131
+        // @loc wingull_core.hydro:2139
             t0 = mem64[stack + frame.l6]
             t1 = mem64[stack + frame.l7]
             if t0 <u t1 then
@@ -11354,13 +11412,13 @@ hit_test:
             if t0 >=u t1 then
                 goto .L277
             end
-        // @loc wingull_core.hydro:2132
+        // @loc wingull_core.hydro:2140
             t0 = mem64[stack + frame.l6]
             t1 = mem64[stack + frame.l7]
             t0 -= t1
             t0:32 := t0:32
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:2133
+        // @loc wingull_core.hydro:2141
             t0 = mem64[stack + frame.l9]
             a0 := t0
             a1 = 5
@@ -11368,7 +11426,7 @@ hit_test:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:2134
+        // @loc wingull_core.hydro:2142
             t0 = mem64[stack + frame.l9]
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
@@ -11381,7 +11439,7 @@ hit_test:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:2135
+        // @loc wingull_core.hydro:2143
             t0 = 14
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l11]
@@ -11393,7 +11451,7 @@ hit_test:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:2136
+        // @loc wingull_core.hydro:2144
             t0 = 54
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l10]
@@ -11405,7 +11463,7 @@ hit_test:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:2137
+        // @loc wingull_core.hydro:2145
             t0 = mem64[stack + frame.l12]
             if r_s4 <s t0 then
                 goto .L278
@@ -11431,7 +11489,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L278
             end
-        // @loc wingull_core.hydro:2138
+        // @loc wingull_core.hydro:2146
             t0 = 10000
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l8]
@@ -11444,7 +11502,7 @@ hit_test:
             goto .ret
             .L278:
             .L277:
-        // @loc wingull_core.hydro:2141
+        // @loc wingull_core.hydro:2149
             t0 = mem64[stack + frame.l6]
             t0 += 1
             t0:32 := t0:32
@@ -11457,7 +11515,7 @@ hit_test:
             mem64[stack + frame.l8] = t0
             goto .L274
             .L276:
-        // @loc wingull_core.hydro:2144
+        // @loc wingull_core.hydro:2152
             t0 = mem64[stack + frame.l6]
             if t0 <=u 15 then
                 goto .L279
@@ -11470,7 +11528,7 @@ hit_test:
             if t0 >=s 386 then
                 goto .L279
             end
-        // @loc wingull_core.hydro:2145
+        // @loc wingull_core.hydro:2153
             t0 = mem64[stack + frame.l6]
             t0 += 15
             t0:32 := t0:32
@@ -11483,13 +11541,13 @@ hit_test:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:2146
+        // @loc wingull_core.hydro:2154
             t0 = mem64[stack + frame.l14]
             if t0 >u 24 then
             t0 = 24
             mem64[stack + frame.l14] = t0
             end
-        // @loc wingull_core.hydro:2147
+        // @loc wingull_core.hydro:2155
             t0 = 560
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l14]
@@ -11503,7 +11561,7 @@ hit_test:
             t0 = sext32(t0)
             t0 >>>= 1
             mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:2148
+        // @loc wingull_core.hydro:2156
             t0 = 0
             mem64[stack + frame.l16] = t0
             t0 = mem64[stack + frame.l14]
@@ -11514,7 +11572,7 @@ hit_test:
             if t0 >=u t1 then
                 goto .L282
             end
-        // @loc wingull_core.hydro:2149
+        // @loc wingull_core.hydro:2157
             t0 = mem64[stack + frame.l15]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l16]
@@ -11527,7 +11585,7 @@ hit_test:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:2150
+        // @loc wingull_core.hydro:2158
             t0 = mem64[stack + frame.l17]
             if r_s4 <s t0 then
                 goto .L283
@@ -11538,7 +11596,7 @@ hit_test:
             if r_s4 >=s t0 then
                 goto .L283
             end
-        // @loc wingull_core.hydro:2151
+        // @loc wingull_core.hydro:2159
             t0 = 5000
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l16]
@@ -11559,7 +11617,7 @@ hit_test:
             .L282:
             .L279:
             else
-        // @loc wingull_core.hydro:2156
+        // @loc wingull_core.hydro:2164
             if r_s4 <s 14 then
                 goto .L284
             end
@@ -11570,7 +11628,7 @@ hit_test:
             if t0 <s 54 then
                 goto .L284
             end
-        // @loc wingull_core.hydro:2157
+        // @loc wingull_core.hydro:2165
             t0 = mem64[stack + frame.l5]
             t0 -= 54
             t0 = sext32(t0)
@@ -11580,7 +11638,7 @@ hit_test:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:2158
+        // @loc wingull_core.hydro:2166
             t0 = mem64[stack + frame.l18]
             if t0 <s 0 then
                 goto .L285
@@ -11594,7 +11652,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L285
             end
-        // @loc wingull_core.hydro:2159
+        // @loc wingull_core.hydro:2167
             t0 = 20
             t1 = mem64[stack + frame.l18]
             t0 += t1
@@ -11603,7 +11661,7 @@ hit_test:
             goto .ret
             .L285:
             .L284:
-        // @loc wingull_core.hydro:2162
+        // @loc wingull_core.hydro:2170
             if r_s4 <s 138 then
                 goto .L286
             end
@@ -11633,26 +11691,26 @@ hit_test:
             if t0 >=s t1 then
                 goto .L286
             end
-        // @loc wingull_core.hydro:2163
+        // @loc wingull_core.hydro:2171
             t0 := r_s0
             t1 = 4616
             t0 += t1
             t0 = smem32[t0]
             mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:2164
+        // @loc wingull_core.hydro:2172
             t0 = mem64[stack + frame.l19]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l19] = t0
             end
-        // @loc wingull_core.hydro:2165
+        // @loc wingull_core.hydro:2173
             t0 = mem64[stack + frame.l19]
             t1 = 40
             t0 *= t1
             t0 = sext32(t0)
             t0 >>>= 8
             mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:2166
+        // @loc wingull_core.hydro:2174
             t0 = mem64[stack + frame.l5]
             t0 -= 54
             t0 = sext32(t0)
@@ -11665,10 +11723,10 @@ hit_test:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:2167
+        // @loc wingull_core.hydro:2175
             t0 = mem64[stack + frame.l21]
             if t0 >=s 0 then
-        // @loc wingull_core.hydro:2168
+        // @loc wingull_core.hydro:2176
             a0 := r_s0
             t0 = mem64[stack + frame.l21]
             t0:32 := t0:32
@@ -11677,10 +11735,10 @@ hit_test:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:2169
+        // @loc wingull_core.hydro:2177
             t0 = mem64[stack + frame.l22]
             if t0 >=s 0 then
-        // @loc wingull_core.hydro:2170
+        // @loc wingull_core.hydro:2178
             t0 = 10000
             t1 = mem64[stack + frame.l22]
             t0 += t1
@@ -11691,19 +11749,19 @@ hit_test:
             end
             .L286:
             end
-        // @loc wingull_core.hydro:2175
+        // @loc wingull_core.hydro:2183
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L256:
-        // @loc wingull_core.hydro:2178
+        // @loc wingull_core.hydro:2186
             a0 := r_s0
             invoke cal_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l23] = t0
-        // @loc wingull_core.hydro:2179
+        // @loc wingull_core.hydro:2187
             t0 = mem64[stack + frame.l23]
             if r_s3 <s t0 then
                 goto .L288
@@ -11724,23 +11782,23 @@ hit_test:
                 goto .L287
             end
             .L288:
-        // @loc wingull_core.hydro:2180
+        // @loc wingull_core.hydro:2188
             t0 = 0
             r0 := t0
             goto .ret
             .L287:
-        // @loc wingull_core.hydro:2182
+        // @loc wingull_core.hydro:2190
             t0 := r_s3
             t1 = mem64[stack + frame.l23]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:2183
+        // @loc wingull_core.hydro:2191
             t0 := r_s2
             t0 -= 34
             t0 = sext32(t0)
             mem64[stack + frame.l25] = t0
-        // @loc wingull_core.hydro:2184
+        // @loc wingull_core.hydro:2192
             t0 = mem64[stack + frame.l25]
             if t0 <s 8 then
                 goto .L289
@@ -11749,7 +11807,7 @@ hit_test:
             if t0 >=s 36 then
                 goto .L289
             end
-        // @loc wingull_core.hydro:2185
+        // @loc wingull_core.hydro:2193
             t0 = mem64[stack + frame.l24]
             if t0 <s 14 then
                 goto .L290
@@ -11762,7 +11820,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L290:
-        // @loc wingull_core.hydro:2186
+        // @loc wingull_core.hydro:2194
             t0 = mem64[stack + frame.l24]
             if t0 <s 196 then
                 goto .L291
@@ -11775,7 +11833,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L291:
-        // @loc wingull_core.hydro:2187
+        // @loc wingull_core.hydro:2195
             t0 = mem64[stack + frame.l24]
             if t0 <s 230 then
                 goto .L292
@@ -11789,7 +11847,7 @@ hit_test:
             goto .ret
             .L292:
             .L289:
-        // @loc wingull_core.hydro:2189
+        // @loc wingull_core.hydro:2197
             t0 = mem64[stack + frame.l25]
             if t0 <s 70 then
                 goto .L293
@@ -11819,7 +11877,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L293
             end
-        // @loc wingull_core.hydro:2190
+        // @loc wingull_core.hydro:2198
             t0 = mem64[stack + frame.l24]
             t0 -= 18
             t0 = sext32(t0)
@@ -11829,7 +11887,7 @@ hit_test:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:2191
+        // @loc wingull_core.hydro:2199
             t0 = mem64[stack + frame.l25]
             t0 -= 70
             t0 = sext32(t0)
@@ -11839,7 +11897,7 @@ hit_test:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:2192
+        // @loc wingull_core.hydro:2200
             t0 = mem32[r_s0 + 152]
             a0 := t0
             t0 = mem32[r_s0 + 156]
@@ -11849,7 +11907,7 @@ hit_test:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:2193
+        // @loc wingull_core.hydro:2201
             t0 = mem32[r_s0 + 152]
             a0 := t0
             t0 = mem32[r_s0 + 156]
@@ -11858,7 +11916,7 @@ hit_test:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:2194
+        // @loc wingull_core.hydro:2202
             t0 = mem64[stack + frame.l27]
             t1 = 7
             t0 *= t1
@@ -11867,11 +11925,11 @@ hit_test:
             t0 += t1
             t0:32 := t0:32
             mem64[stack + frame.l30] = t0
-        // @loc wingull_core.hydro:2195
+        // @loc wingull_core.hydro:2203
             t0 = mem64[stack + frame.l30]
             t1 = mem64[stack + frame.l28]
             if t0 >=u t1 then
-        // @loc wingull_core.hydro:2196
+        // @loc wingull_core.hydro:2204
             t0 = mem64[stack + frame.l30]
             t1 = mem64[stack + frame.l28]
             t0 -= t1
@@ -11879,7 +11937,7 @@ hit_test:
             t0 += 1
             t0:32 := t0:32
             mem64[stack + frame.l31] = t0
-        // @loc wingull_core.hydro:2197
+        // @loc wingull_core.hydro:2205
             t0 = mem64[stack + frame.l31]
             if t0 <u 1 then
                 goto .L294
@@ -11889,7 +11947,7 @@ hit_test:
             if t0 >u t1 then
                 goto .L294
             end
-        // @loc wingull_core.hydro:2198
+        // @loc wingull_core.hydro:2206
             t0 = 150
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l31]
@@ -11905,7 +11963,7 @@ hit_test:
             .L294:
             end
             .L293:
-        // @loc wingull_core.hydro:2202
+        // @loc wingull_core.hydro:2210
             t0 = mem64[stack + frame.l25]
             if t0 <s 293 then
                 goto .L295
@@ -11914,24 +11972,24 @@ hit_test:
             if t0 >=s 344 then
                 goto .L295
             end
-        // @loc wingull_core.hydro:2203
+        // @loc wingull_core.hydro:2211
             t0 = 143
             r0 := t0
             goto .ret
             .L295:
-        // @loc wingull_core.hydro:2205
+        // @loc wingull_core.hydro:2213
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L257:
-        // @loc wingull_core.hydro:2208
+        // @loc wingull_core.hydro:2216
             a0 := r_s0
             invoke net_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l32] = t0
-        // @loc wingull_core.hydro:2209
+        // @loc wingull_core.hydro:2217
             t0 = mem64[stack + frame.l32]
             if r_s3 <s t0 then
                 goto .L297
@@ -11952,23 +12010,23 @@ hit_test:
                 goto .L296
             end
             .L297:
-        // @loc wingull_core.hydro:2210
+        // @loc wingull_core.hydro:2218
             t0 = 0
             r0 := t0
             goto .ret
             .L296:
-        // @loc wingull_core.hydro:2212
+        // @loc wingull_core.hydro:2220
             t0 := r_s3
             t1 = mem64[stack + frame.l32]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l33] = t0
-        // @loc wingull_core.hydro:2213
+        // @loc wingull_core.hydro:2221
             t0 := r_s2
             t0 -= 34
             t0 = sext32(t0)
             mem64[stack + frame.l34] = t0
-        // @loc wingull_core.hydro:2214
+        // @loc wingull_core.hydro:2222
             t0 = mem64[stack + frame.l34]
             if t0 <s 8 then
                 goto .L298
@@ -11991,12 +12049,12 @@ hit_test:
             if t0 >=s t1 then
                 goto .L298
             end
-        // @loc wingull_core.hydro:2215
+        // @loc wingull_core.hydro:2223
             t0 = 190
             r0 := t0
             goto .ret
             .L298:
-        // @loc wingull_core.hydro:2217
+        // @loc wingull_core.hydro:2225
             t0 = mem64[stack + frame.l34]
             if t0 <s 133 then
                 goto .L299
@@ -12005,24 +12063,24 @@ hit_test:
             if t0 >=s 180 then
                 goto .L299
             end
-        // @loc wingull_core.hydro:2218
+        // @loc wingull_core.hydro:2226
             t0 = 191
             r0 := t0
             goto .ret
             .L299:
-        // @loc wingull_core.hydro:2220
+        // @loc wingull_core.hydro:2228
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L258:
-        // @loc wingull_core.hydro:2223
+        // @loc wingull_core.hydro:2231
             a0 := r_s0
             invoke notif_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l35] = t0
-        // @loc wingull_core.hydro:2224
+        // @loc wingull_core.hydro:2232
             t0 = mem64[stack + frame.l35]
             if r_s3 <s t0 then
                 goto .L301
@@ -12043,23 +12101,23 @@ hit_test:
                 goto .L300
             end
             .L301:
-        // @loc wingull_core.hydro:2225
+        // @loc wingull_core.hydro:2233
             t0 = 0
             r0 := t0
             goto .ret
             .L300:
-        // @loc wingull_core.hydro:2227
+        // @loc wingull_core.hydro:2235
             t0 := r_s3
             t1 = mem64[stack + frame.l35]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l36] = t0
-        // @loc wingull_core.hydro:2228
+        // @loc wingull_core.hydro:2236
             t0 := r_s2
             t0 -= 34
             t0 = sext32(t0)
             mem64[stack + frame.l37] = t0
-        // @loc wingull_core.hydro:2229
+        // @loc wingull_core.hydro:2237
             t0 = mem64[stack + frame.l37]
             if t0 <s 8 then
                 goto .L302
@@ -12082,12 +12140,12 @@ hit_test:
             if t0 >=s t1 then
                 goto .L302
             end
-        // @loc wingull_core.hydro:2230
+        // @loc wingull_core.hydro:2238
             t0 = 200
             r0 := t0
             goto .ret
             .L302:
-        // @loc wingull_core.hydro:2232
+        // @loc wingull_core.hydro:2240
             t0 = mem64[stack + frame.l37]
             if t0 <s 225 then
                 goto .L303
@@ -12096,27 +12154,27 @@ hit_test:
             if t0 >=s 270 then
                 goto .L303
             end
-        // @loc wingull_core.hydro:2233
+        // @loc wingull_core.hydro:2241
             t0 = 201
             r0 := t0
             goto .ret
             .L303:
-        // @loc wingull_core.hydro:2235
+        // @loc wingull_core.hydro:2243
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L259:
-        // @loc wingull_core.hydro:2246
+        // @loc wingull_core.hydro:2254
             a0 := r_s0
             invoke quick_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l38] = t0
-        // @loc wingull_core.hydro:2247
+        // @loc wingull_core.hydro:2255
             t0 = 292
             mem64[stack + frame.l39] = t0
-        // @loc wingull_core.hydro:2248
+        // @loc wingull_core.hydro:2256
             t0 = mem32[r_s0 + 88]
             if t0 ~= 0 then
             t0 = 292
@@ -12124,7 +12182,7 @@ hit_test:
             t0 = sext32(t0)
             mem64[stack + frame.l39] = t0
             end
-        // @loc wingull_core.hydro:2249
+        // @loc wingull_core.hydro:2257
             t0 = mem64[stack + frame.l38]
             if r_s3 <s t0 then
                 goto .L305
@@ -12146,23 +12204,23 @@ hit_test:
                 goto .L304
             end
             .L305:
-        // @loc wingull_core.hydro:2250
+        // @loc wingull_core.hydro:2258
             t0 = 0
             r0 := t0
             goto .ret
             .L304:
-        // @loc wingull_core.hydro:2252
+        // @loc wingull_core.hydro:2260
             t0 := r_s3
             t1 = mem64[stack + frame.l38]
             t0 -= t1
             t0 = sext32(t0)
             r_s1 := t0
-        // @loc wingull_core.hydro:2253
+        // @loc wingull_core.hydro:2261
             t0 := r_s2
             t0 -= 32
             t0 = sext32(t0)
             mem64[stack + frame.l41] = t0
-        // @loc wingull_core.hydro:2255
+        // @loc wingull_core.hydro:2263
             t0 = mem64[stack + frame.l41]
             if t0 <s 8 then
                 goto .L306
@@ -12180,12 +12238,12 @@ hit_test:
             if r_s1 >=s t0 then
                 goto .L306
             end
-        // @loc wingull_core.hydro:2256
+        // @loc wingull_core.hydro:2264
             t0 = 210
             r0 := t0
             goto .ret
             .L306:
-        // @loc wingull_core.hydro:2258
+        // @loc wingull_core.hydro:2266
             t0 = mem64[stack + frame.l41]
             if t0 <s 76 then
                 goto .L307
@@ -12194,7 +12252,7 @@ hit_test:
             if t0 >=s 106 then
                 goto .L307
             end
-        // @loc wingull_core.hydro:2259
+        // @loc wingull_core.hydro:2267
             t0 = 0
             mem64[stack + frame.l42] = t0
             t0 = 8
@@ -12206,7 +12264,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L310
             end
-        // @loc wingull_core.hydro:2260
+        // @loc wingull_core.hydro:2268
             t0 = 16
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l42]
@@ -12218,7 +12276,7 @@ hit_test:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l43] = t0
-        // @loc wingull_core.hydro:2261
+        // @loc wingull_core.hydro:2269
             t0 = mem64[stack + frame.l43]
             if r_s1 <s t0 then
                 goto .L311
@@ -12229,7 +12287,7 @@ hit_test:
             if r_s1 >=s t0 then
                 goto .L311
             end
-        // @loc wingull_core.hydro:2262
+        // @loc wingull_core.hydro:2270
             t0 = 220
             t1 = mem64[stack + frame.l42]
             t0 += t1
@@ -12245,7 +12303,7 @@ hit_test:
             goto .L308
             .L310:
             .L307:
-        // @loc wingull_core.hydro:2266
+        // @loc wingull_core.hydro:2274
             t0 = mem64[stack + frame.l41]
             if t0 <s 130 then
                 goto .L312
@@ -12254,7 +12312,7 @@ hit_test:
             if t0 >=s 162 then
                 goto .L312
             end
-        // @loc wingull_core.hydro:2267
+        // @loc wingull_core.hydro:2275
             t0 = 0
             mem64[stack + frame.l44] = t0
             t0 = 4
@@ -12266,7 +12324,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L315
             end
-        // @loc wingull_core.hydro:2268
+        // @loc wingull_core.hydro:2276
             t0 = 16
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l44]
@@ -12278,7 +12336,7 @@ hit_test:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l45] = t0
-        // @loc wingull_core.hydro:2269
+        // @loc wingull_core.hydro:2277
             t0 = mem64[stack + frame.l45]
             if r_s1 <s t0 then
                 goto .L316
@@ -12289,7 +12347,7 @@ hit_test:
             if r_s1 >=s t0 then
                 goto .L316
             end
-        // @loc wingull_core.hydro:2270
+        // @loc wingull_core.hydro:2278
             t0 = 230
             t1 = mem64[stack + frame.l44]
             t0 += t1
@@ -12305,7 +12363,7 @@ hit_test:
             goto .L313
             .L315:
             .L312:
-        // @loc wingull_core.hydro:2274
+        // @loc wingull_core.hydro:2282
             t0 = mem64[stack + frame.l41]
             if t0 <s 166 then
                 goto .L317
@@ -12323,12 +12381,12 @@ hit_test:
             if r_s1 >=s t0 then
                 goto .L317
             end
-        // @loc wingull_core.hydro:2275
+        // @loc wingull_core.hydro:2283
             t0 = 235
             r0 := t0
             goto .ret
             .L317:
-        // @loc wingull_core.hydro:2277
+        // @loc wingull_core.hydro:2285
             t0 = mem64[stack + frame.l41]
             if t0 <s 222 then
                 goto .L318
@@ -12337,7 +12395,7 @@ hit_test:
             if t0 >=s 252 then
                 goto .L318
             end
-        // @loc wingull_core.hydro:2278
+        // @loc wingull_core.hydro:2286
             t0 = 0
             mem64[stack + frame.l46] = t0
             t0 = 3
@@ -12349,7 +12407,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L321
             end
-        // @loc wingull_core.hydro:2279
+        // @loc wingull_core.hydro:2287
             t0 = 16
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l46]
@@ -12361,7 +12419,7 @@ hit_test:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l47] = t0
-        // @loc wingull_core.hydro:2280
+        // @loc wingull_core.hydro:2288
             t0 = mem64[stack + frame.l47]
             if r_s1 <s t0 then
                 goto .L322
@@ -12372,7 +12430,7 @@ hit_test:
             if r_s1 >=s t0 then
                 goto .L322
             end
-        // @loc wingull_core.hydro:2281
+        // @loc wingull_core.hydro:2289
             t0 = 242
             t1 = mem64[stack + frame.l46]
             t0 += t1
@@ -12388,7 +12446,7 @@ hit_test:
             goto .L319
             .L321:
             .L318:
-        // @loc wingull_core.hydro:2285
+        // @loc wingull_core.hydro:2293
             t0 = mem32[r_s0 + 88]
             if t0 == 0 then
                 goto .L323
@@ -12401,65 +12459,65 @@ hit_test:
             if t0 >=s 288 then
                 goto .L323
             end
-        // @loc wingull_core.hydro:2286
+        // @loc wingull_core.hydro:2294
             if r_s1 <s 14 then
                 goto .L324
             end
             if r_s1 >=s 42 then
                 goto .L324
             end
-        // @loc wingull_core.hydro:2287
+        // @loc wingull_core.hydro:2295
             t0 = 247
             r0 := t0
             goto .ret
             .L324:
-        // @loc wingull_core.hydro:2289
+        // @loc wingull_core.hydro:2297
             if r_s1 <s 46 then
                 goto .L325
             end
             if r_s1 >=s 70 then
                 goto .L325
             end
-        // @loc wingull_core.hydro:2290
+        // @loc wingull_core.hydro:2298
             t0 = 248
             r0 := t0
             goto .ret
             .L325:
-        // @loc wingull_core.hydro:2292
+        // @loc wingull_core.hydro:2300
             if r_s1 <s 74 then
                 goto .L326
             end
             if r_s1 >=s 226 then
                 goto .L326
             end
-        // @loc wingull_core.hydro:2293
+        // @loc wingull_core.hydro:2301
             t0 = 249
             r0 := t0
             goto .ret
             .L326:
-        // @loc wingull_core.hydro:2295
+        // @loc wingull_core.hydro:2303
             if r_s1 <s 230 then
                 goto .L327
             end
             if r_s1 >=s 254 then
                 goto .L327
             end
-        // @loc wingull_core.hydro:2296
+        // @loc wingull_core.hydro:2304
             t0 = 255
             r0 := t0
             goto .ret
             .L327:
             .L323:
-        // @loc wingull_core.hydro:2299
+        // @loc wingull_core.hydro:2307
             t0 = 255
             mem64[stack + frame.l48] = t0
-        // @loc wingull_core.hydro:2300
+        // @loc wingull_core.hydro:2308
             t0 = mem32[r_s0 + 88]
             if t0 ~= 0 then
             t0 = 297
             mem64[stack + frame.l48] = t0
             end
-        // @loc wingull_core.hydro:2301
+        // @loc wingull_core.hydro:2309
             t0 = mem64[stack + frame.l41]
             t1 = mem64[stack + frame.l48]
             if t0 <s t1 then
@@ -12470,33 +12528,33 @@ hit_test:
             if t0 >=s t1 then
                 goto .L328
             end
-        // @loc wingull_core.hydro:2302
+        // @loc wingull_core.hydro:2310
             a0 := r_s0
-            addr.near @t0, _hstr_9744
+            addr.near @t0, _hstr_9772
             a1 := t0
             a2 = 26
             invoke has_catalog_app
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2303
+        // @loc wingull_core.hydro:2311
             t0 = 240
             r0 := t0
             goto .ret
             end
             .L328:
-        // @loc wingull_core.hydro:2306
+        // @loc wingull_core.hydro:2314
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L260:
-        // @loc wingull_core.hydro:2309
+        // @loc wingull_core.hydro:2317
             a0 := r_s0
             invoke res_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l49] = t0
-        // @loc wingull_core.hydro:2310
+        // @loc wingull_core.hydro:2318
             t0 = mem64[stack + frame.l49]
             if r_s3 <s t0 then
                 goto .L330
@@ -12517,17 +12575,17 @@ hit_test:
                 goto .L329
             end
             .L330:
-        // @loc wingull_core.hydro:2311
+        // @loc wingull_core.hydro:2319
             t0 = 0
             r0 := t0
             goto .ret
             .L329:
-        // @loc wingull_core.hydro:2313
+        // @loc wingull_core.hydro:2321
             t0 := r_s2
             t0 -= 32
             t0 = sext32(t0)
             mem64[stack + frame.l50] = t0
-        // @loc wingull_core.hydro:2314
+        // @loc wingull_core.hydro:2322
             t0 = mem64[stack + frame.l50]
             if t0 <s 319 then
                 goto .L331
@@ -12536,27 +12594,27 @@ hit_test:
             if t0 >=s 358 then
                 goto .L331
             end
-        // @loc wingull_core.hydro:2315
+        // @loc wingull_core.hydro:2323
             a0 := r_s0
-            addr.near @t0, _hstr_9800
+            addr.near @t0, _hstr_9828
             a1 := t0
             a2 = 25
             invoke has_catalog_app
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2316
+        // @loc wingull_core.hydro:2324
             t0 = 260
             r0 := t0
             goto .ret
             end
             .L331:
-        // @loc wingull_core.hydro:2319
+        // @loc wingull_core.hydro:2327
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L261:
-        // @loc wingull_core.hydro:2322
+        // @loc wingull_core.hydro:2330
             t0 = smem32[r_s0 + 200]
             if r_s3 <s t0 then
                 goto .L333
@@ -12578,12 +12636,12 @@ hit_test:
                 goto .L332
             end
             .L333:
-        // @loc wingull_core.hydro:2323
+        // @loc wingull_core.hydro:2331
             t0 = 0
             r0 := t0
             goto .ret
             .L332:
-        // @loc wingull_core.hydro:2325
+        // @loc wingull_core.hydro:2333
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s0 + 204]
@@ -12592,7 +12650,7 @@ hit_test:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l51] = t0
-        // @loc wingull_core.hydro:2326
+        // @loc wingull_core.hydro:2334
             t0 = mem64[stack + frame.l51]
             if t0 <s 0 then
                 goto .L334
@@ -12606,7 +12664,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L334:
-        // @loc wingull_core.hydro:2327
+        // @loc wingull_core.hydro:2335
             t0 = mem64[stack + frame.l51]
             if t0 <s 28 then
                 goto .L335
@@ -12621,7 +12679,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L335:
-        // @loc wingull_core.hydro:2328
+        // @loc wingull_core.hydro:2336
             t0 = mem64[stack + frame.l51]
             if t0 <s 65 then
                 goto .L336
@@ -12636,7 +12694,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L336:
-        // @loc wingull_core.hydro:2329
+        // @loc wingull_core.hydro:2337
             t0 = mem64[stack + frame.l51]
             if t0 <s 93 then
                 goto .L337
@@ -12651,13 +12709,13 @@ hit_test:
             r0 := t0
             goto .ret
             .L337:
-        // @loc wingull_core.hydro:2330
+        // @loc wingull_core.hydro:2338
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L262:
-        // @loc wingull_core.hydro:2333
+        // @loc wingull_core.hydro:2341
             if r_s3 <s 6 then
                 goto .L339
             end
@@ -12677,17 +12735,17 @@ hit_test:
                 goto .L338
             end
             .L339:
-        // @loc wingull_core.hydro:2334
+        // @loc wingull_core.hydro:2342
             t0 = 0
             r0 := t0
             goto .ret
             .L338:
-        // @loc wingull_core.hydro:2336
+        // @loc wingull_core.hydro:2344
             t0 := r_s2
             t0 -= 32
             t0 = sext32(t0)
             mem64[stack + frame.l52] = t0
-        // @loc wingull_core.hydro:2338
+        // @loc wingull_core.hydro:2346
             t0 = mem64[stack + frame.l52]
             if t0 <s 0 then
                 goto .L340
@@ -12701,7 +12759,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L340:
-        // @loc wingull_core.hydro:2339
+        // @loc wingull_core.hydro:2347
             t0 = mem64[stack + frame.l52]
             if t0 <s 37 then
                 goto .L341
@@ -12716,7 +12774,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L341:
-        // @loc wingull_core.hydro:2340
+        // @loc wingull_core.hydro:2348
             t0 = mem64[stack + frame.l52]
             if t0 <s 65 then
                 goto .L342
@@ -12731,7 +12789,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L342:
-        // @loc wingull_core.hydro:2341
+        // @loc wingull_core.hydro:2349
             t0 = mem64[stack + frame.l52]
             if t0 <s 102 then
                 goto .L343
@@ -12746,7 +12804,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L343:
-        // @loc wingull_core.hydro:2342
+        // @loc wingull_core.hydro:2350
             t0 = mem64[stack + frame.l52]
             if t0 <s 130 then
                 goto .L344
@@ -12761,7 +12819,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L344:
-        // @loc wingull_core.hydro:2343
+        // @loc wingull_core.hydro:2351
             t0 = mem64[stack + frame.l52]
             if t0 <s 167 then
                 goto .L345
@@ -12776,7 +12834,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L345:
-        // @loc wingull_core.hydro:2344
+        // @loc wingull_core.hydro:2352
             t0 = mem64[stack + frame.l52]
             if t0 <s 195 then
                 goto .L346
@@ -12791,7 +12849,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L346:
-        // @loc wingull_core.hydro:2345
+        // @loc wingull_core.hydro:2353
             t0 = mem64[stack + frame.l52]
             if t0 <s 232 then
                 goto .L347
@@ -12806,7 +12864,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L347:
-        // @loc wingull_core.hydro:2346
+        // @loc wingull_core.hydro:2354
             t0 = mem64[stack + frame.l52]
             if t0 <s 260 then
                 goto .L348
@@ -12821,21 +12879,21 @@ hit_test:
             r0 := t0
             goto .ret
             .L348:
-        // @loc wingull_core.hydro:2347
+        // @loc wingull_core.hydro:2355
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L263:
-        // @loc wingull_core.hydro:2350
+        // @loc wingull_core.hydro:2358
             t0 = smem32[r_s0 + 256]
             if t0 <s 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2351
-        // @loc wingull_core.hydro:2352
+        // @loc wingull_core.hydro:2359
+        // @loc wingull_core.hydro:2360
             a0 := r_s0
             t0 = smem32[r_s0 + 256]
             t0:32 := t0:32
@@ -12851,7 +12909,7 @@ hit_test:
             r0 := t0
             goto .ret
             .L349:
-        // @loc wingull_core.hydro:2353
+        // @loc wingull_core.hydro:2361
             addr_stack @t0, frame.l53
             t0 = smem32[t0]
             if r_s3 <s t0 then
@@ -12887,12 +12945,12 @@ hit_test:
                 goto .L350
             end
             .L351:
-        // @loc wingull_core.hydro:2354
+        // @loc wingull_core.hydro:2362
             t0 = 0
             r0 := t0
             goto .ret
             .L350:
-        // @loc wingull_core.hydro:2356
+        // @loc wingull_core.hydro:2364
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l53
@@ -12902,7 +12960,7 @@ hit_test:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l54] = t0
-        // @loc wingull_core.hydro:2357
+        // @loc wingull_core.hydro:2365
             a0 := r_s0
             t0 = smem32[r_s0 + 256]
             t0:32 := t0:32
@@ -12911,11 +12969,11 @@ hit_test:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l55] = t0
-        // @loc wingull_core.hydro:2358
-        // @loc wingull_core.hydro:2359
+        // @loc wingull_core.hydro:2366
+        // @loc wingull_core.hydro:2367
             t0 = mem64[stack + frame.l55]
             if t0 == 1 then
-        // @loc wingull_core.hydro:2360
+        // @loc wingull_core.hydro:2368
             a0 := r_s0
             t0 = smem32[r_s0 + 256]
             t0:32 := t0:32
@@ -12924,7 +12982,7 @@ hit_test:
             addr_stack @t0, frame.l56
             a3 := t0
             invoke gmenu_item_info
-        // @loc wingull_core.hydro:2361
+        // @loc wingull_core.hydro:2369
             addr_stack @t0, frame.l56
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e0] = t0
@@ -12934,7 +12992,7 @@ hit_test:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 == 0 then
-        // @loc wingull_core.hydro:2362
+        // @loc wingull_core.hydro:2370
             t0 = mem64[stack + frame.l54]
             if t0 <s 0 then
                 goto .L352
@@ -12948,7 +13006,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L352
             end
-        // @loc wingull_core.hydro:2363
+        // @loc wingull_core.hydro:2371
             addr_stack @t0, frame.l56
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e0] = t0
@@ -12958,23 +13016,23 @@ hit_test:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2364
+        // @loc wingull_core.hydro:2372
             t0 = 20000
             t0 = sext32(t0)
             r0 := t0
             goto .ret
             end
             .L352:
-        // @loc wingull_core.hydro:2367
+        // @loc wingull_core.hydro:2375
             t0 = 0
             r0 := t0
             goto .ret
             end
             end
-        // @loc wingull_core.hydro:2370
+        // @loc wingull_core.hydro:2378
             t0 = 0
             mem64[stack + frame.l57] = t0
-        // @loc wingull_core.hydro:2371
+        // @loc wingull_core.hydro:2379
             t0 = 0
             mem64[stack + frame.l58] = t0
             t0 = mem64[stack + frame.l55]
@@ -12985,7 +13043,7 @@ hit_test:
             if t0 >=u t1 then
                 goto .L355
             end
-        // @loc wingull_core.hydro:2372
+        // @loc wingull_core.hydro:2380
             a0 := r_s0
             t0 = smem32[r_s0 + 256]
             t0:32 := t0:32
@@ -12994,7 +13052,7 @@ hit_test:
             addr_stack @t0, frame.l56
             a3 := t0
             invoke gmenu_item_info
-        // @loc wingull_core.hydro:2373
+        // @loc wingull_core.hydro:2381
             addr_stack @t0, frame.l56
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -13004,13 +13062,13 @@ hit_test:
             t0 = mem64[stack + frame.e1]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2374
+        // @loc wingull_core.hydro:2382
             t0 = mem64[stack + frame.l57]
             t0 += 9
             t0 = sext32(t0)
             mem64[stack + frame.l57] = t0
             else
-        // @loc wingull_core.hydro:2376
+        // @loc wingull_core.hydro:2384
             t0 = mem64[stack + frame.l54]
             t1 = mem64[stack + frame.l57]
             if t0 <s t1 then
@@ -13026,7 +13084,7 @@ hit_test:
             if t0 >=s t1 then
                 goto .L356
             end
-        // @loc wingull_core.hydro:2377
+        // @loc wingull_core.hydro:2385
             addr_stack @t0, frame.l56
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -13036,7 +13094,7 @@ hit_test:
             t0 = mem64[stack + frame.e1]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2378
+        // @loc wingull_core.hydro:2386
             t0 = 20000
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l58]
@@ -13048,12 +13106,12 @@ hit_test:
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2380
+        // @loc wingull_core.hydro:2388
             t0 = 0
             r0 := t0
             goto .ret
             .L356:
-        // @loc wingull_core.hydro:2382
+        // @loc wingull_core.hydro:2390
             t0 = mem64[stack + frame.l57]
             t0 += 28
             t0 = sext32(t0)
@@ -13066,19 +13124,19 @@ hit_test:
             mem64[stack + frame.l58] = t0
             goto .L353
             .L355:
-        // @loc wingull_core.hydro:2385
+        // @loc wingull_core.hydro:2393
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L264:
-        // @loc wingull_core.hydro:2388
+        // @loc wingull_core.hydro:2396
             t0 = smem32[r_s0]
             t0 -= 292
             t0 = sext32(t0)
             t0 >>>= 1
             mem64[stack + frame.l59] = t0
-        // @loc wingull_core.hydro:2389
+        // @loc wingull_core.hydro:2397
             t0 = mem64[stack + frame.l59]
             t0 += 292
             t0 = sext32(t0)
@@ -13111,18 +13169,18 @@ hit_test:
             if r_s2 >=s t0 then
                 goto .L357
             end
-        // @loc wingull_core.hydro:2390
+        // @loc wingull_core.hydro:2398
             t0 = 450
             r0 := t0
             goto .ret
             .L357:
-        // @loc wingull_core.hydro:2392
+        // @loc wingull_core.hydro:2400
             t0 = 0
             r0 := t0
             goto .ret
             goto .L265
             .L265:
-        // @loc wingull_core.hydro:2395
+        // @loc wingull_core.hydro:2403
             t0 = 0
             r0 := t0
         .ret:
@@ -13130,8 +13188,8 @@ hit_test:
         ret
     end
 
-// @hydro-local close_popover_immediate st *PanelState wingull_core.hydro 2398 1 0 0 8 7
-// @loc wingull_core.hydro:2398
+// @hydro-local close_popover_immediate st *PanelState wingull_core.hydro 2406 1 0 0 8 7
+// @loc wingull_core.hydro:2406
 align 4
 close_popover_immediate:
     do
@@ -13141,22 +13199,22 @@ close_popover_immediate:
         let r_s0 @ abi.s0
         frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
-        // @loc wingull_core.hydro:2399
+        // @loc wingull_core.hydro:2407
             t0 = 0
             mem32[r_s0 + 32] = t0
-        // @loc wingull_core.hydro:2400
+        // @loc wingull_core.hydro:2408
             t0 = 0
             mem32[r_s0 + 4408] = t0
-        // @loc wingull_core.hydro:2401
+        // @loc wingull_core.hydro:2409
             t0 = 0
             mem32[r_s0 + 4412] = t0
-        // @loc wingull_core.hydro:2402
+        // @loc wingull_core.hydro:2410
             t0 = 0
             mem32[r_s0 + 4416] = t0
-        // @loc wingull_core.hydro:2403
+        // @loc wingull_core.hydro:2411
             t0 = 0
             mem32[r_s0 + 4420] = t0
-        // @loc wingull_core.hydro:2404
+        // @loc wingull_core.hydro:2412
             t0 = 0
             mem64[r_s0 + 4512] = t0
         .ret:
@@ -13164,11 +13222,11 @@ close_popover_immediate:
         ret
     end
 
-// @hydro-local set_popover st *PanelState wingull_core.hydro 2407 1 0 0 8 7
-// @hydro-local set_popover mode u32 wingull_core.hydro 2407 1 2 0 4 7
-// @hydro-local set_popover act *Action wingull_core.hydro 2407 1 1 0 8 7
-// @hydro-local set_popover old u32 wingull_core.hydro 2408 1 3 0 4 6
-// @loc wingull_core.hydro:2407
+// @hydro-local set_popover st *PanelState wingull_core.hydro 2415 1 0 0 8 7
+// @hydro-local set_popover mode u32 wingull_core.hydro 2415 1 2 0 4 7
+// @hydro-local set_popover act *Action wingull_core.hydro 2415 1 1 0 8 7
+// @hydro-local set_popover old u32 wingull_core.hydro 2416 1 3 0 4 6
+// @loc wingull_core.hydro:2415
 align 4
 set_popover:
     do
@@ -13181,28 +13239,28 @@ set_popover:
             r_s2 := a1
             r_s2:32 := r_s2:32
             r_s1 := a2
-        // @loc wingull_core.hydro:2408
+        // @loc wingull_core.hydro:2416
             t0 = mem32[r_s0 + 32]
             r_s3 := t0
-        // @loc wingull_core.hydro:2409
+        // @loc wingull_core.hydro:2417
             if r_s3 == r_s2 then
             goto .ret
             end
-        // @loc wingull_core.hydro:2411
+        // @loc wingull_core.hydro:2419
             t0 = 0
             mem32[r_s0 + 48] = t0
-        // @loc wingull_core.hydro:2412
+        // @loc wingull_core.hydro:2420
             t0 = 0
             mem32[r_s0 + 52] = t0
-        // @loc wingull_core.hydro:2413
+        // @loc wingull_core.hydro:2421
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:2415
+        // @loc wingull_core.hydro:2423
             if r_s2 == 0 then
-        // @loc wingull_core.hydro:2416
+        // @loc wingull_core.hydro:2424
             t0 = 0
             mem32[r_s0 + 32] = t0
-        // @loc wingull_core.hydro:2417
+        // @loc wingull_core.hydro:2425
             t0 = mem32[r_s0 + 120]
             if t0 ~= 0 then
                 goto .L359
@@ -13212,47 +13270,47 @@ set_popover:
                 goto .L358
             end
             .L359:
-        // @loc wingull_core.hydro:2418
+        // @loc wingull_core.hydro:2426
             a0 := r_s0
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2419
+        // @loc wingull_core.hydro:2427
             t0 = 5
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:2420
+        // @loc wingull_core.hydro:2428
             t0 = mem32[r_s0 + 4396]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2421
+        // @loc wingull_core.hydro:2429
             t0 = 134
             mem32[r_s1 + 16] = t0
             else
-        // @loc wingull_core.hydro:2423
+        // @loc wingull_core.hydro:2431
             t0 = 28
             mem32[r_s1 + 16] = t0
             end
-        // @loc wingull_core.hydro:2425
+        // @loc wingull_core.hydro:2433
             t0 = 0
             mem32[r_s1 + 20] = t0
             goto .L360
             .L358:
-        // @loc wingull_core.hydro:2427
+        // @loc wingull_core.hydro:2435
             t0 := r_s3
             mem32[r_s0 + 4408] = t0
-        // @loc wingull_core.hydro:2428
+        // @loc wingull_core.hydro:2436
             t0 = mem32[r_s0 + 4412]
             mem32[r_s0 + 4416] = t0
-        // @loc wingull_core.hydro:2429
+        // @loc wingull_core.hydro:2437
             t0 = 0
             mem32[r_s0 + 4420] = t0
-        // @loc wingull_core.hydro:2430
+        // @loc wingull_core.hydro:2438
             t0 = mem64[r_s0 + 4488]
             mem64[r_s0 + 4504] = t0
-        // @loc wingull_core.hydro:2431
+        // @loc wingull_core.hydro:2439
             movi @t0, 90000000
             mem64[r_s0 + 4512] = t0
-        // @loc wingull_core.hydro:2433
+        // @loc wingull_core.hydro:2441
             t0 = 5
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:2434
+        // @loc wingull_core.hydro:2442
             t0 = smem32[r_s0 + 4]
             mem64[stack + frame.e0] = t0
             t0 = 28
@@ -13260,86 +13318,86 @@ set_popover:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
-        // @loc wingull_core.hydro:2435
+        // @loc wingull_core.hydro:2443
             t0 = smem32[r_s0 + 4]
             t0:32 := t0:32
             mem32[r_s1 + 16] = t0
             else
-        // @loc wingull_core.hydro:2437
+        // @loc wingull_core.hydro:2445
             t0 = 28
             mem32[r_s1 + 16] = t0
             end
-        // @loc wingull_core.hydro:2439
+        // @loc wingull_core.hydro:2447
             t0 = 0
             mem32[r_s1 + 20] = t0
             .L360:
-        // @loc wingull_core.hydro:2441
+        // @loc wingull_core.hydro:2449
             goto .ret
             end
-        // @loc wingull_core.hydro:2444
+        // @loc wingull_core.hydro:2452
             t0 := r_s2
             mem32[r_s0 + 32] = t0
-        // @loc wingull_core.hydro:2445
+        // @loc wingull_core.hydro:2453
             t0 = 0
             mem32[r_s0 + 4408] = t0
-        // @loc wingull_core.hydro:2446
+        // @loc wingull_core.hydro:2454
             a0 := r_s0
             invoke clear_toast_immediate
-        // @loc wingull_core.hydro:2448
+        // @loc wingull_core.hydro:2456
             t0 = mem32[r_s0 + 120]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2449
+        // @loc wingull_core.hydro:2457
             movi @t0, 65536
             mem32[r_s0 + 4412] = t0
-        // @loc wingull_core.hydro:2450
+        // @loc wingull_core.hydro:2458
             movi @t0, 65536
             mem32[r_s0 + 4416] = t0
-        // @loc wingull_core.hydro:2451
+        // @loc wingull_core.hydro:2459
             movi @t0, 65536
             mem32[r_s0 + 4420] = t0
-        // @loc wingull_core.hydro:2452
+        // @loc wingull_core.hydro:2460
             t0 = 0
             mem64[r_s0 + 4512] = t0
             else
-        // @loc wingull_core.hydro:2453
+        // @loc wingull_core.hydro:2461
             if r_s3 ~= 0 then
-        // @loc wingull_core.hydro:2454
+        // @loc wingull_core.hydro:2462
             t0 = 16384
             mem32[r_s0 + 4412] = t0
-        // @loc wingull_core.hydro:2455
+        // @loc wingull_core.hydro:2463
             t0 = 16384
             mem32[r_s0 + 4416] = t0
-        // @loc wingull_core.hydro:2456
+        // @loc wingull_core.hydro:2464
             movi @t0, 65536
             mem32[r_s0 + 4420] = t0
-        // @loc wingull_core.hydro:2457
+        // @loc wingull_core.hydro:2465
             t0 = mem64[r_s0 + 4488]
             mem64[r_s0 + 4504] = t0
-        // @loc wingull_core.hydro:2458
+        // @loc wingull_core.hydro:2466
             movi @t0, 80000000
             mem64[r_s0 + 4512] = t0
             else
-        // @loc wingull_core.hydro:2460
+        // @loc wingull_core.hydro:2468
             t0 = 4096
             mem32[r_s0 + 4412] = t0
-        // @loc wingull_core.hydro:2461
+        // @loc wingull_core.hydro:2469
             t0 = 4096
             mem32[r_s0 + 4416] = t0
-        // @loc wingull_core.hydro:2462
+        // @loc wingull_core.hydro:2470
             movi @t0, 65536
             mem32[r_s0 + 4420] = t0
-        // @loc wingull_core.hydro:2463
+        // @loc wingull_core.hydro:2471
             t0 = mem64[r_s0 + 4488]
             mem64[r_s0 + 4504] = t0
-        // @loc wingull_core.hydro:2464
+        // @loc wingull_core.hydro:2472
             movi @t0, 120000000
             mem64[r_s0 + 4512] = t0
             end
             end
-        // @loc wingull_core.hydro:2467
+        // @loc wingull_core.hydro:2475
             t0 = 5
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:2468
+        // @loc wingull_core.hydro:2476
             t0 := r_s2
             match t0
             when 1 goto .L361
@@ -13354,10 +13412,10 @@ set_popover:
             else goto .L371
             end
             .L361:
-        // @loc wingull_core.hydro:2470
+        // @loc wingull_core.hydro:2478
             t0 = 0
             mem32[r_s0 + 148] = t0
-        // @loc wingull_core.hydro:2471
+        // @loc wingull_core.hydro:2479
             t0 := r_s0
             t1 = 4672
             t0 += t1
@@ -13369,110 +13427,110 @@ set_popover:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:2472
+        // @loc wingull_core.hydro:2480
             t0 = 0
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:2473
+        // @loc wingull_core.hydro:2481
             t0 = 0
             mem32[r_s0 + 136] = t0
-        // @loc wingull_core.hydro:2474
+        // @loc wingull_core.hydro:2482
             t0 = 1
             mem32[r_s0 + 216] = t0
-        // @loc wingull_core.hydro:2475
+        // @loc wingull_core.hydro:2483
             a0 := r_s0
             invoke reset_cat_scroll
-        // @loc wingull_core.hydro:2476
+        // @loc wingull_core.hydro:2484
             t0 = 452
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2477
+        // @loc wingull_core.hydro:2485
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L362:
-        // @loc wingull_core.hydro:2479
+        // @loc wingull_core.hydro:2487
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:2480
+        // @loc wingull_core.hydro:2488
             t0 = 1
             mem32[r_s0 + 216] = t0
-        // @loc wingull_core.hydro:2481
+        // @loc wingull_core.hydro:2489
             t0 = 452
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2482
+        // @loc wingull_core.hydro:2490
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L363:
-        // @loc wingull_core.hydro:2484
+        // @loc wingull_core.hydro:2492
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:2485
+        // @loc wingull_core.hydro:2493
             t0 = 452
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2486
+        // @loc wingull_core.hydro:2494
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L364:
-        // @loc wingull_core.hydro:2488
+        // @loc wingull_core.hydro:2496
             t0 = 452
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2489
+        // @loc wingull_core.hydro:2497
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L365:
-        // @loc wingull_core.hydro:2491
+        // @loc wingull_core.hydro:2499
             t0 = 408
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2492
+        // @loc wingull_core.hydro:2500
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L366:
-        // @loc wingull_core.hydro:2494
+        // @loc wingull_core.hydro:2502
             t0 = 244
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2495
+        // @loc wingull_core.hydro:2503
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L367:
-        // @loc wingull_core.hydro:2497
+        // @loc wingull_core.hydro:2505
             t0 = 334
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2498
+        // @loc wingull_core.hydro:2506
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L368:
-        // @loc wingull_core.hydro:2500
+        // @loc wingull_core.hydro:2508
             t0 = 398
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2501
+        // @loc wingull_core.hydro:2509
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L369:
-        // @loc wingull_core.hydro:2503
+        // @loc wingull_core.hydro:2511
             t0 = 1
             mem32[r_s0 + 6272] = t0
-        // @loc wingull_core.hydro:2504
+        // @loc wingull_core.hydro:2512
             t0 = 420
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2505
+        // @loc wingull_core.hydro:2513
             t0 = 1
             mem32[r_s1 + 20] = t0
             goto .L370
             .L371:
-        // @loc wingull_core.hydro:2507
+        // @loc wingull_core.hydro:2515
             t0 = 28
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2508
+        // @loc wingull_core.hydro:2516
             t0 = 0
             mem32[r_s1 + 20] = t0
             .L370:
@@ -13481,10 +13539,10 @@ set_popover:
         ret
     end
 
-// @hydro-local on_dismiss st *PanelState wingull_core.hydro 2512 1 1 0 8 7
-// @hydro-local on_dismiss out_act *Action wingull_core.hydro 2512 1 0 0 8 7
-// @hydro-local on_dismiss want_h u32 wingull_core.hydro 2520 1 2 0 4 6
-// @loc wingull_core.hydro:2512
+// @hydro-local on_dismiss st *PanelState wingull_core.hydro 2520 1 1 0 8 7
+// @hydro-local on_dismiss out_act *Action wingull_core.hydro 2520 1 0 0 8 7
+// @hydro-local on_dismiss want_h u32 wingull_core.hydro 2528 1 2 0 4 6
+// @loc wingull_core.hydro:2520
 align 4
 on_dismiss:
     do
@@ -13495,34 +13553,34 @@ on_dismiss:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc wingull_core.hydro:2513
+        // @loc wingull_core.hydro:2521
             a0 := r_s0
             invoke clear_action
-        // @loc wingull_core.hydro:2514
+        // @loc wingull_core.hydro:2522
             t0 = mem32[r_s1 + 32]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2515
+        // @loc wingull_core.hydro:2523
             a0 := r_s1
             a1 = 0
             a2 := r_s0
             invoke set_popover
-        // @loc wingull_core.hydro:2516
+        // @loc wingull_core.hydro:2524
             t0 = mem32[r_s0]
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2519
+        // @loc wingull_core.hydro:2527
             t0 = mem32[r_s1 + 4408]
             if t0 == 0 then
-        // @loc wingull_core.hydro:2520
+        // @loc wingull_core.hydro:2528
             r_s2 = 28
-        // @loc wingull_core.hydro:2521
+        // @loc wingull_core.hydro:2529
             t0 = mem32[r_s1 + 4396]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2522
+        // @loc wingull_core.hydro:2530
             r_s2 = 134
             end
-        // @loc wingull_core.hydro:2524
+        // @loc wingull_core.hydro:2532
             t0 = smem32[r_s1 + 4]
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -13530,22 +13588,22 @@ on_dismiss:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
-        // @loc wingull_core.hydro:2525
+        // @loc wingull_core.hydro:2533
             t0 = 5
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2526
+        // @loc wingull_core.hydro:2534
             t0 := r_s2
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2527
+        // @loc wingull_core.hydro:2535
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2528
+        // @loc wingull_core.hydro:2536
             t0 = 5
             r0 := t0
             goto .ret
             end
             end
-        // @loc wingull_core.hydro:2531
+        // @loc wingull_core.hydro:2539
             t0 = 0
             r0 := t0
         .ret:
@@ -13553,9 +13611,9 @@ on_dismiss:
         ret
     end
 
-// @hydro-local toggle_launcher st *PanelState wingull_core.hydro 2534 1 1 0 8 7
-// @hydro-local toggle_launcher out_act *Action wingull_core.hydro 2534 1 0 0 8 7
-// @loc wingull_core.hydro:2534
+// @hydro-local toggle_launcher st *PanelState wingull_core.hydro 2542 1 1 0 8 7
+// @hydro-local toggle_launcher out_act *Action wingull_core.hydro 2542 1 0 0 8 7
+// @loc wingull_core.hydro:2542
 align 4
 toggle_launcher:
     do
@@ -13566,25 +13624,25 @@ toggle_launcher:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc wingull_core.hydro:2535
+        // @loc wingull_core.hydro:2543
             a0 := r_s0
             invoke clear_action
-        // @loc wingull_core.hydro:2536
+        // @loc wingull_core.hydro:2544
             t0 = mem32[r_s1 + 32]
             if t0 == 1 then
-        // @loc wingull_core.hydro:2537
+        // @loc wingull_core.hydro:2545
             a0 := r_s1
             a1 = 0
             a2 := r_s0
             invoke set_popover
             else
-        // @loc wingull_core.hydro:2539
+        // @loc wingull_core.hydro:2547
             a0 := r_s1
             a1 = 1
             a2 := r_s0
             invoke set_popover
             end
-        // @loc wingull_core.hydro:2541
+        // @loc wingull_core.hydro:2549
             t0 = mem32[r_s0]
             r0 := t0
         .ret:
@@ -13592,8 +13650,8 @@ toggle_launcher:
         ret
     end
 
-// @hydro-local zone_to_popover z i32 wingull_core.hydro 2544 1 0 0 4 7
-// @loc wingull_core.hydro:2544
+// @hydro-local zone_to_popover z i32 wingull_core.hydro 2552 1 0 0 4 7
+// @loc wingull_core.hydro:2552
 align 4
 zone_to_popover:
     do
@@ -13604,7 +13662,7 @@ zone_to_popover:
         frame save abi.s0, locals(e0: u64, e1: u64), align 16
             r_s0 := a0
             r_s0 = sext32(r_s0)
-        // @loc wingull_core.hydro:2545
+        // @loc wingull_core.hydro:2553
             if r_s0 <s 600 then
                 goto .L372
             end
@@ -13619,12 +13677,12 @@ zone_to_popover:
             if r_s0 >=s t0 then
                 goto .L372
             end
-        // @loc wingull_core.hydro:2546
+        // @loc wingull_core.hydro:2554
             t0 = 8
             r0 := t0
             goto .ret
             .L372:
-        // @loc wingull_core.hydro:2548
+        // @loc wingull_core.hydro:2556
             t0 := r_s0
             match t0
             when 7 goto .L373
@@ -13637,42 +13695,42 @@ zone_to_popover:
             else goto .L381
             end
             .L373:
-        // @loc wingull_core.hydro:2549
+        // @loc wingull_core.hydro:2557
             t0 = 7
             r0 := t0
             goto .L380
             .L374:
-        // @loc wingull_core.hydro:2550
+        // @loc wingull_core.hydro:2558
             t0 = 1
             r0 := t0
             goto .L380
             .L375:
-        // @loc wingull_core.hydro:2551
+        // @loc wingull_core.hydro:2559
             t0 = 2
             r0 := t0
             goto .L380
             .L376:
-        // @loc wingull_core.hydro:2552
+        // @loc wingull_core.hydro:2560
             t0 = 3
             r0 := t0
             goto .L380
             .L377:
-        // @loc wingull_core.hydro:2553
+        // @loc wingull_core.hydro:2561
             t0 = 4
             r0 := t0
             goto .L380
             .L378:
-        // @loc wingull_core.hydro:2554
+        // @loc wingull_core.hydro:2562
             t0 = 5
             r0 := t0
             goto .L380
             .L379:
-        // @loc wingull_core.hydro:2555
+        // @loc wingull_core.hydro:2563
             t0 = 10
             r0 := t0
             goto .L380
             .L381:
-        // @loc wingull_core.hydro:2556
+        // @loc wingull_core.hydro:2564
             t0 = 0
             r0 := t0
             .L380:
@@ -13681,11 +13739,11 @@ zone_to_popover:
         ret
     end
 
-// @hydro-local trigger_app_launch st *PanelState wingull_core.hydro 2560 1 1 0 8 7
-// @hydro-local trigger_app_launch idx u32 wingull_core.hydro 2560 1 2 0 4 7
-// @hydro-local trigger_app_launch out_act *Action wingull_core.hydro 2560 1 0 0 8 7
-// @hydro-local trigger_app_launch ent const*proto.AppCatalogEntry wingull_core.hydro 2564 1 3 0 8 6
-// @loc wingull_core.hydro:2560
+// @hydro-local trigger_app_launch st *PanelState wingull_core.hydro 2568 1 1 0 8 7
+// @hydro-local trigger_app_launch idx u32 wingull_core.hydro 2568 1 2 0 4 7
+// @hydro-local trigger_app_launch out_act *Action wingull_core.hydro 2568 1 0 0 8 7
+// @hydro-local trigger_app_launch ent const*proto.AppCatalogEntry wingull_core.hydro 2572 1 3 0 8 6
+// @loc wingull_core.hydro:2568
 align 4
 trigger_app_launch:
     do
@@ -13698,7 +13756,7 @@ trigger_app_launch:
             r_s2 := a1
             r_s2:32 := r_s2:32
             r_s0 := a2
-        // @loc wingull_core.hydro:2561
+        // @loc wingull_core.hydro:2569
             t0 = mem64[r_s1 + 224]
             if t0 == 0 then
                 goto .L383
@@ -13712,13 +13770,13 @@ trigger_app_launch:
             r0 := t0
             goto .ret
             .L382:
-        // @loc wingull_core.hydro:2562
+        // @loc wingull_core.hydro:2570
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2563
+        // @loc wingull_core.hydro:2571
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2564
+        // @loc wingull_core.hydro:2572
             t0 = mem64[r_s1 + 224]
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -13727,16 +13785,16 @@ trigger_app_launch:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
-        // @loc wingull_core.hydro:2565
+        // @loc wingull_core.hydro:2573
             t0 = 1
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2566
+        // @loc wingull_core.hydro:2574
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2567
+        // @loc wingull_core.hydro:2575
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2568
+        // @loc wingull_core.hydro:2576
             t0 := r_s0
             t0 += 60
             mem64[stack + frame.e0] = t0
@@ -13759,7 +13817,7 @@ trigger_app_launch:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
-        // @loc wingull_core.hydro:2569
+        // @loc wingull_core.hydro:2577
             t0 = mem32[r_s0]
             r0 := t0
         .ret:
@@ -13767,10 +13825,10 @@ trigger_app_launch:
         ret
     end
 
-// @hydro-local trigger_omega_item st *PanelState wingull_core.hydro 2572 1 1 0 8 7
-// @hydro-local trigger_omega_item idx u32 wingull_core.hydro 2572 1 2 0 4 7
-// @hydro-local trigger_omega_item out_act *Action wingull_core.hydro 2572 1 0 0 8 7
-// @loc wingull_core.hydro:2572
+// @hydro-local trigger_omega_item st *PanelState wingull_core.hydro 2580 1 1 0 8 7
+// @hydro-local trigger_omega_item idx u32 wingull_core.hydro 2580 1 2 0 4 7
+// @hydro-local trigger_omega_item out_act *Action wingull_core.hydro 2580 1 0 0 8 7
+// @loc wingull_core.hydro:2580
 align 4
 trigger_omega_item:
     do
@@ -13783,7 +13841,7 @@ trigger_omega_item:
             r_s2 := a1
             r_s2:32 := r_s2:32
             r_s0 := a2
-        // @loc wingull_core.hydro:2573
+        // @loc wingull_core.hydro:2581
             t0 := r_s2
             match t0
             when 0 goto .L384
@@ -13798,180 +13856,180 @@ trigger_omega_item:
             else goto .L394
             end
             .L384:
-        // @loc wingull_core.hydro:2576
+        // @loc wingull_core.hydro:2584
             a0 := r_s1
             a1 = 9
             a2 := r_s0
             invoke set_popover
-        // @loc wingull_core.hydro:2577
+        // @loc wingull_core.hydro:2585
             t0 = mem32[r_s0]
             r0 := t0
             goto .L393
             .L385:
-        // @loc wingull_core.hydro:2580
+        // @loc wingull_core.hydro:2588
             a0 := r_s1
-            addr.near @t0, _hstr_10970
+            addr.near @t0, _hstr_10998
             a1 := t0
             a2 = 26
             invoke has_catalog_app
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2581
+        // @loc wingull_core.hydro:2589
             a0 := r_s1
-            addr.near @t0, _hstr_10976
+            addr.near @t0, _hstr_11004
             a1 := t0
             a2 = 26
             a3 := r_s0
             invoke trigger_path_launch
             goto .ret
             end
-        // @loc wingull_core.hydro:2583
+        // @loc wingull_core.hydro:2591
             t0 = 0
             r0 := t0
             goto .L393
             .L386:
-        // @loc wingull_core.hydro:2586
+        // @loc wingull_core.hydro:2594
             a0 := r_s1
             a1 = 1
             a2 := r_s0
             invoke set_popover
-        // @loc wingull_core.hydro:2587
+        // @loc wingull_core.hydro:2595
             t0 = mem32[r_s0]
             r0 := t0
             goto .L393
             .L387:
-        // @loc wingull_core.hydro:2590
+        // @loc wingull_core.hydro:2598
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2591
+        // @loc wingull_core.hydro:2599
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2592
+        // @loc wingull_core.hydro:2600
             t0 = 3
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2593
+        // @loc wingull_core.hydro:2601
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2594
+        // @loc wingull_core.hydro:2602
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2595
+        // @loc wingull_core.hydro:2603
             t0 = 3
             r0 := t0
             goto .L393
             .L388:
-        // @loc wingull_core.hydro:2598
+        // @loc wingull_core.hydro:2606
             t0 = mem32[r_s1 + 232]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2599
+        // @loc wingull_core.hydro:2607
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2600
+        // @loc wingull_core.hydro:2608
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2601
+        // @loc wingull_core.hydro:2609
             t0 = 14
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2602
+        // @loc wingull_core.hydro:2610
             t0 = mem32[r_s1 + 232]
             mem32[r_s0 + 56] = t0
-        // @loc wingull_core.hydro:2603
+        // @loc wingull_core.hydro:2611
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2604
+        // @loc wingull_core.hydro:2612
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2605
+        // @loc wingull_core.hydro:2613
             t0 = 14
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2607
+        // @loc wingull_core.hydro:2615
             t0 = 0
             r0 := t0
             goto .L393
             .L389:
-        // @loc wingull_core.hydro:2609
+        // @loc wingull_core.hydro:2617
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2610
+        // @loc wingull_core.hydro:2618
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2611
+        // @loc wingull_core.hydro:2619
             t0 = 9
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2612
+        // @loc wingull_core.hydro:2620
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2613
+        // @loc wingull_core.hydro:2621
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2614
+        // @loc wingull_core.hydro:2622
             t0 = 9
             r0 := t0
             goto .L393
             .L390:
-        // @loc wingull_core.hydro:2616
+        // @loc wingull_core.hydro:2624
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2617
+        // @loc wingull_core.hydro:2625
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2618
+        // @loc wingull_core.hydro:2626
             t0 = 10
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2619
+        // @loc wingull_core.hydro:2627
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2620
+        // @loc wingull_core.hydro:2628
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2621
+        // @loc wingull_core.hydro:2629
             t0 = 10
             r0 := t0
             goto .L393
             .L391:
-        // @loc wingull_core.hydro:2623
+        // @loc wingull_core.hydro:2631
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2624
+        // @loc wingull_core.hydro:2632
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2625
+        // @loc wingull_core.hydro:2633
             t0 = 7
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2626
+        // @loc wingull_core.hydro:2634
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2627
+        // @loc wingull_core.hydro:2635
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2628
+        // @loc wingull_core.hydro:2636
             t0 = 7
             r0 := t0
             goto .L393
             .L392:
-        // @loc wingull_core.hydro:2630
+        // @loc wingull_core.hydro:2638
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2631
+        // @loc wingull_core.hydro:2639
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2632
+        // @loc wingull_core.hydro:2640
             t0 = 4
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2633
+        // @loc wingull_core.hydro:2641
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2634
+        // @loc wingull_core.hydro:2642
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2635
+        // @loc wingull_core.hydro:2643
             t0 = 4
             r0 := t0
             goto .L393
             .L394:
-        // @loc wingull_core.hydro:2637
+        // @loc wingull_core.hydro:2645
             t0 = 0
             r0 := t0
             .L393:
@@ -13980,13 +14038,13 @@ trigger_omega_item:
         ret
     end
 
-// @hydro-local trigger_app_menu_item st *PanelState wingull_core.hydro 2641 1 1 0 8 7
-// @hydro-local trigger_app_menu_item sec_idx u32 wingull_core.hydro 2641 1 3 0 4 7
-// @hydro-local trigger_app_menu_item item_idx u32 wingull_core.hydro 2641 1 4 0 4 7
-// @hydro-local trigger_app_menu_item out_act *Action wingull_core.hydro 2641 1 0 0 8 7
-// @hydro-local trigger_app_menu_item mv MenuItemView wingull_core.hydro 2642 0 0 0 32 2
-// @hydro-local trigger_app_menu_item act_id u32 wingull_core.hydro 2644 1 2 0 4 6
-// @loc wingull_core.hydro:2641
+// @hydro-local trigger_app_menu_item st *PanelState wingull_core.hydro 2649 1 1 0 8 7
+// @hydro-local trigger_app_menu_item sec_idx u32 wingull_core.hydro 2649 1 3 0 4 7
+// @hydro-local trigger_app_menu_item item_idx u32 wingull_core.hydro 2649 1 4 0 4 7
+// @hydro-local trigger_app_menu_item out_act *Action wingull_core.hydro 2649 1 0 0 8 7
+// @hydro-local trigger_app_menu_item mv MenuItemView wingull_core.hydro 2650 0 0 0 32 2
+// @hydro-local trigger_app_menu_item act_id u32 wingull_core.hydro 2652 1 2 0 4 6
+// @loc wingull_core.hydro:2649
 align 4
 trigger_app_menu_item:
     do
@@ -14001,19 +14059,19 @@ trigger_app_menu_item:
             r_s4 := a2
             r_s4:32 := r_s4:32
             r_s0 := a3
-        // @loc wingull_core.hydro:2642
-        // @loc wingull_core.hydro:2643
+        // @loc wingull_core.hydro:2650
+        // @loc wingull_core.hydro:2651
             a0 := r_s1
             a1 := r_s3
             a2 := r_s4
             addr_stack @t0, frame.l4
             a3 := t0
             invoke gmenu_item_info
-        // @loc wingull_core.hydro:2644
+        // @loc wingull_core.hydro:2652
             addr_stack @t0, frame.l4
             t0 = mem32[t0]
             r_s2 := t0
-        // @loc wingull_core.hydro:2645
+        // @loc wingull_core.hydro:2653
             addr_stack @t0, frame.l4
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e0] = t0
@@ -14037,97 +14095,71 @@ trigger_app_menu_item:
                 goto .L395
             end
             .L396:
-        // @loc wingull_core.hydro:2646
+        // @loc wingull_core.hydro:2654
             t0 = 0
             r0 := t0
             goto .ret
             .L395:
-        // @loc wingull_core.hydro:2648
+        // @loc wingull_core.hydro:2656
             movi @t0, 2130706435
             if r_s2 == t0 then
-        // @loc wingull_core.hydro:2649
+        // @loc wingull_core.hydro:2657
             a0 := r_s1
             a1 = 1
             a2 := r_s0
             invoke set_popover
-        // @loc wingull_core.hydro:2650
+        // @loc wingull_core.hydro:2658
             t0 = mem32[r_s0]
             r0 := t0
             goto .ret
             else
-        // @loc wingull_core.hydro:2651
+        // @loc wingull_core.hydro:2659
             movi @t0, 2130706436
             if r_s2 == t0 then
-        // @loc wingull_core.hydro:2652
+        // @loc wingull_core.hydro:2660
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2653
+        // @loc wingull_core.hydro:2661
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2654
+        // @loc wingull_core.hydro:2662
             t0 = 3
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2655
+        // @loc wingull_core.hydro:2663
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2656
+        // @loc wingull_core.hydro:2664
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2657
+        // @loc wingull_core.hydro:2665
             t0 = 3
             r0 := t0
             goto .ret
             else
-        // @loc wingull_core.hydro:2658
+        // @loc wingull_core.hydro:2666
             movi @t0, 2130706437
             if r_s2 == t0 then
-        // @loc wingull_core.hydro:2659
+        // @loc wingull_core.hydro:2667
             a0 := r_s1
-            addr.near @t0, _hstr_11259
+            addr.near @t0, _hstr_11287
             a1 := t0
             a2 = 26
             a3 := r_s0
             invoke trigger_path_launch
             goto .ret
             else
-        // @loc wingull_core.hydro:2660
+        // @loc wingull_core.hydro:2668
             movi @t0, 2130706438
             if r_s2 == t0 then
-        // @loc wingull_core.hydro:2661
-            a0 := r_s1
-            invoke close_popover_immediate
-        // @loc wingull_core.hydro:2662
-            t0 = 1
-            mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2663
-            t0 = 9
-            mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2664
-            t0 = 28
-            mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2665
-            t0 = 0
-            mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2666
-            t0 = 9
-            r0 := t0
-            goto .ret
-            else
-        // @loc wingull_core.hydro:2667
-            movi @t0, 2130706433
-            if r_s2 == t0 then
-        // @loc wingull_core.hydro:2668
-            a0 := r_s1
-            invoke close_popover_immediate
         // @loc wingull_core.hydro:2669
+            a0 := r_s1
+            invoke close_popover_immediate
+        // @loc wingull_core.hydro:2670
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2670
-            t0 = 15
-            mem32[r_s0] = t0
         // @loc wingull_core.hydro:2671
-            t0 = mem32[r_s1 + 232]
-            mem32[r_s0 + 56] = t0
+            t0 = 9
+            mem32[r_s0] = t0
         // @loc wingull_core.hydro:2672
             t0 = 28
             mem32[r_s0 + 16] = t0
@@ -14135,12 +14167,12 @@ trigger_app_menu_item:
             t0 = 0
             mem32[r_s0 + 20] = t0
         // @loc wingull_core.hydro:2674
-            t0 = 15
+            t0 = 9
             r0 := t0
             goto .ret
             else
         // @loc wingull_core.hydro:2675
-            movi @t0, 2130706434
+            movi @t0, 2130706433
             if r_s2 == t0 then
         // @loc wingull_core.hydro:2676
             a0 := r_s1
@@ -14149,7 +14181,7 @@ trigger_app_menu_item:
             t0 = 1
             mem32[r_s1 + 4404] = t0
         // @loc wingull_core.hydro:2678
-            t0 = 14
+            t0 = 15
             mem32[r_s0] = t0
         // @loc wingull_core.hydro:2679
             t0 = mem32[r_s1 + 232]
@@ -14161,6 +14193,32 @@ trigger_app_menu_item:
             t0 = 0
             mem32[r_s0 + 20] = t0
         // @loc wingull_core.hydro:2682
+            t0 = 15
+            r0 := t0
+            goto .ret
+            else
+        // @loc wingull_core.hydro:2683
+            movi @t0, 2130706434
+            if r_s2 == t0 then
+        // @loc wingull_core.hydro:2684
+            a0 := r_s1
+            invoke close_popover_immediate
+        // @loc wingull_core.hydro:2685
+            t0 = 1
+            mem32[r_s1 + 4404] = t0
+        // @loc wingull_core.hydro:2686
+            t0 = 14
+            mem32[r_s0] = t0
+        // @loc wingull_core.hydro:2687
+            t0 = mem32[r_s1 + 232]
+            mem32[r_s0 + 56] = t0
+        // @loc wingull_core.hydro:2688
+            t0 = 28
+            mem32[r_s0 + 16] = t0
+        // @loc wingull_core.hydro:2689
+            t0 = 0
+            mem32[r_s0 + 20] = t0
+        // @loc wingull_core.hydro:2690
             t0 = 14
             r0 := t0
             goto .ret
@@ -14170,28 +14228,28 @@ trigger_app_menu_item:
             end
             end
             end
-        // @loc wingull_core.hydro:2685
+        // @loc wingull_core.hydro:2693
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2686
+        // @loc wingull_core.hydro:2694
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2687
+        // @loc wingull_core.hydro:2695
             t0 = 13
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2688
+        // @loc wingull_core.hydro:2696
             t0 := r_s2
             mem32[r_s0 + 52] = t0
-        // @loc wingull_core.hydro:2689
+        // @loc wingull_core.hydro:2697
             t0 = mem32[r_s1 + 232]
             mem32[r_s0 + 56] = t0
-        // @loc wingull_core.hydro:2690
+        // @loc wingull_core.hydro:2698
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2691
+        // @loc wingull_core.hydro:2699
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2692
+        // @loc wingull_core.hydro:2700
             t0 = 13
             r0 := t0
         .ret:
@@ -14199,11 +14257,11 @@ trigger_app_menu_item:
         ret
     end
 
-// @hydro-local trigger_path_launch st *PanelState wingull_core.hydro 2695 1 1 0 8 7
-// @hydro-local trigger_path_launch path const*u8 wingull_core.hydro 2695 1 2 0 8 7
-// @hydro-local trigger_path_launch plen u32 wingull_core.hydro 2695 1 3 0 4 7
-// @hydro-local trigger_path_launch out_act *Action wingull_core.hydro 2695 1 0 0 8 7
-// @loc wingull_core.hydro:2695
+// @hydro-local trigger_path_launch st *PanelState wingull_core.hydro 2703 1 1 0 8 7
+// @hydro-local trigger_path_launch path const*u8 wingull_core.hydro 2703 1 2 0 8 7
+// @hydro-local trigger_path_launch plen u32 wingull_core.hydro 2703 1 3 0 4 7
+// @hydro-local trigger_path_launch out_act *Action wingull_core.hydro 2703 1 0 0 8 7
+// @loc wingull_core.hydro:2703
 align 4
 trigger_path_launch:
     do
@@ -14217,22 +14275,22 @@ trigger_path_launch:
             r_s3 := a2
             r_s3:32 := r_s3:32
             r_s0 := a3
-        // @loc wingull_core.hydro:2696
+        // @loc wingull_core.hydro:2704
             a0 := r_s1
             invoke close_popover_immediate
-        // @loc wingull_core.hydro:2697
+        // @loc wingull_core.hydro:2705
             t0 = 1
             mem32[r_s1 + 4404] = t0
-        // @loc wingull_core.hydro:2698
+        // @loc wingull_core.hydro:2706
             t0 = 1
             mem32[r_s0] = t0
-        // @loc wingull_core.hydro:2699
+        // @loc wingull_core.hydro:2707
             t0 = 28
             mem32[r_s0 + 16] = t0
-        // @loc wingull_core.hydro:2700
+        // @loc wingull_core.hydro:2708
             t0 = 0
             mem32[r_s0 + 20] = t0
-        // @loc wingull_core.hydro:2701
+        // @loc wingull_core.hydro:2709
             t0 := r_s0
             t0 += 60
             mem64[stack + frame.e0] = t0
@@ -14247,7 +14305,7 @@ trigger_path_launch:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
-        // @loc wingull_core.hydro:2702
+        // @loc wingull_core.hydro:2710
             t0 = 1
             r0 := t0
         .ret:
@@ -14255,13 +14313,13 @@ trigger_path_launch:
         ret
     end
 
-// @hydro-local apply_audio_bar_x st *PanelState wingull_core.hydro 2709 1 0 0 8 7
-// @hydro-local apply_audio_bar_x x i32 wingull_core.hydro 2709 1 4 0 4 7
-// @hydro-local apply_audio_bar_x out_act *Action wingull_core.hydro 2709 1 3 0 8 7
-// @hydro-local apply_audio_bar_x lx i32 wingull_core.hydro 2710 0 0 0 4 2
-// @hydro-local apply_audio_bar_x rel i32 wingull_core.hydro 2711 1 1 0 4 6
-// @hydro-local apply_audio_bar_x pct u32 wingull_core.hydro 2714 1 2 0 4 6
-// @loc wingull_core.hydro:2709
+// @hydro-local apply_audio_bar_x st *PanelState wingull_core.hydro 2717 1 0 0 8 7
+// @hydro-local apply_audio_bar_x x i32 wingull_core.hydro 2717 1 4 0 4 7
+// @hydro-local apply_audio_bar_x out_act *Action wingull_core.hydro 2717 1 3 0 8 7
+// @hydro-local apply_audio_bar_x lx i32 wingull_core.hydro 2718 0 0 0 4 2
+// @hydro-local apply_audio_bar_x rel i32 wingull_core.hydro 2719 1 1 0 4 6
+// @hydro-local apply_audio_bar_x pct u32 wingull_core.hydro 2722 1 2 0 4 6
+// @loc wingull_core.hydro:2717
 align 4
 apply_audio_bar_x:
     do
@@ -14274,7 +14332,7 @@ apply_audio_bar_x:
             r_s4 := a1
             r_s4 = sext32(r_s4)
             r_s3 := a2
-        // @loc wingull_core.hydro:2710
+        // @loc wingull_core.hydro:2718
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             a0 := r_s0
@@ -14286,20 +14344,20 @@ apply_audio_bar_x:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:2711
+        // @loc wingull_core.hydro:2719
             t0 = mem64[stack + frame.l3]
             t0 -= 74
             t0 = sext32(t0)
             r_s1 := t0
-        // @loc wingull_core.hydro:2712
+        // @loc wingull_core.hydro:2720
             if r_s1 <s 0 then
             r_s1 = 0
             end
-        // @loc wingull_core.hydro:2713
+        // @loc wingull_core.hydro:2721
             if r_s1 >s 152 then
             r_s1 = 152
             end
-        // @loc wingull_core.hydro:2714
+        // @loc wingull_core.hydro:2722
             t0 := r_s1
             t0:32 := t0:32
             t1 = 100
@@ -14311,11 +14369,11 @@ apply_audio_bar_x:
             t0 := r0
             t0:32 := t0:32
             r_s2 := t0
-        // @loc wingull_core.hydro:2715
+        // @loc wingull_core.hydro:2723
             if r_s2 >u 100 then
             r_s2 = 100
             end
-        // @loc wingull_core.hydro:2716
+        // @loc wingull_core.hydro:2724
             t0 = mem32[r_s0 + 92]
             if r_s2 ~= t0 then
                 goto .L397
@@ -14324,30 +14382,30 @@ apply_audio_bar_x:
             if t0 ~= 0 then
                 goto .L397
             end
-        // @loc wingull_core.hydro:2717
+        // @loc wingull_core.hydro:2725
             t0 = 0
             r0 := t0
             goto .ret
             .L397:
-        // @loc wingull_core.hydro:2719
+        // @loc wingull_core.hydro:2727
             t0 := r_s2
             mem32[r_s0 + 92] = t0
-        // @loc wingull_core.hydro:2720
+        // @loc wingull_core.hydro:2728
             t0 = 0
             mem32[r_s0 + 96] = t0
-        // @loc wingull_core.hydro:2721
+        // @loc wingull_core.hydro:2729
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:2722
+        // @loc wingull_core.hydro:2730
             t0 = 12
             mem32[r_s3] = t0
-        // @loc wingull_core.hydro:2723
+        // @loc wingull_core.hydro:2731
             t0 := r_s2
             mem32[r_s3 + 44] = t0
-        // @loc wingull_core.hydro:2724
+        // @loc wingull_core.hydro:2732
             t0 = 0
             mem32[r_s3 + 48] = t0
-        // @loc wingull_core.hydro:2725
+        // @loc wingull_core.hydro:2733
             t0 = 12
             r0 := t0
         .ret:
@@ -14355,36 +14413,36 @@ apply_audio_bar_x:
         ret
     end
 
-// @hydro-local on_pointer st *PanelState wingull_core.hydro 2728 1 0 0 8 7
-// @hydro-local on_pointer kind u32 wingull_core.hydro 2728 1 4 0 4 7
-// @hydro-local on_pointer x_q8 i32 wingull_core.hydro 2728 0 0 0 4 3
-// @hydro-local on_pointer y_q8 i32 wingull_core.hydro 2728 0 0 8 4 3
-// @hydro-local on_pointer button u32 wingull_core.hydro 2728 0 0 16 4 3
-// @hydro-local on_pointer out_act *Action wingull_core.hydro 2728 1 1 0 8 7
-// @hydro-local on_pointer x i32 wingull_core.hydro 2730 0 0 24 4 2
-// @hydro-local on_pointer y i32 wingull_core.hydro 2731 0 0 32 4 2
-// @hydro-local on_pointer total i32 wingull_core.hydro 2745 0 0 40 4 2
-// @hydro-local on_pointer max_scr i32 wingull_core.hydro 2746 0 0 48 4 2
-// @hydro-local on_pointer dy i32 wingull_core.hydro 2749 0 0 56 4 2
-// @hydro-local on_pointer delta_q8 i32 wingull_core.hydro 2751 0 0 64 4 2
-// @hydro-local on_pointer prev_pos i32 wingull_core.hydro 2752 0 0 72 4 2
-// @hydro-local on_pointer act_s u32 wingull_core.hydro 2753 0 0 80 4 2
-// @hydro-local on_pointer hz i32 wingull_core.hydro 2763 1 2 0 4 6
-// @hydro-local on_pointer want_pop u32 wingull_core.hydro 2771 0 0 88 4 2
-// @hydro-local on_pointer want_mi i32 wingull_core.hydro 2773 0 0 96 4 2
-// @hydro-local on_pointer fi i32 wingull_core.hydro 2801 0 0 104 4 2
-// @hydro-local on_pointer pz i32 wingull_core.hydro 2823 0 0 112 4 2
-// @hydro-local on_pointer idx u32 wingull_core.hydro 2826 0 0 120 4 2
-// @hydro-local on_pointer mi i32 wingull_core.hydro 2854 0 0 128 4 2
-// @hydro-local on_pointer want_h u32 wingull_core.hydro 2878 0 0 136 4 2
-// @hydro-local on_pointer pz i32 wingull_core.hydro 2893 1 3 0 4 6
-// @hydro-local on_pointer was_opened_on_down u32 wingull_core.hydro 2894 0 0 144 4 2
-// @hydro-local on_pointer bar_pop u32 wingull_core.hydro 2912 0 0 152 4 2
-// @hydro-local on_pointer mi i32 wingull_core.hydro 2920 0 0 160 4 2
-// @hydro-local on_pointer want_theme u32 wingull_core.hydro 3025 0 0 168 4 2
-// @hydro-local on_pointer want_acc u32 wingull_core.hydro 3122 0 0 176 4 2
-// @hydro-local on_pointer want_scale u32 wingull_core.hydro 3130 0 0 184 4 2
-// @loc wingull_core.hydro:2728
+// @hydro-local on_pointer st *PanelState wingull_core.hydro 2736 1 0 0 8 7
+// @hydro-local on_pointer kind u32 wingull_core.hydro 2736 1 4 0 4 7
+// @hydro-local on_pointer x_q8 i32 wingull_core.hydro 2736 0 0 0 4 3
+// @hydro-local on_pointer y_q8 i32 wingull_core.hydro 2736 0 0 8 4 3
+// @hydro-local on_pointer button u32 wingull_core.hydro 2736 0 0 16 4 3
+// @hydro-local on_pointer out_act *Action wingull_core.hydro 2736 1 1 0 8 7
+// @hydro-local on_pointer x i32 wingull_core.hydro 2738 0 0 24 4 2
+// @hydro-local on_pointer y i32 wingull_core.hydro 2739 0 0 32 4 2
+// @hydro-local on_pointer total i32 wingull_core.hydro 2753 0 0 40 4 2
+// @hydro-local on_pointer max_scr i32 wingull_core.hydro 2754 0 0 48 4 2
+// @hydro-local on_pointer dy i32 wingull_core.hydro 2757 0 0 56 4 2
+// @hydro-local on_pointer delta_q8 i32 wingull_core.hydro 2759 0 0 64 4 2
+// @hydro-local on_pointer prev_pos i32 wingull_core.hydro 2760 0 0 72 4 2
+// @hydro-local on_pointer act_s u32 wingull_core.hydro 2761 0 0 80 4 2
+// @hydro-local on_pointer hz i32 wingull_core.hydro 2771 1 2 0 4 6
+// @hydro-local on_pointer want_pop u32 wingull_core.hydro 2779 0 0 88 4 2
+// @hydro-local on_pointer want_mi i32 wingull_core.hydro 2781 0 0 96 4 2
+// @hydro-local on_pointer fi i32 wingull_core.hydro 2809 0 0 104 4 2
+// @hydro-local on_pointer pz i32 wingull_core.hydro 2831 0 0 112 4 2
+// @hydro-local on_pointer idx u32 wingull_core.hydro 2834 0 0 120 4 2
+// @hydro-local on_pointer mi i32 wingull_core.hydro 2862 0 0 128 4 2
+// @hydro-local on_pointer want_h u32 wingull_core.hydro 2886 0 0 136 4 2
+// @hydro-local on_pointer pz i32 wingull_core.hydro 2901 1 3 0 4 6
+// @hydro-local on_pointer was_opened_on_down u32 wingull_core.hydro 2902 0 0 144 4 2
+// @hydro-local on_pointer bar_pop u32 wingull_core.hydro 2920 0 0 152 4 2
+// @hydro-local on_pointer mi i32 wingull_core.hydro 2928 0 0 160 4 2
+// @hydro-local on_pointer want_theme u32 wingull_core.hydro 3033 0 0 168 4 2
+// @hydro-local on_pointer want_acc u32 wingull_core.hydro 3130 0 0 176 4 2
+// @hydro-local on_pointer want_scale u32 wingull_core.hydro 3138 0 0 184 4 2
+// @loc wingull_core.hydro:2736
 align 4
 on_pointer:
     do
@@ -14416,23 +14474,23 @@ on_pointer:
             t0 := a3
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:2729
+        // @loc wingull_core.hydro:2737
             a0 := r_s1
             invoke clear_action
-        // @loc wingull_core.hydro:2730
+        // @loc wingull_core.hydro:2738
             t0 = mem64[stack + frame.l2]
             t0 >>>= 8
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:2731
+        // @loc wingull_core.hydro:2739
             t0 = mem64[stack + frame.l3]
             t0 >>>= 8
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:2733
+        // @loc wingull_core.hydro:2741
             if r_s4 == 3 then
-        // @loc wingull_core.hydro:2734
+        // @loc wingull_core.hydro:2742
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2735
+        // @loc wingull_core.hydro:2743
             t0 = smem32[r_s0 + 48]
             if t0 ~= 0 then
                 goto .L399
@@ -14442,24 +14500,24 @@ on_pointer:
                 goto .L398
             end
             .L399:
-        // @loc wingull_core.hydro:2736
+        // @loc wingull_core.hydro:2744
             t0 = 0
             mem32[r_s0 + 48] = t0
-        // @loc wingull_core.hydro:2737
+        // @loc wingull_core.hydro:2745
             t0 = 0
             mem32[r_s0 + 52] = t0
-        // @loc wingull_core.hydro:2738
+        // @loc wingull_core.hydro:2746
             t0 = 1
             mem32[r_s0 + 4404] = t0
             .L398:
-        // @loc wingull_core.hydro:2740
+        // @loc wingull_core.hydro:2748
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2743
+        // @loc wingull_core.hydro:2751
             if r_s4 == 6 then
-        // @loc wingull_core.hydro:2744
+        // @loc wingull_core.hydro:2752
             t0 = mem32[r_s0 + 32]
             if t0 ~= 1 then
                 goto .L400
@@ -14468,25 +14526,25 @@ on_pointer:
             if t0 ~= 1 then
                 goto .L400
             end
-        // @loc wingull_core.hydro:2745
+        // @loc wingull_core.hydro:2753
             a0 := r_s0
             invoke count_filtered_apps
             t0 := r0
             t0:32 := t0:32
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:2746
+        // @loc wingull_core.hydro:2754
             t0 = mem64[stack + frame.l8]
             t0 -= 8
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:2747
+        // @loc wingull_core.hydro:2755
             t0 = mem64[stack + frame.l9]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l9] = t0
             end
-        // @loc wingull_core.hydro:2748
+        // @loc wingull_core.hydro:2756
             t0 := r_s0
             t1 = 4616
             t0 += t1
@@ -14497,11 +14555,11 @@ on_pointer:
             t0 = sext32(t0)
             a2 := t0
             invoke motion.scroller_set_bounds
-        // @loc wingull_core.hydro:2749
+        // @loc wingull_core.hydro:2757
             t0 = mem64[stack + frame.l4]
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:2750
+        // @loc wingull_core.hydro:2758
             t0 = mem64[stack + frame.l10]
             if t0 == 0 then
                 goto .L401
@@ -14510,7 +14568,7 @@ on_pointer:
             if t0 <=s 0 then
                 goto .L401
             end
-        // @loc wingull_core.hydro:2751
+        // @loc wingull_core.hydro:2759
             a0 = mem64[stack + frame.l10]
             a1 = 1
             a2 = 256
@@ -14518,13 +14576,13 @@ on_pointer:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:2752
+        // @loc wingull_core.hydro:2760
             t0 := r_s0
             t1 = 4616
             t0 += t1
             t0 = smem32[t0]
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:2753
+        // @loc wingull_core.hydro:2761
             t0 := r_s0
             t1 = 4616
             t0 += t1
@@ -14538,14 +14596,14 @@ on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:2754
+        // @loc wingull_core.hydro:2762
             t0 := r_s0
             t1 = 4616
             t0 += t1
             t0 = smem32[t0]
             t0 >>>= 8
             mem32[r_s0 + 144] = t0
-        // @loc wingull_core.hydro:2755
+        // @loc wingull_core.hydro:2763
             t0 = mem64[stack + frame.l13]
             if t0 ~= 0 then
                 goto .L403
@@ -14559,18 +14617,18 @@ on_pointer:
                 goto .L402
             end
             .L403:
-        // @loc wingull_core.hydro:2756
+        // @loc wingull_core.hydro:2764
             t0 = 1
             mem32[r_s0 + 4404] = t0
             .L402:
             .L401:
             .L400:
-        // @loc wingull_core.hydro:2760
+        // @loc wingull_core.hydro:2768
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2763
+        // @loc wingull_core.hydro:2771
             a0 := r_s0
             a1 = mem64[stack + frame.l6]
             a2 = mem64[stack + frame.l7]
@@ -14578,7 +14636,7 @@ on_pointer:
             t0 := r0
             t0 = sext32(t0)
             r_s2 := t0
-        // @loc wingull_core.hydro:2764
+        // @loc wingull_core.hydro:2772
             if r_s4 == 2 then
                 goto .L405
             end
@@ -14586,7 +14644,7 @@ on_pointer:
                 goto .L404
             end
             .L405:
-        // @loc wingull_core.hydro:2766
+        // @loc wingull_core.hydro:2774
             t0 = mem32[r_s0 + 32]
             if t0 ~= 5 then
                 goto .L406
@@ -14595,14 +14653,14 @@ on_pointer:
             if t0 ~= 249 then
                 goto .L406
             end
-        // @loc wingull_core.hydro:2767
+        // @loc wingull_core.hydro:2775
             a0 := r_s0
             a1 = mem64[stack + frame.l6]
             a2 := r_s1
             invoke apply_audio_bar_x
             goto .ret
             .L406:
-        // @loc wingull_core.hydro:2770
+        // @loc wingull_core.hydro:2778
             t0 = mem32[r_s0 + 32]
             if t0 == 0 then
                 goto .L407
@@ -14628,21 +14686,21 @@ on_pointer:
             if t0 >=s t1 then
                 goto .L407
             end
-        // @loc wingull_core.hydro:2771
+        // @loc wingull_core.hydro:2779
             a0 := r_s2
             invoke zone_to_popover
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:2772
+        // @loc wingull_core.hydro:2780
             t0 = mem64[stack + frame.l15]
             if t0 == 8 then
-        // @loc wingull_core.hydro:2773
+        // @loc wingull_core.hydro:2781
             t0 := r_s2
             t0 -= 600
             t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:2774
+        // @loc wingull_core.hydro:2782
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
                 goto .L409
@@ -14653,40 +14711,40 @@ on_pointer:
                 goto .L408
             end
             .L409:
-        // @loc wingull_core.hydro:2775
+        // @loc wingull_core.hydro:2783
             t0 = mem64[stack + frame.l16]
             mem32[r_s0 + 256] = t0
-        // @loc wingull_core.hydro:2776
+        // @loc wingull_core.hydro:2784
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:2777
+        // @loc wingull_core.hydro:2785
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
-        // @loc wingull_core.hydro:2778
+        // @loc wingull_core.hydro:2786
             a0 := r_s0
             a1 = 8
             a2 := r_s1
             invoke set_popover
             else
-        // @loc wingull_core.hydro:2780
+        // @loc wingull_core.hydro:2788
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
-        // @loc wingull_core.hydro:2782
+        // @loc wingull_core.hydro:2790
             t0 = 1
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2783
+        // @loc wingull_core.hydro:2791
             t0 := r_s2
             mem32[r_s0 + 48] = t0
-        // @loc wingull_core.hydro:2784
+        // @loc wingull_core.hydro:2792
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             .L408:
             else
-        // @loc wingull_core.hydro:2786
+        // @loc wingull_core.hydro:2794
             t0 = mem64[stack + frame.l15]
             if t0 == 0 then
                 goto .L410
@@ -14699,18 +14757,18 @@ on_pointer:
             if t0 == t1 then
                 goto .L410
             end
-        // @loc wingull_core.hydro:2787
+        // @loc wingull_core.hydro:2795
             a0 := r_s0
             a1 = mem64[stack + frame.l15]
             a2 := r_s1
             invoke set_popover
-        // @loc wingull_core.hydro:2788
+        // @loc wingull_core.hydro:2796
             t0 = 1
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2789
+        // @loc wingull_core.hydro:2797
             t0 := r_s2
             mem32[r_s0 + 48] = t0
-        // @loc wingull_core.hydro:2790
+        // @loc wingull_core.hydro:2798
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
@@ -14718,14 +14776,14 @@ on_pointer:
             end
             goto .L411
             .L407:
-        // @loc wingull_core.hydro:2793
+        // @loc wingull_core.hydro:2801
             t0 = 0
             mem32[r_s0 + 40] = t0
             .L411:
-        // @loc wingull_core.hydro:2795
+        // @loc wingull_core.hydro:2803
             t0 = smem32[r_s0 + 48]
             if r_s2 ~= t0 then
-        // @loc wingull_core.hydro:2796
+        // @loc wingull_core.hydro:2804
             t0 = mem32[r_s0 + 40]
             if t0 == 0 then
                 goto .L412
@@ -14741,14 +14799,14 @@ on_pointer:
             if t0 == t1 then
                 goto .L412
             end
-        // @loc wingull_core.hydro:2797
+        // @loc wingull_core.hydro:2805
             t0 = 0
             mem32[r_s0 + 40] = t0
             .L412:
-        // @loc wingull_core.hydro:2799
+        // @loc wingull_core.hydro:2807
             t0 := r_s2
             mem32[r_s0 + 48] = t0
-        // @loc wingull_core.hydro:2800
+        // @loc wingull_core.hydro:2808
             t0 = mem32[r_s0 + 32]
             if t0 ~= 1 then
                 goto .L413
@@ -14768,7 +14826,7 @@ on_pointer:
             if r_s2 >=s t0 then
                 goto .L413
             end
-        // @loc wingull_core.hydro:2801
+        // @loc wingull_core.hydro:2809
             a0 := r_s0
             t0 := r_s2
             t1 = 10000
@@ -14780,16 +14838,16 @@ on_pointer:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:2802
+        // @loc wingull_core.hydro:2810
             t0 = mem64[stack + frame.l17]
             if t0 >=s 0 then
-        // @loc wingull_core.hydro:2803
+        // @loc wingull_core.hydro:2811
             t0 = mem64[stack + frame.l17]
             mem32[r_s0 + 140] = t0
             end
             goto .L414
             .L413:
-        // @loc wingull_core.hydro:2805
+        // @loc wingull_core.hydro:2813
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
                 goto .L415
@@ -14798,7 +14856,7 @@ on_pointer:
             if r_s2 <s t0 then
                 goto .L415
             end
-        // @loc wingull_core.hydro:2806
+        // @loc wingull_core.hydro:2814
             t0 := r_s2
             t1 = 20000
             t0 -= t1
@@ -14806,7 +14864,7 @@ on_pointer:
             mem32[r_s0 + 260] = t0
             goto .L416
             .L415:
-        // @loc wingull_core.hydro:2807
+        // @loc wingull_core.hydro:2815
             t0 = mem32[r_s0 + 32]
             if t0 ~= 7 then
                 goto .L417
@@ -14825,7 +14883,7 @@ on_pointer:
             if r_s2 >=s t0 then
                 goto .L417
             end
-        // @loc wingull_core.hydro:2808
+        // @loc wingull_core.hydro:2816
             t0 := r_s2
             t0 -= 400
             t0 = sext32(t0)
@@ -14833,16 +14891,16 @@ on_pointer:
             .L417:
             .L416:
             .L414:
-        // @loc wingull_core.hydro:2810
+        // @loc wingull_core.hydro:2818
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
-        // @loc wingull_core.hydro:2812
+        // @loc wingull_core.hydro:2820
             t0 = 0
             r0 := t0
             goto .ret
             .L404:
-        // @loc wingull_core.hydro:2815
+        // @loc wingull_core.hydro:2823
             if r_s4 ~= 4 then
                 goto .L418
             end
@@ -14850,7 +14908,7 @@ on_pointer:
             if t0 ~= 2 then
                 goto .L418
             end
-        // @loc wingull_core.hydro:2816
+        // @loc wingull_core.hydro:2824
             t0 = 10000
             if r_s2 <s t0 then
                 goto .L419
@@ -14866,16 +14924,16 @@ on_pointer:
             if r_s2 >=s t0 then
                 goto .L419
             end
-        // @loc wingull_core.hydro:2817
+        // @loc wingull_core.hydro:2825
             t0 := r_s2
             mem32[r_s0 + 52] = t0
             .L419:
-        // @loc wingull_core.hydro:2819
+        // @loc wingull_core.hydro:2827
             t0 = 0
             r0 := t0
             goto .ret
             .L418:
-        // @loc wingull_core.hydro:2822
+        // @loc wingull_core.hydro:2830
             if r_s4 ~= 5 then
                 goto .L420
             end
@@ -14883,13 +14941,13 @@ on_pointer:
             if t0 ~= 2 then
                 goto .L420
             end
-        // @loc wingull_core.hydro:2823
+        // @loc wingull_core.hydro:2831
             t0 = smem32[r_s0 + 52]
             mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:2824
+        // @loc wingull_core.hydro:2832
             t0 = 0
             mem32[r_s0 + 52] = t0
-        // @loc wingull_core.hydro:2825
+        // @loc wingull_core.hydro:2833
             t0 = mem64[stack + frame.l18]
             t1 = 10000
             if t0 <s t1 then
@@ -14914,14 +14972,14 @@ on_pointer:
             if t0 ~= r_s2 then
                 goto .L421
             end
-        // @loc wingull_core.hydro:2826
+        // @loc wingull_core.hydro:2834
             t0 = mem64[stack + frame.l18]
             t1 = 10000
             t0 -= t1
             t0 = sext32(t0)
             t0:32 := t0:32
             mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:2827
+        // @loc wingull_core.hydro:2835
             t0 = mem64[r_s0 + 224]
             if t0 == 0 then
                 goto .L422
@@ -14945,10 +15003,10 @@ on_pointer:
             if t0 <=u 0 then
                 goto .L422
             end
-        // @loc wingull_core.hydro:2828
+        // @loc wingull_core.hydro:2836
             t0 = 8
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:2829
+        // @loc wingull_core.hydro:2837
             t0 := r_s1
             t0 += 60
             mem64[stack + frame.e0] = t0
@@ -14984,18 +15042,18 @@ on_pointer:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s1 + 24] = t0
-        // @loc wingull_core.hydro:2830
+        // @loc wingull_core.hydro:2838
             t0 = 8
             r0 := t0
             goto .ret
             .L422:
             .L421:
-        // @loc wingull_core.hydro:2833
+        // @loc wingull_core.hydro:2841
             t0 = 0
             r0 := t0
             goto .ret
             .L420:
-        // @loc wingull_core.hydro:2836
+        // @loc wingull_core.hydro:2844
             if r_s4 ~= 4 then
                 goto .L423
             end
@@ -15003,16 +15061,16 @@ on_pointer:
             if t0 ~= 1 then
                 goto .L423
             end
-        // @loc wingull_core.hydro:2837
+        // @loc wingull_core.hydro:2845
             t0 := r_s2
             mem32[r_s0 + 52] = t0
-        // @loc wingull_core.hydro:2838
+        // @loc wingull_core.hydro:2846
             t0 = mem32[r_s0 + 32]
             mem32[r_s0 + 36] = t0
-        // @loc wingull_core.hydro:2839
+        // @loc wingull_core.hydro:2847
             t0 = 0
             mem32[r_s0 + 44] = t0
-        // @loc wingull_core.hydro:2840
+        // @loc wingull_core.hydro:2848
             t0 = mem32[r_s0 + 32]
             if t0 ~= 5 then
                 goto .L424
@@ -15020,40 +15078,40 @@ on_pointer:
             if r_s2 ~= 249 then
                 goto .L424
             end
-        // @loc wingull_core.hydro:2841
+        // @loc wingull_core.hydro:2849
             a0 := r_s0
             a1 = mem64[stack + frame.l6]
             a2 := r_s1
             invoke apply_audio_bar_x
             goto .ret
             .L424:
-        // @loc wingull_core.hydro:2844
+        // @loc wingull_core.hydro:2852
             if r_s2 == 7 then
-        // @loc wingull_core.hydro:2845
+        // @loc wingull_core.hydro:2853
             t0 = mem32[r_s0 + 32]
             if t0 ~= 7 then
-        // @loc wingull_core.hydro:2846
+        // @loc wingull_core.hydro:2854
             t0 = 1
             mem32[r_s0 + 44] = t0
-        // @loc wingull_core.hydro:2847
+        // @loc wingull_core.hydro:2855
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2848
+        // @loc wingull_core.hydro:2856
             a0 := r_s0
             a1 = 7
             a2 := r_s1
             invoke set_popover
-        // @loc wingull_core.hydro:2849
+        // @loc wingull_core.hydro:2857
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2851
+        // @loc wingull_core.hydro:2859
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2853
+        // @loc wingull_core.hydro:2861
             if r_s2 <s 600 then
                 goto .L425
             end
@@ -15068,12 +15126,12 @@ on_pointer:
             if r_s2 >=s t0 then
                 goto .L425
             end
-        // @loc wingull_core.hydro:2854
+        // @loc wingull_core.hydro:2862
             t0 := r_s2
             t0 -= 600
             t0 = sext32(t0)
             mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:2855
+        // @loc wingull_core.hydro:2863
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
                 goto .L427
@@ -15084,44 +15142,44 @@ on_pointer:
                 goto .L426
             end
             .L427:
-        // @loc wingull_core.hydro:2856
+        // @loc wingull_core.hydro:2864
             t0 = 1
             mem32[r_s0 + 44] = t0
-        // @loc wingull_core.hydro:2857
+        // @loc wingull_core.hydro:2865
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2858
+        // @loc wingull_core.hydro:2866
             t0 = mem64[stack + frame.l20]
             mem32[r_s0 + 256] = t0
-        // @loc wingull_core.hydro:2859
+        // @loc wingull_core.hydro:2867
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:2860
+        // @loc wingull_core.hydro:2868
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
-        // @loc wingull_core.hydro:2861
+        // @loc wingull_core.hydro:2869
             a0 := r_s0
             a1 = 8
             a2 := r_s1
             invoke set_popover
-        // @loc wingull_core.hydro:2862
+        // @loc wingull_core.hydro:2870
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             else
-        // @loc wingull_core.hydro:2864
+        // @loc wingull_core.hydro:2872
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
             .L426:
-        // @loc wingull_core.hydro:2867
+        // @loc wingull_core.hydro:2875
             t0 = 0
             r0 := t0
             goto .ret
             .L425:
-        // @loc wingull_core.hydro:2869
+        // @loc wingull_core.hydro:2877
             t0 = mem32[r_s0 + 32]
             if t0 == 0 then
                 goto .L428
@@ -15138,7 +15196,7 @@ on_pointer:
             if t0 <s t1 then
                 goto .L428
             end
-        // @loc wingull_core.hydro:2870
+        // @loc wingull_core.hydro:2878
             a0 := r_s0
             a1 = mem64[stack + frame.l6]
             a2 = mem64[stack + frame.l7]
@@ -15147,21 +15205,21 @@ on_pointer:
             if t0 ~= 0 then
                 goto .L429
             end
-        // @loc wingull_core.hydro:2871
+        // @loc wingull_core.hydro:2879
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2872
+        // @loc wingull_core.hydro:2880
             a0 := r_s0
             a1 = 0
             a2 := r_s1
             invoke set_popover
-        // @loc wingull_core.hydro:2873
+        // @loc wingull_core.hydro:2881
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             .L429:
             .L428:
-        // @loc wingull_core.hydro:2877
+        // @loc wingull_core.hydro:2885
             t0 = mem32[r_s0 + 32]
             if t0 ~= 0 then
                 goto .L430
@@ -15182,17 +15240,17 @@ on_pointer:
             if t0 <s t1 then
                 goto .L430
             end
-        // @loc wingull_core.hydro:2878
+        // @loc wingull_core.hydro:2886
             t0 = 28
             mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:2879
+        // @loc wingull_core.hydro:2887
             t0 = mem32[r_s0 + 4396]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2880
+        // @loc wingull_core.hydro:2888
             t0 = 134
             mem64[stack + frame.l21] = t0
             end
-        // @loc wingull_core.hydro:2882
+        // @loc wingull_core.hydro:2890
             t0 = smem32[r_s0 + 4]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l21]
@@ -15200,27 +15258,27 @@ on_pointer:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
-        // @loc wingull_core.hydro:2883
+        // @loc wingull_core.hydro:2891
             t0 = 5
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:2884
+        // @loc wingull_core.hydro:2892
             t0 = mem64[stack + frame.l21]
             mem32[r_s1 + 16] = t0
-        // @loc wingull_core.hydro:2885
+        // @loc wingull_core.hydro:2893
             t0 = 0
             mem32[r_s1 + 20] = t0
-        // @loc wingull_core.hydro:2886
+        // @loc wingull_core.hydro:2894
             t0 = 5
             r0 := t0
             goto .ret
             end
             .L430:
-        // @loc wingull_core.hydro:2889
+        // @loc wingull_core.hydro:2897
             t0 = 0
             r0 := t0
             goto .ret
             .L423:
-        // @loc wingull_core.hydro:2892
+        // @loc wingull_core.hydro:2900
             if r_s4 ~= 5 then
                 goto .L431
             end
@@ -15228,19 +15286,19 @@ on_pointer:
             if t0 ~= 1 then
                 goto .L431
             end
-        // @loc wingull_core.hydro:2893
+        // @loc wingull_core.hydro:2901
             t0 = smem32[r_s0 + 52]
             r_s3 := t0
-        // @loc wingull_core.hydro:2894
+        // @loc wingull_core.hydro:2902
             t0 = mem32[r_s0 + 44]
             mem64[stack + frame.l23] = t0
-        // @loc wingull_core.hydro:2895
+        // @loc wingull_core.hydro:2903
             t0 = 0
             mem32[r_s0 + 52] = t0
-        // @loc wingull_core.hydro:2896
+        // @loc wingull_core.hydro:2904
             t0 = 0
             mem32[r_s0 + 44] = t0
-        // @loc wingull_core.hydro:2897
+        // @loc wingull_core.hydro:2905
             if r_s3 ~= 249 then
                 goto .L432
             end
@@ -15248,14 +15306,14 @@ on_pointer:
             if t0 ~= 5 then
                 goto .L432
             end
-        // @loc wingull_core.hydro:2898
+        // @loc wingull_core.hydro:2906
             a0 := r_s0
             a1 = mem64[stack + frame.l6]
             a2 := r_s1
             invoke apply_audio_bar_x
             goto .ret
             .L432:
-        // @loc wingull_core.hydro:2901
+        // @loc wingull_core.hydro:2909
             t0 = mem32[r_s0 + 32]
             if t0 ~= 7 then
                 goto .L433
@@ -15274,7 +15332,7 @@ on_pointer:
             if r_s2 >=s t0 then
                 goto .L433
             end
-        // @loc wingull_core.hydro:2902
+        // @loc wingull_core.hydro:2910
             a0 := r_s0
             t0 := r_s2
             t0 -= 400
@@ -15285,7 +15343,7 @@ on_pointer:
             invoke trigger_omega_item
             goto .ret
             .L433:
-        // @loc wingull_core.hydro:2904
+        // @loc wingull_core.hydro:2912
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
                 goto .L434
@@ -15298,7 +15356,7 @@ on_pointer:
             if r_s2 <s t0 then
                 goto .L434
             end
-        // @loc wingull_core.hydro:2905
+        // @loc wingull_core.hydro:2913
             a0 := r_s0
             t0 = smem32[r_s0 + 256]
             t0:32 := t0:32
@@ -15313,7 +15371,7 @@ on_pointer:
             invoke trigger_app_menu_item
             goto .ret
             .L434:
-        // @loc wingull_core.hydro:2907
+        // @loc wingull_core.hydro:2915
             if r_s3 == 0 then
                 goto .L436
             end
@@ -15321,21 +15379,21 @@ on_pointer:
                 goto .L435
             end
             .L436:
-        // @loc wingull_core.hydro:2908
+        // @loc wingull_core.hydro:2916
             t0 = 0
             r0 := t0
             goto .ret
             .L435:
-        // @loc wingull_core.hydro:2912
+        // @loc wingull_core.hydro:2920
             a0 := r_s3
             invoke zone_to_popover
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:2913
+        // @loc wingull_core.hydro:2921
             t0 = mem64[stack + frame.l24]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:2915
+        // @loc wingull_core.hydro:2923
             t0 = mem64[stack + frame.l23]
             if t0 == 0 then
                 goto .L437
@@ -15345,23 +15403,23 @@ on_pointer:
             if t0 ~= t1 then
                 goto .L437
             end
-        // @loc wingull_core.hydro:2916
+        // @loc wingull_core.hydro:2924
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2917
+        // @loc wingull_core.hydro:2925
             t0 = 0
             r0 := t0
             goto .ret
             .L437:
-        // @loc wingull_core.hydro:2919
+        // @loc wingull_core.hydro:2927
             t0 = mem64[stack + frame.l24]
             if t0 == 8 then
-        // @loc wingull_core.hydro:2920
+        // @loc wingull_core.hydro:2928
             t0 := r_s3
             t0 -= 600
             t0 = sext32(t0)
             mem64[stack + frame.l25] = t0
-        // @loc wingull_core.hydro:2921
+        // @loc wingull_core.hydro:2929
             t0 = mem32[r_s0 + 40]
             if t0 == 0 then
                 goto .L438
@@ -15375,18 +15433,18 @@ on_pointer:
             if t0 ~= t1 then
                 goto .L438
             end
-        // @loc wingull_core.hydro:2922
+        // @loc wingull_core.hydro:2930
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2923
+        // @loc wingull_core.hydro:2931
             t0 = 0
             r0 := t0
             goto .ret
             .L438:
-        // @loc wingull_core.hydro:2925
+        // @loc wingull_core.hydro:2933
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2926
+        // @loc wingull_core.hydro:2934
             t0 = mem32[r_s0 + 36]
             if t0 ~= 8 then
                 goto .L439
@@ -15400,41 +15458,41 @@ on_pointer:
             if t0 ~= t1 then
                 goto .L439
             end
-        // @loc wingull_core.hydro:2927
+        // @loc wingull_core.hydro:2935
             a0 := r_s0
             a1 = 0
             a2 := r_s1
             invoke set_popover
             goto .L440
             .L439:
-        // @loc wingull_core.hydro:2929
+        // @loc wingull_core.hydro:2937
             t0 = mem64[stack + frame.l25]
             mem32[r_s0 + 256] = t0
-        // @loc wingull_core.hydro:2930
+        // @loc wingull_core.hydro:2938
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:2931
+        // @loc wingull_core.hydro:2939
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
-        // @loc wingull_core.hydro:2932
+        // @loc wingull_core.hydro:2940
             a0 := r_s0
             a1 = 8
             a2 := r_s1
             invoke set_popover
             else
-        // @loc wingull_core.hydro:2934
+        // @loc wingull_core.hydro:2942
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
             .L440:
-        // @loc wingull_core.hydro:2937
+        // @loc wingull_core.hydro:2945
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2939
+        // @loc wingull_core.hydro:2947
             t0 = mem32[r_s0 + 40]
             if t0 == 0 then
                 goto .L441
@@ -15444,18 +15502,18 @@ on_pointer:
             if t0 ~= t1 then
                 goto .L441
             end
-        // @loc wingull_core.hydro:2940
+        // @loc wingull_core.hydro:2948
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2941
+        // @loc wingull_core.hydro:2949
             t0 = 0
             r0 := t0
             goto .ret
             .L441:
-        // @loc wingull_core.hydro:2943
+        // @loc wingull_core.hydro:2951
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc wingull_core.hydro:2944
+        // @loc wingull_core.hydro:2952
             t0 = mem32[r_s0 + 36]
             t1 = mem64[stack + frame.l24]
             if t0 ~= t1 then
@@ -15466,25 +15524,25 @@ on_pointer:
             if t0 ~= t1 then
                 goto .L442
             end
-        // @loc wingull_core.hydro:2945
+        // @loc wingull_core.hydro:2953
             a0 := r_s0
             a1 = 0
             a2 := r_s1
             invoke set_popover
             goto .L443
             .L442:
-        // @loc wingull_core.hydro:2947
+        // @loc wingull_core.hydro:2955
             a0 := r_s0
             a1 = mem64[stack + frame.l24]
             a2 := r_s1
             invoke set_popover
             .L443:
-        // @loc wingull_core.hydro:2949
+        // @loc wingull_core.hydro:2957
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:2953
+        // @loc wingull_core.hydro:2961
             t0 := r_s3
             match t0
             when 6 goto .L444
@@ -15512,16 +15570,16 @@ on_pointer:
             else goto .L466
             end
             .L444:
-        // @loc wingull_core.hydro:2955
+        // @loc wingull_core.hydro:2963
             t0 = 11
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:2956
+        // @loc wingull_core.hydro:2964
             t0 = 11
             r0 := t0
             goto .ret
             goto .L466
             .L445:
-        // @loc wingull_core.hydro:2958
+        // @loc wingull_core.hydro:2966
             a0 := r_s0
             t0 = mem64[r_s0 + 4488]
             a1 := t0
@@ -15530,63 +15588,30 @@ on_pointer:
             goto .ret
             goto .L466
             .L446:
-        // @loc wingull_core.hydro:2960
+        // @loc wingull_core.hydro:2968
             t0 = 0
             mem32[r_s0 + 128] = t0
-        // @loc wingull_core.hydro:2961
+        // @loc wingull_core.hydro:2969
             t0 = 0
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:2962
+        // @loc wingull_core.hydro:2970
             a0 := r_s0
             invoke reset_cat_scroll
-        // @loc wingull_core.hydro:2963
+        // @loc wingull_core.hydro:2971
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:2964
+        // @loc wingull_core.hydro:2972
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L447:
-        // @loc wingull_core.hydro:2966
+        // @loc wingull_core.hydro:2974
             t0 = 1
             mem32[r_s0 + 128] = t0
-        // @loc wingull_core.hydro:2967
-            t0 = 0
-            mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:2968
-            a0 := r_s0
-            invoke reset_cat_scroll
-        // @loc wingull_core.hydro:2969
-            t0 = 1
-            mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:2970
-            t0 = 0
-            r0 := t0
-            goto .ret
-            goto .L466
-            .L448:
-        // @loc wingull_core.hydro:2972
-            t0 = 0
-            mem32[r_s0 + 148] = t0
-        // @loc wingull_core.hydro:2973
-            t0 := r_s0
-            t1 = 4672
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            mem8[t1] = t0
-        // @loc wingull_core.hydro:2974
-            t0 = 0
-            mem32[r_s0 + 140] = t0
         // @loc wingull_core.hydro:2975
             t0 = 0
-            mem32[r_s0 + 136] = t0
+            mem32[r_s0 + 140] = t0
         // @loc wingull_core.hydro:2976
             a0 := r_s0
             invoke reset_cat_scroll
@@ -15598,14 +15623,47 @@ on_pointer:
             r0 := t0
             goto .ret
             goto .L466
-            .L449:
+            .L448:
         // @loc wingull_core.hydro:2980
+            t0 = 0
+            mem32[r_s0 + 148] = t0
+        // @loc wingull_core.hydro:2981
+            t0 := r_s0
+            t1 = 4672
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            mem8[t1] = t0
+        // @loc wingull_core.hydro:2982
+            t0 = 0
+            mem32[r_s0 + 140] = t0
+        // @loc wingull_core.hydro:2983
+            t0 = 0
+            mem32[r_s0 + 136] = t0
+        // @loc wingull_core.hydro:2984
+            a0 := r_s0
+            invoke reset_cat_scroll
+        // @loc wingull_core.hydro:2985
+            t0 = 1
+            mem32[r_s0 + 4404] = t0
+        // @loc wingull_core.hydro:2986
+            t0 = 0
+            r0 := t0
+            goto .ret
+            goto .L466
+            .L449:
+        // @loc wingull_core.hydro:2988
             t0 = mem32[r_s0 + 156]
             if t0 <=u 1 then
-        // @loc wingull_core.hydro:2981
+        // @loc wingull_core.hydro:2989
             t0 = 12
             mem32[r_s0 + 156] = t0
-        // @loc wingull_core.hydro:2982
+        // @loc wingull_core.hydro:2990
             t0 = mem32[r_s0 + 152]
             if t0 >u 1970 then
             t0 := r_s0
@@ -15618,7 +15676,7 @@ on_pointer:
             mem32[t1] = t0
             end
             else
-        // @loc wingull_core.hydro:2984
+        // @loc wingull_core.hydro:2992
             t0 := r_s0
             t0 += 156
             mem64[stack + frame.e0] = t0
@@ -15628,22 +15686,22 @@ on_pointer:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:2986
+        // @loc wingull_core.hydro:2994
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:2987
+        // @loc wingull_core.hydro:2995
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L450:
-        // @loc wingull_core.hydro:2989
+        // @loc wingull_core.hydro:2997
             t0 = mem32[r_s0 + 156]
             if t0 >=u 12 then
-        // @loc wingull_core.hydro:2990
+        // @loc wingull_core.hydro:2998
             t0 = 1
             mem32[r_s0 + 156] = t0
-        // @loc wingull_core.hydro:2991
+        // @loc wingull_core.hydro:2999
             t0 := r_s0
             t0 += 152
             mem64[stack + frame.e0] = t0
@@ -15653,7 +15711,7 @@ on_pointer:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:2993
+        // @loc wingull_core.hydro:3001
             t0 := r_s0
             t0 += 156
             mem64[stack + frame.e0] = t0
@@ -15663,45 +15721,45 @@ on_pointer:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:2995
+        // @loc wingull_core.hydro:3003
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:2996
+        // @loc wingull_core.hydro:3004
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L451:
-        // @loc wingull_core.hydro:2998
+        // @loc wingull_core.hydro:3006
             t0 = mem32[r_s0 + 160]
             mem32[r_s0 + 152] = t0
-        // @loc wingull_core.hydro:2999
+        // @loc wingull_core.hydro:3007
             t0 = mem32[r_s0 + 164]
             mem32[r_s0 + 156] = t0
-        // @loc wingull_core.hydro:3000
+        // @loc wingull_core.hydro:3008
             t0 = mem32[r_s0 + 160]
             mem32[r_s0 + 172] = t0
-        // @loc wingull_core.hydro:3001
+        // @loc wingull_core.hydro:3009
             t0 = mem32[r_s0 + 164]
             mem32[r_s0 + 176] = t0
-        // @loc wingull_core.hydro:3002
+        // @loc wingull_core.hydro:3010
             t0 = mem32[r_s0 + 168]
             mem32[r_s0 + 180] = t0
-        // @loc wingull_core.hydro:3003
+        // @loc wingull_core.hydro:3011
             t0 = 0
             mem32[r_s0 + 184] = t0
-        // @loc wingull_core.hydro:3004
+        // @loc wingull_core.hydro:3012
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3005
+        // @loc wingull_core.hydro:3013
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L452:
-        // @loc wingull_core.hydro:3007
+        // @loc wingull_core.hydro:3015
             a0 := r_s0
-            addr.near @t0, _hstr_12818
+            addr.near @t0, _hstr_12846
             a1 := t0
             a2 = 26
             a3 := r_s1
@@ -15709,7 +15767,7 @@ on_pointer:
             goto .ret
             goto .L466
             .L453:
-        // @loc wingull_core.hydro:3009
+        // @loc wingull_core.hydro:3017
             t0 = mem32[r_s0 + 80]
             if t0 ~= 0 then
             t0 = 0
@@ -15718,7 +15776,7 @@ on_pointer:
             t0 = 1
             mem32[r_s0 + 80] = t0
             end
-        // @loc wingull_core.hydro:3010
+        // @loc wingull_core.hydro:3018
             a0 := r_s0
             a1 = 3
             t0 = mem32[r_s0 + 80]
@@ -15731,16 +15789,16 @@ on_pointer:
             a2 := t0
             a3 = 1
             invoke set_switch_target
-        // @loc wingull_core.hydro:3011
+        // @loc wingull_core.hydro:3019
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3012
+        // @loc wingull_core.hydro:3020
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L454:
-        // @loc wingull_core.hydro:3014
+        // @loc wingull_core.hydro:3022
             t0 = mem32[r_s0 + 72]
             if t0 ~= 0 then
             t0 = 0
@@ -15749,7 +15807,7 @@ on_pointer:
             t0 = 1
             mem32[r_s0 + 72] = t0
             end
-        // @loc wingull_core.hydro:3015
+        // @loc wingull_core.hydro:3023
             a0 := r_s0
             a1 = 2
             t0 = mem32[r_s0 + 72]
@@ -15762,49 +15820,49 @@ on_pointer:
             a2 := t0
             a3 = 1
             invoke set_switch_target
-        // @loc wingull_core.hydro:3016
+        // @loc wingull_core.hydro:3024
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3017
+        // @loc wingull_core.hydro:3025
             t0 = 6
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3018
+        // @loc wingull_core.hydro:3026
             t0 = mem32[r_s0 + 72]
             mem32[r_s1 + 32] = t0
-        // @loc wingull_core.hydro:3019
+        // @loc wingull_core.hydro:3027
             t0 = 6
             r0 := t0
             goto .ret
             goto .L466
             .L455:
-        // @loc wingull_core.hydro:3021
+        // @loc wingull_core.hydro:3029
             t0 = 0
             mem32[r_s0 + 212] = t0
-        // @loc wingull_core.hydro:3022
+        // @loc wingull_core.hydro:3030
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3023
+        // @loc wingull_core.hydro:3031
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L456:
-        // @loc wingull_core.hydro:3025
+        // @loc wingull_core.hydro:3033
             t0 = 1
             t0:32 := t0:32
             mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:3026
+        // @loc wingull_core.hydro:3034
             t0 := r_s0
             t1 = 4468
             t0 += t1
             t0 = mem32[t0]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3027
+        // @loc wingull_core.hydro:3035
             t0 = 0
             t0:32 := t0:32
             mem64[stack + frame.l26] = t0
             end
-        // @loc wingull_core.hydro:3031
+        // @loc wingull_core.hydro:3039
             a0 := r_s0
             a1 = 0
             t0 = mem64[stack + frame.l26]
@@ -15821,31 +15879,31 @@ on_pointer:
             a2 := t0
             a3 = 1
             invoke set_switch_target
-        // @loc wingull_core.hydro:3032
+        // @loc wingull_core.hydro:3040
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3033
+        // @loc wingull_core.hydro:3041
             t0 = 2
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3034
+        // @loc wingull_core.hydro:3042
             t0 = mem64[stack + frame.l26]
             mem32[r_s1 + 4] = t0
-        // @loc wingull_core.hydro:3035
+        // @loc wingull_core.hydro:3043
             t0 := r_s0
             t1 = 4584
             t0 += t1
             t0 = mem32[t0 + 8]
             mem32[r_s1 + 8] = t0
-        // @loc wingull_core.hydro:3036
+        // @loc wingull_core.hydro:3044
             t0 = 0
             mem32[r_s1 + 12] = t0
-        // @loc wingull_core.hydro:3037
+        // @loc wingull_core.hydro:3045
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             goto .L466
             .L457:
-        // @loc wingull_core.hydro:3039
+        // @loc wingull_core.hydro:3047
             t0 = mem32[r_s0 + 68]
             if t0 ~= 0 then
             t0 = 0
@@ -15854,7 +15912,7 @@ on_pointer:
             t0 = 50
             mem32[r_s0 + 68] = t0
             end
-        // @loc wingull_core.hydro:3040
+        // @loc wingull_core.hydro:3048
             a0 := r_s0
             a1 = 1
             t0 = mem32[r_s0 + 68]
@@ -15867,68 +15925,68 @@ on_pointer:
             a2 := t0
             a3 = 1
             invoke set_switch_target
-        // @loc wingull_core.hydro:3041
+        // @loc wingull_core.hydro:3049
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3042
+        // @loc wingull_core.hydro:3050
             t0 = 6
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3043
+        // @loc wingull_core.hydro:3051
             t0 = mem32[r_s0 + 68]
             mem32[r_s1 + 28] = t0
-        // @loc wingull_core.hydro:3044
+        // @loc wingull_core.hydro:3052
             t0 = 6
             r0 := t0
             goto .ret
             goto .L466
             .L458:
-        // @loc wingull_core.hydro:3046
+        // @loc wingull_core.hydro:3054
             a0 := r_s0
-            addr.near @t0, _hstr_13021
+            addr.near @t0, _hstr_13049
             a1 := t0
             a2 = 26
             invoke has_catalog_app
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3047
+        // @loc wingull_core.hydro:3055
             a0 := r_s0
-            addr.near @t0, _hstr_13027
+            addr.near @t0, _hstr_13055
             a1 := t0
             a2 = 26
             a3 := r_s1
             invoke trigger_path_launch
             goto .ret
             end
-        // @loc wingull_core.hydro:3049
+        // @loc wingull_core.hydro:3057
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L459:
-        // @loc wingull_core.hydro:3051
+        // @loc wingull_core.hydro:3059
             a0 := r_s0
-            addr.near @t0, _hstr_13040
+            addr.near @t0, _hstr_13068
             a1 := t0
             a2 = 25
             invoke has_catalog_app
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3052
+        // @loc wingull_core.hydro:3060
             a0 := r_s0
-            addr.near @t0, _hstr_13046
+            addr.near @t0, _hstr_13074
             a1 := t0
             a2 = 25
             a3 := r_s1
             invoke trigger_path_launch
             goto .ret
             end
-        // @loc wingull_core.hydro:3054
+        // @loc wingull_core.hydro:3062
             t0 = 0
             r0 := t0
             goto .ret
             goto .L466
             .L460:
-        // @loc wingull_core.hydro:3056
+        // @loc wingull_core.hydro:3064
             t0 = mem32[r_s0 + 96]
             if t0 ~= 0 then
             t0 = 0
@@ -15937,25 +15995,25 @@ on_pointer:
             t0 = 1
             mem32[r_s0 + 96] = t0
             end
-        // @loc wingull_core.hydro:3057
+        // @loc wingull_core.hydro:3065
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3058
+        // @loc wingull_core.hydro:3066
             t0 = 12
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3059
+        // @loc wingull_core.hydro:3067
             t0 = mem32[r_s0 + 92]
             mem32[r_s1 + 44] = t0
-        // @loc wingull_core.hydro:3060
+        // @loc wingull_core.hydro:3068
             t0 = mem32[r_s0 + 96]
             mem32[r_s1 + 48] = t0
-        // @loc wingull_core.hydro:3061
+        // @loc wingull_core.hydro:3069
             t0 = 12
             r0 := t0
             goto .ret
             goto .L466
             .L461:
-        // @loc wingull_core.hydro:3063
+        // @loc wingull_core.hydro:3071
             t0 = mem32[r_s0 + 92]
             if t0 >=u 10 then
             t0 := r_s0
@@ -15968,42 +16026,6 @@ on_pointer:
             mem32[t1] = t0
             else
             t0 = 0
-            mem32[r_s0 + 92] = t0
-            end
-        // @loc wingull_core.hydro:3064
-            t0 = 0
-            mem32[r_s0 + 96] = t0
-        // @loc wingull_core.hydro:3065
-            t0 = 1
-            mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3066
-            t0 = 12
-            mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3067
-            t0 = mem32[r_s0 + 92]
-            mem32[r_s1 + 44] = t0
-        // @loc wingull_core.hydro:3068
-            t0 = 0
-            mem32[r_s1 + 48] = t0
-        // @loc wingull_core.hydro:3069
-            t0 = 12
-            r0 := t0
-            goto .ret
-            goto .L466
-            .L462:
-        // @loc wingull_core.hydro:3071
-            t0 = mem32[r_s0 + 92]
-            if t0 <=u 90 then
-            t0 := r_s0
-            t0 += 92
-            mem64[stack + frame.e0] = t0
-            t0 = mem32[t0]
-            t0 += 10
-            t0:32 := t0:32
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            else
-            t0 = 100
             mem32[r_s0 + 92] = t0
             end
         // @loc wingull_core.hydro:3072
@@ -16026,8 +16048,44 @@ on_pointer:
             r0 := t0
             goto .ret
             goto .L466
-            .L463:
+            .L462:
         // @loc wingull_core.hydro:3079
+            t0 = mem32[r_s0 + 92]
+            if t0 <=u 90 then
+            t0 := r_s0
+            t0 += 92
+            mem64[stack + frame.e0] = t0
+            t0 = mem32[t0]
+            t0 += 10
+            t0:32 := t0:32
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            else
+            t0 = 100
+            mem32[r_s0 + 92] = t0
+            end
+        // @loc wingull_core.hydro:3080
+            t0 = 0
+            mem32[r_s0 + 96] = t0
+        // @loc wingull_core.hydro:3081
+            t0 = 1
+            mem32[r_s0 + 4404] = t0
+        // @loc wingull_core.hydro:3082
+            t0 = 12
+            mem32[r_s1] = t0
+        // @loc wingull_core.hydro:3083
+            t0 = mem32[r_s0 + 92]
+            mem32[r_s1 + 44] = t0
+        // @loc wingull_core.hydro:3084
+            t0 = 0
+            mem32[r_s1 + 48] = t0
+        // @loc wingull_core.hydro:3085
+            t0 = 12
+            r0 := t0
+            goto .ret
+            goto .L466
+            .L463:
+        // @loc wingull_core.hydro:3087
             a0 := r_s0
             a1 = mem64[stack + frame.l6]
             a2 := r_s1
@@ -16035,9 +16093,9 @@ on_pointer:
             goto .ret
             goto .L466
             .L464:
-        // @loc wingull_core.hydro:3081
+        // @loc wingull_core.hydro:3089
             a0 := r_s0
-            addr.near @t0, _hstr_13190
+            addr.near @t0, _hstr_13218
             a1 := t0
             a2 = 26
             a3 := r_s1
@@ -16045,9 +16103,9 @@ on_pointer:
             goto .ret
             goto .L466
             .L465:
-        // @loc wingull_core.hydro:3083
+        // @loc wingull_core.hydro:3091
             a0 := r_s0
-            addr.near @t0, _hstr_13202
+            addr.near @t0, _hstr_13230
             a1 := t0
             a2 = 23
             a3 := r_s1
@@ -16055,7 +16113,7 @@ on_pointer:
             goto .ret
             goto .L466
             .L466:
-        // @loc wingull_core.hydro:3087
+        // @loc wingull_core.hydro:3095
             if r_s3 <s 20 then
                 goto .L467
             end
@@ -16070,39 +16128,39 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L467
             end
-        // @loc wingull_core.hydro:3088
+        // @loc wingull_core.hydro:3096
             t0 := r_s3
             t0 -= 20
             t0 = sext32(t0)
             t0:32 := t0:32
             mem32[r_s0 + 132] = t0
-        // @loc wingull_core.hydro:3089
+        // @loc wingull_core.hydro:3097
             t0 = 0
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:3090
+        // @loc wingull_core.hydro:3098
             a0 := r_s0
             invoke reset_cat_scroll
-        // @loc wingull_core.hydro:3091
+        // @loc wingull_core.hydro:3099
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3092
+        // @loc wingull_core.hydro:3100
             t0 = 0
             r0 := t0
             goto .ret
             .L467:
-        // @loc wingull_core.hydro:3094
+        // @loc wingull_core.hydro:3102
             if r_s3 == 450 then
-        // @loc wingull_core.hydro:3095
+        // @loc wingull_core.hydro:3103
             a0 := r_s0
             a1 = 0
             a2 := r_s1
             invoke set_popover
-        // @loc wingull_core.hydro:3096
+        // @loc wingull_core.hydro:3104
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3098
+        // @loc wingull_core.hydro:3106
             if r_s3 <s 400 then
                 goto .L468
             end
@@ -16117,7 +16175,7 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L468
             end
-        // @loc wingull_core.hydro:3099
+        // @loc wingull_core.hydro:3107
             a0 := r_s0
             t0 := r_s3
             t0 -= 400
@@ -16128,7 +16186,7 @@ on_pointer:
             invoke trigger_omega_item
             goto .ret
             .L468:
-        // @loc wingull_core.hydro:3101
+        // @loc wingull_core.hydro:3109
             t0 = 20000
             if r_s3 <s t0 then
                 goto .L469
@@ -16141,7 +16199,7 @@ on_pointer:
             if t0 <s 0 then
                 goto .L469
             end
-        // @loc wingull_core.hydro:3102
+        // @loc wingull_core.hydro:3110
             a0 := r_s0
             t0 = smem32[r_s0 + 256]
             t0:32 := t0:32
@@ -16156,7 +16214,7 @@ on_pointer:
             invoke trigger_app_menu_item
             goto .ret
             .L469:
-        // @loc wingull_core.hydro:3104
+        // @loc wingull_core.hydro:3112
             t0 = 5000
             if r_s3 <s t0 then
                 goto .L470
@@ -16167,29 +16225,29 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L470
             end
-        // @loc wingull_core.hydro:3105
+        // @loc wingull_core.hydro:3113
             t0 := r_s3
             t1 = 5000
             t0 -= t1
             t0 = sext32(t0)
             t0:32 := t0:32
             mem32[r_s0 + 136] = t0
-        // @loc wingull_core.hydro:3106
+        // @loc wingull_core.hydro:3114
             t0 = mem32[r_s0 + 136]
             t1 = 15
             t0 *= t1
             t0:32 := t0:32
             t0 = sext32(t0)
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:3107
+        // @loc wingull_core.hydro:3115
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3108
+        // @loc wingull_core.hydro:3116
             t0 = 0
             r0 := t0
             goto .ret
             .L470:
-        // @loc wingull_core.hydro:3110
+        // @loc wingull_core.hydro:3118
             t0 = 10000
             if r_s3 <s t0 then
                 goto .L471
@@ -16205,7 +16263,7 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L471
             end
-        // @loc wingull_core.hydro:3111
+        // @loc wingull_core.hydro:3119
             a0 := r_s0
             t0 := r_s3
             t1 = 10000
@@ -16217,7 +16275,7 @@ on_pointer:
             invoke trigger_app_launch
             goto .ret
             .L471:
-        // @loc wingull_core.hydro:3113
+        // @loc wingull_core.hydro:3121
             if r_s3 <s 150 then
                 goto .L472
             end
@@ -16227,13 +16285,13 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L472
             end
-        // @loc wingull_core.hydro:3114
+        // @loc wingull_core.hydro:3122
             t0 = mem32[r_s0 + 152]
             mem32[r_s0 + 172] = t0
-        // @loc wingull_core.hydro:3115
+        // @loc wingull_core.hydro:3123
             t0 = mem32[r_s0 + 156]
             mem32[r_s0 + 176] = t0
-        // @loc wingull_core.hydro:3116
+        // @loc wingull_core.hydro:3124
             t0 := r_s3
             t0 -= 150
             t0 = sext32(t0)
@@ -16241,18 +16299,18 @@ on_pointer:
             t0 = sext32(t0)
             t0:32 := t0:32
             mem32[r_s0 + 180] = t0
-        // @loc wingull_core.hydro:3117
+        // @loc wingull_core.hydro:3125
             t0 = 1
             mem32[r_s0 + 184] = t0
-        // @loc wingull_core.hydro:3118
+        // @loc wingull_core.hydro:3126
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3119
+        // @loc wingull_core.hydro:3127
             t0 = 0
             r0 := t0
             goto .ret
             .L472:
-        // @loc wingull_core.hydro:3121
+        // @loc wingull_core.hydro:3129
             if r_s3 <s 220 then
                 goto .L473
             end
@@ -16262,33 +16320,33 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L473
             end
-        // @loc wingull_core.hydro:3122
+        // @loc wingull_core.hydro:3130
             t0 := r_s3
             t0 -= 220
             t0 = sext32(t0)
             t0:32 := t0:32
             mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:3123
+        // @loc wingull_core.hydro:3131
             t0 = 2
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3124
+        // @loc wingull_core.hydro:3132
             t0 := r_s0
             t1 = 4584
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s1 + 4] = t0
-        // @loc wingull_core.hydro:3125
+        // @loc wingull_core.hydro:3133
             t0 = mem64[stack + frame.l27]
             mem32[r_s1 + 8] = t0
-        // @loc wingull_core.hydro:3126
+        // @loc wingull_core.hydro:3134
             t0 = 0
             mem32[r_s1 + 12] = t0
-        // @loc wingull_core.hydro:3127
+        // @loc wingull_core.hydro:3135
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             .L473:
-        // @loc wingull_core.hydro:3129
+        // @loc wingull_core.hydro:3137
             if r_s3 <s 230 then
                 goto .L474
             end
@@ -16298,10 +16356,10 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L474
             end
-        // @loc wingull_core.hydro:3130
+        // @loc wingull_core.hydro:3138
             movi @t0, 65536
             mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:3131
+        // @loc wingull_core.hydro:3139
             t0 := r_s3
             t0 -= 230
             t0 = sext32(t0)
@@ -16312,49 +16370,49 @@ on_pointer:
             else goto .L479
             end
             .L475:
-        // @loc wingull_core.hydro:3132
+        // @loc wingull_core.hydro:3140
             movi @t0, 65536
             mem64[stack + frame.l28] = t0
             goto .L478
             .L476:
-        // @loc wingull_core.hydro:3133
+        // @loc wingull_core.hydro:3141
             movi @t0, 81920
             mem64[stack + frame.l28] = t0
             goto .L478
             .L477:
-        // @loc wingull_core.hydro:3134
+        // @loc wingull_core.hydro:3142
             movi @t0, 98304
             mem64[stack + frame.l28] = t0
             goto .L478
             .L479:
-        // @loc wingull_core.hydro:3135
+        // @loc wingull_core.hydro:3143
             movi @t0, 131072
             mem64[stack + frame.l28] = t0
             .L478:
-        // @loc wingull_core.hydro:3137
+        // @loc wingull_core.hydro:3145
             t0 = 2
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3138
+        // @loc wingull_core.hydro:3146
             t0 := r_s0
             t1 = 4584
             t0 += t1
             t0 = mem32[t0]
             mem32[r_s1 + 4] = t0
-        // @loc wingull_core.hydro:3139
+        // @loc wingull_core.hydro:3147
             t0 := r_s0
             t1 = 4584
             t0 += t1
             t0 = mem32[t0 + 8]
             mem32[r_s1 + 8] = t0
-        // @loc wingull_core.hydro:3140
+        // @loc wingull_core.hydro:3148
             t0 = mem64[stack + frame.l28]
             mem32[r_s1 + 12] = t0
-        // @loc wingull_core.hydro:3141
+        // @loc wingull_core.hydro:3149
             t0 = mem32[r_s1]
             r0 := t0
             goto .ret
             .L474:
-        // @loc wingull_core.hydro:3143
+        // @loc wingull_core.hydro:3151
             if r_s3 <s 242 then
                 goto .L480
             end
@@ -16364,28 +16422,28 @@ on_pointer:
             if r_s3 >=s t0 then
                 goto .L480
             end
-        // @loc wingull_core.hydro:3144
+        // @loc wingull_core.hydro:3152
             t0 := r_s3
             t0 -= 242
             t0 = sext32(t0)
             t0:32 := t0:32
             mem32[r_s0 + 84] = t0
-        // @loc wingull_core.hydro:3145
+        // @loc wingull_core.hydro:3153
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3146
+        // @loc wingull_core.hydro:3154
             t0 = 6
             mem32[r_s1] = t0
-        // @loc wingull_core.hydro:3147
+        // @loc wingull_core.hydro:3155
             t0 = mem32[r_s0 + 84]
             mem32[r_s1 + 40] = t0
-        // @loc wingull_core.hydro:3148
+        // @loc wingull_core.hydro:3156
             t0 = 6
             r0 := t0
             goto .ret
             .L480:
             .L431:
-        // @loc wingull_core.hydro:3152
+        // @loc wingull_core.hydro:3160
             t0 = 0
             r0 := t0
         .ret:
@@ -16393,29 +16451,29 @@ on_pointer:
         ret
     end
 
-// @hydro-local on_key st *PanelState wingull_core.hydro 3155 1 0 0 8 7
-// @hydro-local on_key hid_code u32 wingull_core.hydro 3155 1 4 0 4 7
-// @hydro-local on_key utf32 u32 wingull_core.hydro 3155 0 0 0 4 3
-// @hydro-local on_key modifiers u32 wingull_core.hydro 3155 0 0 8 4 3
-// @hydro-local on_key key_flags u32 wingull_core.hydro 3155 0 0 16 4 3
-// @hydro-local on_key out_act *Action wingull_core.hydro 3155 0 0 24 8 3
-// @hydro-local on_key sel i32 wingull_core.hydro 3181 0 0 32 4 2
-// @hydro-local on_key sec u32 wingull_core.hydro 3210 0 0 40 4 2
-// @hydro-local on_key icnt u32 wingull_core.hydro 3211 1 3 0 4 6
-// @hydro-local on_key dir i32 wingull_core.hydro 3232 0 0 48 4 2
-// @hydro-local on_key cur i32 wingull_core.hydro 3234 1 1 0 4 6
-// @hydro-local on_key mv MenuItemView wingull_core.hydro 3235 0 0 56 32 2
-// @hydro-local on_key tries u32 wingull_core.hydro 3236 0 0 88 4 0
-// @hydro-local on_key total i32 wingull_core.hydro 3259 0 0 96 4 2
-// @hydro-local on_key step i32 wingull_core.hydro 3273 0 0 104 4 2
-// @hydro-local on_key sel i32 wingull_core.hydro 3277 1 2 0 4 6
-// @hydro-local on_key cur_row i32 wingull_core.hydro 3289 0 0 112 4 2
-// @hydro-local on_key want_row i32 wingull_core.hydro 3290 0 0 120 4 2
-// @hydro-local on_key max_scr i32 wingull_core.hydro 3297 0 0 128 4 2
-// @hydro-local on_key delta_q8 i32 wingull_core.hydro 3300 0 0 136 4 2
-// @hydro-local on_key sel i32 wingull_core.hydro 3310 0 0 144 4 2
-// @hydro-local on_key app_idx i32 wingull_core.hydro 3312 0 0 152 4 2
-// @loc wingull_core.hydro:3155
+// @hydro-local on_key st *PanelState wingull_core.hydro 3163 1 0 0 8 7
+// @hydro-local on_key hid_code u32 wingull_core.hydro 3163 1 4 0 4 7
+// @hydro-local on_key utf32 u32 wingull_core.hydro 3163 0 0 0 4 3
+// @hydro-local on_key modifiers u32 wingull_core.hydro 3163 0 0 8 4 3
+// @hydro-local on_key key_flags u32 wingull_core.hydro 3163 0 0 16 4 3
+// @hydro-local on_key out_act *Action wingull_core.hydro 3163 0 0 24 8 3
+// @hydro-local on_key sel i32 wingull_core.hydro 3189 0 0 32 4 2
+// @hydro-local on_key sec u32 wingull_core.hydro 3218 0 0 40 4 2
+// @hydro-local on_key icnt u32 wingull_core.hydro 3219 1 3 0 4 6
+// @hydro-local on_key dir i32 wingull_core.hydro 3240 0 0 48 4 2
+// @hydro-local on_key cur i32 wingull_core.hydro 3242 1 1 0 4 6
+// @hydro-local on_key mv MenuItemView wingull_core.hydro 3243 0 0 56 32 2
+// @hydro-local on_key tries u32 wingull_core.hydro 3244 0 0 88 4 0
+// @hydro-local on_key total i32 wingull_core.hydro 3267 0 0 96 4 2
+// @hydro-local on_key step i32 wingull_core.hydro 3281 0 0 104 4 2
+// @hydro-local on_key sel i32 wingull_core.hydro 3285 1 2 0 4 6
+// @hydro-local on_key cur_row i32 wingull_core.hydro 3297 0 0 112 4 2
+// @hydro-local on_key want_row i32 wingull_core.hydro 3298 0 0 120 4 2
+// @hydro-local on_key max_scr i32 wingull_core.hydro 3305 0 0 128 4 2
+// @hydro-local on_key delta_q8 i32 wingull_core.hydro 3308 0 0 136 4 2
+// @hydro-local on_key sel i32 wingull_core.hydro 3318 0 0 144 4 2
+// @hydro-local on_key app_idx i32 wingull_core.hydro 3320 0 0 152 4 2
+// @loc wingull_core.hydro:3163
 align 4
 on_key:
     do
@@ -16447,10 +16505,10 @@ on_key:
             t0 := a3
             t0:32 := t0:32
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:3156
+        // @loc wingull_core.hydro:3164
             a0 = mem64[stack + frame.l5]
             invoke clear_action
-        // @loc wingull_core.hydro:3157
+        // @loc wingull_core.hydro:3165
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -16460,14 +16518,14 @@ on_key:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 == 0 then
-        // @loc wingull_core.hydro:3158
+        // @loc wingull_core.hydro:3166
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3161
+        // @loc wingull_core.hydro:3169
             if r_s4 == 41 then
-        // @loc wingull_core.hydro:3162
+        // @loc wingull_core.hydro:3170
             t0 = mem32[r_s0 + 32]
             if t0 ~= 1 then
                 goto .L481
@@ -16476,10 +16534,10 @@ on_key:
             if t0 <=u 0 then
                 goto .L481
             end
-        // @loc wingull_core.hydro:3163
+        // @loc wingull_core.hydro:3171
             t0 = 0
             mem32[r_s0 + 148] = t0
-        // @loc wingull_core.hydro:3164
+        // @loc wingull_core.hydro:3172
             t0 := r_s0
             t1 = 4672
             t0 += t1
@@ -16491,46 +16549,46 @@ on_key:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:3165
+        // @loc wingull_core.hydro:3173
             t0 = 0
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:3166
+        // @loc wingull_core.hydro:3174
             t0 = 0
             mem32[r_s0 + 136] = t0
-        // @loc wingull_core.hydro:3167
+        // @loc wingull_core.hydro:3175
             a0 := r_s0
             invoke reset_cat_scroll
-        // @loc wingull_core.hydro:3168
+        // @loc wingull_core.hydro:3176
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3169
+        // @loc wingull_core.hydro:3177
             t0 = 0
             r0 := t0
             goto .ret
             .L481:
-        // @loc wingull_core.hydro:3171
+        // @loc wingull_core.hydro:3179
             t0 = mem32[r_s0 + 32]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3172
+        // @loc wingull_core.hydro:3180
             a0 := r_s0
             a1 = 0
             a2 = mem64[stack + frame.l5]
             invoke set_popover
-        // @loc wingull_core.hydro:3173
+        // @loc wingull_core.hydro:3181
             t0 = mem64[stack + frame.l5]
             t0 = mem32[t0]
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3175
+        // @loc wingull_core.hydro:3183
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3178
+        // @loc wingull_core.hydro:3186
             t0 = mem32[r_s0 + 32]
             if t0 == 7 then
-        // @loc wingull_core.hydro:3179
+        // @loc wingull_core.hydro:3187
             t0 := r_s4
             match t0
             when 81, 82 goto .L482
@@ -16539,17 +16597,17 @@ on_key:
             else goto .L485
             end
             .L482:
-        // @loc wingull_core.hydro:3181
+        // @loc wingull_core.hydro:3189
             t0 = smem32[r_s0 + 260]
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:3182
+        // @loc wingull_core.hydro:3190
             if r_s4 == 81 then
-        // @loc wingull_core.hydro:3183
+        // @loc wingull_core.hydro:3191
             t0 = mem64[stack + frame.l6]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:3184
+        // @loc wingull_core.hydro:3192
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = 9
@@ -16561,12 +16619,12 @@ on_key:
             mem64[stack + frame.l6] = t0
             end
             else
-        // @loc wingull_core.hydro:3186
+        // @loc wingull_core.hydro:3194
             t0 = mem64[stack + frame.l6]
             t0 -= 1
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:3187
+        // @loc wingull_core.hydro:3195
             t0 = mem64[stack + frame.l6]
             if t0 <s 0 then
             t0 = 9
@@ -16576,47 +16634,47 @@ on_key:
             mem64[stack + frame.l6] = t0
             end
             end
-        // @loc wingull_core.hydro:3189
+        // @loc wingull_core.hydro:3197
             t0 = mem64[stack + frame.l6]
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:3190
+        // @loc wingull_core.hydro:3198
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3191
-            t0 = 0
-            r0 := t0
-            goto .ret
-            goto .L485
-            .L483:
-        // @loc wingull_core.hydro:3193
-            t0 = mem32[r_s0 + 264]
-            if t0 >u 0 then
-        // @loc wingull_core.hydro:3194
-            t0 = 0
-            mem32[r_s0 + 256] = t0
-        // @loc wingull_core.hydro:3195
-            t0 = 1
-            t0 = -t0
-            t0 = sext32(t0)
-            mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:3196
-            a0 := r_s0
-            a1 = 8
-            a2 = mem64[stack + frame.l5]
-            invoke set_popover
-        // @loc wingull_core.hydro:3197
-            t0 = mem64[stack + frame.l5]
-            t0 = mem32[t0]
-            r0 := t0
-            goto .ret
-            end
         // @loc wingull_core.hydro:3199
             t0 = 0
             r0 := t0
             goto .ret
             goto .L485
-            .L484:
+            .L483:
         // @loc wingull_core.hydro:3201
+            t0 = mem32[r_s0 + 264]
+            if t0 >u 0 then
+        // @loc wingull_core.hydro:3202
+            t0 = 0
+            mem32[r_s0 + 256] = t0
+        // @loc wingull_core.hydro:3203
+            t0 = 1
+            t0 = -t0
+            t0 = sext32(t0)
+            mem32[r_s0 + 260] = t0
+        // @loc wingull_core.hydro:3204
+            a0 := r_s0
+            a1 = 8
+            a2 = mem64[stack + frame.l5]
+            invoke set_popover
+        // @loc wingull_core.hydro:3205
+            t0 = mem64[stack + frame.l5]
+            t0 = mem32[t0]
+            r0 := t0
+            goto .ret
+            end
+        // @loc wingull_core.hydro:3207
+            t0 = 0
+            r0 := t0
+            goto .ret
+            goto .L485
+            .L484:
+        // @loc wingull_core.hydro:3209
             t0 = smem32[r_s0 + 260]
             if t0 <s 0 then
                 goto .L486
@@ -16630,7 +16688,7 @@ on_key:
             if t0 >=s t1 then
                 goto .L486
             end
-        // @loc wingull_core.hydro:3202
+        // @loc wingull_core.hydro:3210
             a0 := r_s0
             t0 = smem32[r_s0 + 260]
             t0:32 := t0:32
@@ -16639,18 +16697,18 @@ on_key:
             invoke trigger_omega_item
             goto .ret
             .L486:
-        // @loc wingull_core.hydro:3204
+        // @loc wingull_core.hydro:3212
             t0 = 0
             r0 := t0
             goto .ret
             goto .L485
             .L485:
-        // @loc wingull_core.hydro:3206
+        // @loc wingull_core.hydro:3214
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3209
+        // @loc wingull_core.hydro:3217
             t0 = mem32[r_s0 + 32]
             if t0 ~= 8 then
                 goto .L487
@@ -16659,18 +16717,18 @@ on_key:
             if t0 <s 0 then
                 goto .L487
             end
-        // @loc wingull_core.hydro:3210
+        // @loc wingull_core.hydro:3218
             t0 = smem32[r_s0 + 256]
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:3211
+        // @loc wingull_core.hydro:3219
             a0 := r_s0
             a1 = mem64[stack + frame.l7]
             invoke gmenu_item_count
             t0 := r0
             t0:32 := t0:32
             r_s3 := t0
-        // @loc wingull_core.hydro:3212
+        // @loc wingull_core.hydro:3220
             t0 := r_s4
             match t0
             when 80 goto .L488
@@ -16680,10 +16738,10 @@ on_key:
             else goto .L492
             end
             .L488:
-        // @loc wingull_core.hydro:3214
+        // @loc wingull_core.hydro:3222
             t0 = smem32[r_s0 + 256]
             if t0 >s 0 then
-        // @loc wingull_core.hydro:3215
+        // @loc wingull_core.hydro:3223
             t0 := r_s0
             t0 += 256
             mem64[stack + frame.e0] = t0
@@ -16692,33 +16750,33 @@ on_key:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3216
+        // @loc wingull_core.hydro:3224
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:3217
+        // @loc wingull_core.hydro:3225
             t0 = 1
             mem32[r_s0 + 4404] = t0
             else
-        // @loc wingull_core.hydro:3219
+        // @loc wingull_core.hydro:3227
             a0 := r_s0
             a1 = 7
             a2 = mem64[stack + frame.l5]
             invoke set_popover
-        // @loc wingull_core.hydro:3220
+        // @loc wingull_core.hydro:3228
             t0 = mem64[stack + frame.l5]
             t0 = mem32[t0]
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3222
+        // @loc wingull_core.hydro:3230
             t0 = 0
             r0 := t0
             goto .ret
             goto .L492
             .L489:
-        // @loc wingull_core.hydro:3224
+        // @loc wingull_core.hydro:3232
             t0 = smem32[r_s0 + 256]
             t0 += 1
             t0 = sext32(t0)
@@ -16728,7 +16786,7 @@ on_key:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <u t1 then
-        // @loc wingull_core.hydro:3225
+        // @loc wingull_core.hydro:3233
             t0 := r_s0
             t0 += 256
             mem64[stack + frame.e0] = t0
@@ -16737,38 +16795,38 @@ on_key:
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3226
+        // @loc wingull_core.hydro:3234
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:3227
+        // @loc wingull_core.hydro:3235
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
-        // @loc wingull_core.hydro:3229
+        // @loc wingull_core.hydro:3237
             t0 = 0
             r0 := t0
             goto .ret
             goto .L492
             .L490:
-        // @loc wingull_core.hydro:3231
+        // @loc wingull_core.hydro:3239
             if r_s3 >u 0 then
-        // @loc wingull_core.hydro:3232
+        // @loc wingull_core.hydro:3240
             t0 = 1
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:3233
+        // @loc wingull_core.hydro:3241
             if r_s4 == 82 then
             t0 = 1
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
             end
-        // @loc wingull_core.hydro:3234
+        // @loc wingull_core.hydro:3242
             t0 = smem32[r_s0 + 260]
             r_s1 := t0
-        // @loc wingull_core.hydro:3235
-        // @loc wingull_core.hydro:3236
+        // @loc wingull_core.hydro:3243
+        // @loc wingull_core.hydro:3244
             t0 = 0
             mem64[stack + frame.l12] = t0
             t0 := r_s3
@@ -16779,17 +16837,17 @@ on_key:
             if t0 >=u t1 then
                 goto .L495
             end
-        // @loc wingull_core.hydro:3237
+        // @loc wingull_core.hydro:3245
             t0 = mem64[stack + frame.l9]
             r_s1 += t0
             r_s1 = sext32(r_s1)
-        // @loc wingull_core.hydro:3238
+        // @loc wingull_core.hydro:3246
             t0 := r_s3
             t0 = sext32(t0)
             if r_s1 >=s t0 then
             r_s1 = 0
             end
-        // @loc wingull_core.hydro:3239
+        // @loc wingull_core.hydro:3247
             if r_s1 <s 0 then
             t0 := r_s3
             t0 = sext32(t0)
@@ -16797,7 +16855,7 @@ on_key:
             t0 = sext32(t0)
             r_s1 := t0
             end
-        // @loc wingull_core.hydro:3240
+        // @loc wingull_core.hydro:3248
             a0 := r_s0
             a1 = mem64[stack + frame.l7]
             t0 := r_s1
@@ -16806,7 +16864,7 @@ on_key:
             addr_stack @t0, frame.l11
             a3 := t0
             invoke gmenu_item_info
-        // @loc wingull_core.hydro:3241
+        // @loc wingull_core.hydro:3249
             addr_stack @t0, frame.l11
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -16829,13 +16887,13 @@ on_key:
             if t0 == 0 then
                 goto .L496
             end
-        // @loc wingull_core.hydro:3242
+        // @loc wingull_core.hydro:3250
             t0 := r_s1
             mem32[r_s0 + 260] = t0
-        // @loc wingull_core.hydro:3243
+        // @loc wingull_core.hydro:3251
             t0 = 1
             mem32[r_s0 + 4404] = t0
-        // @loc wingull_core.hydro:3244
+        // @loc wingull_core.hydro:3252
             goto .L495
             .L496:
             .L494:
@@ -16846,13 +16904,13 @@ on_key:
             goto .L493
             .L495:
             end
-        // @loc wingull_core.hydro:3248
+        // @loc wingull_core.hydro:3256
             t0 = 0
             r0 := t0
             goto .ret
             goto .L492
             .L491:
-        // @loc wingull_core.hydro:3250
+        // @loc wingull_core.hydro:3258
             t0 = smem32[r_s0 + 260]
             if t0 <s 0 then
                 goto .L497
@@ -16862,7 +16920,7 @@ on_key:
             if t0 >=u r_s3 then
                 goto .L497
             end
-        // @loc wingull_core.hydro:3251
+        // @loc wingull_core.hydro:3259
             a0 := r_s0
             a1 = mem64[stack + frame.l7]
             t0 = smem32[r_s0 + 260]
@@ -16872,28 +16930,28 @@ on_key:
             invoke trigger_app_menu_item
             goto .ret
             .L497:
-        // @loc wingull_core.hydro:3253
+        // @loc wingull_core.hydro:3261
             t0 = 0
             r0 := t0
             goto .ret
             goto .L492
             .L492:
-        // @loc wingull_core.hydro:3255
+        // @loc wingull_core.hydro:3263
             t0 = 0
             r0 := t0
             goto .ret
             .L487:
-        // @loc wingull_core.hydro:3258
+        // @loc wingull_core.hydro:3266
             t0 = mem32[r_s0 + 32]
             if t0 == 1 then
-        // @loc wingull_core.hydro:3259
+        // @loc wingull_core.hydro:3267
             a0 := r_s0
             invoke count_filtered_apps
             t0 := r0
             t0:32 := t0:32
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:3260
+        // @loc wingull_core.hydro:3268
             t0 := r_s4
             match t0
             when 42 goto .L498
@@ -16902,10 +16960,10 @@ on_key:
             else goto .L501
             end
             .L498:
-        // @loc wingull_core.hydro:3262
+        // @loc wingull_core.hydro:3270
             t0 = mem32[r_s0 + 148]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:3263
+        // @loc wingull_core.hydro:3271
             t0 := r_s0
             t0 += 148
             mem64[stack + frame.e0] = t0
@@ -16914,7 +16972,7 @@ on_key:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3264
+        // @loc wingull_core.hydro:3272
             t0 := r_s0
             t1 = 4672
             t0 += t1
@@ -16926,32 +16984,32 @@ on_key:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:3265
+        // @loc wingull_core.hydro:3273
             t0 = 0
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:3266
+        // @loc wingull_core.hydro:3274
             t0 = 0
             mem32[r_s0 + 136] = t0
-        // @loc wingull_core.hydro:3267
+        // @loc wingull_core.hydro:3275
             a0 := r_s0
             invoke reset_cat_scroll
-        // @loc wingull_core.hydro:3268
+        // @loc wingull_core.hydro:3276
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
-        // @loc wingull_core.hydro:3270
+        // @loc wingull_core.hydro:3278
             t0 = 0
             r0 := t0
             goto .ret
             goto .L501
             .L499:
-        // @loc wingull_core.hydro:3272
+        // @loc wingull_core.hydro:3280
             t0 = mem64[stack + frame.l13]
             if t0 >s 0 then
-        // @loc wingull_core.hydro:3273
+        // @loc wingull_core.hydro:3281
             t0 = 1
             mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:3274
+        // @loc wingull_core.hydro:3282
             t0 = mem32[r_s0 + 128]
             if t0 ~= 0 then
                 goto .L502
@@ -16963,14 +17021,14 @@ on_key:
                 goto .L502
             end
             .L503:
-        // @loc wingull_core.hydro:3275
+        // @loc wingull_core.hydro:3283
             t0 = 5
             mem64[stack + frame.l14] = t0
             .L502:
-        // @loc wingull_core.hydro:3277
+        // @loc wingull_core.hydro:3285
             t0 = smem32[r_s0 + 140]
             r_s2 := t0
-        // @loc wingull_core.hydro:3278
+        // @loc wingull_core.hydro:3286
             if r_s4 == 79 then
                 goto .L505
             end
@@ -16978,11 +17036,11 @@ on_key:
                 goto .L504
             end
             .L505:
-        // @loc wingull_core.hydro:3279
+        // @loc wingull_core.hydro:3287
             t0 = mem64[stack + frame.l14]
             r_s2 += t0
             r_s2 = sext32(r_s2)
-        // @loc wingull_core.hydro:3280
+        // @loc wingull_core.hydro:3288
             t0 = mem64[stack + frame.l13]
             if r_s2 >=s t0 then
             t0 = mem64[stack + frame.l13]
@@ -16992,22 +17050,22 @@ on_key:
             end
             goto .L506
             .L504:
-        // @loc wingull_core.hydro:3282
+        // @loc wingull_core.hydro:3290
             t0 = mem64[stack + frame.l14]
             r_s2 -= t0
             r_s2 = sext32(r_s2)
-        // @loc wingull_core.hydro:3283
+        // @loc wingull_core.hydro:3291
             if r_s2 <s 0 then
             r_s2 = 0
             end
             .L506:
-        // @loc wingull_core.hydro:3285
+        // @loc wingull_core.hydro:3293
             t0 := r_s2
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:3286
+        // @loc wingull_core.hydro:3294
             t0 = mem32[r_s0 + 128]
             if t0 == 0 then
-        // @loc wingull_core.hydro:3287
+        // @loc wingull_core.hydro:3295
             t0 := r_s2
             a0 := t0
             t0 = 15
@@ -17017,29 +17075,29 @@ on_key:
             t0:32 := t0:32
             mem32[r_s0 + 136] = t0
             else
-        // @loc wingull_core.hydro:3289
+        // @loc wingull_core.hydro:3297
             t0 := r_s0
             t1 = 4616
             t0 += t1
             t0 = smem32[t0 + 4]
             t0 >>>= 8
             mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:3290
+        // @loc wingull_core.hydro:3298
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:3291
+        // @loc wingull_core.hydro:3299
             t0 = mem64[stack + frame.l16]
             if r_s2 <s t0 then
-        // @loc wingull_core.hydro:3292
+        // @loc wingull_core.hydro:3300
             t0 := r_s2
             mem64[stack + frame.l17] = t0
             else
-        // @loc wingull_core.hydro:3293
+        // @loc wingull_core.hydro:3301
             t0 = mem64[stack + frame.l16]
             t0 += 8
             t0 = sext32(t0)
             if r_s2 >=s t0 then
-        // @loc wingull_core.hydro:3294
+        // @loc wingull_core.hydro:3302
             t0 := r_s2
             t0 -= 8
             t0 = sext32(t0)
@@ -17048,22 +17106,22 @@ on_key:
             mem64[stack + frame.l17] = t0
             end
             end
-        // @loc wingull_core.hydro:3296
+        // @loc wingull_core.hydro:3304
             t0 = mem64[stack + frame.l17]
             t1 = mem64[stack + frame.l16]
             if t0 ~= t1 then
-        // @loc wingull_core.hydro:3297
+        // @loc wingull_core.hydro:3305
             t0 = mem64[stack + frame.l13]
             t0 -= 8
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:3298
+        // @loc wingull_core.hydro:3306
             t0 = mem64[stack + frame.l18]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l18] = t0
             end
-        // @loc wingull_core.hydro:3299
+        // @loc wingull_core.hydro:3307
             t0 := r_s0
             t1 = 4616
             t0 += t1
@@ -17074,7 +17132,7 @@ on_key:
             t0 = sext32(t0)
             a2 := t0
             invoke motion.scroller_set_bounds
-        // @loc wingull_core.hydro:3300
+        // @loc wingull_core.hydro:3308
             t0 = mem64[stack + frame.l17]
             t0 <<= 8
             t0 = sext32(t0)
@@ -17088,7 +17146,7 @@ on_key:
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:3301
+        // @loc wingull_core.hydro:3309
             t0 := r_s0
             t1 = 4616
             t0 += t1
@@ -17101,7 +17159,7 @@ on_key:
             invoke motion.scroller_impulse
             t0 := r0
             t0:32 := t0:32
-        // @loc wingull_core.hydro:3302
+        // @loc wingull_core.hydro:3310
             t0 := r_s0
             t1 = 4616
             t0 += t1
@@ -17110,23 +17168,23 @@ on_key:
             mem32[r_s0 + 144] = t0
             end
             end
-        // @loc wingull_core.hydro:3305
+        // @loc wingull_core.hydro:3313
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
-        // @loc wingull_core.hydro:3307
+        // @loc wingull_core.hydro:3315
             t0 = 0
             r0 := t0
             goto .ret
             goto .L501
             .L500:
-        // @loc wingull_core.hydro:3309
+        // @loc wingull_core.hydro:3317
             t0 = mem64[stack + frame.l13]
             if t0 >s 0 then
-        // @loc wingull_core.hydro:3310
+        // @loc wingull_core.hydro:3318
             t0 = smem32[r_s0 + 140]
             mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:3311
+        // @loc wingull_core.hydro:3319
             t0 = mem64[stack + frame.l20]
             if t0 <s 0 then
                 goto .L508
@@ -17140,7 +17198,7 @@ on_key:
             t0 = 0
             mem64[stack + frame.l20] = t0
             .L507:
-        // @loc wingull_core.hydro:3312
+        // @loc wingull_core.hydro:3320
             a0 := r_s0
             t0 = mem64[stack + frame.l20]
             t0:32 := t0:32
@@ -17149,10 +17207,10 @@ on_key:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:3313
+        // @loc wingull_core.hydro:3321
             t0 = mem64[stack + frame.l21]
             if t0 >=s 0 then
-        // @loc wingull_core.hydro:3314
+        // @loc wingull_core.hydro:3322
             a0 := r_s0
             t0 = mem64[stack + frame.l21]
             t0:32 := t0:32
@@ -17162,13 +17220,13 @@ on_key:
             goto .ret
             end
             end
-        // @loc wingull_core.hydro:3317
+        // @loc wingull_core.hydro:3325
             t0 = 0
             r0 := t0
             goto .ret
             goto .L501
             .L501:
-        // @loc wingull_core.hydro:3319
+        // @loc wingull_core.hydro:3327
             t0 = mem64[stack + frame.l2]
             if t0 <u 32 then
                 goto .L509
@@ -17183,10 +17241,10 @@ on_key:
             if t0 ~= 0 then
                 goto .L509
             end
-        // @loc wingull_core.hydro:3320
+        // @loc wingull_core.hydro:3328
             t0 = mem32[r_s0 + 148]
             if t0 <u 28 then
-        // @loc wingull_core.hydro:3321
+        // @loc wingull_core.hydro:3329
             t0 := r_s0
             t1 = 4672
             t0 += t1
@@ -17199,7 +17257,7 @@ on_key:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:3322
+        // @loc wingull_core.hydro:3330
             t0 := r_s0
             t0 += 148
             mem64[stack + frame.e0] = t0
@@ -17208,7 +17266,7 @@ on_key:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3323
+        // @loc wingull_core.hydro:3331
             t0 := r_s0
             t1 = 4672
             t0 += t1
@@ -17220,22 +17278,22 @@ on_key:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:3324
+        // @loc wingull_core.hydro:3332
             t0 = 0
             mem32[r_s0 + 140] = t0
-        // @loc wingull_core.hydro:3325
+        // @loc wingull_core.hydro:3333
             t0 = 0
             mem32[r_s0 + 136] = t0
-        // @loc wingull_core.hydro:3326
+        // @loc wingull_core.hydro:3334
             a0 := r_s0
             invoke reset_cat_scroll
-        // @loc wingull_core.hydro:3327
+        // @loc wingull_core.hydro:3335
             t0 = 1
             mem32[r_s0 + 4404] = t0
             end
             .L509:
             end
-        // @loc wingull_core.hydro:3332
+        // @loc wingull_core.hydro:3340
             t0 = 0
             r0 := t0
         .ret:
@@ -17243,9 +17301,9 @@ on_key:
         ret
     end
 
-// @hydro-local pack_wh w i32 wingull_core.hydro 3339 1 0 0 4 7
-// @hydro-local pack_wh h i32 wingull_core.hydro 3339 1 1 0 4 7
-// @loc wingull_core.hydro:3339
+// @hydro-local pack_wh w i32 wingull_core.hydro 3347 1 0 0 4 7
+// @hydro-local pack_wh h i32 wingull_core.hydro 3347 1 1 0 4 7
+// @loc wingull_core.hydro:3347
 align 4
 pack_wh:
     do
@@ -17258,7 +17316,7 @@ pack_wh:
             r_s0 = sext32(r_s0)
             r_s1 := a1
             r_s1 = sext32(r_s1)
-        // @loc wingull_core.hydro:3340
+        // @loc wingull_core.hydro:3348
             t0 := r_s0
             movi @t1, 4294967295
             t0 &= t1
@@ -17276,8 +17334,8 @@ pack_wh:
         ret
     end
 
-// @hydro-local theme_dark_q16 st const*PanelState wingull_core.hydro 3343 1 0 0 8 7
-// @loc wingull_core.hydro:3343
+// @hydro-local theme_dark_q16 st const*PanelState wingull_core.hydro 3351 1 0 0 8 7
+// @loc wingull_core.hydro:3351
 align 4
 theme_dark_q16:
     do
@@ -17287,7 +17345,7 @@ theme_dark_q16:
         let r_s0 @ abi.s0
         frame save abi.lr, abi.s0, align 16
             r_s0 := a0
-        // @loc wingull_core.hydro:3344
+        // @loc wingull_core.hydro:3352
             t0 := r_s0
             t1 = 4584
             t0 += t1
@@ -17298,11 +17356,11 @@ theme_dark_q16:
         ret
     end
 
-// @hydro-local lerp_theme_color st const*PanelState wingull_core.hydro 3347 1 3 0 8 7
-// @hydro-local lerp_theme_color light_c u32 wingull_core.hydro 3347 1 1 0 4 7
-// @hydro-local lerp_theme_color dark_c u32 wingull_core.hydro 3347 1 2 0 4 7
-// @hydro-local lerp_theme_color dt u32 wingull_core.hydro 3348 1 0 0 4 6
-// @loc wingull_core.hydro:3347
+// @hydro-local lerp_theme_color st const*PanelState wingull_core.hydro 3355 1 3 0 8 7
+// @hydro-local lerp_theme_color light_c u32 wingull_core.hydro 3355 1 1 0 4 7
+// @hydro-local lerp_theme_color dark_c u32 wingull_core.hydro 3355 1 2 0 4 7
+// @hydro-local lerp_theme_color dt u32 wingull_core.hydro 3356 1 0 0 4 6
+// @loc wingull_core.hydro:3355
 align 4
 lerp_theme_color:
     do
@@ -17316,26 +17374,26 @@ lerp_theme_color:
             r_s1:32 := r_s1:32
             r_s2 := a2
             r_s2:32 := r_s2:32
-        // @loc wingull_core.hydro:3348
+        // @loc wingull_core.hydro:3356
             a0 := r_s3
             invoke theme_dark_q16
             t0 := r0
             t0:32 := t0:32
             r_s0 := t0
-        // @loc wingull_core.hydro:3349
+        // @loc wingull_core.hydro:3357
             if r_s0 == 0 then
             t0 := r_s1
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3350
+        // @loc wingull_core.hydro:3358
             movi @t0, 65536
             if r_s0 >=u t0 then
             t0 := r_s2
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3351
+        // @loc wingull_core.hydro:3359
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -17345,9 +17403,9 @@ lerp_theme_color:
         ret
     end
 
-// @hydro-local button_zone_state st const*PanelState wingull_core.hydro 3354 1 0 0 8 7
-// @hydro-local button_zone_state zone i32 wingull_core.hydro 3354 1 1 0 4 7
-// @loc wingull_core.hydro:3354
+// @hydro-local button_zone_state st const*PanelState wingull_core.hydro 3362 1 0 0 8 7
+// @hydro-local button_zone_state zone i32 wingull_core.hydro 3362 1 1 0 4 7
+// @loc wingull_core.hydro:3362
 align 4
 button_zone_state:
     do
@@ -17359,7 +17417,7 @@ button_zone_state:
             r_s0 := a0
             r_s1 := a1
             r_s1 = sext32(r_s1)
-        // @loc wingull_core.hydro:3355
+        // @loc wingull_core.hydro:3363
             t0 = smem32[r_s0 + 52]
             if t0 ~= r_s1 then
                 goto .L510
@@ -17372,14 +17430,14 @@ button_zone_state:
             r0 := t0
             goto .ret
             .L510:
-        // @loc wingull_core.hydro:3356
+        // @loc wingull_core.hydro:3364
             t0 = smem32[r_s0 + 48]
             if t0 == r_s1 then
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3357
+        // @loc wingull_core.hydro:3365
             t0 = 0
             r0 := t0
         .ret:
@@ -17387,20 +17445,20 @@ button_zone_state:
         ret
     end
 
-// @hydro-local draw_button_pill_lerp st const*PanelState wingull_core.hydro 3360 0 0 0 8 3
-// @hydro-local draw_button_pill_lerp s *blit.BlitSurface wingull_core.hydro 3360 0 0 8 8 3
-// @hydro-local draw_button_pill_lerp r const*ui.Rect wingull_core.hydro 3360 1 3 0 8 7
-// @hydro-local draw_button_pill_lerp rad i32 wingull_core.hydro 3360 0 0 16 4 3
-// @hydro-local draw_button_pill_lerp btn_state u32 wingull_core.hydro 3360 0 0 24 4 3
-// @hydro-local draw_button_pill_lerp scale_q16 u32 wingull_core.hydro 3360 0 0 32 4 3
-// @hydro-local draw_button_pill_lerp dt u32 wingull_core.hydro 3362 1 0 0 4 6
-// @hydro-local draw_button_pill_lerp lt_fill u32 wingull_core.hydro 3363 1 1 0 4 6
-// @hydro-local draw_button_pill_lerp lt_bd u32 wingull_core.hydro 3364 0 0 40 4 2
-// @hydro-local draw_button_pill_lerp dk_fill u32 wingull_core.hydro 3365 1 2 0 4 6
-// @hydro-local draw_button_pill_lerp dk_bd u32 wingull_core.hydro 3366 0 0 48 4 2
-// @hydro-local draw_button_pill_lerp fill_c u32 wingull_core.hydro 3374 1 4 0 4 6
-// @hydro-local draw_button_pill_lerp bd_c u32 wingull_core.hydro 3375 0 0 56 4 2
-// @loc wingull_core.hydro:3360
+// @hydro-local draw_button_pill_lerp st const*PanelState wingull_core.hydro 3368 0 0 0 8 3
+// @hydro-local draw_button_pill_lerp s *blit.BlitSurface wingull_core.hydro 3368 0 0 8 8 3
+// @hydro-local draw_button_pill_lerp r const*ui.Rect wingull_core.hydro 3368 1 3 0 8 7
+// @hydro-local draw_button_pill_lerp rad i32 wingull_core.hydro 3368 0 0 16 4 3
+// @hydro-local draw_button_pill_lerp btn_state u32 wingull_core.hydro 3368 0 0 24 4 3
+// @hydro-local draw_button_pill_lerp scale_q16 u32 wingull_core.hydro 3368 0 0 32 4 3
+// @hydro-local draw_button_pill_lerp dt u32 wingull_core.hydro 3370 1 0 0 4 6
+// @hydro-local draw_button_pill_lerp lt_fill u32 wingull_core.hydro 3371 1 1 0 4 6
+// @hydro-local draw_button_pill_lerp lt_bd u32 wingull_core.hydro 3372 0 0 40 4 2
+// @hydro-local draw_button_pill_lerp dk_fill u32 wingull_core.hydro 3373 1 2 0 4 6
+// @hydro-local draw_button_pill_lerp dk_bd u32 wingull_core.hydro 3374 0 0 48 4 2
+// @hydro-local draw_button_pill_lerp fill_c u32 wingull_core.hydro 3382 1 4 0 4 6
+// @hydro-local draw_button_pill_lerp bd_c u32 wingull_core.hydro 3383 0 0 56 4 2
+// @loc wingull_core.hydro:3368
 align 4
 draw_button_pill_lerp:
     do
@@ -17430,7 +17488,7 @@ draw_button_pill_lerp:
             t0 := a3
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:3361
+        // @loc wingull_core.hydro:3369
             t0 = smem32[r_s3 + 8]
             if t0 <=s 0 then
                 goto .L512
@@ -17442,56 +17500,56 @@ draw_button_pill_lerp:
             .L512:
             goto .ret
             .L511:
-        // @loc wingull_core.hydro:3362
+        // @loc wingull_core.hydro:3370
             a0 = mem64[stack + frame.l0]
             invoke theme_dark_q16
             t0 := r0
             t0:32 := t0:32
             r_s0 := t0
-        // @loc wingull_core.hydro:3363
+        // @loc wingull_core.hydro:3371
             movi @r_s1, 268435456
-        // @loc wingull_core.hydro:3364
+        // @loc wingull_core.hydro:3372
             movi @t0, 603979776
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:3365
+        // @loc wingull_core.hydro:3373
             movi @r_s2, 402653183
-        // @loc wingull_core.hydro:3366
+        // @loc wingull_core.hydro:3374
             movi @t0, 620756991
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:3367
+        // @loc wingull_core.hydro:3375
             t0 = mem64[stack + frame.l4]
             if t0 == 2 then
-        // @loc wingull_core.hydro:3368
+        // @loc wingull_core.hydro:3376
             movi @r_s1, 771751936
-        // @loc wingull_core.hydro:3369
+        // @loc wingull_core.hydro:3377
             movi @r_s2, 1040187391
             else
-        // @loc wingull_core.hydro:3370
+        // @loc wingull_core.hydro:3378
             t0 = mem64[stack + frame.l4]
             if t0 == 1 then
-        // @loc wingull_core.hydro:3371
+        // @loc wingull_core.hydro:3379
             movi @r_s1, 520093696
-        // @loc wingull_core.hydro:3372
+        // @loc wingull_core.hydro:3380
             movi @r_s2, 704643071
             end
             end
-        // @loc wingull_core.hydro:3374
+        // @loc wingull_core.hydro:3382
             r_s4 := r_s1
-        // @loc wingull_core.hydro:3375
+        // @loc wingull_core.hydro:3383
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:3376
+        // @loc wingull_core.hydro:3384
             movi @t0, 65536
             if r_s0 >=u t0 then
-        // @loc wingull_core.hydro:3377
+        // @loc wingull_core.hydro:3385
             r_s4 := r_s2
-        // @loc wingull_core.hydro:3378
+        // @loc wingull_core.hydro:3386
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.l12] = t0
             else
-        // @loc wingull_core.hydro:3379
+        // @loc wingull_core.hydro:3387
             if r_s0 >u 0 then
-        // @loc wingull_core.hydro:3380
+        // @loc wingull_core.hydro:3388
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -17499,7 +17557,7 @@ draw_button_pill_lerp:
             t0 := r0
             t0:32 := t0:32
             r_s4 := t0
-        // @loc wingull_core.hydro:3381
+        // @loc wingull_core.hydro:3389
             a0 = mem64[stack + frame.l8]
             a1 = mem64[stack + frame.l10]
             a2 := r_s0
@@ -17509,7 +17567,7 @@ draw_button_pill_lerp:
             mem64[stack + frame.l12] = t0
             end
             end
-        // @loc wingull_core.hydro:3383
+        // @loc wingull_core.hydro:3391
             a0 = mem64[stack + frame.l1]
             a1 := r_s3
             a2 = mem64[stack + frame.l3]
@@ -17536,9 +17594,9 @@ draw_button_pill_lerp:
         ret
     end
 
-// @hydro-local resolve_live_palette st const*PanelState wingull_core.hydro 3386 1 0 0 8 7
-// @hydro-local resolve_live_palette out *ui.PopoverPalette wingull_core.hydro 3386 1 1 0 8 7
-// @loc wingull_core.hydro:3386
+// @hydro-local resolve_live_palette st const*PanelState wingull_core.hydro 3394 1 0 0 8 7
+// @hydro-local resolve_live_palette out *ui.PopoverPalette wingull_core.hydro 3394 1 1 0 8 7
+// @loc wingull_core.hydro:3394
 align 4
 resolve_live_palette:
     do
@@ -17549,7 +17607,7 @@ resolve_live_palette:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc wingull_core.hydro:3387
+        // @loc wingull_core.hydro:3395
             t0 := r_s0
             t1 = 4584
             t0 += t1
@@ -17572,9 +17630,9 @@ resolve_live_palette:
         ret
     end
 
-// @hydro-local live_accent_shade st const*PanelState wingull_core.hydro 3390 1 0 0 8 7
-// @hydro-local live_accent_shade shade u32 wingull_core.hydro 3390 1 1 0 4 7
-// @loc wingull_core.hydro:3390
+// @hydro-local live_accent_shade st const*PanelState wingull_core.hydro 3398 1 0 0 8 7
+// @hydro-local live_accent_shade shade u32 wingull_core.hydro 3398 1 1 0 4 7
+// @loc wingull_core.hydro:3398
 align 4
 live_accent_shade:
     do
@@ -17586,7 +17644,7 @@ live_accent_shade:
             r_s0 := a0
             r_s1 := a1
             r_s1:32 := r_s1:32
-        // @loc wingull_core.hydro:3391
+        // @loc wingull_core.hydro:3399
             t0 := r_s0
             t1 = 4584
             t0 += t1
@@ -17609,10 +17667,10 @@ live_accent_shade:
         ret
     end
 
-// @hydro-local live_accent_text st const*PanelState wingull_core.hydro 3394 1 0 0 8 7
-// @hydro-local live_accent_text a_from u32 wingull_core.hydro 3395 1 1 0 4 6
-// @hydro-local live_accent_text a_to u32 wingull_core.hydro 3396 1 2 0 4 6
-// @loc wingull_core.hydro:3394
+// @hydro-local live_accent_text st const*PanelState wingull_core.hydro 3402 1 0 0 8 7
+// @hydro-local live_accent_text a_from u32 wingull_core.hydro 3403 1 1 0 4 6
+// @hydro-local live_accent_text a_to u32 wingull_core.hydro 3404 1 2 0 4 6
+// @loc wingull_core.hydro:3402
 align 4
 live_accent_text:
     do
@@ -17622,7 +17680,7 @@ live_accent_text:
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2
         frame save abi.lr, abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s0 := a0
-        // @loc wingull_core.hydro:3395
+        // @loc wingull_core.hydro:3403
             t0 := r_s0
             t1 = 4584
             t0 += t1
@@ -17647,7 +17705,7 @@ live_accent_text:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:3396
+        // @loc wingull_core.hydro:3404
             t0 := r_s0
             t1 = 4584
             t0 += t1
@@ -17672,7 +17730,7 @@ live_accent_text:
             t0 := r0
             t0:32 := t0:32
             r_s2 := t0
-        // @loc wingull_core.hydro:3397
+        // @loc wingull_core.hydro:3405
             if r_s1 == r_s2 then
                 goto .L514
             end
@@ -17689,7 +17747,7 @@ live_accent_text:
             r0 := t0
             goto .ret
             .L513:
-        // @loc wingull_core.hydro:3398
+        // @loc wingull_core.hydro:3406
             t0 := r_s0
             t1 = 4584
             t0 += t1
@@ -17699,7 +17757,7 @@ live_accent_text:
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:3399
+        // @loc wingull_core.hydro:3407
             a0 := r_s1
             a1 := r_s2
             t0 := r_s0
@@ -17713,39 +17771,39 @@ live_accent_text:
         ret
     end
 
-// @hydro-local draw_popover_card_rad st const*PanelState wingull_core.hydro 3403 0 0 0 8 3
-// @hydro-local draw_popover_card_rad env const*ui.RenderEnv wingull_core.hydro 3403 0 0 8 8 3
-// @hydro-local draw_popover_card_rad xy_packed u64 wingull_core.hydro 3403 0 0 16 8 3
-// @hydro-local draw_popover_card_rad size_packed u64 wingull_core.hydro 3403 0 0 24 8 3
-// @hydro-local draw_popover_card_rad caret_x_pt i32 wingull_core.hydro 3403 0 0 32 4 3
-// @hydro-local draw_popover_card_rad rad_pt i32 wingull_core.hydro 3403 0 0 40 4 3
-// @hydro-local draw_popover_card_rad x_pt i32 wingull_core.hydro 3404 1 3 0 4 6
-// @hydro-local draw_popover_card_rad y_pt i32 wingull_core.hydro 3405 0 0 48 4 2
-// @hydro-local draw_popover_card_rad w_pt i32 wingull_core.hydro 3406 0 0 56 4 2
-// @hydro-local draw_popover_card_rad h_pt i32 wingull_core.hydro 3407 0 0 64 4 2
-// @hydro-local draw_popover_card_rad q u32 wingull_core.hydro 3408 1 1 0 4 6
-// @hydro-local draw_popover_card_rad s *blit.BlitSurface wingull_core.hydro 3409 1 0 0 8 6
-// @hydro-local draw_popover_card_rad pal ui.PopoverPalette wingull_core.hydro 3410 0 0 72 64 2
-// @hydro-local draw_popover_card_rad x_px i32 wingull_core.hydro 3413 0 0 136 4 2
-// @hydro-local draw_popover_card_rad y_px i32 wingull_core.hydro 3414 0 0 144 4 2
-// @hydro-local draw_popover_card_rad w_px i32 wingull_core.hydro 3415 0 0 152 4 2
-// @hydro-local draw_popover_card_rad h_px i32 wingull_core.hydro 3416 0 0 160 4 2
-// @hydro-local draw_popover_card_rad rad_px i32 wingull_core.hydro 3417 0 0 168 4 2
-// @hydro-local draw_popover_card_rad bar_h_px i32 wingull_core.hydro 3418 0 0 176 4 2
-// @hydro-local draw_popover_card_rad old_cx0 i32 wingull_core.hydro 3421 0 0 184 4 2
-// @hydro-local draw_popover_card_rad old_cy0 i32 wingull_core.hydro 3422 0 0 192 4 2
-// @hydro-local draw_popover_card_rad old_cx1 i32 wingull_core.hydro 3423 0 0 200 4 2
-// @hydro-local draw_popover_card_rad old_cy1 i32 wingull_core.hydro 3424 0 0 208 4 2
-// @hydro-local draw_popover_card_rad elev effects.ElevationSpec wingull_core.hydro 3429 0 0 216 36 2
-// @hydro-local draw_popover_card_rad r ui.Rect wingull_core.hydro 3442 0 0 256 16 2
-// @hydro-local draw_popover_card_rad cs ui.CardStyle wingull_core.hydro 3443 0 0 272 20 2
-// @hydro-local draw_popover_card_rad cx_pt i32 wingull_core.hydro 3453 1 4 0 4 6
-// @hydro-local draw_popover_card_rad avail_h i32 wingull_core.hydro 3456 0 0 296 4 2
-// @hydro-local draw_popover_card_rad max_ch i32 wingull_core.hydro 3457 0 0 304 4 2
-// @hydro-local draw_popover_card_rad min_ch i32 wingull_core.hydro 3458 0 0 312 4 2
-// @hydro-local draw_popover_card_rad caret_h i32 wingull_core.hydro 3459 1 2 0 4 6
-// @hydro-local draw_popover_card_rad caret ui.CaretSpec wingull_core.hydro 3464 0 0 320 28 2
-// @loc wingull_core.hydro:3403
+// @hydro-local draw_popover_card_rad st const*PanelState wingull_core.hydro 3411 0 0 0 8 3
+// @hydro-local draw_popover_card_rad env const*ui.RenderEnv wingull_core.hydro 3411 0 0 8 8 3
+// @hydro-local draw_popover_card_rad xy_packed u64 wingull_core.hydro 3411 0 0 16 8 3
+// @hydro-local draw_popover_card_rad size_packed u64 wingull_core.hydro 3411 0 0 24 8 3
+// @hydro-local draw_popover_card_rad caret_x_pt i32 wingull_core.hydro 3411 0 0 32 4 3
+// @hydro-local draw_popover_card_rad rad_pt i32 wingull_core.hydro 3411 0 0 40 4 3
+// @hydro-local draw_popover_card_rad x_pt i32 wingull_core.hydro 3412 1 3 0 4 6
+// @hydro-local draw_popover_card_rad y_pt i32 wingull_core.hydro 3413 0 0 48 4 2
+// @hydro-local draw_popover_card_rad w_pt i32 wingull_core.hydro 3414 0 0 56 4 2
+// @hydro-local draw_popover_card_rad h_pt i32 wingull_core.hydro 3415 0 0 64 4 2
+// @hydro-local draw_popover_card_rad q u32 wingull_core.hydro 3416 1 1 0 4 6
+// @hydro-local draw_popover_card_rad s *blit.BlitSurface wingull_core.hydro 3417 1 0 0 8 6
+// @hydro-local draw_popover_card_rad pal ui.PopoverPalette wingull_core.hydro 3418 0 0 72 64 2
+// @hydro-local draw_popover_card_rad x_px i32 wingull_core.hydro 3421 0 0 136 4 2
+// @hydro-local draw_popover_card_rad y_px i32 wingull_core.hydro 3422 0 0 144 4 2
+// @hydro-local draw_popover_card_rad w_px i32 wingull_core.hydro 3423 0 0 152 4 2
+// @hydro-local draw_popover_card_rad h_px i32 wingull_core.hydro 3424 0 0 160 4 2
+// @hydro-local draw_popover_card_rad rad_px i32 wingull_core.hydro 3425 0 0 168 4 2
+// @hydro-local draw_popover_card_rad bar_h_px i32 wingull_core.hydro 3426 0 0 176 4 2
+// @hydro-local draw_popover_card_rad old_cx0 i32 wingull_core.hydro 3429 0 0 184 4 2
+// @hydro-local draw_popover_card_rad old_cy0 i32 wingull_core.hydro 3430 0 0 192 4 2
+// @hydro-local draw_popover_card_rad old_cx1 i32 wingull_core.hydro 3431 0 0 200 4 2
+// @hydro-local draw_popover_card_rad old_cy1 i32 wingull_core.hydro 3432 0 0 208 4 2
+// @hydro-local draw_popover_card_rad elev effects.ElevationSpec wingull_core.hydro 3437 0 0 216 36 2
+// @hydro-local draw_popover_card_rad r ui.Rect wingull_core.hydro 3450 0 0 256 16 2
+// @hydro-local draw_popover_card_rad cs ui.CardStyle wingull_core.hydro 3451 0 0 272 20 2
+// @hydro-local draw_popover_card_rad cx_pt i32 wingull_core.hydro 3461 1 4 0 4 6
+// @hydro-local draw_popover_card_rad avail_h i32 wingull_core.hydro 3464 0 0 296 4 2
+// @hydro-local draw_popover_card_rad max_ch i32 wingull_core.hydro 3465 0 0 304 4 2
+// @hydro-local draw_popover_card_rad min_ch i32 wingull_core.hydro 3466 0 0 312 4 2
+// @hydro-local draw_popover_card_rad caret_h i32 wingull_core.hydro 3467 1 2 0 4 6
+// @hydro-local draw_popover_card_rad caret ui.CaretSpec wingull_core.hydro 3472 0 0 320 28 2
+// @loc wingull_core.hydro:3411
 align 4
 draw_popover_card_rad:
     do
@@ -17773,82 +17831,82 @@ draw_popover_card_rad:
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc wingull_core.hydro:3404
+        // @loc wingull_core.hydro:3412
             t0 = mem64[stack + frame.l2]
             t0 >>= 32
             movi @t1, 4294967295
             t0 &= t1
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:3405
+        // @loc wingull_core.hydro:3413
             t0 = mem64[stack + frame.l2]
             movi @t1, 4294967295
             t0 &= t1
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:3406
+        // @loc wingull_core.hydro:3414
             t0 = mem64[stack + frame.l3]
             t0 >>= 32
             movi @t1, 4294967295
             t0 &= t1
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:3407
+        // @loc wingull_core.hydro:3415
             t0 = mem64[stack + frame.l3]
             movi @t1, 4294967295
             t0 &= t1
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:3408
+        // @loc wingull_core.hydro:3416
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 12]
             r_s1 := t0
-        // @loc wingull_core.hydro:3409
+        // @loc wingull_core.hydro:3417
             t0 = mem64[stack + frame.l1]
             t0 = mem64[t0]
             r_s0 := t0
-        // @loc wingull_core.hydro:3410
-        // @loc wingull_core.hydro:3411
+        // @loc wingull_core.hydro:3418
+        // @loc wingull_core.hydro:3419
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l12
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:3413
+        // @loc wingull_core.hydro:3421
             a0 := r_s3
             a1 := r_s1
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:3414
+        // @loc wingull_core.hydro:3422
             a0 = mem64[stack + frame.l7]
             a1 := r_s1
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:3415
+        // @loc wingull_core.hydro:3423
             a0 = mem64[stack + frame.l8]
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:3416
+        // @loc wingull_core.hydro:3424
             a0 = mem64[stack + frame.l9]
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:3417
+        // @loc wingull_core.hydro:3425
             a0 = mem64[stack + frame.l5]
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:3418
+        // @loc wingull_core.hydro:3426
             t0 = 28
             t0 = sext32(t0)
             a0 := t0
@@ -17857,27 +17915,27 @@ draw_popover_card_rad:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:3421
+        // @loc wingull_core.hydro:3429
             t0 = smem32[r_s0 + 24]
             mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:3422
+        // @loc wingull_core.hydro:3430
             t0 = smem32[r_s0 + 28]
             mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:3423
+        // @loc wingull_core.hydro:3431
             t0 = smem32[r_s0 + 32]
             mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:3424
+        // @loc wingull_core.hydro:3432
             t0 = smem32[r_s0 + 36]
             mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:3425
+        // @loc wingull_core.hydro:3433
             t0 = smem32[r_s0 + 28]
             t1 = mem64[stack + frame.l18]
             if t0 <s t1 then
-        // @loc wingull_core.hydro:3426
+        // @loc wingull_core.hydro:3434
             t0 = mem64[stack + frame.l18]
             mem32[r_s0 + 28] = t0
             end
-        // @loc wingull_core.hydro:3429
+        // @loc wingull_core.hydro:3437
             addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l13]
@@ -17916,12 +17974,12 @@ draw_popover_card_rad:
             t1 = mem64[stack + frame.e0]
             t1 += 32
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3440
+        // @loc wingull_core.hydro:3448
             a0 := r_s0
             addr_stack @t0, frame.l23
             a1 := t0
             invoke effects.draw_elevation_tier
-        // @loc wingull_core.hydro:3442
+        // @loc wingull_core.hydro:3450
             addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l13]
@@ -17939,7 +17997,7 @@ draw_popover_card_rad:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3443
+        // @loc wingull_core.hydro:3451
             addr_stack @t0, frame.l25
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l17]
@@ -17965,19 +18023,19 @@ draw_popover_card_rad:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3450
+        // @loc wingull_core.hydro:3458
             a0 := r_s0
             addr_stack @t0, frame.l24
             a1 := t0
             addr_stack @t0, frame.l25
             a2 := t0
             invoke ui.draw_card_grad
-        // @loc wingull_core.hydro:3452
+        // @loc wingull_core.hydro:3460
             t0 = mem64[stack + frame.l4]
             if t0 >s 0 then
-        // @loc wingull_core.hydro:3453
+        // @loc wingull_core.hydro:3461
             r_s4 = mem64[stack + frame.l4]
-        // @loc wingull_core.hydro:3454
+        // @loc wingull_core.hydro:3462
             t0 := r_s3
             t0 += 16
             t0 = sext32(t0)
@@ -17987,7 +18045,7 @@ draw_popover_card_rad:
             t0 = sext32(t0)
             r_s4 := t0
             end
-        // @loc wingull_core.hydro:3455
+        // @loc wingull_core.hydro:3463
             t0 := r_s3
             t1 = mem64[stack + frame.l8]
             t0 += t1
@@ -18003,46 +18061,46 @@ draw_popover_card_rad:
             t0 = sext32(t0)
             r_s4 := t0
             end
-        // @loc wingull_core.hydro:3456
+        // @loc wingull_core.hydro:3464
             t0 = mem64[stack + frame.l14]
             t1 = mem64[stack + frame.l18]
             t0 -= t1
             t0 = sext32(t0)
             mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:3457
+        // @loc wingull_core.hydro:3465
             a0 = 6
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:3458
+        // @loc wingull_core.hydro:3466
             a0 = 4
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:3459
+        // @loc wingull_core.hydro:3467
             r_s2 = mem64[stack + frame.l27]
-        // @loc wingull_core.hydro:3460
+        // @loc wingull_core.hydro:3468
             t0 = mem64[stack + frame.l28]
             if r_s2 >s t0 then
             r_s2 = mem64[stack + frame.l28]
             end
-        // @loc wingull_core.hydro:3461
+        // @loc wingull_core.hydro:3469
             t0 = mem64[stack + frame.l29]
             if r_s2 <s t0 then
             r_s2 = mem64[stack + frame.l29]
             end
-        // @loc wingull_core.hydro:3462
+        // @loc wingull_core.hydro:3470
             t0 = mem64[stack + frame.l27]
             if r_s2 >s t0 then
             r_s2 = mem64[stack + frame.l27]
             end
-        // @loc wingull_core.hydro:3463
+        // @loc wingull_core.hydro:3471
             if r_s2 >s 0 then
-        // @loc wingull_core.hydro:3464
+        // @loc wingull_core.hydro:3472
             addr_stack @t0, frame.l31
             mem64[stack + frame.e0] = t0
             a0 := r_s4
@@ -18078,23 +18136,23 @@ draw_popover_card_rad:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3473
+        // @loc wingull_core.hydro:3481
             a0 := r_s0
             addr_stack @t0, frame.l31
             a1 := t0
             invoke ui.draw_caret
             end
             end
-        // @loc wingull_core.hydro:3477
+        // @loc wingull_core.hydro:3485
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 24] = t0
-        // @loc wingull_core.hydro:3478
+        // @loc wingull_core.hydro:3486
             t0 = mem64[stack + frame.l20]
             mem32[r_s0 + 28] = t0
-        // @loc wingull_core.hydro:3479
+        // @loc wingull_core.hydro:3487
             t0 = mem64[stack + frame.l21]
             mem32[r_s0 + 32] = t0
-        // @loc wingull_core.hydro:3480
+        // @loc wingull_core.hydro:3488
             t0 = mem64[stack + frame.l22]
             mem32[r_s0 + 36] = t0
         .ret:
@@ -18102,13 +18160,13 @@ draw_popover_card_rad:
         ret
     end
 
-// @hydro-local draw_popover_card st const*PanelState wingull_core.hydro 3483 1 0 0 8 7
-// @hydro-local draw_popover_card env const*ui.RenderEnv wingull_core.hydro 3483 1 1 0 8 7
-// @hydro-local draw_popover_card x_pt i32 wingull_core.hydro 3483 1 2 0 4 7
-// @hydro-local draw_popover_card y_pt i32 wingull_core.hydro 3483 1 3 0 4 7
-// @hydro-local draw_popover_card size_packed u64 wingull_core.hydro 3483 1 4 0 8 7
-// @hydro-local draw_popover_card caret_x_pt i32 wingull_core.hydro 3483 0 0 0 4 3
-// @loc wingull_core.hydro:3483
+// @hydro-local draw_popover_card st const*PanelState wingull_core.hydro 3491 1 0 0 8 7
+// @hydro-local draw_popover_card env const*ui.RenderEnv wingull_core.hydro 3491 1 1 0 8 7
+// @hydro-local draw_popover_card x_pt i32 wingull_core.hydro 3491 1 2 0 4 7
+// @hydro-local draw_popover_card y_pt i32 wingull_core.hydro 3491 1 3 0 4 7
+// @hydro-local draw_popover_card size_packed u64 wingull_core.hydro 3491 1 4 0 8 7
+// @hydro-local draw_popover_card caret_x_pt i32 wingull_core.hydro 3491 0 0 0 4 3
+// @loc wingull_core.hydro:3491
 align 4
 draw_popover_card:
     do
@@ -18137,7 +18195,7 @@ draw_popover_card:
             r_s2 = sext32(r_s2)
             r_s3 := a3
             r_s3 = sext32(r_s3)
-        // @loc wingull_core.hydro:3484
+        // @loc wingull_core.hydro:3492
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -18184,12 +18242,12 @@ draw_popover_card:
         ret
     end
 
-// @hydro-local draw_menu_card st const*PanelState wingull_core.hydro 3487 1 0 0 8 7
-// @hydro-local draw_menu_card env const*ui.RenderEnv wingull_core.hydro 3487 1 1 0 8 7
-// @hydro-local draw_menu_card x_pt i32 wingull_core.hydro 3487 1 2 0 4 7
-// @hydro-local draw_menu_card y_pt i32 wingull_core.hydro 3487 1 3 0 4 7
-// @hydro-local draw_menu_card size_packed u64 wingull_core.hydro 3487 1 4 0 8 7
-// @loc wingull_core.hydro:3487
+// @hydro-local draw_menu_card st const*PanelState wingull_core.hydro 3495 1 0 0 8 7
+// @hydro-local draw_menu_card env const*ui.RenderEnv wingull_core.hydro 3495 1 1 0 8 7
+// @hydro-local draw_menu_card x_pt i32 wingull_core.hydro 3495 1 2 0 4 7
+// @hydro-local draw_menu_card y_pt i32 wingull_core.hydro 3495 1 3 0 4 7
+// @hydro-local draw_menu_card size_packed u64 wingull_core.hydro 3495 1 4 0 8 7
+// @loc wingull_core.hydro:3495
 align 4
 draw_menu_card:
     do
@@ -18212,7 +18270,7 @@ draw_menu_card:
             r_s2 = sext32(r_s2)
             r_s3 := a3
             r_s3 = sext32(r_s3)
-        // @loc wingull_core.hydro:3488
+        // @loc wingull_core.hydro:3496
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -18259,24 +18317,24 @@ draw_menu_card:
         ret
     end
 
-// @hydro-local draw_panel_row_hover s *blit.BlitSurface wingull_core.hydro 3493 0 0 0 8 3
-// @hydro-local draw_panel_row_hover card_r const*ui.Rect wingull_core.hydro 3493 1 0 0 8 7
-// @hydro-local draw_panel_row_hover rad_px i32 wingull_core.hydro 3493 0 0 8 4 3
-// @hydro-local draw_panel_row_hover row_y_px i32 wingull_core.hydro 3493 0 0 16 4 3
-// @hydro-local draw_panel_row_hover row_h_px i32 wingull_core.hydro 3493 0 0 24 4 3
-// @hydro-local draw_panel_row_hover fill_c u32 wingull_core.hydro 3493 0 0 32 4 3
-// @hydro-local draw_panel_row_hover rx i32 wingull_core.hydro 3495 0 0 40 4 2
-// @hydro-local draw_panel_row_hover rw i32 wingull_core.hydro 3496 0 0 48 4 2
-// @hydro-local draw_panel_row_hover min_y i32 wingull_core.hydro 3497 0 0 56 4 2
-// @hydro-local draw_panel_row_hover max_y i32 wingull_core.hydro 3498 0 0 64 4 2
-// @hydro-local draw_panel_row_hover ry i32 wingull_core.hydro 3499 1 1 0 4 6
-// @hydro-local draw_panel_row_hover ry1 i32 wingull_core.hydro 3500 0 0 72 4 2
-// @hydro-local draw_panel_row_hover rh i32 wingull_core.hydro 3503 1 2 0 4 6
-// @hydro-local draw_panel_row_hover top_r i32 wingull_core.hydro 3506 1 3 0 4 6
-// @hydro-local draw_panel_row_hover bot_r i32 wingull_core.hydro 3507 1 4 0 4 6
-// @hydro-local draw_panel_row_hover spec surf.CornerBoxSpec wingull_core.hydro 3518 0 0 80 56 2
-// @hydro-local draw_panel_row_hover r ui.Rect wingull_core.hydro 3536 0 0 136 16 2
-// @loc wingull_core.hydro:3493
+// @hydro-local draw_panel_row_hover s *blit.BlitSurface wingull_core.hydro 3501 0 0 0 8 3
+// @hydro-local draw_panel_row_hover card_r const*ui.Rect wingull_core.hydro 3501 1 0 0 8 7
+// @hydro-local draw_panel_row_hover rad_px i32 wingull_core.hydro 3501 0 0 8 4 3
+// @hydro-local draw_panel_row_hover row_y_px i32 wingull_core.hydro 3501 0 0 16 4 3
+// @hydro-local draw_panel_row_hover row_h_px i32 wingull_core.hydro 3501 0 0 24 4 3
+// @hydro-local draw_panel_row_hover fill_c u32 wingull_core.hydro 3501 0 0 32 4 3
+// @hydro-local draw_panel_row_hover rx i32 wingull_core.hydro 3503 0 0 40 4 2
+// @hydro-local draw_panel_row_hover rw i32 wingull_core.hydro 3504 0 0 48 4 2
+// @hydro-local draw_panel_row_hover min_y i32 wingull_core.hydro 3505 0 0 56 4 2
+// @hydro-local draw_panel_row_hover max_y i32 wingull_core.hydro 3506 0 0 64 4 2
+// @hydro-local draw_panel_row_hover ry i32 wingull_core.hydro 3507 1 1 0 4 6
+// @hydro-local draw_panel_row_hover ry1 i32 wingull_core.hydro 3508 0 0 72 4 2
+// @hydro-local draw_panel_row_hover rh i32 wingull_core.hydro 3511 1 2 0 4 6
+// @hydro-local draw_panel_row_hover top_r i32 wingull_core.hydro 3514 1 3 0 4 6
+// @hydro-local draw_panel_row_hover bot_r i32 wingull_core.hydro 3515 1 4 0 4 6
+// @hydro-local draw_panel_row_hover spec surf.CornerBoxSpec wingull_core.hydro 3526 0 0 80 56 2
+// @hydro-local draw_panel_row_hover r ui.Rect wingull_core.hydro 3544 0 0 136 16 2
+// @loc wingull_core.hydro:3501
 align 4
 draw_panel_row_hover:
     do
@@ -18308,7 +18366,7 @@ draw_panel_row_hover:
             t0 := a3
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:3494
+        // @loc wingull_core.hydro:3502
             t0 = smem32[r_s0 + 8]
             if t0 <=s 2 then
                 goto .L516
@@ -18320,22 +18378,22 @@ draw_panel_row_hover:
             .L516:
             goto .ret
             .L515:
-        // @loc wingull_core.hydro:3495
+        // @loc wingull_core.hydro:3503
             t0 = smem32[r_s0]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:3496
+        // @loc wingull_core.hydro:3504
             t0 = smem32[r_s0 + 8]
             t0 -= 2
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:3497
+        // @loc wingull_core.hydro:3505
             t0 = smem32[r_s0 + 4]
             t0 += 1
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:3498
+        // @loc wingull_core.hydro:3506
             t0 = smem32[r_s0 + 4]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s0 + 12]
@@ -18346,54 +18404,54 @@ draw_panel_row_hover:
             t0 -= 1
             t0 = sext32(t0)
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:3499
+        // @loc wingull_core.hydro:3507
             r_s1 = mem64[stack + frame.l3]
-        // @loc wingull_core.hydro:3500
+        // @loc wingull_core.hydro:3508
             t0 = mem64[stack + frame.l3]
             t1 = mem64[stack + frame.l4]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:3501
+        // @loc wingull_core.hydro:3509
             t0 = mem64[stack + frame.l8]
             if r_s1 <s t0 then
             r_s1 = mem64[stack + frame.l8]
             end
-        // @loc wingull_core.hydro:3502
+        // @loc wingull_core.hydro:3510
             t0 = mem64[stack + frame.l11]
             t1 = mem64[stack + frame.l9]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.l11] = t0
             end
-        // @loc wingull_core.hydro:3503
+        // @loc wingull_core.hydro:3511
             t0 = mem64[stack + frame.l11]
             t0 -= r_s1
             t0 = sext32(t0)
             r_s2 := t0
-        // @loc wingull_core.hydro:3504
+        // @loc wingull_core.hydro:3512
             if r_s2 <=s 0 then
             goto .ret
             end
-        // @loc wingull_core.hydro:3506
+        // @loc wingull_core.hydro:3514
             r_s3 = 0
-        // @loc wingull_core.hydro:3507
+        // @loc wingull_core.hydro:3515
             r_s4 = 0
-        // @loc wingull_core.hydro:3508
+        // @loc wingull_core.hydro:3516
             t0 = mem64[stack + frame.l2]
             if t0 >s 1 then
-        // @loc wingull_core.hydro:3509
+        // @loc wingull_core.hydro:3517
             t0 = smem32[r_s0 + 4]
             t0 += 2
             t0 = sext32(t0)
             if r_s1 <=s t0 then
-        // @loc wingull_core.hydro:3510
+        // @loc wingull_core.hydro:3518
             t0 = mem64[stack + frame.l2]
             t0 -= 1
             t0 = sext32(t0)
             r_s3 := t0
             end
-        // @loc wingull_core.hydro:3512
+        // @loc wingull_core.hydro:3520
             t0 := r_s1
             t0 += r_s2
             t0 = sext32(t0)
@@ -18410,14 +18468,14 @@ draw_panel_row_hover:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >=s t1 then
-        // @loc wingull_core.hydro:3513
+        // @loc wingull_core.hydro:3521
             t0 = mem64[stack + frame.l2]
             t0 -= 1
             t0 = sext32(t0)
             r_s4 := t0
             end
             end
-        // @loc wingull_core.hydro:3517
+        // @loc wingull_core.hydro:3525
             if r_s3 >s 0 then
                 goto .L518
             end
@@ -18425,7 +18483,7 @@ draw_panel_row_hover:
                 goto .L517
             end
             .L518:
-        // @loc wingull_core.hydro:3518
+        // @loc wingull_core.hydro:3526
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l6]
@@ -18483,14 +18541,14 @@ draw_panel_row_hover:
             t1 = mem64[stack + frame.e0]
             t1 += 52
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3534
+        // @loc wingull_core.hydro:3542
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l15
             a1 := t0
             invoke surf.draw_bordered_box_ex
             goto .L519
             .L517:
-        // @loc wingull_core.hydro:3536
+        // @loc wingull_core.hydro:3544
             addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l6]
@@ -18508,7 +18566,7 @@ draw_panel_row_hover:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3537
+        // @loc wingull_core.hydro:3545
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l16
             a1 := t0
@@ -18521,16 +18579,16 @@ draw_panel_row_hover:
         ret
     end
 
-// @hydro-local draw_panel_divider s *blit.BlitSurface wingull_core.hydro 3542 1 2 0 8 7
-// @hydro-local draw_panel_divider card_x_px i32 wingull_core.hydro 3542 1 3 0 4 7
-// @hydro-local draw_panel_divider card_w_px i32 wingull_core.hydro 3542 1 4 0 4 7
-// @hydro-local draw_panel_divider y_px i32 wingull_core.hydro 3542 0 0 0 4 3
-// @hydro-local draw_panel_divider q u32 wingull_core.hydro 3542 0 0 8 4 3
-// @hydro-local draw_panel_divider div_c u32 wingull_core.hydro 3542 0 0 16 4 3
-// @hydro-local draw_panel_divider dx i32 wingull_core.hydro 3543 1 0 0 4 6
-// @hydro-local draw_panel_divider w i32 wingull_core.hydro 3544 1 1 0 4 6
-// @hydro-local draw_panel_divider r ui.Rect wingull_core.hydro 3546 0 0 24 16 2
-// @loc wingull_core.hydro:3542
+// @hydro-local draw_panel_divider s *blit.BlitSurface wingull_core.hydro 3550 1 2 0 8 7
+// @hydro-local draw_panel_divider card_x_px i32 wingull_core.hydro 3550 1 3 0 4 7
+// @hydro-local draw_panel_divider card_w_px i32 wingull_core.hydro 3550 1 4 0 4 7
+// @hydro-local draw_panel_divider y_px i32 wingull_core.hydro 3550 0 0 0 4 3
+// @hydro-local draw_panel_divider q u32 wingull_core.hydro 3550 0 0 8 4 3
+// @hydro-local draw_panel_divider div_c u32 wingull_core.hydro 3550 0 0 16 4 3
+// @hydro-local draw_panel_divider dx i32 wingull_core.hydro 3551 1 0 0 4 6
+// @hydro-local draw_panel_divider w i32 wingull_core.hydro 3552 1 1 0 4 6
+// @hydro-local draw_panel_divider r ui.Rect wingull_core.hydro 3554 0 0 24 16 2
+// @loc wingull_core.hydro:3550
 align 4
 draw_panel_divider:
     do
@@ -18562,14 +18620,14 @@ draw_panel_divider:
             t0 := a3
             t0 = sext32(t0)
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:3543
+        // @loc wingull_core.hydro:3551
             a0 = 14
             a1 = mem64[stack + frame.l4]
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             r_s0 := t0
-        // @loc wingull_core.hydro:3544
+        // @loc wingull_core.hydro:3552
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -18580,11 +18638,11 @@ draw_panel_divider:
             t0 -= t1
             t0 = sext32(t0)
             r_s1 := t0
-        // @loc wingull_core.hydro:3545
+        // @loc wingull_core.hydro:3553
             if r_s1 <=s 0 then
             goto .ret
             end
-        // @loc wingull_core.hydro:3546
+        // @loc wingull_core.hydro:3554
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -18604,7 +18662,7 @@ draw_panel_divider:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3547
+        // @loc wingull_core.hydro:3555
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
@@ -18616,31 +18674,31 @@ draw_panel_divider:
         ret
     end
 
-// @hydro-local draw_switch st const*PanelState wingull_core.hydro 3550 1 1 0 8 7
-// @hydro-local draw_switch s *blit.BlitSurface wingull_core.hydro 3550 1 4 0 8 7
-// @hydro-local draw_switch xy_packed u64 wingull_core.hydro 3550 0 0 0 8 3
-// @hydro-local draw_switch knob_q16 u32 wingull_core.hydro 3550 1 2 0 4 7
-// @hydro-local draw_switch track_off u32 wingull_core.hydro 3550 0 0 8 4 3
-// @hydro-local draw_switch accent500 u32 wingull_core.hydro 3550 0 0 16 4 3
-// @hydro-local draw_switch q u32 wingull_core.hydro 3551 1 0 0 4 6
-// @hydro-local draw_switch x_pt i32 wingull_core.hydro 3552 0 0 24 4 2
-// @hydro-local draw_switch y_pt i32 wingull_core.hydro 3553 0 0 32 4 2
-// @hydro-local draw_switch sw_c u32 wingull_core.hydro 3554 0 0 40 4 2
-// @hydro-local draw_switch tx i32 wingull_core.hydro 3561 0 0 48 4 2
-// @hydro-local draw_switch ty i32 wingull_core.hydro 3562 0 0 56 4 2
-// @hydro-local draw_switch tw i32 wingull_core.hydro 3563 0 0 64 4 2
-// @hydro-local draw_switch th i32 wingull_core.hydro 3564 0 0 72 4 2
-// @hydro-local draw_switch trad i32 wingull_core.hydro 3565 0 0 80 4 2
-// @hydro-local draw_switch r ui.Rect wingull_core.hydro 3566 0 0 88 16 2
-// @hydro-local draw_switch sw_st ui.RecessedStyle wingull_core.hydro 3567 0 0 104 20 2
-// @hydro-local draw_switch kx0 i32 wingull_core.hydro 3576 0 0 128 4 2
-// @hydro-local draw_switch kx1 i32 wingull_core.hydro 3577 0 0 136 4 2
-// @hydro-local draw_switch kx i32 wingull_core.hydro 3578 0 0 144 4 2
-// @hydro-local draw_switch ky i32 wingull_core.hydro 3579 0 0 152 4 2
-// @hydro-local draw_switch ksz i32 wingull_core.hydro 3580 1 3 0 4 6
-// @hydro-local draw_switch krad i32 wingull_core.hydro 3581 0 0 160 4 2
-// @hydro-local draw_switch ksh effects.ShadowSpec wingull_core.hydro 3582 0 0 168 32 2
-// @loc wingull_core.hydro:3550
+// @hydro-local draw_switch st const*PanelState wingull_core.hydro 3558 1 1 0 8 7
+// @hydro-local draw_switch s *blit.BlitSurface wingull_core.hydro 3558 1 4 0 8 7
+// @hydro-local draw_switch xy_packed u64 wingull_core.hydro 3558 0 0 0 8 3
+// @hydro-local draw_switch knob_q16 u32 wingull_core.hydro 3558 1 2 0 4 7
+// @hydro-local draw_switch track_off u32 wingull_core.hydro 3558 0 0 8 4 3
+// @hydro-local draw_switch accent500 u32 wingull_core.hydro 3558 0 0 16 4 3
+// @hydro-local draw_switch q u32 wingull_core.hydro 3559 1 0 0 4 6
+// @hydro-local draw_switch x_pt i32 wingull_core.hydro 3560 0 0 24 4 2
+// @hydro-local draw_switch y_pt i32 wingull_core.hydro 3561 0 0 32 4 2
+// @hydro-local draw_switch sw_c u32 wingull_core.hydro 3562 0 0 40 4 2
+// @hydro-local draw_switch tx i32 wingull_core.hydro 3569 0 0 48 4 2
+// @hydro-local draw_switch ty i32 wingull_core.hydro 3570 0 0 56 4 2
+// @hydro-local draw_switch tw i32 wingull_core.hydro 3571 0 0 64 4 2
+// @hydro-local draw_switch th i32 wingull_core.hydro 3572 0 0 72 4 2
+// @hydro-local draw_switch trad i32 wingull_core.hydro 3573 0 0 80 4 2
+// @hydro-local draw_switch r ui.Rect wingull_core.hydro 3574 0 0 88 16 2
+// @hydro-local draw_switch sw_st ui.RecessedStyle wingull_core.hydro 3575 0 0 104 20 2
+// @hydro-local draw_switch kx0 i32 wingull_core.hydro 3584 0 0 128 4 2
+// @hydro-local draw_switch kx1 i32 wingull_core.hydro 3585 0 0 136 4 2
+// @hydro-local draw_switch kx i32 wingull_core.hydro 3586 0 0 144 4 2
+// @hydro-local draw_switch ky i32 wingull_core.hydro 3587 0 0 152 4 2
+// @hydro-local draw_switch ksz i32 wingull_core.hydro 3588 1 3 0 4 6
+// @hydro-local draw_switch krad i32 wingull_core.hydro 3589 0 0 160 4 2
+// @hydro-local draw_switch ksh effects.ShadowSpec wingull_core.hydro 3590 0 0 168 32 2
+// @loc wingull_core.hydro:3558
 align 4
 draw_switch:
     do
@@ -18669,35 +18727,35 @@ draw_switch:
             mem64[stack + frame.l2] = a2
             r_s2 := a3
             r_s2:32 := r_s2:32
-        // @loc wingull_core.hydro:3551
+        // @loc wingull_core.hydro:3559
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:3552
+        // @loc wingull_core.hydro:3560
             t0 = mem64[stack + frame.l2]
             t0 >>= 32
             movi @t1, 4294967295
             t0 &= t1
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:3553
+        // @loc wingull_core.hydro:3561
             t0 = mem64[stack + frame.l2]
             movi @t1, 4294967295
             t0 &= t1
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:3554
+        // @loc wingull_core.hydro:3562
             t0 = mem64[stack + frame.l4]
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:3555
+        // @loc wingull_core.hydro:3563
             movi @t0, 65536
             if r_s2 >=u t0 then
-        // @loc wingull_core.hydro:3556
+        // @loc wingull_core.hydro:3564
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l9] = t0
             else
-        // @loc wingull_core.hydro:3557
+        // @loc wingull_core.hydro:3565
             if r_s2 >u 0 then
-        // @loc wingull_core.hydro:3558
+        // @loc wingull_core.hydro:3566
             a0 = mem64[stack + frame.l4]
             a1 = mem64[stack + frame.l5]
             a2 := r_s2
@@ -18707,42 +18765,42 @@ draw_switch:
             mem64[stack + frame.l9] = t0
             end
             end
-        // @loc wingull_core.hydro:3561
+        // @loc wingull_core.hydro:3569
             a0 = mem64[stack + frame.l7]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:3562
+        // @loc wingull_core.hydro:3570
             a0 = mem64[stack + frame.l8]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:3563
+        // @loc wingull_core.hydro:3571
             a0 = 44
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:3564
+        // @loc wingull_core.hydro:3572
             a0 = 24
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:3565
+        // @loc wingull_core.hydro:3573
             a0 = 12
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:3566
+        // @loc wingull_core.hydro:3574
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l10]
@@ -18760,7 +18818,7 @@ draw_switch:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3567
+        // @loc wingull_core.hydro:3575
             addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l14]
@@ -18792,14 +18850,14 @@ draw_switch:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3574
+        // @loc wingull_core.hydro:3582
             a0 := r_s4
             addr_stack @t0, frame.l15
             a1 := t0
             addr_stack @t0, frame.l16
             a2 := t0
             invoke ui.draw_recessed_box
-        // @loc wingull_core.hydro:3576
+        // @loc wingull_core.hydro:3584
             t0 = mem64[stack + frame.l7]
             t0 += 2
             t0 = sext32(t0)
@@ -18809,7 +18867,7 @@ draw_switch:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:3577
+        // @loc wingull_core.hydro:3585
             t0 = mem64[stack + frame.l7]
             t0 += 22
             t0 = sext32(t0)
@@ -18819,7 +18877,7 @@ draw_switch:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:3578
+        // @loc wingull_core.hydro:3586
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
             a2 := r_s2
@@ -18827,7 +18885,7 @@ draw_switch:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:3579
+        // @loc wingull_core.hydro:3587
             t0 = mem64[stack + frame.l8]
             t0 += 2
             t0 = sext32(t0)
@@ -18837,21 +18895,21 @@ draw_switch:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:3580
+        // @loc wingull_core.hydro:3588
             a0 = 20
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:3581
+        // @loc wingull_core.hydro:3589
             a0 = 10
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:3582
+        // @loc wingull_core.hydro:3590
             addr_stack @t0, frame.l23
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l19]
@@ -18906,12 +18964,12 @@ draw_switch:
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3592
+        // @loc wingull_core.hydro:3600
             a0 := r_s4
             addr_stack @t0, frame.l23
             a1 := t0
             invoke effects.draw_elevation_shadow
-        // @loc wingull_core.hydro:3593
+        // @loc wingull_core.hydro:3601
             addr_stack @t0, frame.l15
             a0 := t0
             a1 = mem64[stack + frame.l19]
@@ -18926,7 +18984,7 @@ draw_switch:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3594
+        // @loc wingull_core.hydro:3602
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l15
@@ -18973,98 +19031,101 @@ draw_switch:
         ret
     end
 
-// @hydro-local render_launcher_card st const*PanelState wingull_core.hydro 3604 1 1 0 8 7
-// @hydro-local render_launcher_card env const*ui.RenderEnv wingull_core.hydro 3604 1 2 0 8 7
-// @hydro-local render_launcher_card y_off_pt i32 wingull_core.hydro 3604 0 0 0 4 3
-// @hydro-local render_launcher_card q u32 wingull_core.hydro 3605 1 0 0 4 6
-// @hydro-local render_launcher_card tq u32 wingull_core.hydro 3606 0 0 8 4 2
-// @hydro-local render_launcher_card ly0 i32 wingull_core.hydro 3607 0 0 16 4 2
-// @hydro-local render_launcher_card accent500 u32 wingull_core.hydro 3608 0 0 24 4 2
-// @hydro-local render_launcher_card pal ui.PopoverPalette wingull_core.hydro 3609 0 0 32 64 2
-// @hydro-local render_launcher_card r ui.Rect wingull_core.hydro 3612 0 0 96 16 2
-// @hydro-local render_launcher_card ts ui.TextStyle wingull_core.hydro 3613 0 0 112 20 2
-// @hydro-local render_launcher_card vx i32 wingull_core.hydro 3618 0 0 136 4 2
-// @hydro-local render_launcher_card vy i32 wingull_core.hydro 3619 0 0 144 4 2
-// @hydro-local render_launcher_card gc u32 wingull_core.hydro 3637 0 0 152 4 2
-// @hydro-local render_launcher_card lc u32 wingull_core.hydro 3638 0 0 160 4 2
-// @hydro-local render_launcher_card on_acc u32 wingull_core.hydro 3639 0 0 168 4 2
-// @hydro-local render_launcher_card sx i32 wingull_core.hydro 3647 0 0 176 4 2
-// @hydro-local render_launcher_card sy i32 wingull_core.hydro 3648 0 0 184 4 2
-// @hydro-local render_launcher_card sw i32 wingull_core.hydro 3649 0 0 192 4 2
-// @hydro-local render_launcher_card sh i32 wingull_core.hydro 3650 0 0 200 4 2
-// @hydro-local render_launcher_card ring_px i32 wingull_core.hydro 3651 0 0 208 4 2
-// @hydro-local render_launcher_card focus_ring_c u32 wingull_core.hydro 3652 0 0 216 4 2
-// @hydro-local render_launcher_card entry_inset u32 wingull_core.hydro 3653 0 0 224 4 2
-// @hydro-local render_launcher_card entry_st ui.RecessedStyle wingull_core.hydro 3657 0 0 232 20 2
-// @hydro-local render_launcher_card tx_px i32 wingull_core.hydro 3669 0 0 256 4 2
-// @hydro-local render_launcher_card text_w i32 wingull_core.hydro 3670 0 0 264 4 2
-// @hydro-local render_launcher_card caret_x i32 wingull_core.hydro 3678 0 0 272 4 2
-// @hydro-local render_launcher_card ppem_q6 u32 wingull_core.hydro 3684 0 0 280 4 2
-// @hydro-local render_launcher_card dp font.DrawParams wingull_core.hydro 3685 0 0 288 32 2
-// @hydro-local render_launcher_card tw_px i32 wingull_core.hydro 3690 0 0 320 4 2
-// @hydro-local render_launcher_card clx i32 wingull_core.hydro 3695 0 0 328 4 2
-// @hydro-local render_launcher_card cly i32 wingull_core.hydro 3696 0 0 336 4 2
-// @hydro-local render_launcher_card cl_bg u32 wingull_core.hydro 3697 0 0 344 4 2
-// @hydro-local render_launcher_card caret_pad i32 wingull_core.hydro 3709 0 0 352 4 2
-// @hydro-local render_launcher_card gx0 i32 wingull_core.hydro 3714 0 0 360 4 2
-// @hydro-local render_launcher_card gy0 i32 wingull_core.hydro 3715 0 0 368 4 2
-// @hydro-local render_launcher_card page_start u32 wingull_core.hydro 3716 0 0 376 4 2
-// @hydro-local render_launcher_card vis u32 wingull_core.hydro 3717 1 4 0 4 6
-// @hydro-local render_launcher_card i u32 wingull_core.hydro 3722 0 0 384 4 0
-// @hydro-local render_launcher_card slot u32 wingull_core.hydro 3725 0 0 392 4 2
-// @hydro-local render_launcher_card row i32 wingull_core.hydro 3726 0 0 400 4 2
-// @hydro-local render_launcher_card col i32 wingull_core.hydro 3727 0 0 408 4 2
-// @hydro-local render_launcher_card tx i32 wingull_core.hydro 3728 0 0 416 4 2
-// @hydro-local render_launcher_card ty i32 wingull_core.hydro 3729 0 0 424 4 2
-// @hydro-local render_launcher_card is_sel bool wingull_core.hydro 3730 0 0 432 1 2
-// @hydro-local render_launcher_card ent const*proto.AppCatalogEntry wingull_core.hydro 3735 0 0 440 8 2
-// @hydro-local render_launcher_card pages u32 wingull_core.hydro 3757 0 0 448 4 2
-// @hydro-local render_launcher_card px0 i32 wingull_core.hydro 3759 0 0 456 4 2
-// @hydro-local render_launcher_card pi u32 wingull_core.hydro 3760 0 0 464 4 0
-// @hydro-local render_launcher_card dc u32 wingull_core.hydro 3761 0 0 472 4 2
-// @hydro-local render_launcher_card card_x_px i32 wingull_core.hydro 3772 0 0 480 4 2
-// @hydro-local render_launcher_card card_w_px i32 wingull_core.hydro 3773 0 0 488 4 2
-// @hydro-local render_launcher_card div_x_px i32 wingull_core.hydro 3774 0 0 496 4 2
-// @hydro-local render_launcher_card div_w_px i32 wingull_core.hydro 3775 0 0 504 4 2
-// @hydro-local render_launcher_card searching bool wingull_core.hydro 3779 0 0 512 1 2
-// @hydro-local render_launcher_card cat_strip_x i32 wingull_core.hydro 3780 0 0 520 4 2
-// @hydro-local render_launcher_card cat_strip_w i32 wingull_core.hydro 3781 0 0 528 4 2
-// @hydro-local render_launcher_card ci u32 wingull_core.hydro 3783 1 3 0 4 4
-// @hydro-local render_launcher_card cy i32 wingull_core.hydro 3784 0 0 536 4 2
-// @hydro-local render_launcher_card c_act bool wingull_core.hydro 3785 0 0 544 1 2
-// @hydro-local render_launcher_card c_hov bool wingull_core.hydro 3786 0 0 552 1 2
-// @hydro-local render_launcher_card total_f u32 wingull_core.hydro 3811 0 0 560 4 2
-// @hydro-local render_launcher_card row_w i32 wingull_core.hydro 3812 0 0 568 4 2
-// @hydro-local render_launcher_card pos_q8 i32 wingull_core.hydro 3813 0 0 576 4 2
-// @hydro-local render_launcher_card scr_off u32 wingull_core.hydro 3815 0 0 584 4 2
-// @hydro-local render_launcher_card frac_q8 i32 wingull_core.hydro 3816 0 0 592 4 2
-// @hydro-local render_launcher_card row_h_px i32 wingull_core.hydro 3817 0 0 600 4 2
-// @hydro-local render_launcher_card frac_px i32 wingull_core.hydro 3818 0 0 608 4 2
-// @hydro-local render_launcher_card list_y0_px i32 wingull_core.hydro 3819 0 0 616 4 2
-// @hydro-local render_launcher_card list_y1_px i32 wingull_core.hydro 3820 0 0 624 4 2
-// @hydro-local render_launcher_card s *blit.BlitSurface wingull_core.hydro 3823 0 0 632 8 2
-// @hydro-local render_launcher_card old_cy0 i32 wingull_core.hydro 3824 0 0 640 4 2
-// @hydro-local render_launcher_card old_cy1 i32 wingull_core.hydro 3825 0 0 648 4 2
-// @hydro-local render_launcher_card max_draw i32 wingull_core.hydro 3829 0 0 656 4 2
-// @hydro-local render_launcher_card vis u32 wingull_core.hydro 3831 0 0 664 4 2
-// @hydro-local render_launcher_card drawn i32 wingull_core.hydro 3832 0 0 672 4 2
-// @hydro-local render_launcher_card i u32 wingull_core.hydro 3833 0 0 680 4 0
-// @hydro-local render_launcher_card ry_px i32 wingull_core.hydro 3837 0 0 688 4 2
-// @hydro-local render_launcher_card is_sel bool wingull_core.hydro 3838 0 0 696 1 2
-// @hydro-local render_launcher_card list_strip_x i32 wingull_core.hydro 3840 0 0 704 4 2
-// @hydro-local render_launcher_card list_strip_w i32 wingull_core.hydro 3841 0 0 712 4 2
-// @hydro-local render_launcher_card ent const*proto.AppCatalogEntry wingull_core.hydro 3846 0 0 720 8 2
-// @hydro-local render_launcher_card track_x i32 wingull_core.hydro 3873 0 0 728 4 2
-// @hydro-local render_launcher_card track_y i32 wingull_core.hydro 3874 0 0 736 4 2
-// @hydro-local render_launcher_card track_h i32 wingull_core.hydro 3875 0 0 744 4 2
-// @hydro-local render_launcher_card track_y_px i32 wingull_core.hydro 3876 0 0 752 4 2
-// @hydro-local render_launcher_card track_h_px i32 wingull_core.hydro 3877 0 0 760 4 2
-// @hydro-local render_launcher_card track_c u32 wingull_core.hydro 3878 0 0 768 4 2
-// @hydro-local render_launcher_card sb_spec motion.ScrollbarSpec wingull_core.hydro 3882 0 0 776 32 2
-// @hydro-local render_launcher_card thumb_y_px i32 wingull_core.hydro 3892 0 0 808 4 2
-// @hydro-local render_launcher_card thumb_h_px i32 wingull_core.hydro 3892 0 0 816 4 2
-// @hydro-local render_launcher_card thumb_c u32 wingull_core.hydro 3894 0 0 824 4 2
-// @loc wingull_core.hydro:3604
+// @hydro-local render_launcher_card st const*PanelState wingull_core.hydro 3612 1 1 0 8 7
+// @hydro-local render_launcher_card env const*ui.RenderEnv wingull_core.hydro 3612 1 2 0 8 7
+// @hydro-local render_launcher_card y_off_pt i32 wingull_core.hydro 3612 0 0 0 4 3
+// @hydro-local render_launcher_card q u32 wingull_core.hydro 3613 1 0 0 4 6
+// @hydro-local render_launcher_card tq u32 wingull_core.hydro 3614 0 0 8 4 2
+// @hydro-local render_launcher_card ly0 i32 wingull_core.hydro 3615 0 0 16 4 2
+// @hydro-local render_launcher_card accent500 u32 wingull_core.hydro 3616 0 0 24 4 2
+// @hydro-local render_launcher_card pal ui.PopoverPalette wingull_core.hydro 3617 0 0 32 64 2
+// @hydro-local render_launcher_card r ui.Rect wingull_core.hydro 3620 0 0 96 16 2
+// @hydro-local render_launcher_card ts ui.TextStyle wingull_core.hydro 3621 0 0 112 20 2
+// @hydro-local render_launcher_card card_r ui.Rect wingull_core.hydro 3625 0 0 136 16 2
+// @hydro-local render_launcher_card rad_px i32 wingull_core.hydro 3626 0 0 152 4 2
+// @hydro-local render_launcher_card clip_spec surf.CornerClipSpec wingull_core.hydro 3627 0 0 160 40 2
+// @hydro-local render_launcher_card vx i32 wingull_core.hydro 3631 0 0 200 4 2
+// @hydro-local render_launcher_card vy i32 wingull_core.hydro 3632 0 0 208 4 2
+// @hydro-local render_launcher_card gc u32 wingull_core.hydro 3650 0 0 216 4 2
+// @hydro-local render_launcher_card lc u32 wingull_core.hydro 3651 0 0 224 4 2
+// @hydro-local render_launcher_card on_acc u32 wingull_core.hydro 3652 0 0 232 4 2
+// @hydro-local render_launcher_card sx i32 wingull_core.hydro 3660 0 0 240 4 2
+// @hydro-local render_launcher_card sy i32 wingull_core.hydro 3661 0 0 248 4 2
+// @hydro-local render_launcher_card sw i32 wingull_core.hydro 3662 0 0 256 4 2
+// @hydro-local render_launcher_card sh i32 wingull_core.hydro 3663 0 0 264 4 2
+// @hydro-local render_launcher_card ring_px i32 wingull_core.hydro 3664 0 0 272 4 2
+// @hydro-local render_launcher_card focus_ring_c u32 wingull_core.hydro 3665 0 0 280 4 2
+// @hydro-local render_launcher_card entry_inset u32 wingull_core.hydro 3666 0 0 288 4 2
+// @hydro-local render_launcher_card entry_st ui.RecessedStyle wingull_core.hydro 3670 0 0 296 20 2
+// @hydro-local render_launcher_card tx_px i32 wingull_core.hydro 3682 0 0 320 4 2
+// @hydro-local render_launcher_card text_w i32 wingull_core.hydro 3683 0 0 328 4 2
+// @hydro-local render_launcher_card caret_x i32 wingull_core.hydro 3691 0 0 336 4 2
+// @hydro-local render_launcher_card ppem_q6 u32 wingull_core.hydro 3697 0 0 344 4 2
+// @hydro-local render_launcher_card dp font.DrawParams wingull_core.hydro 3698 0 0 352 32 2
+// @hydro-local render_launcher_card tw_px i32 wingull_core.hydro 3703 0 0 384 4 2
+// @hydro-local render_launcher_card clx i32 wingull_core.hydro 3708 0 0 392 4 2
+// @hydro-local render_launcher_card cly i32 wingull_core.hydro 3709 0 0 400 4 2
+// @hydro-local render_launcher_card cl_bg u32 wingull_core.hydro 3710 0 0 408 4 2
+// @hydro-local render_launcher_card caret_pad i32 wingull_core.hydro 3722 0 0 416 4 2
+// @hydro-local render_launcher_card gx0 i32 wingull_core.hydro 3727 0 0 424 4 2
+// @hydro-local render_launcher_card gy0 i32 wingull_core.hydro 3728 0 0 432 4 2
+// @hydro-local render_launcher_card page_start u32 wingull_core.hydro 3729 0 0 440 4 2
+// @hydro-local render_launcher_card vis u32 wingull_core.hydro 3730 1 4 0 4 6
+// @hydro-local render_launcher_card i u32 wingull_core.hydro 3735 0 0 448 4 0
+// @hydro-local render_launcher_card slot u32 wingull_core.hydro 3738 0 0 456 4 2
+// @hydro-local render_launcher_card row i32 wingull_core.hydro 3739 0 0 464 4 2
+// @hydro-local render_launcher_card col i32 wingull_core.hydro 3740 0 0 472 4 2
+// @hydro-local render_launcher_card tx i32 wingull_core.hydro 3741 0 0 480 4 2
+// @hydro-local render_launcher_card ty i32 wingull_core.hydro 3742 0 0 488 4 2
+// @hydro-local render_launcher_card is_sel bool wingull_core.hydro 3743 0 0 496 1 2
+// @hydro-local render_launcher_card ent const*proto.AppCatalogEntry wingull_core.hydro 3748 0 0 504 8 2
+// @hydro-local render_launcher_card pages u32 wingull_core.hydro 3770 0 0 512 4 2
+// @hydro-local render_launcher_card px0 i32 wingull_core.hydro 3772 0 0 520 4 2
+// @hydro-local render_launcher_card pi u32 wingull_core.hydro 3773 0 0 528 4 0
+// @hydro-local render_launcher_card dc u32 wingull_core.hydro 3774 0 0 536 4 2
+// @hydro-local render_launcher_card card_x_px i32 wingull_core.hydro 3785 0 0 544 4 2
+// @hydro-local render_launcher_card card_w_px i32 wingull_core.hydro 3786 0 0 552 4 2
+// @hydro-local render_launcher_card div_x_px i32 wingull_core.hydro 3787 0 0 560 4 2
+// @hydro-local render_launcher_card div_w_px i32 wingull_core.hydro 3788 0 0 568 4 2
+// @hydro-local render_launcher_card searching bool wingull_core.hydro 3792 0 0 576 1 2
+// @hydro-local render_launcher_card cat_strip_x i32 wingull_core.hydro 3793 0 0 584 4 2
+// @hydro-local render_launcher_card cat_strip_w i32 wingull_core.hydro 3794 0 0 592 4 2
+// @hydro-local render_launcher_card ci u32 wingull_core.hydro 3796 1 3 0 4 4
+// @hydro-local render_launcher_card cy i32 wingull_core.hydro 3797 0 0 600 4 2
+// @hydro-local render_launcher_card c_act bool wingull_core.hydro 3798 0 0 608 1 2
+// @hydro-local render_launcher_card c_hov bool wingull_core.hydro 3799 0 0 616 1 2
+// @hydro-local render_launcher_card total_f u32 wingull_core.hydro 3824 0 0 624 4 2
+// @hydro-local render_launcher_card row_w i32 wingull_core.hydro 3825 0 0 632 4 2
+// @hydro-local render_launcher_card pos_q8 i32 wingull_core.hydro 3826 0 0 640 4 2
+// @hydro-local render_launcher_card scr_off u32 wingull_core.hydro 3828 0 0 648 4 2
+// @hydro-local render_launcher_card frac_q8 i32 wingull_core.hydro 3829 0 0 656 4 2
+// @hydro-local render_launcher_card row_h_px i32 wingull_core.hydro 3830 0 0 664 4 2
+// @hydro-local render_launcher_card frac_px i32 wingull_core.hydro 3831 0 0 672 4 2
+// @hydro-local render_launcher_card list_y0_px i32 wingull_core.hydro 3832 0 0 680 4 2
+// @hydro-local render_launcher_card list_y1_px i32 wingull_core.hydro 3833 0 0 688 4 2
+// @hydro-local render_launcher_card s *blit.BlitSurface wingull_core.hydro 3836 0 0 696 8 2
+// @hydro-local render_launcher_card old_cy0 i32 wingull_core.hydro 3837 0 0 704 4 2
+// @hydro-local render_launcher_card old_cy1 i32 wingull_core.hydro 3838 0 0 712 4 2
+// @hydro-local render_launcher_card max_draw i32 wingull_core.hydro 3842 0 0 720 4 2
+// @hydro-local render_launcher_card vis u32 wingull_core.hydro 3844 0 0 728 4 2
+// @hydro-local render_launcher_card drawn i32 wingull_core.hydro 3845 0 0 736 4 2
+// @hydro-local render_launcher_card i u32 wingull_core.hydro 3846 0 0 744 4 0
+// @hydro-local render_launcher_card ry_px i32 wingull_core.hydro 3850 0 0 752 4 2
+// @hydro-local render_launcher_card is_sel bool wingull_core.hydro 3851 0 0 760 1 2
+// @hydro-local render_launcher_card list_strip_x i32 wingull_core.hydro 3853 0 0 768 4 2
+// @hydro-local render_launcher_card list_strip_w i32 wingull_core.hydro 3854 0 0 776 4 2
+// @hydro-local render_launcher_card ent const*proto.AppCatalogEntry wingull_core.hydro 3859 0 0 784 8 2
+// @hydro-local render_launcher_card track_x i32 wingull_core.hydro 3886 0 0 792 4 2
+// @hydro-local render_launcher_card track_y i32 wingull_core.hydro 3887 0 0 800 4 2
+// @hydro-local render_launcher_card track_h i32 wingull_core.hydro 3888 0 0 808 4 2
+// @hydro-local render_launcher_card track_y_px i32 wingull_core.hydro 3889 0 0 816 4 2
+// @hydro-local render_launcher_card track_h_px i32 wingull_core.hydro 3890 0 0 824 4 2
+// @hydro-local render_launcher_card track_c u32 wingull_core.hydro 3891 0 0 832 4 2
+// @hydro-local render_launcher_card sb_spec motion.ScrollbarSpec wingull_core.hydro 3895 0 0 840 32 2
+// @hydro-local render_launcher_card thumb_y_px i32 wingull_core.hydro 3905 0 0 872 4 2
+// @hydro-local render_launcher_card thumb_h_px i32 wingull_core.hydro 3905 0 0 880 4 2
+// @hydro-local render_launcher_card thumb_c u32 wingull_core.hydro 3907 0 0 888 4 2
+// @loc wingull_core.hydro:3612
 align 4
 render_launcher_card:
     do
@@ -19072,16 +19133,16 @@ render_launcher_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u64, l6: u64, l7: u8[64], l8: u8[16], l9: u8[24], l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u8[24], l23: u64, l24: u64, l25: u64, l26: u64, l27: u8[32], l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l57: u64, l58: u64, l59: u64, l60: u64, l61: u64, l62: u64, l63: u64, l64: u64, l65: u64, l66: u64, l67: u64, l68: u64, l69: u64, l70: u64, l71: u64, l72: u64, l73: u64, l74: u64, l75: u64, l76: u64, l77: u64, l78: u64, l79: u64, l80: u64, l81: u64, l82: u64, l83: u64, l84: u64, l85: u64, l86: u64, l87: u8[32], l88: u64, l89: u64, l90: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u64, l6: u64, l7: u8[64], l8: u8[16], l9: u8[24], l10: u8[16], l11: u64, l12: u8[40], l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u8[24], l26: u64, l27: u64, l28: u64, l29: u64, l30: u8[32], l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l56: u64, l57: u64, l58: u64, l60: u64, l61: u64, l62: u64, l63: u64, l64: u64, l65: u64, l66: u64, l67: u64, l68: u64, l69: u64, l70: u64, l71: u64, l72: u64, l73: u64, l74: u64, l75: u64, l76: u64, l77: u64, l78: u64, l79: u64, l80: u64, l81: u64, l82: u64, l83: u64, l84: u64, l85: u64, l86: u64, l87: u64, l88: u64, l89: u64, l90: u8[32], l91: u64, l92: u64, l93: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
             r_s1 := a0
             r_s2 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:3605
+        // @loc wingull_core.hydro:3613
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:3606
+        // @loc wingull_core.hydro:3614
             a0 := r_s0
             t0 = mem32[r_s1 + 84]
             a1 := t0
@@ -19089,13 +19150,13 @@ render_launcher_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:3607
+        // @loc wingull_core.hydro:3615
             t0 = 34
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:3608
+        // @loc wingull_core.hydro:3616
             a0 := r_s1
             t0 = 2
             t0:32 := t0:32
@@ -19104,14 +19165,14 @@ render_launcher_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:3609
-        // @loc wingull_core.hydro:3610
+        // @loc wingull_core.hydro:3617
+        // @loc wingull_core.hydro:3618
             a0 := r_s1
             addr_stack @t0, frame.l7
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:3612
-        // @loc wingull_core.hydro:3613
+        // @loc wingull_core.hydro:3620
+        // @loc wingull_core.hydro:3621
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -19123,7 +19184,7 @@ render_launcher_card:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3615
+        // @loc wingull_core.hydro:3623
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -19165,26 +19226,76 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:3618
+        // @loc wingull_core.hydro:3625
+            addr_stack @t0, frame.l10
+            mem64[stack + frame.e0] = t0
+            a0 = 8
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            a0 = mem64[stack + frame.l5]
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
+            a0 = 560
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            a0 = 388
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+        // @loc wingull_core.hydro:3626
+            a0 = 8
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.l11] = t0
+        // @loc wingull_core.hydro:3627
+        // @loc wingull_core.hydro:3628
+            a0 := r_s2
+            addr_stack @t0, frame.l10
+            a1 := t0
+            a2 = mem64[stack + frame.l11]
+            addr_stack @t0, frame.l12
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:3631
             t0 = 8
             t0 += 14
             t0 = sext32(t0)
-            mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:3619
+            mem64[stack + frame.l13] = t0
+        // @loc wingull_core.hydro:3632
             t0 = mem64[stack + frame.l5]
             t0 += 12
             t0 = sext32(t0)
-            mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:3620
+            mem64[stack + frame.l14] = t0
+        // @loc wingull_core.hydro:3633
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l10]
+            a0 = mem64[stack + frame.l13]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l11]
+            a0 = mem64[stack + frame.l14]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -19213,7 +19324,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3621
+        // @loc wingull_core.hydro:3634
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
@@ -19251,13 +19362,13 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:3622
+        // @loc wingull_core.hydro:3635
             t0 = mem32[r_s1 + 128]
             if t0 == 0 then
-        // @loc wingull_core.hydro:3623
+        // @loc wingull_core.hydro:3636
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l10]
+            t0 = mem64[stack + frame.l13]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -19266,7 +19377,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l11]
+            t0 = mem64[stack + frame.l14]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -19298,7 +19409,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3624
+        // @loc wingull_core.hydro:3637
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
@@ -19315,13 +19426,13 @@ render_launcher_card:
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:3625
+        // @loc wingull_core.hydro:3638
             t0 = smem32[r_s1 + 48]
             if t0 == 11 then
-        // @loc wingull_core.hydro:3626
+        // @loc wingull_core.hydro:3639
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l10]
+            t0 = mem64[stack + frame.l13]
             t0 += 30
             t0 = sext32(t0)
             a0 := t0
@@ -19330,7 +19441,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l11]
+            t0 = mem64[stack + frame.l14]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -19362,7 +19473,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3627
+        // @loc wingull_core.hydro:3640
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
@@ -19382,13 +19493,13 @@ render_launcher_card:
             invoke ui.fill_box
             end
             else
-        // @loc wingull_core.hydro:3630
+        // @loc wingull_core.hydro:3643
             t0 = smem32[r_s1 + 48]
             if t0 == 10 then
-        // @loc wingull_core.hydro:3631
+        // @loc wingull_core.hydro:3644
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l10]
+            t0 = mem64[stack + frame.l13]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -19397,7 +19508,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l11]
+            t0 = mem64[stack + frame.l14]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -19429,7 +19540,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3632
+        // @loc wingull_core.hydro:3645
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
@@ -19448,10 +19559,10 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:3634
+        // @loc wingull_core.hydro:3647
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l10]
+            t0 = mem64[stack + frame.l13]
             t0 += 30
             t0 = sext32(t0)
             a0 := t0
@@ -19460,7 +19571,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l11]
+            t0 = mem64[stack + frame.l14]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -19492,7 +19603,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3635
+        // @loc wingull_core.hydro:3648
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
@@ -19510,33 +19621,33 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:3637
+        // @loc wingull_core.hydro:3650
             addr_stack @t0, frame.l7
             t0 = mem32[t0 + 20]
-            mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:3638
+            mem64[stack + frame.l15] = t0
+        // @loc wingull_core.hydro:3651
             addr_stack @t0, frame.l7
             t0 = mem32[t0 + 20]
-            mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:3639
+            mem64[stack + frame.l16] = t0
+        // @loc wingull_core.hydro:3652
             a0 = mem64[stack + frame.l6]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:3640
+            mem64[stack + frame.l17] = t0
+        // @loc wingull_core.hydro:3653
             t0 = mem32[r_s1 + 128]
             if t0 == 0 then
-            t0 = mem64[stack + frame.l14]
-            mem64[stack + frame.l12] = t0
+            t0 = mem64[stack + frame.l17]
+            mem64[stack + frame.l15] = t0
             else
-            t0 = mem64[stack + frame.l14]
-            mem64[stack + frame.l13] = t0
+            t0 = mem64[stack + frame.l17]
+            mem64[stack + frame.l16] = t0
             end
-        // @loc wingull_core.hydro:3641
+        // @loc wingull_core.hydro:3654
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l10]
+            t0 = mem64[stack + frame.l13]
             t0 += 7
             t0 = sext32(t0)
             a0 := t0
@@ -19545,7 +19656,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l11]
+            t0 = mem64[stack + frame.l14]
             t0 += 6
             t0 = sext32(t0)
             a0 := t0
@@ -19577,14 +19688,14 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3642
+        // @loc wingull_core.hydro:3655
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_15958
+            addr.near @t0, _hstr_16034
             a2 := t0
             a3 = 18
-            t0 = mem64[stack + frame.l12]
+            t0 = mem64[stack + frame.l15]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -19593,10 +19704,10 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:3643
+        // @loc wingull_core.hydro:3656
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l10]
+            t0 = mem64[stack + frame.l13]
             t0 += 37
             t0 = sext32(t0)
             a0 := t0
@@ -19605,7 +19716,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l11]
+            t0 = mem64[stack + frame.l14]
             t0 += 6
             t0 = sext32(t0)
             a0 := t0
@@ -19637,14 +19748,14 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3644
+        // @loc wingull_core.hydro:3657
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_15998
+            addr.near @t0, _hstr_16074
             a2 := t0
             a3 = 18
-            t0 = mem64[stack + frame.l13]
+            t0 = mem64[stack + frame.l16]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -19653,7 +19764,7 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:3647
+        // @loc wingull_core.hydro:3660
             t0 = 8
             t0 += 84
             t0 = sext32(t0)
@@ -19662,15 +19773,15 @@ render_launcher_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:3648
-            a0 = mem64[stack + frame.l11]
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:3661
+            a0 = mem64[stack + frame.l14]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:3649
+            mem64[stack + frame.l19] = t0
+        // @loc wingull_core.hydro:3662
             t0 = 560
             t0 -= 98
             t0 = sext32(t0)
@@ -19679,22 +19790,22 @@ render_launcher_card:
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:3650
+            mem64[stack + frame.l20] = t0
+        // @loc wingull_core.hydro:3663
             a0 = 28
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:3651
+            mem64[stack + frame.l21] = t0
+        // @loc wingull_core.hydro:3664
             a0 = 2
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:3652
+            mem64[stack + frame.l22] = t0
+        // @loc wingull_core.hydro:3665
             movi @t0, 1426063360
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l6]
@@ -19703,31 +19814,31 @@ render_launcher_card:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             t0 |= t1
-            mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:3653
+            mem64[stack + frame.l23] = t0
+        // @loc wingull_core.hydro:3666
             a0 := r_s1
             movi @a1, 939524096
             movi @a2, 2013265920
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:3654
+            mem64[stack + frame.l24] = t0
+        // @loc wingull_core.hydro:3667
             addr_stack @t0, frame.l8
             a0 := t0
-            t0 = mem64[stack + frame.l15]
-            t1 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l18]
+            t1 = mem64[stack + frame.l22]
             t0 -= t1
             t0 = sext32(t0)
             a1 := t0
-            t0 = mem64[stack + frame.l16]
-            t1 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l19]
+            t1 = mem64[stack + frame.l22]
             t0 -= t1
             t0 = sext32(t0)
             a2 := t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l20]
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l22]
             t0 <<= 1
             t0 = sext32(t0)
             t1 := t0
@@ -19735,9 +19846,9 @@ render_launcher_card:
             t0 += t1
             t0 = sext32(t0)
             a3 := t0
-            t0 = mem64[stack + frame.l18]
+            t0 = mem64[stack + frame.l21]
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l22]
             t0 <<= 1
             t0 = sext32(t0)
             t1 := t0
@@ -19752,7 +19863,7 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3655
+        // @loc wingull_core.hydro:3668
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
@@ -19763,19 +19874,19 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l20]
+            t0 = mem64[stack + frame.l23]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:3656
+        // @loc wingull_core.hydro:3669
             addr_stack @t0, frame.l8
             a0 := t0
-            a1 = mem64[stack + frame.l15]
-            a2 = mem64[stack + frame.l16]
-            a3 = mem64[stack + frame.l17]
-            t0 = mem64[stack + frame.l18]
+            a1 = mem64[stack + frame.l18]
+            a2 = mem64[stack + frame.l19]
+            a3 = mem64[stack + frame.l20]
+            t0 = mem64[stack + frame.l21]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -19784,8 +19895,8 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3657
-            addr_stack @t0, frame.l22
+        // @loc wingull_core.hydro:3670
+            addr_stack @t0, frame.l25
             mem64[stack + frame.e0] = t0
             a0 = 5
             a1 := r_s0
@@ -19807,22 +19918,22 @@ render_launcher_card:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l21]
+            t0 = mem64[stack + frame.l24]
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3664
+        // @loc wingull_core.hydro:3677
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l8
             a1 := t0
-            addr_stack @t0, frame.l22
+            addr_stack @t0, frame.l25
             a2 := t0
             invoke ui.draw_recessed_box
-        // @loc wingull_core.hydro:3666
+        // @loc wingull_core.hydro:3679
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l18]
             mem64[stack + frame.e1] = t0
             a0 = 8
             a1 := r_s0
@@ -19834,7 +19945,7 @@ render_launcher_card:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l19]
             mem64[stack + frame.e2] = t0
             a0 = 6
             a1 := r_s0
@@ -19869,11 +19980,11 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3667
+        // @loc wingull_core.hydro:3680
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_16166
+            addr.near @t0, _hstr_16242
             a2 := t0
             a3 = 18
             addr_stack @t0, frame.l7
@@ -19886,8 +19997,8 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:3669
-            t0 = mem64[stack + frame.l15]
+        // @loc wingull_core.hydro:3682
+            t0 = mem64[stack + frame.l18]
             mem64[stack + frame.e0] = t0
             a0 = 28
             a1 := r_s0
@@ -19898,9 +20009,9 @@ render_launcher_card:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l23] = t0
-        // @loc wingull_core.hydro:3670
-            t0 = mem64[stack + frame.l17]
+            mem64[stack + frame.l26] = t0
+        // @loc wingull_core.hydro:3683
+            t0 = mem64[stack + frame.l20]
             mem64[stack + frame.e0] = t0
             a0 = 34
             a1 := r_s0
@@ -19911,12 +20022,12 @@ render_launcher_card:
             t0 = mem64[stack + frame.e0]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:3671
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:3684
             t0 = mem32[r_s1 + 148]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:3672
-            t0 = mem64[stack + frame.l17]
+        // @loc wingull_core.hydro:3685
+            t0 = mem64[stack + frame.l20]
             mem64[stack + frame.e0] = t0
             a0 = 58
             a1 := r_s0
@@ -19927,15 +20038,15 @@ render_launcher_card:
             t0 = mem64[stack + frame.e0]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l24] = t0
+            mem64[stack + frame.l27] = t0
             end
-        // @loc wingull_core.hydro:3674
+        // @loc wingull_core.hydro:3687
             addr_stack @t0, frame.l8
             a0 := t0
-            a1 = mem64[stack + frame.l23]
-            a2 = mem64[stack + frame.l16]
-            a3 = mem64[stack + frame.l24]
-            t0 = mem64[stack + frame.l18]
+            a1 = mem64[stack + frame.l26]
+            a2 = mem64[stack + frame.l19]
+            a3 = mem64[stack + frame.l27]
+            t0 = mem64[stack + frame.l21]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -19944,34 +20055,34 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3675
+        // @loc wingull_core.hydro:3688
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3676
+        // @loc wingull_core.hydro:3689
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3677
+        // @loc wingull_core.hydro:3690
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3678
-            t0 = mem64[stack + frame.l23]
-            mem64[stack + frame.l25] = t0
-        // @loc wingull_core.hydro:3679
+        // @loc wingull_core.hydro:3691
+            t0 = mem64[stack + frame.l26]
+            mem64[stack + frame.l28] = t0
+        // @loc wingull_core.hydro:3692
             t0 = mem32[r_s1 + 148]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:3680
+        // @loc wingull_core.hydro:3693
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -19979,7 +20090,7 @@ render_launcher_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3681
+        // @loc wingull_core.hydro:3694
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
@@ -20002,18 +20113,18 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:3683
+        // @loc wingull_core.hydro:3696
             t0 = mem64[r_s2 + 8]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3684
+        // @loc wingull_core.hydro:3697
             a0 = 13
             a1 = mem64[stack + frame.l4]
             invoke ui.ppem_q6
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:3685
-            addr_stack @t0, frame.l27
+            mem64[stack + frame.l29] = t0
+        // @loc wingull_core.hydro:3698
+            addr_stack @t0, frame.l30
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
@@ -20025,14 +20136,14 @@ render_launcher_card:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l26]
+            t0 = mem64[stack + frame.l29]
             t1 = mem64[stack + frame.e0]
             t1 += 4
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3690
+        // @loc wingull_core.hydro:3703
             t0 = mem64[r_s2 + 8]
             a0 := t0
-            addr_stack @t0, frame.l27
+            addr_stack @t0, frame.l30
             a1 := t0
             t0 := r_s1
             t1 = 4672
@@ -20050,17 +20161,17 @@ render_launcher_card:
             t0 += 63
             t0 = sext32(t0)
             t0 >>>= 6
-            mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:3691
-            t0 = mem64[stack + frame.l28]
-            t1 = mem64[stack + frame.l24]
+            mem64[stack + frame.l31] = t0
+        // @loc wingull_core.hydro:3704
+            t0 = mem64[stack + frame.l31]
+            t1 = mem64[stack + frame.l27]
             if t0 >s t1 then
-            t0 = mem64[stack + frame.l24]
-            mem64[stack + frame.l28] = t0
+            t0 = mem64[stack + frame.l27]
+            mem64[stack + frame.l31] = t0
             end
-        // @loc wingull_core.hydro:3692
-            t0 = mem64[stack + frame.l23]
-            t1 = mem64[stack + frame.l28]
+        // @loc wingull_core.hydro:3705
+            t0 = mem64[stack + frame.l26]
+            t1 = mem64[stack + frame.l31]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e0] = t0
@@ -20073,45 +20184,45 @@ render_launcher_card:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l25] = t0
+            mem64[stack + frame.l28] = t0
             end
-        // @loc wingull_core.hydro:3695
+        // @loc wingull_core.hydro:3708
             t0 = 8
             t0 += 560
             t0 = sext32(t0)
             t0 -= 36
             t0 = sext32(t0)
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:3696
-            t0 = mem64[stack + frame.l11]
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:3709
+            t0 = mem64[stack + frame.l14]
             t0 += 5
             t0 = sext32(t0)
-            mem64[stack + frame.l30] = t0
-        // @loc wingull_core.hydro:3697
+            mem64[stack + frame.l33] = t0
+        // @loc wingull_core.hydro:3710
             a0 := r_s1
             movi @a1, 4293125610
             movi @a2, 4282269246
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l31] = t0
-        // @loc wingull_core.hydro:3698
+            mem64[stack + frame.l34] = t0
+        // @loc wingull_core.hydro:3711
             t0 = smem32[r_s1 + 48]
             if t0 == 12 then
             addr_stack @t0, frame.l7
             t0 = mem32[t0 + 56]
-            mem64[stack + frame.l31] = t0
+            mem64[stack + frame.l34] = t0
             end
-        // @loc wingull_core.hydro:3699
+        // @loc wingull_core.hydro:3712
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l29]
+            a0 = mem64[stack + frame.l32]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l30]
+            a0 = mem64[stack + frame.l33]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -20140,7 +20251,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3700
+        // @loc wingull_core.hydro:3713
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
@@ -20151,16 +20262,16 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l31]
+            t0 = mem64[stack + frame.l34]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:3701
+        // @loc wingull_core.hydro:3714
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l29]
+            t0 = mem64[stack + frame.l32]
             t0 += 3
             t0 = sext32(t0)
             a0 := t0
@@ -20169,7 +20280,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l30]
+            t0 = mem64[stack + frame.l33]
             t0 += 3
             t0 = sext32(t0)
             a0 := t0
@@ -20201,11 +20312,11 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3702
+        // @loc wingull_core.hydro:3715
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            addr.near @t0, _hstr_16432
+            addr.near @t0, _hstr_16508
             a2 := t0
             a3 = 19
             addr_stack @t0, frame.l7
@@ -20219,7 +20330,7 @@ render_launcher_card:
             end
             invoke ui.draw_icon
             else
-        // @loc wingull_core.hydro:3704
+        // @loc wingull_core.hydro:3717
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -20227,13 +20338,13 @@ render_launcher_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3705
+        // @loc wingull_core.hydro:3718
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            addr.near @t0, _hstr_16451
+            addr.near @t0, _hstr_16527
             a3 := t0
             t0 = 14
             if_abi win64_x64
@@ -20245,20 +20356,20 @@ render_launcher_card:
             end
             invoke ui.draw_text
             end
-        // @loc wingull_core.hydro:3709
+        // @loc wingull_core.hydro:3722
             a0 = 6
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l32] = t0
-        // @loc wingull_core.hydro:3710
+            mem64[stack + frame.l35] = t0
+        // @loc wingull_core.hydro:3723
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l16]
-            t1 = mem64[stack + frame.l32]
+            t0 = mem64[stack + frame.l19]
+            t1 = mem64[stack + frame.l35]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
@@ -20268,9 +20379,9 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l18]
+            t0 = mem64[stack + frame.l21]
             mem64[stack + frame.e4] = t0
-            t0 = mem64[stack + frame.l32]
+            t0 = mem64[stack + frame.l35]
             t0 <<= 1
             t0 = sext32(t0)
             t1 := t0
@@ -20289,7 +20400,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3711
+        // @loc wingull_core.hydro:3724
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l8
@@ -20297,42 +20408,42 @@ render_launcher_card:
             a2 = 0
             a3 = mem64[stack + frame.l6]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:3713
+        // @loc wingull_core.hydro:3726
             t0 = mem32[r_s1 + 128]
             if t0 == 0 then
-        // @loc wingull_core.hydro:3714
+        // @loc wingull_core.hydro:3727
             t0 = 8
             t0 += 14
             t0 = sext32(t0)
-            mem64[stack + frame.l33] = t0
-        // @loc wingull_core.hydro:3715
+            mem64[stack + frame.l36] = t0
+        // @loc wingull_core.hydro:3728
             t0 = mem64[stack + frame.l5]
             t0 += 54
             t0 = sext32(t0)
-            mem64[stack + frame.l34] = t0
-        // @loc wingull_core.hydro:3716
+            mem64[stack + frame.l37] = t0
+        // @loc wingull_core.hydro:3729
             t0 = mem32[r_s1 + 136]
             t1 = 15
             t0 *= t1
             t0:32 := t0:32
-            mem64[stack + frame.l35] = t0
-        // @loc wingull_core.hydro:3717
+            mem64[stack + frame.l38] = t0
+        // @loc wingull_core.hydro:3730
             r_s4 = 0
-        // @loc wingull_core.hydro:3718
+        // @loc wingull_core.hydro:3731
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3719
+        // @loc wingull_core.hydro:3732
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3720
+        // @loc wingull_core.hydro:3733
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -20340,60 +20451,60 @@ render_launcher_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3721
+        // @loc wingull_core.hydro:3734
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3722
+        // @loc wingull_core.hydro:3735
             t0 = 0
-            mem64[stack + frame.l37] = t0
+            mem64[stack + frame.l40] = t0
             t0 = mem32[r_s1 + 208]
             mem64[stack + frame.e0] = t0
             .L520:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l40]
             if t0 >=u t1 then
                 goto .L522
             end
-        // @loc wingull_core.hydro:3723
+        // @loc wingull_core.hydro:3736
             a0 := r_s1
-            a1 = mem64[stack + frame.l37]
+            a1 = mem64[stack + frame.l40]
             invoke app_matches_filter
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3724
-            t0 = mem64[stack + frame.l35]
+        // @loc wingull_core.hydro:3737
+            t0 = mem64[stack + frame.l38]
             if r_s4 <u t0 then
                 goto .L523
             end
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l38]
             t0 += 15
             t0:32 := t0:32
             if r_s4 >=u t0 then
                 goto .L523
             end
-        // @loc wingull_core.hydro:3725
+        // @loc wingull_core.hydro:3738
             t0 := r_s4
-            t1 = mem64[stack + frame.l35]
+            t1 = mem64[stack + frame.l38]
             t0 -= t1
             t0:32 := t0:32
-            mem64[stack + frame.l38] = t0
-        // @loc wingull_core.hydro:3726
-            t0 = mem64[stack + frame.l38]
+            mem64[stack + frame.l41] = t0
+        // @loc wingull_core.hydro:3739
+            t0 = mem64[stack + frame.l41]
             a0 := t0
             a1 = 5
             invoke math.divide_unsigned_64
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l39] = t0
-        // @loc wingull_core.hydro:3727
-            t0 = mem64[stack + frame.l38]
+            mem64[stack + frame.l42] = t0
+        // @loc wingull_core.hydro:3740
+            t0 = mem64[stack + frame.l41]
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l39]
+            t0 = mem64[stack + frame.l42]
             t1 = 5
             t0 *= t1
             t0 = sext32(t0)
@@ -20401,11 +20512,11 @@ render_launcher_card:
             t0 = mem64[stack + frame.e1]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l40] = t0
-        // @loc wingull_core.hydro:3728
-            t0 = mem64[stack + frame.l33]
+            mem64[stack + frame.l43] = t0
+        // @loc wingull_core.hydro:3741
+            t0 = mem64[stack + frame.l36]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l40]
+            t0 = mem64[stack + frame.l43]
             t1 = 107
             t0 *= t1
             t0 = sext32(t0)
@@ -20413,11 +20524,11 @@ render_launcher_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l41] = t0
-        // @loc wingull_core.hydro:3729
-            t0 = mem64[stack + frame.l34]
+            mem64[stack + frame.l44] = t0
+        // @loc wingull_core.hydro:3742
+            t0 = mem64[stack + frame.l37]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l39]
+            t0 = mem64[stack + frame.l42]
             t1 = 102
             t0 *= t1
             t0 = sext32(t0)
@@ -20425,8 +20536,8 @@ render_launcher_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l42] = t0
-        // @loc wingull_core.hydro:3730
+            mem64[stack + frame.l45] = t0
+        // @loc wingull_core.hydro:3743
             t0 = smem32[r_s1 + 140]
             mem64[stack + frame.e1] = t0
             t0 := r_s4
@@ -20438,20 +20549,20 @@ render_launcher_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l43] = t0
-        // @loc wingull_core.hydro:3731
-            t0 = mem64[stack + frame.l43]
+            mem64[stack + frame.l46] = t0
+        // @loc wingull_core.hydro:3744
+            t0 = mem64[stack + frame.l46]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3732
+        // @loc wingull_core.hydro:3745
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l41]
+            a0 = mem64[stack + frame.l44]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l42]
+            a0 = mem64[stack + frame.l45]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -20480,7 +20591,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3733
+        // @loc wingull_core.hydro:3746
             t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l8
@@ -20525,19 +20636,19 @@ render_launcher_card:
             end
             invoke ui.draw_card
             end
-        // @loc wingull_core.hydro:3735
+        // @loc wingull_core.hydro:3748
             t0 = mem64[r_s1 + 224]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l40]
             t1 = 200
             t0 *= t1
             t1 = mem64[stack + frame.e1]
             t0 += t1
-            mem64[stack + frame.l44] = t0
-        // @loc wingull_core.hydro:3736
+            mem64[stack + frame.l47] = t0
+        // @loc wingull_core.hydro:3749
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l41]
+            t0 = mem64[stack + frame.l44]
             t0 += 26
             t0 = sext32(t0)
             a0 := t0
@@ -20546,7 +20657,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l42]
+            t0 = mem64[stack + frame.l45]
             t0 += 6
             t0 = sext32(t0)
             a0 := t0
@@ -20578,18 +20689,18 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3737
+        // @loc wingull_core.hydro:3750
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            t0 = mem64[stack + frame.l44]
+            t0 = mem64[stack + frame.l47]
             t0 += 112
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a2 := t0
-            t0 = mem64[stack + frame.l44]
+            t0 = mem64[stack + frame.l47]
             t0 = mem16[t0 + 6]
             a3 := t0
             addr_stack @t0, frame.l7
@@ -20602,10 +20713,10 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:3738
+        // @loc wingull_core.hydro:3751
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l41]
+            t0 = mem64[stack + frame.l44]
             t0 += 2
             t0 = sext32(t0)
             a0 := t0
@@ -20614,7 +20725,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l42]
+            t0 = mem64[stack + frame.l45]
             t0 += 62
             t0 = sext32(t0)
             a0 := t0
@@ -20646,20 +20757,20 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3739
+        // @loc wingull_core.hydro:3752
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            t0 = mem64[stack + frame.l44]
+            t0 = mem64[stack + frame.l47]
             t0 += 8
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a3 := t0
-            t0 = mem64[stack + frame.l44]
+            t0 = mem64[stack + frame.l47]
             t0 = mem16[t0]
             if_abi win64_x64
                 mov [rsp + 32], @t0
@@ -20670,34 +20781,34 @@ render_launcher_card:
             end
             invoke ui.draw_text_wrapped2
             .L523:
-        // @loc wingull_core.hydro:3741
+        // @loc wingull_core.hydro:3754
             r_s4 += 1
             r_s4:32 := r_s4:32
             end
             .L521:
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l40]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l37] = t0
+            mem64[stack + frame.l40] = t0
             goto .L520
             .L522:
-        // @loc wingull_core.hydro:3744
+        // @loc wingull_core.hydro:3757
             if r_s4 == 0 then
-        // @loc wingull_core.hydro:3745
+        // @loc wingull_core.hydro:3758
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3746
+        // @loc wingull_core.hydro:3759
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3747
+        // @loc wingull_core.hydro:3760
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -20705,14 +20816,14 @@ render_launcher_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3748
+        // @loc wingull_core.hydro:3761
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3749
+        // @loc wingull_core.hydro:3762
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
             a0 = 8
@@ -20753,16 +20864,16 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3750
+        // @loc wingull_core.hydro:3763
             t0 = mem32[r_s1 + 208]
             if t0 == 0 then
-        // @loc wingull_core.hydro:3751
+        // @loc wingull_core.hydro:3764
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            addr.near @t0, _hstr_16830
+            addr.near @t0, _hstr_16906
             a3 := t0
             t0 = 25
             if_abi win64_x64
@@ -20774,13 +20885,13 @@ render_launcher_card:
             end
             invoke ui.draw_text
             else
-        // @loc wingull_core.hydro:3753
+        // @loc wingull_core.hydro:3766
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            addr.near @t0, _hstr_16842
+            addr.near @t0, _hstr_16918
             a3 := t0
             t0 = 24
             if_abi win64_x64
@@ -20793,9 +20904,9 @@ render_launcher_card:
             invoke ui.draw_text
             end
             end
-        // @loc wingull_core.hydro:3756
+        // @loc wingull_core.hydro:3769
             if r_s4 >u 15 then
-        // @loc wingull_core.hydro:3757
+        // @loc wingull_core.hydro:3770
             t0 := r_s4
             t0 += 15
             t0:32 := t0:32
@@ -20807,19 +20918,19 @@ render_launcher_card:
             invoke math.divide_unsigned_64
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l45] = t0
-        // @loc wingull_core.hydro:3758
-            t0 = mem64[stack + frame.l45]
+            mem64[stack + frame.l48] = t0
+        // @loc wingull_core.hydro:3771
+            t0 = mem64[stack + frame.l48]
             if t0 >u 24 then
             t0 = 24
-            mem64[stack + frame.l45] = t0
+            mem64[stack + frame.l48] = t0
             end
-        // @loc wingull_core.hydro:3759
+        // @loc wingull_core.hydro:3772
             t0 = 8
             mem64[stack + frame.e0] = t0
             t0 = 560
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t0 = sext32(t0)
             t1 = 20
             t0 *= t1
@@ -20833,39 +20944,39 @@ render_launcher_card:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l46] = t0
-        // @loc wingull_core.hydro:3760
+            mem64[stack + frame.l49] = t0
+        // @loc wingull_core.hydro:3773
             t0 = 0
-            mem64[stack + frame.l47] = t0
-            t0 = mem64[stack + frame.l45]
+            mem64[stack + frame.l50] = t0
+            t0 = mem64[stack + frame.l48]
             mem64[stack + frame.e0] = t0
             .L524:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l47]
+            t0 = mem64[stack + frame.l50]
             if t0 >=u t1 then
                 goto .L526
             end
-        // @loc wingull_core.hydro:3761
+        // @loc wingull_core.hydro:3774
             addr_stack @t0, frame.l7
             t0 = mem32[t0 + 36]
-            mem64[stack + frame.l48] = t0
-        // @loc wingull_core.hydro:3762
-            t0 = mem64[stack + frame.l47]
+            mem64[stack + frame.l51] = t0
+        // @loc wingull_core.hydro:3775
+            t0 = mem64[stack + frame.l50]
             mem64[stack + frame.e1] = t0
             t0 = mem32[r_s1 + 136]
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 == t1 then
-        // @loc wingull_core.hydro:3763
+        // @loc wingull_core.hydro:3776
             t0 = mem64[stack + frame.l6]
-            mem64[stack + frame.l48] = t0
+            mem64[stack + frame.l51] = t0
             else
-        // @loc wingull_core.hydro:3764
+        // @loc wingull_core.hydro:3777
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
             t0 = 5000
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l47]
+            t0 = mem64[stack + frame.l50]
             t0 = sext32(t0)
             t1 := t0
             t0 = mem64[stack + frame.e2]
@@ -20874,18 +20985,18 @@ render_launcher_card:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 == t1 then
-        // @loc wingull_core.hydro:3765
+        // @loc wingull_core.hydro:3778
             addr_stack @t0, frame.l7
             t0 = mem32[t0 + 24]
-            mem64[stack + frame.l48] = t0
+            mem64[stack + frame.l51] = t0
             end
             end
-        // @loc wingull_core.hydro:3767
+        // @loc wingull_core.hydro:3780
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l46]
+            t0 = mem64[stack + frame.l49]
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l47]
+            t0 = mem64[stack + frame.l50]
             t0 = sext32(t0)
             t1 = 20
             t0 *= t1
@@ -20934,7 +21045,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3768
+        // @loc wingull_core.hydro:3781
             t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l8
@@ -20945,7 +21056,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l48]
+            t0 = mem64[stack + frame.l51]
             mem64[stack + frame.e4] = t0
             addr_stack @t0, frame.l7
             t0 = mem32[t0 + 48]
@@ -20972,29 +21083,29 @@ render_launcher_card:
             end
             invoke ui.draw_card
             .L525:
-            t0 = mem64[stack + frame.l47]
+            t0 = mem64[stack + frame.l50]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l47] = t0
+            mem64[stack + frame.l50] = t0
             goto .L524
             .L526:
             end
             else
-        // @loc wingull_core.hydro:3772
+        // @loc wingull_core.hydro:3785
             a0 = 8
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l49] = t0
-        // @loc wingull_core.hydro:3773
+            mem64[stack + frame.l52] = t0
+        // @loc wingull_core.hydro:3786
             a0 = 560
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l50] = t0
-        // @loc wingull_core.hydro:3774
+            mem64[stack + frame.l53] = t0
+        // @loc wingull_core.hydro:3787
             t0 = 8
             t0 += 132
             t0 = sext32(t0)
@@ -21003,18 +21114,18 @@ render_launcher_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l51] = t0
-        // @loc wingull_core.hydro:3775
+            mem64[stack + frame.l54] = t0
+        // @loc wingull_core.hydro:3788
             a0 = 1
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l52] = t0
-        // @loc wingull_core.hydro:3776
+            mem64[stack + frame.l55] = t0
+        // @loc wingull_core.hydro:3789
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l51]
+            t0 = mem64[stack + frame.l54]
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l5]
             t0 += 52
@@ -21025,7 +21136,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l52]
+            t0 = mem64[stack + frame.l55]
             mem64[stack + frame.e3] = t0
             t0 = 388
             t0 -= 64
@@ -21047,7 +21158,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3777
+        // @loc wingull_core.hydro:3790
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l8
@@ -21057,7 +21168,7 @@ render_launcher_card:
             t0 = mem32[t0 + 32]
             a3 := t0
             invoke ui.fill_box
-        // @loc wingull_core.hydro:3779
+        // @loc wingull_core.hydro:3792
             t0 = mem32[r_s1 + 148]
             t1 = 0
             if t0 >u t1 then
@@ -21065,25 +21176,25 @@ render_launcher_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l53] = t0
-        // @loc wingull_core.hydro:3780
-            t0 = mem64[stack + frame.l49]
+            mem64[stack + frame.l56] = t0
+        // @loc wingull_core.hydro:3793
+            t0 = mem64[stack + frame.l52]
             t0 += 1
             t0 = sext32(t0)
-            mem64[stack + frame.l54] = t0
-        // @loc wingull_core.hydro:3781
-            t0 = mem64[stack + frame.l51]
-            t1 = mem64[stack + frame.l54]
+            mem64[stack + frame.l57] = t0
+        // @loc wingull_core.hydro:3794
+            t0 = mem64[stack + frame.l54]
+            t1 = mem64[stack + frame.l57]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l55] = t0
-        // @loc wingull_core.hydro:3782
-            t0 = mem64[stack + frame.l55]
+            mem64[stack + frame.l58] = t0
+        // @loc wingull_core.hydro:3795
+            t0 = mem64[stack + frame.l58]
             if t0 <s 1 then
             t0 = 1
-            mem64[stack + frame.l55] = t0
+            mem64[stack + frame.l58] = t0
             end
-        // @loc wingull_core.hydro:3783
+        // @loc wingull_core.hydro:3796
             t0 = 0
             r_s3 := t0
             t0 = 6
@@ -21093,7 +21204,7 @@ render_launcher_card:
             if r_s3 >=u t1 then
                 goto .L529
             end
-        // @loc wingull_core.hydro:3784
+        // @loc wingull_core.hydro:3797
             t0 = mem64[stack + frame.l5]
             t0 += 54
             t0 = sext32(t0)
@@ -21107,9 +21218,9 @@ render_launcher_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l57] = t0
-        // @loc wingull_core.hydro:3785
-            t0 = mem64[stack + frame.l53]
+            mem64[stack + frame.l60] = t0
+        // @loc wingull_core.hydro:3798
+            t0 = mem64[stack + frame.l56]
             if t0 == 0 then
                 t0 = 1
             else
@@ -21126,9 +21237,9 @@ render_launcher_card:
                 t0 = 0
             end
             .L530:
-            mem64[stack + frame.l58] = t0
-        // @loc wingull_core.hydro:3786
-            t0 = mem64[stack + frame.l53]
+            mem64[stack + frame.l61] = t0
+        // @loc wingull_core.hydro:3799
+            t0 = mem64[stack + frame.l56]
             if t0 == 0 then
                 t0 = 1
             else
@@ -21155,22 +21266,22 @@ render_launcher_card:
                 t0 = 0
             end
             .L531:
-            mem64[stack + frame.l59] = t0
-        // @loc wingull_core.hydro:3787
-            t0 = mem64[stack + frame.l58]
+            mem64[stack + frame.l62] = t0
+        // @loc wingull_core.hydro:3800
+            t0 = mem64[stack + frame.l61]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3788
+        // @loc wingull_core.hydro:3801
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l54]
+            t0 = mem64[stack + frame.l57]
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l57]
+            a0 = mem64[stack + frame.l60]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l55]
+            t0 = mem64[stack + frame.l58]
             mem64[stack + frame.e4] = t0
             a0 = 30
             a1 := r_s0
@@ -21189,7 +21300,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3789
+        // @loc wingull_core.hydro:3802
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l8
@@ -21198,21 +21309,21 @@ render_launcher_card:
             a3 = mem64[stack + frame.l6]
             invoke ui.fill_box
             else
-        // @loc wingull_core.hydro:3790
-            t0 = mem64[stack + frame.l59]
+        // @loc wingull_core.hydro:3803
+            t0 = mem64[stack + frame.l62]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3791
+        // @loc wingull_core.hydro:3804
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l54]
+            t0 = mem64[stack + frame.l57]
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l57]
+            a0 = mem64[stack + frame.l60]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l55]
+            t0 = mem64[stack + frame.l58]
             mem64[stack + frame.e4] = t0
             a0 = 30
             a1 := r_s0
@@ -21231,7 +21342,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3792
+        // @loc wingull_core.hydro:3805
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l8
@@ -21242,8 +21353,8 @@ render_launcher_card:
             a3 := t0
             invoke ui.fill_box
             else
-        // @loc wingull_core.hydro:3793
-            t0 = mem64[stack + frame.l53]
+        // @loc wingull_core.hydro:3806
+            t0 = mem64[stack + frame.l56]
             if t0 == 0 then
                 goto .L532
             end
@@ -21251,18 +21362,18 @@ render_launcher_card:
             if t0 ~= r_s3 then
                 goto .L532
             end
-        // @loc wingull_core.hydro:3794
+        // @loc wingull_core.hydro:3807
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l54]
+            t0 = mem64[stack + frame.l57]
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l57]
+            a0 = mem64[stack + frame.l60]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l55]
+            t0 = mem64[stack + frame.l58]
             mem64[stack + frame.e4] = t0
             a0 = 30
             a1 := r_s0
@@ -21281,7 +21392,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3795
+        // @loc wingull_core.hydro:3808
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l8
@@ -21294,42 +21405,42 @@ render_launcher_card:
             .L532:
             end
             end
-        // @loc wingull_core.hydro:3797
+        // @loc wingull_core.hydro:3810
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3798
+        // @loc wingull_core.hydro:3811
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 12
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3799
+        // @loc wingull_core.hydro:3812
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3800
-            t0 = mem64[stack + frame.l58]
+        // @loc wingull_core.hydro:3813
+            t0 = mem64[stack + frame.l61]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3801
+        // @loc wingull_core.hydro:3814
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l14]
+            t0 = mem64[stack + frame.l17]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:3802
-            t0 = mem64[stack + frame.l53]
+        // @loc wingull_core.hydro:3815
+            t0 = mem64[stack + frame.l56]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3803
+        // @loc wingull_core.hydro:3816
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -21338,7 +21449,7 @@ render_launcher_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:3805
+        // @loc wingull_core.hydro:3818
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -21348,7 +21459,7 @@ render_launcher_card:
             mem32[t1] = t0
             end
             end
-        // @loc wingull_core.hydro:3807
+        // @loc wingull_core.hydro:3820
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
             t0 = 8
@@ -21360,7 +21471,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l57]
+            a0 = mem64[stack + frame.l60]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -21389,7 +21500,7 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3808
+        // @loc wingull_core.hydro:3821
             t0 := r_s2
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l8
@@ -21421,54 +21532,54 @@ render_launcher_card:
             r_s3:32 := r_s3:32
             goto .L527
             .L529:
-        // @loc wingull_core.hydro:3811
+        // @loc wingull_core.hydro:3824
             a0 := r_s1
             invoke count_filtered_apps
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l60] = t0
-        // @loc wingull_core.hydro:3812
+            mem64[stack + frame.l63] = t0
+        // @loc wingull_core.hydro:3825
             t0 = 560
             t0 -= 160
             t0 = sext32(t0)
-            mem64[stack + frame.l61] = t0
-        // @loc wingull_core.hydro:3813
+            mem64[stack + frame.l64] = t0
+        // @loc wingull_core.hydro:3826
             t0 := r_s1
             t1 = 4616
             t0 += t1
             t0 = smem32[t0]
-            mem64[stack + frame.l62] = t0
-        // @loc wingull_core.hydro:3814
-            t0 = mem64[stack + frame.l62]
+            mem64[stack + frame.l65] = t0
+        // @loc wingull_core.hydro:3827
+            t0 = mem64[stack + frame.l65]
             if t0 <s 0 then
             t0 = 0
-            mem64[stack + frame.l62] = t0
+            mem64[stack + frame.l65] = t0
             end
-        // @loc wingull_core.hydro:3815
-            t0 = mem64[stack + frame.l62]
+        // @loc wingull_core.hydro:3828
+            t0 = mem64[stack + frame.l65]
             t0 >>>= 8
             t0:32 := t0:32
-            mem64[stack + frame.l63] = t0
-        // @loc wingull_core.hydro:3816
-            t0 = mem64[stack + frame.l62]
+            mem64[stack + frame.l66] = t0
+        // @loc wingull_core.hydro:3829
+            t0 = mem64[stack + frame.l65]
             t1 = 255
             t0 &= t1
-            mem64[stack + frame.l64] = t0
-        // @loc wingull_core.hydro:3817
+            mem64[stack + frame.l67] = t0
+        // @loc wingull_core.hydro:3830
             a0 = 40
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l65] = t0
-        // @loc wingull_core.hydro:3818
-            t0 = mem64[stack + frame.l64]
-            t1 = mem64[stack + frame.l65]
+            mem64[stack + frame.l68] = t0
+        // @loc wingull_core.hydro:3831
+            t0 = mem64[stack + frame.l67]
+            t1 = mem64[stack + frame.l68]
             t0 *= t1
             t0 = sext32(t0)
             t0 >>>= 8
-            mem64[stack + frame.l66] = t0
-        // @loc wingull_core.hydro:3819
+            mem64[stack + frame.l69] = t0
+        // @loc wingull_core.hydro:3832
             t0 = mem64[stack + frame.l5]
             t0 += 54
             t0 = sext32(t0)
@@ -21477,116 +21588,116 @@ render_launcher_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l67] = t0
-        // @loc wingull_core.hydro:3820
-            t0 = mem64[stack + frame.l67]
+            mem64[stack + frame.l70] = t0
+        // @loc wingull_core.hydro:3833
+            t0 = mem64[stack + frame.l70]
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l65]
+            t0 = mem64[stack + frame.l68]
             t0 <<= 3
             t0 = sext32(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l68] = t0
-        // @loc wingull_core.hydro:3823
-            t0 = mem64[r_s2]
-            mem64[stack + frame.l69] = t0
-        // @loc wingull_core.hydro:3824
-            t0 = mem64[stack + frame.l69]
-            t0 = smem32[t0 + 28]
-            mem64[stack + frame.l70] = t0
-        // @loc wingull_core.hydro:3825
-            t0 = mem64[stack + frame.l69]
-            t0 = smem32[t0 + 36]
             mem64[stack + frame.l71] = t0
-        // @loc wingull_core.hydro:3826
-            t0 = mem64[stack + frame.l69]
+        // @loc wingull_core.hydro:3836
+            t0 = mem64[r_s2]
+            mem64[stack + frame.l72] = t0
+        // @loc wingull_core.hydro:3837
+            t0 = mem64[stack + frame.l72]
             t0 = smem32[t0 + 28]
-            t1 = mem64[stack + frame.l67]
+            mem64[stack + frame.l73] = t0
+        // @loc wingull_core.hydro:3838
+            t0 = mem64[stack + frame.l72]
+            t0 = smem32[t0 + 36]
+            mem64[stack + frame.l74] = t0
+        // @loc wingull_core.hydro:3839
+            t0 = mem64[stack + frame.l72]
+            t0 = smem32[t0 + 28]
+            t1 = mem64[stack + frame.l70]
             if t0 <s t1 then
-            t0 = mem64[stack + frame.l69]
+            t0 = mem64[stack + frame.l72]
             t0 += 28
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l67]
+            t0 = mem64[stack + frame.l70]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:3827
-            t0 = mem64[stack + frame.l69]
+        // @loc wingull_core.hydro:3840
+            t0 = mem64[stack + frame.l72]
             t0 = smem32[t0 + 36]
-            t1 = mem64[stack + frame.l68]
+            t1 = mem64[stack + frame.l71]
             if t0 >s t1 then
-            t0 = mem64[stack + frame.l69]
+            t0 = mem64[stack + frame.l72]
             t0 += 36
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l68]
+            t0 = mem64[stack + frame.l71]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:3829
+        // @loc wingull_core.hydro:3842
             t0 = 8
-            mem64[stack + frame.l72] = t0
-        // @loc wingull_core.hydro:3830
-            t0 = mem64[stack + frame.l64]
+            mem64[stack + frame.l75] = t0
+        // @loc wingull_core.hydro:3843
+            t0 = mem64[stack + frame.l67]
             if t0 >s 0 then
             t0 = 8
             t0 += 1
             t0 = sext32(t0)
-            mem64[stack + frame.l72] = t0
-            end
-        // @loc wingull_core.hydro:3831
-            t0 = 0
-            mem64[stack + frame.l73] = t0
-        // @loc wingull_core.hydro:3832
-            t0 = 0
-            mem64[stack + frame.l74] = t0
-        // @loc wingull_core.hydro:3833
-            t0 = 0
             mem64[stack + frame.l75] = t0
+            end
+        // @loc wingull_core.hydro:3844
+            t0 = 0
+            mem64[stack + frame.l76] = t0
+        // @loc wingull_core.hydro:3845
+            t0 = 0
+            mem64[stack + frame.l77] = t0
+        // @loc wingull_core.hydro:3846
+            t0 = 0
+            mem64[stack + frame.l78] = t0
             t0 = mem32[r_s1 + 208]
             mem64[stack + frame.e0] = t0
             .L533:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l75]
+            t0 = mem64[stack + frame.l78]
             if t0 >=u t1 then
                 goto .L535
             end
-        // @loc wingull_core.hydro:3834
-            t0 = mem64[stack + frame.l74]
-            t1 = mem64[stack + frame.l72]
+        // @loc wingull_core.hydro:3847
+            t0 = mem64[stack + frame.l77]
+            t1 = mem64[stack + frame.l75]
             if t0 >=s t1 then
             goto .L535
             end
-        // @loc wingull_core.hydro:3835
+        // @loc wingull_core.hydro:3848
             a0 := r_s1
-            a1 = mem64[stack + frame.l75]
+            a1 = mem64[stack + frame.l78]
             invoke app_matches_filter
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3836
-            t0 = mem64[stack + frame.l73]
-            t1 = mem64[stack + frame.l63]
+        // @loc wingull_core.hydro:3849
+            t0 = mem64[stack + frame.l76]
+            t1 = mem64[stack + frame.l66]
             if t0 >=u t1 then
-        // @loc wingull_core.hydro:3837
-            t0 = mem64[stack + frame.l67]
+        // @loc wingull_core.hydro:3850
+            t0 = mem64[stack + frame.l70]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l74]
-            t1 = mem64[stack + frame.l65]
+            t0 = mem64[stack + frame.l77]
+            t1 = mem64[stack + frame.l68]
             t0 *= t1
             t0 = sext32(t0)
             t1 := t0
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l66]
+            t1 = mem64[stack + frame.l69]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l76] = t0
-        // @loc wingull_core.hydro:3838
+            mem64[stack + frame.l79] = t0
+        // @loc wingull_core.hydro:3851
             t0 = smem32[r_s1 + 140]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l73]
+            t0 = mem64[stack + frame.l76]
             t0 = sext32(t0)
             t1 := t0
             t0 = mem64[stack + frame.e1]
@@ -21595,40 +21706,40 @@ render_launcher_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l77] = t0
-        // @loc wingull_core.hydro:3839
-            t0 = mem64[stack + frame.l77]
+            mem64[stack + frame.l80] = t0
+        // @loc wingull_core.hydro:3852
+            t0 = mem64[stack + frame.l80]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:3840
-            t0 = mem64[stack + frame.l51]
-            t1 = mem64[stack + frame.l52]
+        // @loc wingull_core.hydro:3853
+            t0 = mem64[stack + frame.l54]
+            t1 = mem64[stack + frame.l55]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l78] = t0
-        // @loc wingull_core.hydro:3841
-            t0 = mem64[stack + frame.l49]
-            t1 = mem64[stack + frame.l50]
+            mem64[stack + frame.l81] = t0
+        // @loc wingull_core.hydro:3854
+            t0 = mem64[stack + frame.l52]
+            t1 = mem64[stack + frame.l53]
             t0 += t1
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l78]
+            t1 = mem64[stack + frame.l81]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l79] = t0
-        // @loc wingull_core.hydro:3842
-            t0 = mem64[stack + frame.l79]
+            mem64[stack + frame.l82] = t0
+        // @loc wingull_core.hydro:3855
+            t0 = mem64[stack + frame.l82]
             if t0 <s 1 then
             t0 = 1
-            mem64[stack + frame.l79] = t0
+            mem64[stack + frame.l82] = t0
             end
-        // @loc wingull_core.hydro:3843
+        // @loc wingull_core.hydro:3856
             addr_stack @t0, frame.l8
             a0 := t0
-            a1 = mem64[stack + frame.l78]
-            a2 = mem64[stack + frame.l76]
-            a3 = mem64[stack + frame.l79]
-            t0 = mem64[stack + frame.l65]
+            a1 = mem64[stack + frame.l81]
+            a2 = mem64[stack + frame.l79]
+            a3 = mem64[stack + frame.l82]
+            t0 = mem64[stack + frame.l68]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -21637,8 +21748,8 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3844
-            a0 = mem64[stack + frame.l69]
+        // @loc wingull_core.hydro:3857
+            a0 = mem64[stack + frame.l72]
             addr_stack @t0, frame.l8
             a1 := t0
             a2 = 0
@@ -21647,16 +21758,16 @@ render_launcher_card:
             a3 := t0
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:3846
+        // @loc wingull_core.hydro:3859
             t0 = mem64[r_s1 + 224]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l75]
+            t0 = mem64[stack + frame.l78]
             t1 = 200
             t0 *= t1
             t1 = mem64[stack + frame.e1]
             t0 += t1
-            mem64[stack + frame.l80] = t0
-        // @loc wingull_core.hydro:3847
+            mem64[stack + frame.l83] = t0
+        // @loc wingull_core.hydro:3860
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
             t0 = 8
@@ -21668,7 +21779,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l76]
+            t0 = mem64[stack + frame.l79]
             mem64[stack + frame.e3] = t0
             a0 = 4
             a1 := r_s0
@@ -21703,18 +21814,18 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3848
+        // @loc wingull_core.hydro:3861
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
-            t0 = mem64[stack + frame.l80]
+            t0 = mem64[stack + frame.l83]
             t0 += 112
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a2 := t0
-            t0 = mem64[stack + frame.l80]
+            t0 = mem64[stack + frame.l83]
             t0 = mem16[t0 + 6]
             a3 := t0
             addr_stack @t0, frame.l7
@@ -21727,21 +21838,21 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:3850
+        // @loc wingull_core.hydro:3863
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3851
+        // @loc wingull_core.hydro:3864
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 13
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3852
+        // @loc wingull_core.hydro:3865
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -21749,14 +21860,14 @@ render_launcher_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3853
+        // @loc wingull_core.hydro:3866
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3854
+        // @loc wingull_core.hydro:3867
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
             t0 = 8
@@ -21768,7 +21879,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l76]
+            t0 = mem64[stack + frame.l79]
             mem64[stack + frame.e3] = t0
             a0 = 1
             a1 := r_s0
@@ -21780,7 +21891,7 @@ render_launcher_card:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l61]
+            t0 = mem64[stack + frame.l64]
             t0 -= 52
             t0 = sext32(t0)
             a0 := t0
@@ -21806,20 +21917,20 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3855
+        // @loc wingull_core.hydro:3868
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            t0 = mem64[stack + frame.l80]
+            t0 = mem64[stack + frame.l83]
             t0 += 8
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a3 := t0
-            t0 = mem64[stack + frame.l80]
+            t0 = mem64[stack + frame.l83]
             t0 = mem16[t0]
             if_abi win64_x64
                 mov [rsp + 32], @t0
@@ -21829,21 +21940,21 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:3857
+        // @loc wingull_core.hydro:3870
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3858
+        // @loc wingull_core.hydro:3871
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 11
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3859
+        // @loc wingull_core.hydro:3872
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -21851,14 +21962,14 @@ render_launcher_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3860
+        // @loc wingull_core.hydro:3873
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3861
+        // @loc wingull_core.hydro:3874
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
             t0 = 8
@@ -21870,7 +21981,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l76]
+            t0 = mem64[stack + frame.l79]
             mem64[stack + frame.e3] = t0
             a0 = 19
             a1 := r_s0
@@ -21882,7 +21993,7 @@ render_launcher_card:
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l61]
+            t0 = mem64[stack + frame.l64]
             t0 -= 52
             t0 = sext32(t0)
             a0 := t0
@@ -21908,20 +22019,20 @@ render_launcher_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3862
+        // @loc wingull_core.hydro:3875
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
             addr_stack @t0, frame.l9
             a2 := t0
-            t0 = mem64[stack + frame.l80]
+            t0 = mem64[stack + frame.l83]
             t0 += 40
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a3 := t0
-            t0 = mem64[stack + frame.l80]
+            t0 = mem64[stack + frame.l83]
             t0 = mem16[t0 + 2]
             if_abi win64_x64
                 mov [rsp + 32], @t0
@@ -21931,98 +22042,98 @@ render_launcher_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:3863
-            t0 = mem64[stack + frame.l74]
+        // @loc wingull_core.hydro:3876
+            t0 = mem64[stack + frame.l77]
             t0 += 1
             t0 = sext32(t0)
-            mem64[stack + frame.l74] = t0
+            mem64[stack + frame.l77] = t0
             end
-        // @loc wingull_core.hydro:3865
-            t0 = mem64[stack + frame.l73]
+        // @loc wingull_core.hydro:3878
+            t0 = mem64[stack + frame.l76]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l73] = t0
+            mem64[stack + frame.l76] = t0
             end
             .L534:
-            t0 = mem64[stack + frame.l75]
+            t0 = mem64[stack + frame.l78]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l75] = t0
+            mem64[stack + frame.l78] = t0
             goto .L533
             .L535:
-        // @loc wingull_core.hydro:3869
-            t0 = mem64[stack + frame.l69]
+        // @loc wingull_core.hydro:3882
+            t0 = mem64[stack + frame.l72]
             t0 += 28
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l70]
+            t0 = mem64[stack + frame.l73]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3870
-            t0 = mem64[stack + frame.l69]
+        // @loc wingull_core.hydro:3883
+            t0 = mem64[stack + frame.l72]
             t0 += 36
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l71]
+            t0 = mem64[stack + frame.l74]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3872
-            t0 = mem64[stack + frame.l60]
+        // @loc wingull_core.hydro:3885
+            t0 = mem64[stack + frame.l63]
             mem64[stack + frame.e0] = t0
             t0 = 8
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >u t1 then
-        // @loc wingull_core.hydro:3873
+        // @loc wingull_core.hydro:3886
             t0 = 8
             t0 += 560
             t0 = sext32(t0)
             t0 -= 12
             t0 = sext32(t0)
-            mem64[stack + frame.l81] = t0
-        // @loc wingull_core.hydro:3874
+            mem64[stack + frame.l84] = t0
+        // @loc wingull_core.hydro:3887
             t0 = mem64[stack + frame.l5]
             t0 += 56
             t0 = sext32(t0)
-            mem64[stack + frame.l82] = t0
-        // @loc wingull_core.hydro:3875
+            mem64[stack + frame.l85] = t0
+        // @loc wingull_core.hydro:3888
             t0 = 40
             t0 <<= 3
             t0 = sext32(t0)
             t0 -= 8
             t0 = sext32(t0)
-            mem64[stack + frame.l83] = t0
-        // @loc wingull_core.hydro:3876
-            a0 = mem64[stack + frame.l82]
+            mem64[stack + frame.l86] = t0
+        // @loc wingull_core.hydro:3889
+            a0 = mem64[stack + frame.l85]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l84] = t0
-        // @loc wingull_core.hydro:3877
-            a0 = mem64[stack + frame.l83]
+            mem64[stack + frame.l87] = t0
+        // @loc wingull_core.hydro:3890
+            a0 = mem64[stack + frame.l86]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l85] = t0
-        // @loc wingull_core.hydro:3878
+            mem64[stack + frame.l88] = t0
+        // @loc wingull_core.hydro:3891
             a0 := r_s1
             movi @a1, 872415232
             movi @a2, 481341616
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l86] = t0
-        // @loc wingull_core.hydro:3879
+            mem64[stack + frame.l89] = t0
+        // @loc wingull_core.hydro:3892
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l81]
+            a0 = mem64[stack + frame.l84]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l84]
+            t0 = mem64[stack + frame.l87]
             mem64[stack + frame.e2] = t0
             a0 = 4
             a1 := r_s0
@@ -22030,7 +22141,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l85]
+            t0 = mem64[stack + frame.l88]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -22043,8 +22154,8 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3880
-            t0 = mem64[stack + frame.l69]
+        // @loc wingull_core.hydro:3893
+            t0 = mem64[stack + frame.l72]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
@@ -22054,19 +22165,19 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l86]
+            t0 = mem64[stack + frame.l89]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:3882
-            addr_stack @t0, frame.l87
+        // @loc wingull_core.hydro:3895
+            addr_stack @t0, frame.l90
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l84]
+            t0 = mem64[stack + frame.l87]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l85]
+            t0 = mem64[stack + frame.l88]
             t1 = mem64[stack + frame.e0]
             t1 += 4
             mem32[t1] = t0
@@ -22087,11 +22198,11 @@ render_launcher_card:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l60]
+            t0 = mem64[stack + frame.l63]
             t1 = mem64[stack + frame.e0]
             t1 += 20
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l62]
+            t0 = mem64[stack + frame.l65]
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
@@ -22099,37 +22210,37 @@ render_launcher_card:
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3892
-            addr_stack @t0, frame.l87
+        // @loc wingull_core.hydro:3905
+            addr_stack @t0, frame.l90
             a0 := t0
             invoke motion.scrollbar_thumb
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l88] = t0
+            mem64[stack + frame.l91] = t0
             t0 := r1
             t0 = sext32(t0)
-            mem64[stack + frame.l89] = t0
-        // @loc wingull_core.hydro:3893
-            t0 = mem64[stack + frame.l89]
+            mem64[stack + frame.l92] = t0
+        // @loc wingull_core.hydro:3906
+            t0 = mem64[stack + frame.l92]
             if t0 >s 0 then
-        // @loc wingull_core.hydro:3894
+        // @loc wingull_core.hydro:3907
             a0 := r_s1
             movi @a1, 2181038080
             movi @a2, 749777072
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l90] = t0
-        // @loc wingull_core.hydro:3895
+            mem64[stack + frame.l93] = t0
+        // @loc wingull_core.hydro:3908
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l81]
+            a0 = mem64[stack + frame.l84]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l88]
+            t0 = mem64[stack + frame.l91]
             mem64[stack + frame.e2] = t0
             a0 = 4
             a1 := r_s0
@@ -22137,7 +22248,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l89]
+            t0 = mem64[stack + frame.l92]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -22150,8 +22261,8 @@ render_launcher_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3896
-            t0 = mem64[stack + frame.l69]
+        // @loc wingull_core.hydro:3909
+            t0 = mem64[stack + frame.l72]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l8
             mem64[stack + frame.e1] = t0
@@ -22161,7 +22272,7 @@ render_launcher_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l90]
+            t0 = mem64[stack + frame.l93]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
@@ -22170,51 +22281,58 @@ render_launcher_card:
             end
             end
             end
+        // @loc wingull_core.hydro:3913
+            t0 = mem64[r_s2]
+            a0 := t0
+            addr_stack @t0, frame.l12
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render_calendar_card st const*PanelState wingull_core.hydro 3906 1 1 0 8 7
-// @hydro-local render_calendar_card env const*ui.RenderEnv wingull_core.hydro 3906 1 3 0 8 7
-// @hydro-local render_calendar_card y_off_pt i32 wingull_core.hydro 3906 0 0 0 4 3
-// @hydro-local render_calendar_card q u32 wingull_core.hydro 3907 1 0 0 4 6
-// @hydro-local render_calendar_card tq u32 wingull_core.hydro 3908 0 0 8 4 2
-// @hydro-local render_calendar_card cx i32 wingull_core.hydro 3909 0 0 16 4 2
-// @hydro-local render_calendar_card cy0 i32 wingull_core.hydro 3910 1 4 0 4 6
-// @hydro-local render_calendar_card accent500 u32 wingull_core.hydro 3911 0 0 24 4 2
-// @hydro-local render_calendar_card accent_fg u32 wingull_core.hydro 3912 0 0 32 4 2
-// @hydro-local render_calendar_card pal ui.PopoverPalette wingull_core.hydro 3913 0 0 40 64 2
-// @hydro-local render_calendar_card r ui.Rect wingull_core.hydro 3916 0 0 104 16 2
-// @hydro-local render_calendar_card ts ui.TextStyle wingull_core.hydro 3917 0 0 120 20 2
-// @hydro-local render_calendar_card hdr_buf [24]u8 wingull_core.hydro 3929 0 0 144 24 2
-// @hydro-local render_calendar_card mn_p const*u8 wingull_core.hydro 3930 0 0 168 8 2
-// @hydro-local render_calendar_card mn_l u32 wingull_core.hydro 3931 0 0 176 4 2
-// @hydro-local render_calendar_card p u32 wingull_core.hydro 3932 0 0 184 4 2
-// @hydro-local render_calendar_card wds const*u8 wingull_core.hydro 3967 0 0 192 8 2
-// @hydro-local render_calendar_card wd i32 wingull_core.hydro 3968 0 0 200 4 0
-// @hydro-local render_calendar_card first_dow u32 wingull_core.hydro 3974 0 0 208 4 2
-// @hydro-local render_calendar_card dim u32 wingull_core.hydro 3975 0 0 216 4 2
-// @hydro-local render_calendar_card prev_m u32 wingull_core.hydro 3976 0 0 224 4 2
-// @hydro-local render_calendar_card prev_y u32 wingull_core.hydro 3977 0 0 232 4 2
-// @hydro-local render_calendar_card prev_dim u32 wingull_core.hydro 3982 0 0 240 4 2
-// @hydro-local render_calendar_card day_buf [4]u8 wingull_core.hydro 3984 0 0 248 4 2
-// @hydro-local render_calendar_card cell u32 wingull_core.hydro 3985 1 2 0 4 4
-// @hydro-local render_calendar_card row i32 wingull_core.hydro 3986 0 0 256 4 2
-// @hydro-local render_calendar_card col i32 wingull_core.hydro 3987 0 0 264 4 2
-// @hydro-local render_calendar_card dx i32 wingull_core.hydro 3988 0 0 272 4 2
-// @hydro-local render_calendar_card dy i32 wingull_core.hydro 3989 0 0 280 4 2
-// @hydro-local render_calendar_card disp_d u32 wingull_core.hydro 3990 0 0 288 4 2
-// @hydro-local render_calendar_card d u32 wingull_core.hydro 4001 0 0 296 4 2
-// @hydro-local render_calendar_card is_today bool wingull_core.hydro 4003 0 0 304 1 2
-// @hydro-local render_calendar_card is_sel bool wingull_core.hydro 4004 0 0 312 1 2
-// @hydro-local render_calendar_card is_hov bool wingull_core.hydro 4005 0 0 320 1 2
-// @hydro-local render_calendar_card dl u32 wingull_core.hydro 4027 0 0 328 4 2
-// @hydro-local render_calendar_card card_r ui.Rect wingull_core.hydro 4036 0 0 336 16 2
-// @hydro-local render_calendar_card rad_px i32 wingull_core.hydro 4037 0 0 352 4 2
-// @hydro-local render_calendar_card foot_y_px i32 wingull_core.hydro 4049 0 0 360 4 2
-// @hydro-local render_calendar_card foot_h_px i32 wingull_core.hydro 4050 0 0 368 4 2
-// @loc wingull_core.hydro:3906
+// @hydro-local render_calendar_card st const*PanelState wingull_core.hydro 3920 1 1 0 8 7
+// @hydro-local render_calendar_card env const*ui.RenderEnv wingull_core.hydro 3920 1 2 0 8 7
+// @hydro-local render_calendar_card y_off_pt i32 wingull_core.hydro 3920 0 0 0 4 3
+// @hydro-local render_calendar_card q u32 wingull_core.hydro 3921 1 0 0 4 6
+// @hydro-local render_calendar_card tq u32 wingull_core.hydro 3922 0 0 8 4 2
+// @hydro-local render_calendar_card cx i32 wingull_core.hydro 3923 0 0 16 4 2
+// @hydro-local render_calendar_card cy0 i32 wingull_core.hydro 3924 1 4 0 4 6
+// @hydro-local render_calendar_card accent500 u32 wingull_core.hydro 3925 0 0 24 4 2
+// @hydro-local render_calendar_card accent_fg u32 wingull_core.hydro 3926 0 0 32 4 2
+// @hydro-local render_calendar_card pal ui.PopoverPalette wingull_core.hydro 3927 0 0 40 64 2
+// @hydro-local render_calendar_card r ui.Rect wingull_core.hydro 3930 0 0 104 16 2
+// @hydro-local render_calendar_card ts ui.TextStyle wingull_core.hydro 3931 0 0 120 20 2
+// @hydro-local render_calendar_card card_r ui.Rect wingull_core.hydro 3935 0 0 144 16 2
+// @hydro-local render_calendar_card rad_px i32 wingull_core.hydro 3936 0 0 160 4 2
+// @hydro-local render_calendar_card clip_spec surf.CornerClipSpec wingull_core.hydro 3937 0 0 168 40 2
+// @hydro-local render_calendar_card hdr_buf [24]u8 wingull_core.hydro 3948 0 0 208 24 2
+// @hydro-local render_calendar_card mn_p const*u8 wingull_core.hydro 3949 0 0 232 8 2
+// @hydro-local render_calendar_card mn_l u32 wingull_core.hydro 3950 0 0 240 4 2
+// @hydro-local render_calendar_card p u32 wingull_core.hydro 3951 0 0 248 4 2
+// @hydro-local render_calendar_card wds const*u8 wingull_core.hydro 3986 0 0 256 8 2
+// @hydro-local render_calendar_card wd i32 wingull_core.hydro 3987 0 0 264 4 0
+// @hydro-local render_calendar_card first_dow u32 wingull_core.hydro 3993 0 0 272 4 2
+// @hydro-local render_calendar_card dim u32 wingull_core.hydro 3994 0 0 280 4 2
+// @hydro-local render_calendar_card prev_m u32 wingull_core.hydro 3995 0 0 288 4 2
+// @hydro-local render_calendar_card prev_y u32 wingull_core.hydro 3996 0 0 296 4 2
+// @hydro-local render_calendar_card prev_dim u32 wingull_core.hydro 4001 0 0 304 4 2
+// @hydro-local render_calendar_card day_buf [4]u8 wingull_core.hydro 4003 0 0 312 4 2
+// @hydro-local render_calendar_card cell u32 wingull_core.hydro 4004 1 3 0 4 4
+// @hydro-local render_calendar_card row i32 wingull_core.hydro 4005 0 0 320 4 2
+// @hydro-local render_calendar_card col i32 wingull_core.hydro 4006 0 0 328 4 2
+// @hydro-local render_calendar_card dx i32 wingull_core.hydro 4007 0 0 336 4 2
+// @hydro-local render_calendar_card dy i32 wingull_core.hydro 4008 0 0 344 4 2
+// @hydro-local render_calendar_card disp_d u32 wingull_core.hydro 4009 0 0 352 4 2
+// @hydro-local render_calendar_card d u32 wingull_core.hydro 4020 0 0 360 4 2
+// @hydro-local render_calendar_card is_today bool wingull_core.hydro 4022 0 0 368 1 2
+// @hydro-local render_calendar_card is_sel bool wingull_core.hydro 4023 0 0 376 1 2
+// @hydro-local render_calendar_card is_hov bool wingull_core.hydro 4024 0 0 384 1 2
+// @hydro-local render_calendar_card dl u32 wingull_core.hydro 4046 0 0 392 4 2
+// @hydro-local render_calendar_card foot_y_px i32 wingull_core.hydro 4066 0 0 400 4 2
+// @hydro-local render_calendar_card foot_h_px i32 wingull_core.hydro 4067 0 0 408 4 2
+// @loc wingull_core.hydro:3920
 align 4
 render_calendar_card:
     do
@@ -22222,16 +22340,16 @@ render_calendar_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u64, l7: u64, l8: u64, l9: u8[64], l10: u8[16], l11: u8[24], l12: u8[24], l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u8[16], l36: u64, l37: u64, l38: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u64, l7: u64, l8: u64, l9: u8[64], l10: u8[16], l11: u8[24], l12: u8[16], l13: u64, l14: u8[40], l15: u8[24], l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
             r_s1 := a0
-            r_s3 := a1
+            r_s2 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:3907
+        // @loc wingull_core.hydro:3921
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:3908
+        // @loc wingull_core.hydro:3922
             a0 := r_s0
             t0 = mem32[r_s1 + 84]
             a1 := t0
@@ -22239,19 +22357,19 @@ render_calendar_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:3909
+        // @loc wingull_core.hydro:3923
             a0 := r_s1
             invoke cal_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:3910
+        // @loc wingull_core.hydro:3924
             t0 = 34
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:3911
+        // @loc wingull_core.hydro:3925
             a0 := r_s1
             t0 = 2
             t0:32 := t0:32
@@ -22260,20 +22378,20 @@ render_calendar_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:3912
+        // @loc wingull_core.hydro:3926
             a0 := r_s1
             invoke live_accent_text
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:3913
-        // @loc wingull_core.hydro:3914
+        // @loc wingull_core.hydro:3927
+        // @loc wingull_core.hydro:3928
             a0 := r_s1
             addr_stack @t0, frame.l9
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:3916
-        // @loc wingull_core.hydro:3917
+        // @loc wingull_core.hydro:3930
+        // @loc wingull_core.hydro:3931
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -22285,10 +22403,10 @@ render_calendar_card:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3919
+        // @loc wingull_core.hydro:3933
             t0 := r_s1
             mem64[stack + frame.e0] = t0
-            t0 := r_s3
+            t0 := r_s2
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e2] = t0
@@ -22328,10 +22446,60 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:3922
+        // @loc wingull_core.hydro:3935
+            addr_stack @t0, frame.l12
+            mem64[stack + frame.e0] = t0
+            a0 = mem64[stack + frame.l5]
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            a0 := r_s4
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
+            a0 = 300
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            a0 = 344
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+        // @loc wingull_core.hydro:3936
+            a0 = 8
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.l13] = t0
+        // @loc wingull_core.hydro:3937
+        // @loc wingull_core.hydro:3938
+            a0 := r_s2
+            addr_stack @t0, frame.l12
+            a1 := t0
+            a2 = mem64[stack + frame.l13]
+            addr_stack @t0, frame.l14
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:3941
             t0 = smem32[r_s1 + 48]
             if t0 == 140 then
-        // @loc wingull_core.hydro:3923
+        // @loc wingull_core.hydro:3942
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -22375,8 +22543,8 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3924
-            t0 = mem64[r_s3]
+        // @loc wingull_core.hydro:3943
+            t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
@@ -22394,7 +22562,7 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:3926
+        // @loc wingull_core.hydro:3945
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -22438,11 +22606,11 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3927
-            a0 := r_s3
+        // @loc wingull_core.hydro:3946
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_18017
+            addr.near @t0, _hstr_18149
             a2 := t0
             a3 = 20
             addr_stack @t0, frame.l9
@@ -22455,93 +22623,93 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:3929
-        // @loc wingull_core.hydro:3930
+        // @loc wingull_core.hydro:3948
+        // @loc wingull_core.hydro:3949
             t0 = mem32[r_s1 + 156]
             a0 := t0
             invoke month_name_ptr
             t0 := r0
-            mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:3931
+            mem64[stack + frame.l16] = t0
+        // @loc wingull_core.hydro:3950
             t0 = mem32[r_s1 + 156]
             a0 := t0
             invoke month_name_len
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:3932
-            addr_stack @t0, frame.l12
+            mem64[stack + frame.l17] = t0
+        // @loc wingull_core.hydro:3951
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
             a1 = 24
-            a2 = mem64[stack + frame.l13]
-            a3 = mem64[stack + frame.l14]
+            a2 = mem64[stack + frame.l16]
+            a3 = mem64[stack + frame.l17]
             invoke ui.copy_bytes
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:3933
-            t0 = mem64[stack + frame.l15]
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:3952
+            t0 = mem64[stack + frame.l18]
             if t0 <u 22 then
-        // @loc wingull_core.hydro:3934
-            addr_stack @t0, frame.l12
+        // @loc wingull_core.hydro:3953
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l18]
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
             t0 = 32
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:3935
-            t0 = mem64[stack + frame.l15]
+        // @loc wingull_core.hydro:3954
+            t0 = mem64[stack + frame.l18]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l15] = t0
+            mem64[stack + frame.l18] = t0
             end
-        // @loc wingull_core.hydro:3937
-            addr_stack @t0, frame.l12
+        // @loc wingull_core.hydro:3956
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
-            a1 = mem64[stack + frame.l15]
+            a1 = mem64[stack + frame.l18]
             a2 = 23
             t0 = mem32[r_s1 + 152]
             a3 := t0
             invoke ui.append_u32
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:3938
-            addr_stack @t0, frame.l12
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:3957
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l18]
             t1 = mem64[stack + frame.e0]
             t0 += t1
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:3940
+        // @loc wingull_core.hydro:3959
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3941
+        // @loc wingull_core.hydro:3960
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3942
+        // @loc wingull_core.hydro:3961
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -22549,14 +22717,14 @@ render_calendar_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3943
+        // @loc wingull_core.hydro:3962
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3944
+        // @loc wingull_core.hydro:3963
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -22600,19 +22768,19 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3945
-            a0 := r_s3
+        // @loc wingull_core.hydro:3964
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr_stack @t0, frame.l12
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a3 := t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l18]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -22621,10 +22789,10 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:3947
+        // @loc wingull_core.hydro:3966
             t0 = smem32[r_s1 + 48]
             if t0 == 141 then
-        // @loc wingull_core.hydro:3948
+        // @loc wingull_core.hydro:3967
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -22668,8 +22836,8 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3949
-            t0 = mem64[r_s3]
+        // @loc wingull_core.hydro:3968
+            t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
@@ -22687,7 +22855,7 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:3951
+        // @loc wingull_core.hydro:3970
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -22731,11 +22899,11 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3952
-            a0 := r_s3
+        // @loc wingull_core.hydro:3971
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_18236
+            addr.near @t0, _hstr_18368
             a2 := t0
             a3 = 16
             addr_stack @t0, frame.l9
@@ -22748,7 +22916,7 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:3954
+        // @loc wingull_core.hydro:3973
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -22792,10 +22960,10 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3955
+        // @loc wingull_core.hydro:3974
             t0 := r_s1
             mem64[stack + frame.e0] = t0
-            t0 = mem64[r_s3]
+            t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e2] = t0
@@ -22832,21 +23000,21 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke draw_button_pill_lerp
-        // @loc wingull_core.hydro:3956
+        // @loc wingull_core.hydro:3975
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3957
+        // @loc wingull_core.hydro:3976
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3958
+        // @loc wingull_core.hydro:3977
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -22854,20 +23022,20 @@ render_calendar_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3959
+        // @loc wingull_core.hydro:3978
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3960
-            a0 := r_s3
+        // @loc wingull_core.hydro:3979
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_18318
+            addr.near @t0, _hstr_18450
             a3 := t0
             t0 = 5
             if_abi win64_x64
@@ -22878,21 +23046,21 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:3963
+        // @loc wingull_core.hydro:3982
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3964
+        // @loc wingull_core.hydro:3983
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3965
+        // @loc wingull_core.hydro:3984
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -22900,36 +23068,36 @@ render_calendar_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3966
+        // @loc wingull_core.hydro:3985
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3967
-            addr.near @t0, _hstr_18345
-            mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:3968
+        // @loc wingull_core.hydro:3986
+            addr.near @t0, _hstr_18477
+            mem64[stack + frame.l19] = t0
+        // @loc wingull_core.hydro:3987
             t0 = 0
-            mem64[stack + frame.l17] = t0
+            mem64[stack + frame.l20] = t0
             t0 = 7
             t0 = sext32(t0)
             mem64[stack + frame.e0] = t0
             .L536:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l20]
             if t0 >=s t1 then
                 goto .L538
             end
-        // @loc wingull_core.hydro:3969
+        // @loc wingull_core.hydro:3988
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l5]
             t0 += 18
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l20]
             t1 = 38
             t0 *= t1
             t0 = sext32(t0)
@@ -22975,15 +23143,15 @@ render_calendar_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:3970
-            a0 := r_s3
+        // @loc wingull_core.hydro:3989
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l19]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l20]
             t0 <<= 1
             t0 = sext32(t0)
             t1 = mem64[stack + frame.e1]
@@ -22999,13 +23167,13 @@ render_calendar_card:
             end
             invoke ui.draw_text
             .L537:
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l20]
             t0 += 1
             t0 = sext32(t0)
-            mem64[stack + frame.l17] = t0
+            mem64[stack + frame.l20] = t0
             goto .L536
             .L538:
-        // @loc wingull_core.hydro:3974
+        // @loc wingull_core.hydro:3993
             t0 = mem32[r_s1 + 152]
             a0 := t0
             t0 = mem32[r_s1 + 156]
@@ -23014,8 +23182,8 @@ render_calendar_card:
             invoke day_of_week
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:3975
+            mem64[stack + frame.l21] = t0
+        // @loc wingull_core.hydro:3994
             t0 = mem32[r_s1 + 152]
             a0 := t0
             t0 = mem32[r_s1 + 156]
@@ -23023,62 +23191,62 @@ render_calendar_card:
             invoke days_in_month
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:3976
+            mem64[stack + frame.l22] = t0
+        // @loc wingull_core.hydro:3995
             t0 = mem32[r_s1 + 156]
             t0 -= 1
             t0:32 := t0:32
-            mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:3977
+            mem64[stack + frame.l23] = t0
+        // @loc wingull_core.hydro:3996
             t0 = mem32[r_s1 + 152]
-            mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:3978
-            t0 = mem64[stack + frame.l20]
+            mem64[stack + frame.l24] = t0
+        // @loc wingull_core.hydro:3997
+            t0 = mem64[stack + frame.l23]
             if t0 == 0 then
-        // @loc wingull_core.hydro:3979
+        // @loc wingull_core.hydro:3998
             t0 = 12
-            mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:3980
-            t0 = mem64[stack + frame.l21]
+            mem64[stack + frame.l23] = t0
+        // @loc wingull_core.hydro:3999
+            t0 = mem64[stack + frame.l24]
             if t0 >u 1970 then
-            t0 = mem64[stack + frame.l21]
+            t0 = mem64[stack + frame.l24]
             t0 -= 1
             t0:32 := t0:32
-            mem64[stack + frame.l21] = t0
+            mem64[stack + frame.l24] = t0
             end
             end
-        // @loc wingull_core.hydro:3982
-            a0 = mem64[stack + frame.l21]
-            a1 = mem64[stack + frame.l20]
+        // @loc wingull_core.hydro:4001
+            a0 = mem64[stack + frame.l24]
+            a1 = mem64[stack + frame.l23]
             invoke days_in_month
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:3984
-        // @loc wingull_core.hydro:3985
+            mem64[stack + frame.l25] = t0
+        // @loc wingull_core.hydro:4003
+        // @loc wingull_core.hydro:4004
             t0 = 0
-            r_s2 := t0
+            r_s3 := t0
             t0 = 42
             t0:32 := t0:32
             mem64[stack + frame.e0] = t0
             .L539:
             t1 = mem64[stack + frame.e0]
-            if r_s2 >=u t1 then
+            if r_s3 >=u t1 then
                 goto .L541
             end
-        // @loc wingull_core.hydro:3986
-            t0 := r_s2
+        // @loc wingull_core.hydro:4005
+            t0 := r_s3
             a0 := t0
             a1 = 7
             invoke math.divide_unsigned_64
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l25] = t0
-        // @loc wingull_core.hydro:3987
-            t0 := r_s2
+            mem64[stack + frame.l28] = t0
+        // @loc wingull_core.hydro:4006
+            t0 := r_s3
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             t1 = 7
             t0 *= t1
             t0 = sext32(t0)
@@ -23086,13 +23254,13 @@ render_calendar_card:
             t0 = mem64[stack + frame.e1]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:3988
+            mem64[stack + frame.l29] = t0
+        // @loc wingull_core.hydro:4007
             t0 = mem64[stack + frame.l5]
             t0 += 18
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l26]
+            t0 = mem64[stack + frame.l29]
             t1 = 38
             t0 *= t1
             t0 = sext32(t0)
@@ -23100,13 +23268,13 @@ render_calendar_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:3989
+            mem64[stack + frame.l30] = t0
+        // @loc wingull_core.hydro:4008
             t0 := r_s4
             t0 += 70
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             t1 = 30
             t0 *= t1
             t0 = sext32(t0)
@@ -23114,27 +23282,27 @@ render_calendar_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:3990
+            mem64[stack + frame.l31] = t0
+        // @loc wingull_core.hydro:4009
             t0 = 1
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:3992
-            t0 = mem64[stack + frame.l18]
-            if r_s2 <u t0 then
-        // @loc wingull_core.hydro:3993
-            t0 = mem64[stack + frame.l22]
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4011
+            t0 = mem64[stack + frame.l21]
+            if r_s3 <u t0 then
+        // @loc wingull_core.hydro:4012
+            t0 = mem64[stack + frame.l25]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l18]
+            t0 = mem64[stack + frame.l21]
             t0 -= 1
             t0:32 := t0:32
-            t0 -= r_s2
+            t0 -= r_s3
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e1]
             t0 -= t1
             t0:32 := t0:32
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:3994
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4013
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -23142,7 +23310,7 @@ render_calendar_card:
             t0 = mem32[t0 + 28]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3995
+        // @loc wingull_core.hydro:4014
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -23150,17 +23318,17 @@ render_calendar_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:3996
-            t0 = mem64[stack + frame.l18]
-            t1 = mem64[stack + frame.l19]
+        // @loc wingull_core.hydro:4015
+            t0 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0:32 := t0:32
-            if r_s2 >=u t0 then
-        // @loc wingull_core.hydro:3997
-            t0 := r_s2
+            if r_s3 >=u t0 then
+        // @loc wingull_core.hydro:4016
+            t0 := r_s3
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l18]
-            t1 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             t0 += t1
             t0:32 := t0:32
             t1 := t0
@@ -23169,8 +23337,8 @@ render_calendar_card:
             t0:32 := t0:32
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:3998
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4017
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -23178,7 +23346,7 @@ render_calendar_card:
             t0 = mem32[t0 + 28]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:3999
+        // @loc wingull_core.hydro:4018
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -23186,18 +23354,18 @@ render_calendar_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4001
-            t0 := r_s2
-            t1 = mem64[stack + frame.l18]
+        // @loc wingull_core.hydro:4020
+            t0 := r_s3
+            t1 = mem64[stack + frame.l21]
             t0 -= t1
             t0:32 := t0:32
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l30] = t0
-        // @loc wingull_core.hydro:4002
-            t0 = mem64[stack + frame.l30]
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:4003
+            mem64[stack + frame.l33] = t0
+        // @loc wingull_core.hydro:4021
+            t0 = mem64[stack + frame.l33]
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4022
             t0 = mem32[r_s1 + 152]
             mem64[stack + frame.e1] = t0
             t0 = mem32[r_s1 + 160]
@@ -23225,7 +23393,7 @@ render_calendar_card:
             if t0 == 0 then
                 goto .L542
             end
-            t0 = mem64[stack + frame.l30]
+            t0 = mem64[stack + frame.l33]
             mem64[stack + frame.e1] = t0
             t0 = mem32[r_s1 + 168]
             t1 := t0
@@ -23236,8 +23404,8 @@ render_calendar_card:
                 t0 = 0
             end
             .L542:
-            mem64[stack + frame.l31] = t0
-        // @loc wingull_core.hydro:4004
+            mem64[stack + frame.l34] = t0
+        // @loc wingull_core.hydro:4023
             t0 = mem32[r_s1 + 152]
             mem64[stack + frame.e1] = t0
             t0 = mem32[r_s1 + 172]
@@ -23265,7 +23433,7 @@ render_calendar_card:
             if t0 == 0 then
                 goto .L544
             end
-            t0 = mem64[stack + frame.l30]
+            t0 = mem64[stack + frame.l33]
             mem64[stack + frame.e1] = t0
             t0 = mem32[r_s1 + 180]
             t1 := t0
@@ -23276,13 +23444,13 @@ render_calendar_card:
                 t0 = 0
             end
             .L544:
-            mem64[stack + frame.l32] = t0
-        // @loc wingull_core.hydro:4005
+            mem64[stack + frame.l35] = t0
+        // @loc wingull_core.hydro:4024
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
             t0 = 150
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l30]
+            t0 = mem64[stack + frame.l33]
             t0 -= 1
             t0:32 := t0:32
             t0 = sext32(t0)
@@ -23297,14 +23465,14 @@ render_calendar_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l33] = t0
-        // @loc wingull_core.hydro:4007
-            t0 = mem64[stack + frame.l32]
+            mem64[stack + frame.l36] = t0
+        // @loc wingull_core.hydro:4026
+            t0 = mem64[stack + frame.l35]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4008
+        // @loc wingull_core.hydro:4027
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l27]
+            t0 = mem64[stack + frame.l30]
             t0 += 4
             t0 = sext32(t0)
             a0 := t0
@@ -23313,7 +23481,7 @@ render_calendar_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l31]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -23345,8 +23513,8 @@ render_calendar_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4009
-            t0 = mem64[r_s3]
+        // @loc wingull_core.hydro:4028
+            t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e2] = t0
@@ -23362,7 +23530,7 @@ render_calendar_card:
             a1 = mem64[stack + frame.e2]
             a2 = mem64[stack + frame.e3]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:4010
+        // @loc wingull_core.hydro:4029
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -23372,7 +23540,7 @@ render_calendar_card:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4011
+        // @loc wingull_core.hydro:4030
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = 3
@@ -23380,13 +23548,13 @@ render_calendar_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4012
-            t0 = mem64[stack + frame.l31]
+        // @loc wingull_core.hydro:4031
+            t0 = mem64[stack + frame.l34]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4013
+        // @loc wingull_core.hydro:4032
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l27]
+            t0 = mem64[stack + frame.l30]
             t0 += 4
             t0 = sext32(t0)
             a0 := t0
@@ -23395,7 +23563,7 @@ render_calendar_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l31]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -23427,8 +23595,8 @@ render_calendar_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4014
-            t0 = mem64[r_s3]
+        // @loc wingull_core.hydro:4033
+            t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e2] = t0
@@ -23464,14 +23632,14 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:4015
+        // @loc wingull_core.hydro:4034
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l8]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4016
+        // @loc wingull_core.hydro:4035
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = 3
@@ -23479,13 +23647,13 @@ render_calendar_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4018
-            t0 = mem64[stack + frame.l33]
+        // @loc wingull_core.hydro:4037
+            t0 = mem64[stack + frame.l36]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4019
+        // @loc wingull_core.hydro:4038
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l27]
+            t0 = mem64[stack + frame.l30]
             t0 += 4
             t0 = sext32(t0)
             a0 := t0
@@ -23494,7 +23662,7 @@ render_calendar_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l31]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -23526,8 +23694,8 @@ render_calendar_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4020
-            t0 = mem64[r_s3]
+        // @loc wingull_core.hydro:4039
+            t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e2] = t0
@@ -23545,7 +23713,7 @@ render_calendar_card:
             a2 = mem64[stack + frame.e3]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:4022
+        // @loc wingull_core.hydro:4041
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -23553,7 +23721,7 @@ render_calendar_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4023
+        // @loc wingull_core.hydro:4042
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -23564,8 +23732,8 @@ render_calendar_card:
             end
             end
             end
-        // @loc wingull_core.hydro:4027
-            addr_stack @t0, frame.l23
+        // @loc wingull_core.hydro:4046
+            addr_stack @t0, frame.l26
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
@@ -23573,45 +23741,45 @@ render_calendar_card:
             a0 := t0
             a1 = 0
             a2 = 3
-            a3 = mem64[stack + frame.l29]
+            a3 = mem64[stack + frame.l32]
             invoke ui.append_u32
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l34] = t0
-        // @loc wingull_core.hydro:4028
-            addr_stack @t0, frame.l23
+            mem64[stack + frame.l37] = t0
+        // @loc wingull_core.hydro:4047
+            addr_stack @t0, frame.l26
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l37]
             t1 = mem64[stack + frame.e1]
             t0 += t1
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:4029
+        // @loc wingull_core.hydro:4048
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 12
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4030
+        // @loc wingull_core.hydro:4049
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e1] = t0
             t0 = 2
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4031
+        // @loc wingull_core.hydro:4050
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l27]
+            a0 = mem64[stack + frame.l30]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l28]
+            a0 = mem64[stack + frame.l31]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -23640,19 +23808,19 @@ render_calendar_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4032
-            a0 := r_s3
+        // @loc wingull_core.hydro:4051
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr_stack @t0, frame.l23
+            addr_stack @t0, frame.l26
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a3 := t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l37]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -23662,58 +23830,17 @@ render_calendar_card:
             end
             invoke ui.draw_text
             .L540:
-            r_s2 += 1
-            r_s2:32 := r_s2:32
+            r_s3 += 1
+            r_s3:32 := r_s3:32
             goto .L539
             .L541:
-        // @loc wingull_core.hydro:4036
-            addr_stack @t0, frame.l35
+        // @loc wingull_core.hydro:4055
+            t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l5]
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            a0 := r_s4
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 4
-            mem32[t1] = t0
-            a0 = 300
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 8
-            mem32[t1] = t0
-            a0 = 344
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 12
-            mem32[t1] = t0
-        // @loc wingull_core.hydro:4037
-            a0 = 8
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.l36] = t0
-        // @loc wingull_core.hydro:4038
-            t0 = mem64[r_s3]
-            mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l12
             t0 = smem32[t0]
             mem64[stack + frame.e1] = t0
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 8]
             mem64[stack + frame.e2] = t0
             t0 := r_s4
@@ -23749,21 +23876,21 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:4039
+        // @loc wingull_core.hydro:4056
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4040
+        // @loc wingull_core.hydro:4057
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4041
+        // @loc wingull_core.hydro:4058
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -23771,14 +23898,14 @@ render_calendar_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4042
+        // @loc wingull_core.hydro:4059
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4043
+        // @loc wingull_core.hydro:4060
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -23825,13 +23952,13 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4044
-            a0 := r_s3
+        // @loc wingull_core.hydro:4061
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_18981
+            addr.near @t0, _hstr_19078
             a3 := t0
             t0 = 21
             if_abi win64_x64
@@ -23842,13 +23969,13 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4047
-            t0 = mem64[r_s3]
+        // @loc wingull_core.hydro:4064
+            t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l12
             t0 = smem32[t0]
             mem64[stack + frame.e1] = t0
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 8]
             mem64[stack + frame.e2] = t0
             t0 := r_s4
@@ -23884,7 +24011,7 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:4049
+        // @loc wingull_core.hydro:4066
             t0 := r_s4
             t0 += 293
             t0 = sext32(t0)
@@ -23893,12 +24020,12 @@ render_calendar_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l37] = t0
-        // @loc wingull_core.hydro:4050
-            addr_stack @t0, frame.l35
+            mem64[stack + frame.l38] = t0
+        // @loc wingull_core.hydro:4067
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 12]
             t1 := t0
             t0 = mem64[stack + frame.e0]
@@ -23906,21 +24033,21 @@ render_calendar_card:
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l37]
+            t1 = mem64[stack + frame.l38]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l38] = t0
-        // @loc wingull_core.hydro:4051
+            mem64[stack + frame.l39] = t0
+        // @loc wingull_core.hydro:4068
             t0 = smem32[r_s1 + 48]
             if t0 == 143 then
-        // @loc wingull_core.hydro:4052
-            t0 = mem64[r_s3]
+        // @loc wingull_core.hydro:4069
+            t0 = mem64[r_s2]
             a0 := t0
-            addr_stack @t0, frame.l35
+            addr_stack @t0, frame.l12
             a1 := t0
-            a2 = mem64[stack + frame.l36]
-            a3 = mem64[stack + frame.l37]
-            t0 = mem64[stack + frame.l38]
+            a2 = mem64[stack + frame.l13]
+            a3 = mem64[stack + frame.l38]
+            t0 = mem64[stack + frame.l39]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -23939,35 +24066,35 @@ render_calendar_card:
             end
             invoke draw_panel_row_hover
             end
-        // @loc wingull_core.hydro:4054
+        // @loc wingull_core.hydro:4071
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4055
+        // @loc wingull_core.hydro:4072
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4056
+        // @loc wingull_core.hydro:4073
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l8]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4057
+        // @loc wingull_core.hydro:4074
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4058
+        // @loc wingull_core.hydro:4075
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -23979,7 +24106,7 @@ render_calendar_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             mem64[stack + frame.e2] = t0
             t0 = 300
             t0 -= 28
@@ -23990,7 +24117,7 @@ render_calendar_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l38]
+            t0 = mem64[stack + frame.l39]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -24003,13 +24130,13 @@ render_calendar_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4059
-            a0 := r_s3
+        // @loc wingull_core.hydro:4076
+            a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_19091
+            addr.near @t0, _hstr_19188
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -24020,31 +24147,38 @@ render_calendar_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
+        // @loc wingull_core.hydro:4077
+            t0 = mem64[r_s2]
+            a0 := t0
+            addr_stack @t0, frame.l14
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render_network_card st const*PanelState wingull_core.hydro 4066 1 1 0 8 7
-// @hydro-local render_network_card env const*ui.RenderEnv wingull_core.hydro 4066 1 2 0 8 7
-// @hydro-local render_network_card y_off_pt i32 wingull_core.hydro 4066 0 0 0 4 3
-// @hydro-local render_network_card q u32 wingull_core.hydro 4067 1 0 0 4 6
-// @hydro-local render_network_card tq u32 wingull_core.hydro 4068 0 0 8 4 2
-// @hydro-local render_network_card nx i32 wingull_core.hydro 4069 1 3 0 4 6
-// @hydro-local render_network_card ny0 i32 wingull_core.hydro 4070 1 4 0 4 6
-// @hydro-local render_network_card accent500 u32 wingull_core.hydro 4071 0 0 16 4 2
-// @hydro-local render_network_card green500 u32 wingull_core.hydro 4072 0 0 24 4 2
-// @hydro-local render_network_card pal ui.PopoverPalette wingull_core.hydro 4073 0 0 32 64 2
-// @hydro-local render_network_card r ui.Rect wingull_core.hydro 4076 0 0 96 16 2
-// @hydro-local render_network_card ts ui.TextStyle wingull_core.hydro 4077 0 0 112 20 2
-// @hydro-local render_network_card dot_c u32 wingull_core.hydro 4082 0 0 136 4 2
-// @hydro-local render_network_card card_r ui.Rect wingull_core.hydro 4119 0 0 144 16 2
-// @hydro-local render_network_card rad_px i32 wingull_core.hydro 4120 0 0 160 4 2
-// @hydro-local render_network_card foot_y_px i32 wingull_core.hydro 4123 0 0 168 4 2
-// @hydro-local render_network_card foot_h_px i32 wingull_core.hydro 4124 0 0 176 4 2
-// @hydro-local render_network_card ico_px i32 wingull_core.hydro 4128 0 0 184 4 2
-// @hydro-local render_network_card ico_y i32 wingull_core.hydro 4129 0 0 192 4 2
-// @loc wingull_core.hydro:4066
+// @hydro-local render_network_card st const*PanelState wingull_core.hydro 4084 1 2 0 8 7
+// @hydro-local render_network_card env const*ui.RenderEnv wingull_core.hydro 4084 1 1 0 8 7
+// @hydro-local render_network_card y_off_pt i32 wingull_core.hydro 4084 0 0 0 4 3
+// @hydro-local render_network_card q u32 wingull_core.hydro 4085 1 0 0 4 6
+// @hydro-local render_network_card tq u32 wingull_core.hydro 4086 0 0 8 4 2
+// @hydro-local render_network_card nx i32 wingull_core.hydro 4087 1 3 0 4 6
+// @hydro-local render_network_card ny0 i32 wingull_core.hydro 4088 1 4 0 4 6
+// @hydro-local render_network_card accent500 u32 wingull_core.hydro 4089 0 0 16 4 2
+// @hydro-local render_network_card green500 u32 wingull_core.hydro 4090 0 0 24 4 2
+// @hydro-local render_network_card pal ui.PopoverPalette wingull_core.hydro 4091 0 0 32 64 2
+// @hydro-local render_network_card r ui.Rect wingull_core.hydro 4094 0 0 96 16 2
+// @hydro-local render_network_card ts ui.TextStyle wingull_core.hydro 4095 0 0 112 20 2
+// @hydro-local render_network_card card_r ui.Rect wingull_core.hydro 4099 0 0 136 16 2
+// @hydro-local render_network_card rad_px i32 wingull_core.hydro 4100 0 0 152 4 2
+// @hydro-local render_network_card clip_spec surf.CornerClipSpec wingull_core.hydro 4101 0 0 160 40 2
+// @hydro-local render_network_card dot_c u32 wingull_core.hydro 4105 0 0 200 4 2
+// @hydro-local render_network_card foot_y_px i32 wingull_core.hydro 4144 0 0 208 4 2
+// @hydro-local render_network_card foot_h_px i32 wingull_core.hydro 4145 0 0 216 4 2
+// @hydro-local render_network_card ico_px i32 wingull_core.hydro 4149 0 0 224 4 2
+// @hydro-local render_network_card ico_y i32 wingull_core.hydro 4150 0 0 232 4 2
+// @loc wingull_core.hydro:4084
 align 4
 render_network_card:
     do
@@ -24052,37 +24186,37 @@ render_network_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l7: u64, l8: u64, l9: u8[64], l10: u8[16], l11: u8[24], l12: u64, l13: u8[16], l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), outargs 48, align 16
-            r_s1 := a0
-            r_s2 := a1
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l7: u64, l8: u64, l9: u8[64], l10: u8[16], l11: u8[24], l12: u8[16], l13: u64, l14: u8[40], l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), outargs 48, align 16
+            r_s2 := a0
+            r_s1 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4067
-            t0 = mem32[r_s1 + 12]
+        // @loc wingull_core.hydro:4085
+            t0 = mem32[r_s2 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4068
+        // @loc wingull_core.hydro:4086
             a0 := r_s0
-            t0 = mem32[r_s1 + 84]
+            t0 = mem32[r_s2 + 84]
             a1 := t0
             invoke ui.text_scale_q16
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4069
-            a0 := r_s1
+        // @loc wingull_core.hydro:4087
+            a0 := r_s2
             invoke net_card_x
             t0 := r0
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:4070
+        // @loc wingull_core.hydro:4088
             t0 = 34
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:4071
-            a0 := r_s1
+        // @loc wingull_core.hydro:4089
+            a0 := r_s2
             t0 = 2
             t0:32 := t0:32
             a1 := t0
@@ -24090,7 +24224,7 @@ render_network_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:4072
+        // @loc wingull_core.hydro:4090
             t0 = 6
             t0:32 := t0:32
             a0 := t0
@@ -24101,14 +24235,14 @@ render_network_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:4073
-        // @loc wingull_core.hydro:4074
-            a0 := r_s1
+        // @loc wingull_core.hydro:4091
+        // @loc wingull_core.hydro:4092
+            a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4076
-        // @loc wingull_core.hydro:4077
+        // @loc wingull_core.hydro:4094
+        // @loc wingull_core.hydro:4095
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -24120,10 +24254,10 @@ render_network_card:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4079
-            t0 := r_s1
-            mem64[stack + frame.e0] = t0
+        // @loc wingull_core.hydro:4097
             t0 := r_s2
+            mem64[stack + frame.e0] = t0
+            t0 := r_s1
             mem64[stack + frame.e1] = t0
             t0 := r_s3
             mem64[stack + frame.e2] = t0
@@ -24141,7 +24275,7 @@ render_network_card:
             t0 = mem64[stack + frame.e4]
             t0 |= t1
             mem64[stack + frame.e4] = t0
-            t0 = smem32[r_s1]
+            t0 = smem32[r_s2]
             t0 -= 96
             t0 = sext32(t0)
             t0 += 8
@@ -24166,17 +24300,67 @@ render_network_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:4082
+        // @loc wingull_core.hydro:4099
+            addr_stack @t0, frame.l12
+            mem64[stack + frame.e0] = t0
+            a0 := r_s3
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            a0 := r_s4
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
+            a0 = 272
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            a0 = 180
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+        // @loc wingull_core.hydro:4100
+            a0 = 8
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.l13] = t0
+        // @loc wingull_core.hydro:4101
+        // @loc wingull_core.hydro:4102
+            a0 := r_s1
+            addr_stack @t0, frame.l12
+            a1 := t0
+            a2 = mem64[stack + frame.l13]
+            addr_stack @t0, frame.l14
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:4105
             t0 = mem64[stack + frame.l8]
-            mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:4083
-            t0 = mem32[r_s1 + 80]
+            mem64[stack + frame.l15] = t0
+        // @loc wingull_core.hydro:4106
+            t0 = mem32[r_s2 + 80]
             if t0 ~= 0 then
             addr_stack @t0, frame.l9
             t0 = mem32[t0 + 24]
-            mem64[stack + frame.l12] = t0
+            mem64[stack + frame.l15] = t0
             end
-        // @loc wingull_core.hydro:4084
+        // @loc wingull_core.hydro:4107
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -24220,8 +24404,8 @@ render_network_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4085
-            t0 = mem64[r_s2]
+        // @loc wingull_core.hydro:4108
+            t0 = mem64[r_s1]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
@@ -24231,27 +24415,27 @@ render_network_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l12]
+            t0 = mem64[stack + frame.l15]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:4087
+        // @loc wingull_core.hydro:4110
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4088
+        // @loc wingull_core.hydro:4111
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4089
+        // @loc wingull_core.hydro:4112
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -24259,14 +24443,14 @@ render_network_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4090
+        // @loc wingull_core.hydro:4113
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4091
+        // @loc wingull_core.hydro:4114
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -24310,13 +24494,13 @@ render_network_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4092
-            a0 := r_s2
+        // @loc wingull_core.hydro:4115
+            a0 := r_s1
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_19299
+            addr.near @t0, _hstr_19452
             a3 := t0
             t0 = 7
             if_abi win64_x64
@@ -24327,10 +24511,10 @@ render_network_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4094
-            t0 := r_s1
+        // @loc wingull_core.hydro:4117
+            t0 := r_s2
             mem64[stack + frame.e0] = t0
-            t0 = mem64[r_s2]
+            t0 = mem64[r_s1]
             mem64[stack + frame.e1] = t0
             t0 := r_s3
             t0 += 272
@@ -24354,7 +24538,7 @@ render_network_card:
             t0 = mem64[stack + frame.e4]
             t0 |= t1
             mem64[stack + frame.e2] = t0
-            t0 := r_s1
+            t0 := r_s2
             t1 = 4436
             t0 += t1
             t0 = mem32[t0 + 12]
@@ -24383,7 +24567,7 @@ render_network_card:
                 mov x4, @t0
             end
             invoke draw_switch
-        // @loc wingull_core.hydro:4097
+        // @loc wingull_core.hydro:4120
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -24430,8 +24614,8 @@ render_network_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4098
-            t0 = mem64[r_s2]
+        // @loc wingull_core.hydro:4121
+            t0 = mem64[r_s1]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
@@ -24468,21 +24652,21 @@ render_network_card:
                 mov x4, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:4100
+        // @loc wingull_core.hydro:4123
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4101
+        // @loc wingull_core.hydro:4124
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4102
+        // @loc wingull_core.hydro:4125
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -24490,14 +24674,14 @@ render_network_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4103
+        // @loc wingull_core.hydro:4126
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4104
+        // @loc wingull_core.hydro:4127
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -24541,13 +24725,13 @@ render_network_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4105
-            a0 := r_s2
+        // @loc wingull_core.hydro:4128
+            a0 := r_s1
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_19433
+            addr.near @t0, _hstr_19586
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -24558,21 +24742,21 @@ render_network_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4107
+        // @loc wingull_core.hydro:4130
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4108
+        // @loc wingull_core.hydro:4131
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4109
+        // @loc wingull_core.hydro:4132
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -24580,14 +24764,14 @@ render_network_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4110
+        // @loc wingull_core.hydro:4133
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4111
+        // @loc wingull_core.hydro:4134
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -24631,16 +24815,16 @@ render_network_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4112
-            t0 = mem32[r_s1 + 80]
+        // @loc wingull_core.hydro:4135
+            t0 = mem32[r_s2 + 80]
             if t0 == 0 then
-        // @loc wingull_core.hydro:4113
-            a0 := r_s2
+        // @loc wingull_core.hydro:4136
+            a0 := r_s1
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_19499
+            addr.near @t0, _hstr_19652
             a3 := t0
             t0 = 9
             if_abi win64_x64
@@ -24652,13 +24836,13 @@ render_network_card:
             end
             invoke ui.draw_text
             else
-        // @loc wingull_core.hydro:4115
-            a0 := r_s2
+        // @loc wingull_core.hydro:4138
+            a0 := r_s1
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_19511
+            addr.near @t0, _hstr_19664
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -24670,54 +24854,13 @@ render_network_card:
             end
             invoke ui.draw_text
             end
-        // @loc wingull_core.hydro:4119
-            addr_stack @t0, frame.l13
+        // @loc wingull_core.hydro:4142
+            t0 = mem64[r_s1]
             mem64[stack + frame.e0] = t0
-            a0 := r_s3
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            a0 := r_s4
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 4
-            mem32[t1] = t0
-            a0 = 272
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 8
-            mem32[t1] = t0
-            a0 = 180
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 12
-            mem32[t1] = t0
-        // @loc wingull_core.hydro:4120
-            a0 = 8
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:4121
-            t0 = mem64[r_s2]
-            mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l13
+            addr_stack @t0, frame.l12
             t0 = smem32[t0]
             mem64[stack + frame.e1] = t0
-            addr_stack @t0, frame.l13
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 8]
             mem64[stack + frame.e2] = t0
             t0 := r_s4
@@ -24753,7 +24896,7 @@ render_network_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:4123
+        // @loc wingull_core.hydro:4144
             t0 := r_s4
             t0 += 133
             t0 = sext32(t0)
@@ -24762,12 +24905,12 @@ render_network_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:4124
-            addr_stack @t0, frame.l13
+            mem64[stack + frame.l16] = t0
+        // @loc wingull_core.hydro:4145
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l13
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 12]
             t1 := t0
             t0 = mem64[stack + frame.e0]
@@ -24775,21 +24918,21 @@ render_network_card:
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l15]
+            t1 = mem64[stack + frame.l16]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:4125
-            t0 = smem32[r_s1 + 48]
+            mem64[stack + frame.l17] = t0
+        // @loc wingull_core.hydro:4146
+            t0 = smem32[r_s2 + 48]
             if t0 == 191 then
-        // @loc wingull_core.hydro:4126
-            t0 = mem64[r_s2]
+        // @loc wingull_core.hydro:4147
+            t0 = mem64[r_s1]
             a0 := t0
-            addr_stack @t0, frame.l13
+            addr_stack @t0, frame.l12
             a1 := t0
-            a2 = mem64[stack + frame.l14]
-            a3 = mem64[stack + frame.l15]
-            t0 = mem64[stack + frame.l16]
+            a2 = mem64[stack + frame.l13]
+            a3 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l17]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -24808,18 +24951,18 @@ render_network_card:
             end
             invoke draw_panel_row_hover
             end
-        // @loc wingull_core.hydro:4128
+        // @loc wingull_core.hydro:4149
             a0 = 16
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:4129
-            t0 = mem64[stack + frame.l15]
-            mem64[stack + frame.e0] = t0
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:4150
             t0 = mem64[stack + frame.l16]
-            t1 = mem64[stack + frame.l17]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l17]
+            t1 = mem64[stack + frame.l18]
             t0 -= t1
             t0 = sext32(t0)
             t0 >>>= 1
@@ -24827,8 +24970,8 @@ render_network_card:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:4130
+            mem64[stack + frame.l19] = t0
+        // @loc wingull_core.hydro:4151
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -24840,11 +24983,11 @@ render_network_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l18]
+            t0 = mem64[stack + frame.l19]
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -24857,11 +25000,11 @@ render_network_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4131
-            a0 := r_s2
+        // @loc wingull_core.hydro:4152
+            a0 := r_s1
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_19645
+            addr.near @t0, _hstr_19763
             a2 := t0
             a3 = 27
             addr_stack @t0, frame.l9
@@ -24874,21 +25017,21 @@ render_network_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:4132
+        // @loc wingull_core.hydro:4153
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4133
+        // @loc wingull_core.hydro:4154
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4134
+        // @loc wingull_core.hydro:4155
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -24896,14 +25039,14 @@ render_network_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4135
+        // @loc wingull_core.hydro:4156
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4136
+        // @loc wingull_core.hydro:4157
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -24915,7 +25058,7 @@ render_network_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l16]
             mem64[stack + frame.e2] = t0
             t0 = 272
             t0 -= 54
@@ -24926,7 +25069,7 @@ render_network_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l17]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -24939,13 +25082,13 @@ render_network_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4137
-            a0 := r_s2
+        // @loc wingull_core.hydro:4158
+            a0 := r_s1
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_19700
+            addr.near @t0, _hstr_19818
             a3 := t0
             t0 = 19
             if_abi win64_x64
@@ -24956,30 +25099,37 @@ render_network_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
+        // @loc wingull_core.hydro:4159
+            t0 = mem64[r_s1]
+            a0 := t0
+            addr_stack @t0, frame.l14
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render_notif_card st const*PanelState wingull_core.hydro 4144 1 1 0 8 7
-// @hydro-local render_notif_card env const*ui.RenderEnv wingull_core.hydro 4144 1 3 0 8 7
-// @hydro-local render_notif_card y_off_pt i32 wingull_core.hydro 4144 0 0 0 4 3
-// @hydro-local render_notif_card q u32 wingull_core.hydro 4145 1 0 0 4 6
-// @hydro-local render_notif_card tq u32 wingull_core.hydro 4146 0 0 8 4 2
-// @hydro-local render_notif_card fx i32 wingull_core.hydro 4147 1 4 0 4 6
-// @hydro-local render_notif_card fy0 i32 wingull_core.hydro 4148 0 0 16 4 2
-// @hydro-local render_notif_card accent500 u32 wingull_core.hydro 4149 0 0 24 4 2
-// @hydro-local render_notif_card pal ui.PopoverPalette wingull_core.hydro 4150 0 0 32 64 2
-// @hydro-local render_notif_card r ui.Rect wingull_core.hydro 4153 0 0 96 16 2
-// @hydro-local render_notif_card ts ui.TextStyle wingull_core.hydro 4154 0 0 112 20 2
-// @hydro-local render_notif_card card_r ui.Rect wingull_core.hydro 4167 0 0 136 16 2
-// @hydro-local render_notif_card rad_px i32 wingull_core.hydro 4168 0 0 152 4 2
-// @hydro-local render_notif_card show u32 wingull_core.hydro 4181 0 0 160 4 2
-// @hydro-local render_notif_card ni u32 wingull_core.hydro 4183 1 2 0 4 4
-// @hydro-local render_notif_card ny i32 wingull_core.hydro 4184 0 0 168 4 2
-// @hydro-local render_notif_card foot_y_px i32 wingull_core.hydro 4209 0 0 176 4 2
-// @hydro-local render_notif_card foot_h_px i32 wingull_core.hydro 4210 0 0 184 4 2
-// @loc wingull_core.hydro:4144
+// @hydro-local render_notif_card st const*PanelState wingull_core.hydro 4166 1 1 0 8 7
+// @hydro-local render_notif_card env const*ui.RenderEnv wingull_core.hydro 4166 1 3 0 8 7
+// @hydro-local render_notif_card y_off_pt i32 wingull_core.hydro 4166 0 0 0 4 3
+// @hydro-local render_notif_card q u32 wingull_core.hydro 4167 1 0 0 4 6
+// @hydro-local render_notif_card tq u32 wingull_core.hydro 4168 0 0 8 4 2
+// @hydro-local render_notif_card fx i32 wingull_core.hydro 4169 1 4 0 4 6
+// @hydro-local render_notif_card fy0 i32 wingull_core.hydro 4170 0 0 16 4 2
+// @hydro-local render_notif_card accent500 u32 wingull_core.hydro 4171 0 0 24 4 2
+// @hydro-local render_notif_card pal ui.PopoverPalette wingull_core.hydro 4172 0 0 32 64 2
+// @hydro-local render_notif_card r ui.Rect wingull_core.hydro 4175 0 0 96 16 2
+// @hydro-local render_notif_card ts ui.TextStyle wingull_core.hydro 4176 0 0 112 20 2
+// @hydro-local render_notif_card card_r ui.Rect wingull_core.hydro 4180 0 0 136 16 2
+// @hydro-local render_notif_card rad_px i32 wingull_core.hydro 4181 0 0 152 4 2
+// @hydro-local render_notif_card clip_spec surf.CornerClipSpec wingull_core.hydro 4182 0 0 160 40 2
+// @hydro-local render_notif_card show u32 wingull_core.hydro 4206 0 0 200 4 2
+// @hydro-local render_notif_card ni u32 wingull_core.hydro 4208 1 2 0 4 4
+// @hydro-local render_notif_card ny i32 wingull_core.hydro 4209 0 0 208 4 2
+// @hydro-local render_notif_card foot_y_px i32 wingull_core.hydro 4234 0 0 216 4 2
+// @hydro-local render_notif_card foot_h_px i32 wingull_core.hydro 4235 0 0 224 4 2
+// @loc wingull_core.hydro:4166
 align 4
 render_notif_card:
     do
@@ -24987,16 +25137,16 @@ render_notif_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l6: u64, l7: u64, l8: u8[64], l9: u8[16], l10: u8[24], l11: u8[16], l12: u64, l13: u64, l15: u64, l16: u64, l17: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l6: u64, l7: u64, l8: u8[64], l9: u8[16], l10: u8[24], l11: u8[16], l12: u64, l13: u8[40], l14: u64, l16: u64, l17: u64, l18: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
             r_s1 := a0
             r_s3 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4145
+        // @loc wingull_core.hydro:4167
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4146
+        // @loc wingull_core.hydro:4168
             a0 := r_s0
             t0 = mem32[r_s1 + 84]
             a1 := t0
@@ -25004,19 +25154,19 @@ render_notif_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4147
+        // @loc wingull_core.hydro:4169
             a0 := r_s1
             invoke notif_card_x
             t0 := r0
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:4148
+        // @loc wingull_core.hydro:4170
             t0 = 34
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4149
+        // @loc wingull_core.hydro:4171
             a0 := r_s1
             t0 = 2
             t0:32 := t0:32
@@ -25025,14 +25175,14 @@ render_notif_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:4150
-        // @loc wingull_core.hydro:4151
+        // @loc wingull_core.hydro:4172
+        // @loc wingull_core.hydro:4173
             a0 := r_s1
             addr_stack @t0, frame.l8
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4153
-        // @loc wingull_core.hydro:4154
+        // @loc wingull_core.hydro:4175
+        // @loc wingull_core.hydro:4176
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -25044,7 +25194,7 @@ render_notif_card:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4156
+        // @loc wingull_core.hydro:4178
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -25090,21 +25240,71 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:4159
+        // @loc wingull_core.hydro:4180
+            addr_stack @t0, frame.l11
+            mem64[stack + frame.e0] = t0
+            a0 := r_s4
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            a0 = mem64[stack + frame.l6]
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
+            a0 = 300
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            a0 = 270
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+        // @loc wingull_core.hydro:4181
+            a0 = 8
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.l12] = t0
+        // @loc wingull_core.hydro:4182
+        // @loc wingull_core.hydro:4183
+            a0 := r_s3
+            addr_stack @t0, frame.l11
+            a1 := t0
+            a2 = mem64[stack + frame.l12]
+            addr_stack @t0, frame.l13
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:4186
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4160
+        // @loc wingull_core.hydro:4187
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4161
+        // @loc wingull_core.hydro:4188
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -25112,14 +25312,14 @@ render_notif_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4162
+        // @loc wingull_core.hydro:4189
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4163
+        // @loc wingull_core.hydro:4190
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s4
@@ -25163,13 +25363,13 @@ render_notif_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4164
+        // @loc wingull_core.hydro:4191
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_19838
+            addr.near @t0, _hstr_20012
             a3 := t0
             t0 = 14
             if_abi win64_x64
@@ -25180,7 +25380,7 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4165
+        // @loc wingull_core.hydro:4192
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 = mem64[r_s3]
@@ -25236,48 +25436,7 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke draw_switch
-        // @loc wingull_core.hydro:4167
-            addr_stack @t0, frame.l11
-            mem64[stack + frame.e0] = t0
-            a0 := r_s4
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            a0 = mem64[stack + frame.l6]
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 4
-            mem32[t1] = t0
-            a0 = 300
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 8
-            mem32[t1] = t0
-            a0 = 270
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 12
-            mem32[t1] = t0
-        // @loc wingull_core.hydro:4168
-            a0 = 8
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:4169
+        // @loc wingull_core.hydro:4194
             t0 = mem64[r_s3]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l11
@@ -25319,10 +25478,10 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:4171
+        // @loc wingull_core.hydro:4196
             t0 = mem32[r_s1 + 212]
             if t0 == 0 then
-        // @loc wingull_core.hydro:4172
+        // @loc wingull_core.hydro:4197
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s4
@@ -25375,11 +25534,11 @@ render_notif_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4173
+        // @loc wingull_core.hydro:4198
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_19963
+            addr.near @t0, _hstr_20102
             a2 := t0
             a3 = 21
             addr_stack @t0, frame.l8
@@ -25392,21 +25551,21 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:4174
+        // @loc wingull_core.hydro:4199
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4175
+        // @loc wingull_core.hydro:4200
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4176
+        // @loc wingull_core.hydro:4201
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -25414,14 +25573,14 @@ render_notif_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4177
+        // @loc wingull_core.hydro:4202
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4178
+        // @loc wingull_core.hydro:4203
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s4
@@ -25468,13 +25627,13 @@ render_notif_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4179
+        // @loc wingull_core.hydro:4204
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20029
+            addr.near @t0, _hstr_20168
             a3 := t0
             t0 = 16
             if_abi win64_x64
@@ -25486,26 +25645,26 @@ render_notif_card:
             end
             invoke ui.draw_text
             else
-        // @loc wingull_core.hydro:4181
+        // @loc wingull_core.hydro:4206
             t0 = mem32[r_s1 + 212]
-            mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:4182
-            t0 = mem64[stack + frame.l13]
+            mem64[stack + frame.l14] = t0
+        // @loc wingull_core.hydro:4207
+            t0 = mem64[stack + frame.l14]
             if t0 >u 3 then
             t0 = 3
-            mem64[stack + frame.l13] = t0
+            mem64[stack + frame.l14] = t0
             end
-        // @loc wingull_core.hydro:4183
+        // @loc wingull_core.hydro:4208
             t0 = 0
             r_s2 := t0
-            t0 = mem64[stack + frame.l13]
+            t0 = mem64[stack + frame.l14]
             mem64[stack + frame.e0] = t0
             .L546:
             t1 = mem64[stack + frame.e0]
             if r_s2 >=u t1 then
                 goto .L548
             end
-        // @loc wingull_core.hydro:4184
+        // @loc wingull_core.hydro:4209
             t0 = mem64[stack + frame.l6]
             t0 += 60
             t0 = sext32(t0)
@@ -25519,8 +25678,8 @@ render_notif_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:4185
+            mem64[stack + frame.l16] = t0
+        // @loc wingull_core.hydro:4210
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 := r_s4
@@ -25532,7 +25691,7 @@ render_notif_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l15]
+            a0 = mem64[stack + frame.l16]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -25564,7 +25723,7 @@ render_notif_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4186
+        // @loc wingull_core.hydro:4211
             t0 = mem64[r_s3]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l9
@@ -25603,7 +25762,7 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:4187
+        // @loc wingull_core.hydro:4212
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 := r_s4
@@ -25615,7 +25774,7 @@ render_notif_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l16]
             t0 += 11
             t0 = sext32(t0)
             a0 := t0
@@ -25647,7 +25806,7 @@ render_notif_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4188
+        // @loc wingull_core.hydro:4213
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
@@ -25687,21 +25846,21 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:4190
+        // @loc wingull_core.hydro:4215
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4191
+        // @loc wingull_core.hydro:4216
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 12
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4192
+        // @loc wingull_core.hydro:4217
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -25709,14 +25868,14 @@ render_notif_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4193
+        // @loc wingull_core.hydro:4218
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4194
+        // @loc wingull_core.hydro:4219
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 := r_s4
@@ -25728,7 +25887,7 @@ render_notif_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l16]
             t0 += 4
             t0 = sext32(t0)
             a0 := t0
@@ -25763,7 +25922,7 @@ render_notif_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4195
+        // @loc wingull_core.hydro:4220
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
@@ -25802,21 +25961,21 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4197
+        // @loc wingull_core.hydro:4222
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4198
+        // @loc wingull_core.hydro:4223
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 11
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4199
+        // @loc wingull_core.hydro:4224
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -25824,14 +25983,14 @@ render_notif_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4200
+        // @loc wingull_core.hydro:4225
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4201
+        // @loc wingull_core.hydro:4226
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 := r_s4
@@ -25843,7 +26002,7 @@ render_notif_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l16]
             t0 += 24
             t0 = sext32(t0)
             a0 := t0
@@ -25878,7 +26037,7 @@ render_notif_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4202
+        // @loc wingull_core.hydro:4227
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
@@ -25923,7 +26082,7 @@ render_notif_card:
             goto .L546
             .L548:
             end
-        // @loc wingull_core.hydro:4207
+        // @loc wingull_core.hydro:4232
             t0 = mem64[r_s3]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l11
@@ -25965,7 +26124,7 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:4209
+        // @loc wingull_core.hydro:4234
             t0 = mem64[stack + frame.l6]
             t0 += 225
             t0 = sext32(t0)
@@ -25974,8 +26133,8 @@ render_notif_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:4210
+            mem64[stack + frame.l17] = t0
+        // @loc wingull_core.hydro:4235
             addr_stack @t0, frame.l11
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e0] = t0
@@ -25987,11 +26146,11 @@ render_notif_card:
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l16]
+            t1 = mem64[stack + frame.l17]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:4211
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:4236
             t0 = mem32[r_s1 + 212]
             if t0 <=u 0 then
                 goto .L549
@@ -26000,14 +26159,14 @@ render_notif_card:
             if t0 ~= 201 then
                 goto .L549
             end
-        // @loc wingull_core.hydro:4212
+        // @loc wingull_core.hydro:4237
             t0 = mem64[r_s3]
             a0 := t0
             addr_stack @t0, frame.l11
             a1 := t0
             a2 = mem64[stack + frame.l12]
-            a3 = mem64[stack + frame.l16]
-            t0 = mem64[stack + frame.l17]
+            a3 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -26026,28 +26185,28 @@ render_notif_card:
             end
             invoke draw_panel_row_hover
             .L549:
-        // @loc wingull_core.hydro:4214
+        // @loc wingull_core.hydro:4239
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4215
+        // @loc wingull_core.hydro:4240
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4216
+        // @loc wingull_core.hydro:4241
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4217
+        // @loc wingull_core.hydro:4242
             t0 = mem32[r_s1 + 212]
             if t0 >u 0 then
             addr_stack @t0, frame.l10
@@ -26066,7 +26225,7 @@ render_notif_card:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:4218
+        // @loc wingull_core.hydro:4243
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s4
@@ -26078,7 +26237,7 @@ render_notif_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l17]
             mem64[stack + frame.e2] = t0
             t0 = 300
             t0 -= 28
@@ -26089,7 +26248,7 @@ render_notif_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -26102,13 +26261,13 @@ render_notif_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4219
+        // @loc wingull_core.hydro:4244
             a0 := r_s3
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20441
+            addr.near @t0, _hstr_20580
             a3 := t0
             t0 = 9
             if_abi win64_x64
@@ -26119,22 +26278,28 @@ render_notif_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
+        // @loc wingull_core.hydro:4245
+            t0 = mem64[r_s3]
+            a0 := t0
+            addr_stack @t0, frame.l13
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render_toast_card st const*PanelState wingull_core.hydro 4222 1 1 0 8 7
-// @hydro-local render_toast_card env const*ui.RenderEnv wingull_core.hydro 4222 1 2 0 8 7
-// @hydro-local render_toast_card y_off_pt i32 wingull_core.hydro 4222 0 0 0 4 3
-// @hydro-local render_toast_card q u32 wingull_core.hydro 4224 1 0 0 4 6
-// @hydro-local render_toast_card tq u32 wingull_core.hydro 4225 0 0 8 4 2
-// @hydro-local render_toast_card tx i32 wingull_core.hydro 4226 1 3 0 4 6
-// @hydro-local render_toast_card ty0 i32 wingull_core.hydro 4227 1 4 0 4 6
-// @hydro-local render_toast_card pal ui.PopoverPalette wingull_core.hydro 4228 0 0 16 64 2
-// @hydro-local render_toast_card r ui.Rect wingull_core.hydro 4231 0 0 80 16 2
-// @hydro-local render_toast_card ts ui.TextStyle wingull_core.hydro 4232 0 0 96 20 2
-// @loc wingull_core.hydro:4222
+// @hydro-local render_toast_card st const*PanelState wingull_core.hydro 4248 1 1 0 8 7
+// @hydro-local render_toast_card env const*ui.RenderEnv wingull_core.hydro 4248 1 2 0 8 7
+// @hydro-local render_toast_card y_off_pt i32 wingull_core.hydro 4248 0 0 0 4 3
+// @hydro-local render_toast_card q u32 wingull_core.hydro 4250 1 0 0 4 6
+// @hydro-local render_toast_card tq u32 wingull_core.hydro 4251 0 0 8 4 2
+// @hydro-local render_toast_card tx i32 wingull_core.hydro 4252 1 3 0 4 6
+// @hydro-local render_toast_card ty0 i32 wingull_core.hydro 4253 1 4 0 4 6
+// @hydro-local render_toast_card pal ui.PopoverPalette wingull_core.hydro 4254 0 0 16 64 2
+// @hydro-local render_toast_card r ui.Rect wingull_core.hydro 4257 0 0 80 16 2
+// @hydro-local render_toast_card ts ui.TextStyle wingull_core.hydro 4258 0 0 96 20 2
+// @loc wingull_core.hydro:4248
 align 4
 render_toast_card:
     do
@@ -26148,15 +26313,15 @@ render_toast_card:
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4223
+        // @loc wingull_core.hydro:4249
             t0 = mem32[r_s1 + 212]
             if t0 == 0 then
             goto .ret
             end
-        // @loc wingull_core.hydro:4224
+        // @loc wingull_core.hydro:4250
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4225
+        // @loc wingull_core.hydro:4251
             a0 := r_s0
             t0 = mem32[r_s1 + 84]
             a1 := t0
@@ -26164,26 +26329,26 @@ render_toast_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4226
+        // @loc wingull_core.hydro:4252
             a0 := r_s1
             invoke toast_card_x
             t0 := r0
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:4227
+        // @loc wingull_core.hydro:4253
             t0 = 34
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:4228
-        // @loc wingull_core.hydro:4229
+        // @loc wingull_core.hydro:4254
+        // @loc wingull_core.hydro:4255
             a0 := r_s1
             addr_stack @t0, frame.l7
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4231
-        // @loc wingull_core.hydro:4232
+        // @loc wingull_core.hydro:4257
+        // @loc wingull_core.hydro:4258
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -26195,7 +26360,7 @@ render_toast_card:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4234
+        // @loc wingull_core.hydro:4260
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -26237,7 +26402,7 @@ render_toast_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:4236
+        // @loc wingull_core.hydro:4262
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -26281,7 +26446,7 @@ render_toast_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4237
+        // @loc wingull_core.hydro:4263
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
@@ -26321,21 +26486,21 @@ render_toast_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:4239
+        // @loc wingull_core.hydro:4265
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4240
+        // @loc wingull_core.hydro:4266
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4241
+        // @loc wingull_core.hydro:4267
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -26343,14 +26508,14 @@ render_toast_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4242
+        // @loc wingull_core.hydro:4268
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4243
+        // @loc wingull_core.hydro:4269
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -26397,7 +26562,7 @@ render_toast_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4244
+        // @loc wingull_core.hydro:4270
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
@@ -26436,21 +26601,21 @@ render_toast_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4246
+        // @loc wingull_core.hydro:4272
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4247
+        // @loc wingull_core.hydro:4273
             addr_stack @t0, frame.l9
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4248
+        // @loc wingull_core.hydro:4274
             addr_stack @t0, frame.l9
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -26458,14 +26623,14 @@ render_toast_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4249
+        // @loc wingull_core.hydro:4275
             addr_stack @t0, frame.l9
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4250
+        // @loc wingull_core.hydro:4276
             addr_stack @t0, frame.l8
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -26512,7 +26677,7 @@ render_toast_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4251
+        // @loc wingull_core.hydro:4277
             a0 := r_s2
             addr_stack @t0, frame.l8
             a1 := t0
@@ -26556,61 +26721,62 @@ render_toast_card:
         ret
     end
 
-// @hydro-local render_quick_card st const*PanelState wingull_core.hydro 4266 1 1 0 8 7
-// @hydro-local render_quick_card env const*ui.RenderEnv wingull_core.hydro 4266 1 2 0 8 7
-// @hydro-local render_quick_card y_off_pt i32 wingull_core.hydro 4266 0 0 0 4 3
-// @hydro-local render_quick_card q u32 wingull_core.hydro 4267 1 0 0 4 6
-// @hydro-local render_quick_card tq u32 wingull_core.hydro 4268 0 0 8 4 2
-// @hydro-local render_quick_card qx i32 wingull_core.hydro 4269 1 3 0 4 6
-// @hydro-local render_quick_card qy0 i32 wingull_core.hydro 4270 0 0 16 4 2
-// @hydro-local render_quick_card accent500 u32 wingull_core.hydro 4271 0 0 24 4 2
-// @hydro-local render_quick_card pal ui.PopoverPalette wingull_core.hydro 4272 0 0 32 64 2
-// @hydro-local render_quick_card r ui.Rect wingull_core.hydro 4275 0 0 96 16 2
-// @hydro-local render_quick_card ts ui.TextStyle wingull_core.hydro 4276 0 0 112 20 2
-// @hydro-local render_quick_card qh i32 wingull_core.hydro 4278 0 0 136 4 2
-// @hydro-local render_quick_card sw_bd_act u32 wingull_core.hydro 4298 0 0 144 4 2
-// @hydro-local render_quick_card act_hi u32 wingull_core.hydro 4299 0 0 152 4 2
-// @hydro-local render_quick_card ai u32 wingull_core.hydro 4300 1 4 0 4 4
-// @hydro-local render_quick_card ax i32 wingull_core.hydro 4301 0 0 160 4 2
-// @hydro-local render_quick_card ay i32 wingull_core.hydro 4302 0 0 168 4 2
-// @hydro-local render_quick_card ac u32 wingull_core.hydro 4303 0 0 176 4 2
-// @hydro-local render_quick_card bd u32 wingull_core.hydro 4304 0 0 184 4 2
-// @hydro-local render_quick_card on_acc u32 wingull_core.hydro 4328 0 0 192 4 2
-// @hydro-local render_quick_card si i32 wingull_core.hydro 4329 0 0 200 4 0
-// @hydro-local render_quick_card sx i32 wingull_core.hydro 4330 0 0 208 4 2
-// @hydro-local render_quick_card sy i32 wingull_core.hydro 4331 0 0 216 4 2
-// @hydro-local render_quick_card active bool wingull_core.hydro 4332 0 0 224 1 2
-// @hydro-local render_quick_card lbl const*u8 wingull_core.hydro 4333 0 0 232 8 2
-// @hydro-local render_quick_card ti i32 wingull_core.hydro 4381 0 0 240 4 0
-// @hydro-local render_quick_card tx i32 wingull_core.hydro 4382 0 0 248 4 2
-// @hydro-local render_quick_card ty i32 wingull_core.hydro 4383 0 0 256 4 2
-// @hydro-local render_quick_card active bool wingull_core.hydro 4384 0 0 264 1 2
-// @hydro-local render_quick_card lbl const*u8 wingull_core.hydro 4385 0 0 272 8 2
-// @hydro-local render_quick_card llen u64 wingull_core.hydro 4386 0 0 280 8 2
-// @hydro-local render_quick_card card_r ui.Rect wingull_core.hydro 4410 0 0 288 16 2
-// @hydro-local render_quick_card rad_px i32 wingull_core.hydro 4411 0 0 304 4 2
-// @hydro-local render_quick_card foot_div_y i32 wingull_core.hydro 4412 0 0 312 4 2
-// @hydro-local render_quick_card vy i32 wingull_core.hydro 4416 0 0 320 4 2
-// @hydro-local render_quick_card bar_x i32 wingull_core.hydro 4437 0 0 328 4 2
-// @hydro-local render_quick_card bar_y i32 wingull_core.hydro 4438 0 0 336 4 2
-// @hydro-local render_quick_card track_bd u32 wingull_core.hydro 4439 0 0 344 4 2
-// @hydro-local render_quick_card fill_w i32 wingull_core.hydro 4447 0 0 352 4 2
-// @hydro-local render_quick_card fill_c u32 wingull_core.hydro 4450 0 0 360 4 2
-// @hydro-local render_quick_card knob_x i32 wingull_core.hydro 4456 0 0 368 4 2
-// @hydro-local render_quick_card kx_px i32 wingull_core.hydro 4459 0 0 376 4 2
-// @hydro-local render_quick_card ky_px i32 wingull_core.hydro 4460 0 0 384 4 2
-// @hydro-local render_quick_card ksz_px i32 wingull_core.hydro 4461 0 0 392 4 2
-// @hydro-local render_quick_card krad_px i32 wingull_core.hydro 4462 0 0 400 4 2
-// @hydro-local render_quick_card vsh_a u32 wingull_core.hydro 4463 0 0 408 4 2
-// @hydro-local render_quick_card vsh effects.ShadowSpec wingull_core.hydro 4465 0 0 416 32 2
-// @hydro-local render_quick_card has_settings bool wingull_core.hydro 4491 0 0 448 1 2
-// @hydro-local render_quick_card foot_y_px i32 wingull_core.hydro 4492 0 0 456 4 2
-// @hydro-local render_quick_card foot_h_px i32 wingull_core.hydro 4493 0 0 464 4 2
-// @hydro-local render_quick_card f_ico_c u32 wingull_core.hydro 4497 0 0 472 4 2
-// @hydro-local render_quick_card f_txt_c u32 wingull_core.hydro 4498 0 0 480 4 2
-// @hydro-local render_quick_card ico_px i32 wingull_core.hydro 4503 0 0 488 4 2
-// @hydro-local render_quick_card ico_y i32 wingull_core.hydro 4504 0 0 496 4 2
-// @loc wingull_core.hydro:4266
+// @hydro-local render_quick_card st const*PanelState wingull_core.hydro 4292 1 1 0 8 7
+// @hydro-local render_quick_card env const*ui.RenderEnv wingull_core.hydro 4292 1 2 0 8 7
+// @hydro-local render_quick_card y_off_pt i32 wingull_core.hydro 4292 0 0 0 4 3
+// @hydro-local render_quick_card q u32 wingull_core.hydro 4293 1 0 0 4 6
+// @hydro-local render_quick_card tq u32 wingull_core.hydro 4294 0 0 8 4 2
+// @hydro-local render_quick_card qx i32 wingull_core.hydro 4295 1 3 0 4 6
+// @hydro-local render_quick_card qy0 i32 wingull_core.hydro 4296 0 0 16 4 2
+// @hydro-local render_quick_card accent500 u32 wingull_core.hydro 4297 0 0 24 4 2
+// @hydro-local render_quick_card pal ui.PopoverPalette wingull_core.hydro 4298 0 0 32 64 2
+// @hydro-local render_quick_card r ui.Rect wingull_core.hydro 4301 0 0 96 16 2
+// @hydro-local render_quick_card ts ui.TextStyle wingull_core.hydro 4302 0 0 112 20 2
+// @hydro-local render_quick_card qh i32 wingull_core.hydro 4304 0 0 136 4 2
+// @hydro-local render_quick_card card_r ui.Rect wingull_core.hydro 4308 0 0 144 16 2
+// @hydro-local render_quick_card rad_px i32 wingull_core.hydro 4309 0 0 160 4 2
+// @hydro-local render_quick_card clip_spec surf.CornerClipSpec wingull_core.hydro 4310 0 0 168 40 2
+// @hydro-local render_quick_card sw_bd_act u32 wingull_core.hydro 4329 0 0 208 4 2
+// @hydro-local render_quick_card act_hi u32 wingull_core.hydro 4330 0 0 216 4 2
+// @hydro-local render_quick_card ai u32 wingull_core.hydro 4331 1 4 0 4 4
+// @hydro-local render_quick_card ax i32 wingull_core.hydro 4332 0 0 224 4 2
+// @hydro-local render_quick_card ay i32 wingull_core.hydro 4333 0 0 232 4 2
+// @hydro-local render_quick_card ac u32 wingull_core.hydro 4334 0 0 240 4 2
+// @hydro-local render_quick_card bd u32 wingull_core.hydro 4335 0 0 248 4 2
+// @hydro-local render_quick_card on_acc u32 wingull_core.hydro 4359 0 0 256 4 2
+// @hydro-local render_quick_card si i32 wingull_core.hydro 4360 0 0 264 4 0
+// @hydro-local render_quick_card sx i32 wingull_core.hydro 4361 0 0 272 4 2
+// @hydro-local render_quick_card sy i32 wingull_core.hydro 4362 0 0 280 4 2
+// @hydro-local render_quick_card active bool wingull_core.hydro 4363 0 0 288 1 2
+// @hydro-local render_quick_card lbl const*u8 wingull_core.hydro 4364 0 0 296 8 2
+// @hydro-local render_quick_card ti i32 wingull_core.hydro 4412 0 0 304 4 0
+// @hydro-local render_quick_card tx i32 wingull_core.hydro 4413 0 0 312 4 2
+// @hydro-local render_quick_card ty i32 wingull_core.hydro 4414 0 0 320 4 2
+// @hydro-local render_quick_card active bool wingull_core.hydro 4415 0 0 328 1 2
+// @hydro-local render_quick_card lbl const*u8 wingull_core.hydro 4416 0 0 336 8 2
+// @hydro-local render_quick_card llen u64 wingull_core.hydro 4417 0 0 344 8 2
+// @hydro-local render_quick_card foot_div_y i32 wingull_core.hydro 4441 0 0 352 4 2
+// @hydro-local render_quick_card vy i32 wingull_core.hydro 4445 0 0 360 4 2
+// @hydro-local render_quick_card bar_x i32 wingull_core.hydro 4466 0 0 368 4 2
+// @hydro-local render_quick_card bar_y i32 wingull_core.hydro 4467 0 0 376 4 2
+// @hydro-local render_quick_card track_bd u32 wingull_core.hydro 4468 0 0 384 4 2
+// @hydro-local render_quick_card fill_w i32 wingull_core.hydro 4476 0 0 392 4 2
+// @hydro-local render_quick_card fill_c u32 wingull_core.hydro 4479 0 0 400 4 2
+// @hydro-local render_quick_card knob_x i32 wingull_core.hydro 4485 0 0 408 4 2
+// @hydro-local render_quick_card kx_px i32 wingull_core.hydro 4488 0 0 416 4 2
+// @hydro-local render_quick_card ky_px i32 wingull_core.hydro 4489 0 0 424 4 2
+// @hydro-local render_quick_card ksz_px i32 wingull_core.hydro 4490 0 0 432 4 2
+// @hydro-local render_quick_card krad_px i32 wingull_core.hydro 4491 0 0 440 4 2
+// @hydro-local render_quick_card vsh_a u32 wingull_core.hydro 4492 0 0 448 4 2
+// @hydro-local render_quick_card vsh effects.ShadowSpec wingull_core.hydro 4494 0 0 456 32 2
+// @hydro-local render_quick_card has_settings bool wingull_core.hydro 4520 0 0 488 1 2
+// @hydro-local render_quick_card foot_y_px i32 wingull_core.hydro 4521 0 0 496 4 2
+// @hydro-local render_quick_card foot_h_px i32 wingull_core.hydro 4522 0 0 504 4 2
+// @hydro-local render_quick_card f_ico_c u32 wingull_core.hydro 4526 0 0 512 4 2
+// @hydro-local render_quick_card f_txt_c u32 wingull_core.hydro 4527 0 0 520 4 2
+// @hydro-local render_quick_card ico_px i32 wingull_core.hydro 4532 0 0 528 4 2
+// @hydro-local render_quick_card ico_y i32 wingull_core.hydro 4533 0 0 536 4 2
+// @loc wingull_core.hydro:4292
 align 4
 render_quick_card:
     do
@@ -26618,16 +26784,16 @@ render_quick_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l6: u64, l7: u64, l8: u8[64], l9: u8[16], l10: u8[24], l11: u64, l12: u64, l13: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u8[16], l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u8[32], l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l6: u64, l7: u64, l8: u8[64], l9: u8[16], l10: u8[24], l11: u64, l12: u8[16], l13: u64, l14: u8[40], l15: u64, l16: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u8[32], l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
             r_s1 := a0
             r_s2 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4267
+        // @loc wingull_core.hydro:4293
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4268
+        // @loc wingull_core.hydro:4294
             a0 := r_s0
             t0 = mem32[r_s1 + 84]
             a1 := t0
@@ -26635,19 +26801,19 @@ render_quick_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4269
+        // @loc wingull_core.hydro:4295
             a0 := r_s1
             invoke quick_card_x
             t0 := r0
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:4270
+        // @loc wingull_core.hydro:4296
             t0 = 32
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4271
+        // @loc wingull_core.hydro:4297
             a0 := r_s1
             t0 = 2
             t0:32 := t0:32
@@ -26656,14 +26822,14 @@ render_quick_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:4272
-        // @loc wingull_core.hydro:4273
+        // @loc wingull_core.hydro:4298
+        // @loc wingull_core.hydro:4299
             a0 := r_s1
             addr_stack @t0, frame.l8
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4275
-        // @loc wingull_core.hydro:4276
+        // @loc wingull_core.hydro:4301
+        // @loc wingull_core.hydro:4302
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -26675,10 +26841,10 @@ render_quick_card:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4278
+        // @loc wingull_core.hydro:4304
             t0 = 292
             mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:4279
+        // @loc wingull_core.hydro:4305
             t0 = mem32[r_s1 + 88]
             if t0 ~= 0 then
             t0 = 292
@@ -26686,7 +26852,7 @@ render_quick_card:
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
             end
-        // @loc wingull_core.hydro:4280
+        // @loc wingull_core.hydro:4306
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -26732,21 +26898,71 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:4283
+        // @loc wingull_core.hydro:4308
+            addr_stack @t0, frame.l12
+            mem64[stack + frame.e0] = t0
+            a0 := r_s3
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            a0 = mem64[stack + frame.l6]
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
+            a0 = 268
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            a0 = mem64[stack + frame.l11]
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+        // @loc wingull_core.hydro:4309
+            a0 = 8
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.l13] = t0
+        // @loc wingull_core.hydro:4310
+        // @loc wingull_core.hydro:4311
+            a0 := r_s2
+            addr_stack @t0, frame.l12
+            a1 := t0
+            a2 = mem64[stack + frame.l13]
+            addr_stack @t0, frame.l14
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:4314
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4284
+        // @loc wingull_core.hydro:4315
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4285
+        // @loc wingull_core.hydro:4316
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -26754,14 +26970,14 @@ render_quick_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4286
+        // @loc wingull_core.hydro:4317
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4287
+        // @loc wingull_core.hydro:4318
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -26805,13 +27021,13 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4288
+        // @loc wingull_core.hydro:4319
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20869
+            addr.near @t0, _hstr_21064
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -26822,7 +27038,7 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4289
+        // @loc wingull_core.hydro:4320
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 = mem64[r_s2]
@@ -26878,21 +27094,21 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_switch
-        // @loc wingull_core.hydro:4292
+        // @loc wingull_core.hydro:4323
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4293
+        // @loc wingull_core.hydro:4324
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4294
+        // @loc wingull_core.hydro:4325
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -26900,14 +27116,14 @@ render_quick_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4295
+        // @loc wingull_core.hydro:4326
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4296
+        // @loc wingull_core.hydro:4327
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -26951,13 +27167,13 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4297
+        // @loc wingull_core.hydro:4328
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_20953
+            addr.near @t0, _hstr_21148
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -26968,15 +27184,15 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4298
+        // @loc wingull_core.hydro:4329
             a0 := r_s1
             movi @a1, 4280690214
             movi @a2, 4294111986
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:4299
+            mem64[stack + frame.l15] = t0
+        // @loc wingull_core.hydro:4330
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -26998,8 +27214,8 @@ render_quick_card:
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:4300
+            mem64[stack + frame.l16] = t0
+        // @loc wingull_core.hydro:4331
             t0 = 0
             r_s4 := t0
             t0 = 8
@@ -27010,7 +27226,7 @@ render_quick_card:
             if r_s4 >=u t1 then
                 goto .L552
             end
-        // @loc wingull_core.hydro:4301
+        // @loc wingull_core.hydro:4332
             t0 := r_s3
             t0 += 16
             t0 = sext32(t0)
@@ -27024,13 +27240,13 @@ render_quick_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:4302
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:4333
             t0 = mem64[stack + frame.l6]
             t0 += 80
             t0 = sext32(t0)
-            mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:4303
+            mem64[stack + frame.l19] = t0
+        // @loc wingull_core.hydro:4334
             a0 := r_s4
             t0 = 2
             t0:32 := t0:32
@@ -27038,21 +27254,21 @@ render_quick_card:
             invoke color.accent_shade
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:4304
+            mem64[stack + frame.l20] = t0
+        // @loc wingull_core.hydro:4335
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 48]
-            mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:4305
+            mem64[stack + frame.l21] = t0
+        // @loc wingull_core.hydro:4336
             t0 := r_s1
             t1 = 4584
             t0 += t1
             t0 = mem32[t0 + 8]
             if r_s4 == t0 then
-            t0 = mem64[stack + frame.l12]
-            mem64[stack + frame.l18] = t0
+            t0 = mem64[stack + frame.l15]
+            mem64[stack + frame.l21] = t0
             end
-        // @loc wingull_core.hydro:4306
+        // @loc wingull_core.hydro:4337
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
             t0 = 220
@@ -27066,10 +27282,10 @@ render_quick_card:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 == t1 then
-        // @loc wingull_core.hydro:4307
+        // @loc wingull_core.hydro:4338
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l18]
             t0 -= 2
             t0 = sext32(t0)
             a0 := t0
@@ -27078,7 +27294,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l19]
             t0 -= 2
             t0 = sext32(t0)
             a0 := t0
@@ -27110,7 +27326,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4308
+        // @loc wingull_core.hydro:4339
             t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l9
@@ -27129,16 +27345,16 @@ render_quick_card:
             a2 = mem64[stack + frame.e3]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:4310
+        // @loc wingull_core.hydro:4341
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l15]
+            a0 = mem64[stack + frame.l18]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l16]
+            a0 = mem64[stack + frame.l19]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -27167,7 +27383,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4311
+        // @loc wingull_core.hydro:4342
             t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l9
@@ -27178,9 +27394,9 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l20]
             mem64[stack + frame.e4] = t0
-            t0 = mem64[stack + frame.l18]
+            t0 = mem64[stack + frame.l21]
             mem64[stack + frame.e5] = t0
             t0 = 0
             if_abi win64_x64
@@ -27203,16 +27419,16 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:4312
+        // @loc wingull_core.hydro:4343
             t0 := r_s1
             t1 = 4584
             t0 += t1
             t0 = mem32[t0 + 8]
             if r_s4 == t0 then
-        // @loc wingull_core.hydro:4313
+        // @loc wingull_core.hydro:4344
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l15]
+            t0 = mem64[stack + frame.l18]
             t0 += 7
             t0 = sext32(t0)
             a0 := t0
@@ -27221,7 +27437,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l19]
             t0 += 7
             t0 = sext32(t0)
             a0 := t0
@@ -27253,7 +27469,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4314
+        // @loc wingull_core.hydro:4345
             t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l9
@@ -27264,7 +27480,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            a0 = mem64[stack + frame.l17]
+            a0 = mem64[stack + frame.l20]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
@@ -27279,21 +27495,21 @@ render_quick_card:
             r_s4:32 := r_s4:32
             goto .L550
             .L552:
-        // @loc wingull_core.hydro:4319
+        // @loc wingull_core.hydro:4350
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4320
+        // @loc wingull_core.hydro:4351
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4321
+        // @loc wingull_core.hydro:4352
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -27301,14 +27517,14 @@ render_quick_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4322
+        // @loc wingull_core.hydro:4353
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4323
+        // @loc wingull_core.hydro:4354
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -27352,13 +27568,13 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4324
+        // @loc wingull_core.hydro:4355
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_21237
+            addr.near @t0, _hstr_21432
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -27369,51 +27585,51 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4325
+        // @loc wingull_core.hydro:4356
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4326
+        // @loc wingull_core.hydro:4357
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4327
+        // @loc wingull_core.hydro:4358
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4328
+        // @loc wingull_core.hydro:4359
             a0 = mem64[stack + frame.l7]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:4329
+            mem64[stack + frame.l22] = t0
+        // @loc wingull_core.hydro:4360
             t0 = 0
-            mem64[stack + frame.l20] = t0
+            mem64[stack + frame.l23] = t0
             t0 = 4
             t0 = sext32(t0)
             mem64[stack + frame.e0] = t0
             .L553:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l20]
+            t0 = mem64[stack + frame.l23]
             if t0 >=s t1 then
                 goto .L555
             end
-        // @loc wingull_core.hydro:4330
+        // @loc wingull_core.hydro:4361
             t0 := r_s3
             t0 += 16
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l20]
+            t0 = mem64[stack + frame.l23]
             t1 = 60
             t0 *= t1
             t0 = sext32(t0)
@@ -27421,20 +27637,20 @@ render_quick_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:4331
+            mem64[stack + frame.l24] = t0
+        // @loc wingull_core.hydro:4362
             t0 = mem64[stack + frame.l6]
             t0 += 132
             t0 = sext32(t0)
-            mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:4332
+            mem64[stack + frame.l25] = t0
+        // @loc wingull_core.hydro:4363
             t0 = 0
-            mem64[stack + frame.l23] = t0
-        // @loc wingull_core.hydro:4333
-            addr.near @t0, _hstr_21287
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:4334
-            t0 = mem64[stack + frame.l20]
+            mem64[stack + frame.l26] = t0
+        // @loc wingull_core.hydro:4364
+            addr.near @t0, _hstr_21482
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:4365
+            t0 = mem64[stack + frame.l23]
             match t0
             when 0 goto .L556
             when 1 goto .L557
@@ -27442,10 +27658,10 @@ render_quick_card:
             else goto .L560
             end
             .L556:
-        // @loc wingull_core.hydro:4336
-            addr.near @t0, _hstr_21293
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:4337
+        // @loc wingull_core.hydro:4367
+            addr.near @t0, _hstr_21488
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:4368
             t0 = mem32[r_s1 + 12]
             movi @t1, 73728
             if t0 <=u t1 then
@@ -27453,13 +27669,13 @@ render_quick_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l23] = t0
+            mem64[stack + frame.l26] = t0
             goto .L559
             .L557:
-        // @loc wingull_core.hydro:4339
-            addr.near @t0, _hstr_21305
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:4340
+        // @loc wingull_core.hydro:4370
+            addr.near @t0, _hstr_21500
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:4371
             t0 = mem32[r_s1 + 12]
             movi @t1, 73728
             if t0 >u t1 then
@@ -27478,13 +27694,13 @@ render_quick_card:
                 t0 = 0
             end
             .L561:
-            mem64[stack + frame.l23] = t0
+            mem64[stack + frame.l26] = t0
             goto .L559
             .L558:
-        // @loc wingull_core.hydro:4342
-            addr.near @t0, _hstr_21322
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:4343
+        // @loc wingull_core.hydro:4373
+            addr.near @t0, _hstr_21517
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:4374
             t0 = mem32[r_s1 + 12]
             movi @t1, 90112
             if t0 >u t1 then
@@ -27503,13 +27719,13 @@ render_quick_card:
                 t0 = 0
             end
             .L562:
-            mem64[stack + frame.l23] = t0
+            mem64[stack + frame.l26] = t0
             goto .L559
             .L560:
-        // @loc wingull_core.hydro:4345
-            addr.near @t0, _hstr_21338
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:4346
+        // @loc wingull_core.hydro:4376
+            addr.near @t0, _hstr_21533
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:4377
             t0 = mem32[r_s1 + 12]
             movi @t1, 114688
             if t0 >u t1 then
@@ -27517,18 +27733,18 @@ render_quick_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l23] = t0
+            mem64[stack + frame.l26] = t0
             .L559:
-        // @loc wingull_core.hydro:4348
+        // @loc wingull_core.hydro:4379
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l21]
+            a0 = mem64[stack + frame.l24]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l22]
+            a0 = mem64[stack + frame.l25]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -27557,10 +27773,10 @@ render_quick_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4349
-            t0 = mem64[stack + frame.l23]
+        // @loc wingull_core.hydro:4380
+            t0 = mem64[stack + frame.l26]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4350
+        // @loc wingull_core.hydro:4381
             t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l9
@@ -27576,7 +27792,7 @@ render_quick_card:
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 48]
             mem64[stack + frame.e5] = t0
-            t0 = mem64[stack + frame.l13]
+            t0 = mem64[stack + frame.l16]
             if_abi win64_x64
                 mov [rsp + 40], @t0
             elseif_arch x86_64
@@ -27597,15 +27813,15 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:4351
+        // @loc wingull_core.hydro:4382
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l22]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4353
+        // @loc wingull_core.hydro:4384
             t0 := r_s1
             mem64[stack + frame.e1] = t0
             t0 = mem64[r_s2]
@@ -27620,7 +27836,7 @@ render_quick_card:
             mem64[stack + frame.e4] = t0
             a0 := r_s1
             t0 = 230
-            t1 = mem64[stack + frame.l20]
+            t1 = mem64[stack + frame.l23]
             t0 += t1
             t0 = sext32(t0)
             a1 := t0
@@ -27649,7 +27865,7 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_button_pill_lerp
-        // @loc wingull_core.hydro:4354
+        // @loc wingull_core.hydro:4385
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -27658,13 +27874,13 @@ render_quick_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:4356
+        // @loc wingull_core.hydro:4387
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            a3 = mem64[stack + frame.l24]
+            a3 = mem64[stack + frame.l27]
             t0 = 4
             if_abi win64_x64
                 mov [rsp + 32], @t0
@@ -27675,13 +27891,13 @@ render_quick_card:
             end
             invoke ui.draw_text
             .L554:
-            t0 = mem64[stack + frame.l20]
+            t0 = mem64[stack + frame.l23]
             t0 += 1
             t0 = sext32(t0)
-            mem64[stack + frame.l20] = t0
+            mem64[stack + frame.l23] = t0
             goto .L553
             .L555:
-        // @loc wingull_core.hydro:4360
+        // @loc wingull_core.hydro:4391
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -27725,11 +27941,11 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4361
+        // @loc wingull_core.hydro:4392
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_21470
+            addr.near @t0, _hstr_21665
             a2 := t0
             a3 = 28
             addr_stack @t0, frame.l8
@@ -27742,21 +27958,21 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:4362
+        // @loc wingull_core.hydro:4393
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4363
+        // @loc wingull_core.hydro:4394
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4364
+        // @loc wingull_core.hydro:4395
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -27764,14 +27980,14 @@ render_quick_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4365
+        // @loc wingull_core.hydro:4396
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4366
+        // @loc wingull_core.hydro:4397
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -27815,13 +28031,13 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4367
+        // @loc wingull_core.hydro:4398
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_21533
+            addr.near @t0, _hstr_21728
             a3 := t0
             t0 = 11
             if_abi win64_x64
@@ -27832,7 +28048,7 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4368
+        // @loc wingull_core.hydro:4399
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 = mem64[r_s2]
@@ -27888,21 +28104,21 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_switch
-        // @loc wingull_core.hydro:4371
+        // @loc wingull_core.hydro:4402
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4372
+        // @loc wingull_core.hydro:4403
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4373
+        // @loc wingull_core.hydro:4404
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -27910,14 +28126,14 @@ render_quick_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4374
+        // @loc wingull_core.hydro:4405
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4375
+        // @loc wingull_core.hydro:4406
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -27961,13 +28177,13 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4376
+        // @loc wingull_core.hydro:4407
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_21617
+            addr.near @t0, _hstr_21812
             a3 := t0
             t0 = 9
             if_abi win64_x64
@@ -27978,45 +28194,45 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4378
+        // @loc wingull_core.hydro:4409
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4379
+        // @loc wingull_core.hydro:4410
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4380
+        // @loc wingull_core.hydro:4411
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4381
+        // @loc wingull_core.hydro:4412
             t0 = 0
-            mem64[stack + frame.l25] = t0
+            mem64[stack + frame.l28] = t0
             t0 = 3
             t0 = sext32(t0)
             mem64[stack + frame.e0] = t0
             .L563:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             if t0 >=s t1 then
                 goto .L565
             end
-        // @loc wingull_core.hydro:4382
+        // @loc wingull_core.hydro:4413
             t0 := r_s3
             t0 += 16
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             t1 = 80
             t0 *= t1
             t0 = sext32(t0)
@@ -28024,16 +28240,16 @@ render_quick_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:4383
+            mem64[stack + frame.l29] = t0
+        // @loc wingull_core.hydro:4414
             t0 = mem64[stack + frame.l6]
             t0 += 224
             t0 = sext32(t0)
-            mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:4384
+            mem64[stack + frame.l30] = t0
+        // @loc wingull_core.hydro:4415
             t0 = mem32[r_s1 + 84]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e1]
@@ -28042,54 +28258,54 @@ render_quick_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:4385
-            addr.near @t0, _hstr_21666
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:4386
+            mem64[stack + frame.l31] = t0
+        // @loc wingull_core.hydro:4416
+            addr.near @t0, _hstr_21861
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4417
             t0 = 7
-            mem64[stack + frame.l30] = t0
-        // @loc wingull_core.hydro:4387
-            t0 = mem64[stack + frame.l25]
+            mem64[stack + frame.l33] = t0
+        // @loc wingull_core.hydro:4418
+            t0 = mem64[stack + frame.l28]
             match t0
             when 0 goto .L566
             when 1 goto .L567
             else goto .L569
             end
             .L566:
-        // @loc wingull_core.hydro:4389
-            addr.near @t0, _hstr_21675
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:4390
+        // @loc wingull_core.hydro:4420
+            addr.near @t0, _hstr_21870
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4421
             t0 = 7
-            mem64[stack + frame.l30] = t0
+            mem64[stack + frame.l33] = t0
             goto .L568
             .L567:
-        // @loc wingull_core.hydro:4392
-            addr.near @t0, _hstr_21684
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:4393
+        // @loc wingull_core.hydro:4423
+            addr.near @t0, _hstr_21879
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4424
             t0 = 5
-            mem64[stack + frame.l30] = t0
+            mem64[stack + frame.l33] = t0
             goto .L568
             .L569:
-        // @loc wingull_core.hydro:4395
-            addr.near @t0, _hstr_21692
-            mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:4396
+        // @loc wingull_core.hydro:4426
+            addr.near @t0, _hstr_21887
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4427
             t0 = 6
-            mem64[stack + frame.l30] = t0
+            mem64[stack + frame.l33] = t0
             .L568:
-        // @loc wingull_core.hydro:4398
+        // @loc wingull_core.hydro:4429
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l26]
+            a0 = mem64[stack + frame.l29]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l27]
+            a0 = mem64[stack + frame.l30]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -28118,10 +28334,10 @@ render_quick_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4399
-            t0 = mem64[stack + frame.l28]
+        // @loc wingull_core.hydro:4430
+            t0 = mem64[stack + frame.l31]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4400
+        // @loc wingull_core.hydro:4431
             t0 = mem64[r_s2]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l9
@@ -28137,7 +28353,7 @@ render_quick_card:
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 48]
             mem64[stack + frame.e5] = t0
-            t0 = mem64[stack + frame.l13]
+            t0 = mem64[stack + frame.l16]
             if_abi win64_x64
                 mov [rsp + 40], @t0
             elseif_arch x86_64
@@ -28158,15 +28374,15 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:4401
+        // @loc wingull_core.hydro:4432
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l22]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4403
+        // @loc wingull_core.hydro:4434
             t0 := r_s1
             mem64[stack + frame.e1] = t0
             t0 = mem64[r_s2]
@@ -28181,7 +28397,7 @@ render_quick_card:
             mem64[stack + frame.e4] = t0
             a0 := r_s1
             t0 = 242
-            t1 = mem64[stack + frame.l25]
+            t1 = mem64[stack + frame.l28]
             t0 += t1
             t0 = sext32(t0)
             a1 := t0
@@ -28210,7 +28426,7 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_button_pill_lerp
-        // @loc wingull_core.hydro:4404
+        // @loc wingull_core.hydro:4435
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -28219,14 +28435,14 @@ render_quick_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:4406
+        // @loc wingull_core.hydro:4437
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            a3 = mem64[stack + frame.l29]
-            t0 = mem64[stack + frame.l30]
+            a3 = mem64[stack + frame.l32]
+            t0 = mem64[stack + frame.l33]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -28236,66 +28452,25 @@ render_quick_card:
             end
             invoke ui.draw_text
             .L564:
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             t0 += 1
             t0 = sext32(t0)
-            mem64[stack + frame.l25] = t0
+            mem64[stack + frame.l28] = t0
             goto .L563
             .L565:
-        // @loc wingull_core.hydro:4410
-            addr_stack @t0, frame.l31
-            mem64[stack + frame.e0] = t0
-            a0 := r_s3
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            a0 = mem64[stack + frame.l6]
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 4
-            mem32[t1] = t0
-            a0 = 268
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 8
-            mem32[t1] = t0
-            a0 = mem64[stack + frame.l11]
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 12
-            mem32[t1] = t0
-        // @loc wingull_core.hydro:4411
-            a0 = 8
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.l32] = t0
-        // @loc wingull_core.hydro:4412
+        // @loc wingull_core.hydro:4441
             t0 = 254
-            mem64[stack + frame.l33] = t0
-        // @loc wingull_core.hydro:4413
+            mem64[stack + frame.l34] = t0
+        // @loc wingull_core.hydro:4442
             t0 = mem32[r_s1 + 88]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4414
+        // @loc wingull_core.hydro:4443
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l12
             t0 = smem32[t0]
             mem64[stack + frame.e1] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 8]
             mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l6]
@@ -28331,12 +28506,12 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:4416
+        // @loc wingull_core.hydro:4445
             t0 = mem64[stack + frame.l6]
             t0 += 260
             t0 = sext32(t0)
-            mem64[stack + frame.l34] = t0
-        // @loc wingull_core.hydro:4418
+            mem64[stack + frame.l35] = t0
+        // @loc wingull_core.hydro:4447
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -28348,7 +28523,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l34]
+            a0 = mem64[stack + frame.l35]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -28377,7 +28552,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4419
+        // @loc wingull_core.hydro:4448
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 = mem64[r_s2]
@@ -28417,7 +28592,7 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_button_pill_lerp
-        // @loc wingull_core.hydro:4420
+        // @loc wingull_core.hydro:4449
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -28429,7 +28604,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             t0 += 6
             t0 = sext32(t0)
             a0 := t0
@@ -28461,7 +28636,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4421
+        // @loc wingull_core.hydro:4450
             t0 = mem32[r_s1 + 96]
             if t0 ~= 0 then
                 goto .L571
@@ -28471,11 +28646,11 @@ render_quick_card:
                 goto .L570
             end
             .L571:
-        // @loc wingull_core.hydro:4422
+        // @loc wingull_core.hydro:4451
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_21944
+            addr.near @t0, _hstr_22104
             a2 := t0
             a3 = 27
             addr_stack @t0, frame.l8
@@ -28490,11 +28665,11 @@ render_quick_card:
             invoke ui.draw_icon
             goto .L572
             .L570:
-        // @loc wingull_core.hydro:4424
+        // @loc wingull_core.hydro:4453
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_21956
+            addr.near @t0, _hstr_22116
             a2 := t0
             a3 = 26
             t0 = mem64[stack + frame.l7]
@@ -28507,21 +28682,21 @@ render_quick_card:
             end
             invoke ui.draw_icon
             .L572:
-        // @loc wingull_core.hydro:4428
+        // @loc wingull_core.hydro:4457
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4429
+        // @loc wingull_core.hydro:4458
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4430
+        // @loc wingull_core.hydro:4459
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -28529,14 +28704,14 @@ render_quick_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4431
+        // @loc wingull_core.hydro:4460
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4432
+        // @loc wingull_core.hydro:4461
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -28548,7 +28723,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l34]
+            a0 = mem64[stack + frame.l35]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -28577,7 +28752,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4433
+        // @loc wingull_core.hydro:4462
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 = mem64[r_s2]
@@ -28617,13 +28792,13 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_button_pill_lerp
-        // @loc wingull_core.hydro:4434
+        // @loc wingull_core.hydro:4463
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22036
+            addr.near @t0, _hstr_22196
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -28634,34 +28809,34 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4437
+        // @loc wingull_core.hydro:4466
             t0 := r_s3
             t0 += 74
             t0 = sext32(t0)
-            mem64[stack + frame.l35] = t0
-        // @loc wingull_core.hydro:4438
-            t0 = mem64[stack + frame.l34]
+            mem64[stack + frame.l36] = t0
+        // @loc wingull_core.hydro:4467
+            t0 = mem64[stack + frame.l35]
             t0 += 11
             t0 = sext32(t0)
-            mem64[stack + frame.l36] = t0
-        // @loc wingull_core.hydro:4439
+            mem64[stack + frame.l37] = t0
+        // @loc wingull_core.hydro:4468
             a0 := r_s1
             movi @a1, 2013265920
             a2 = 0
             invoke lerp_theme_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l37] = t0
-        // @loc wingull_core.hydro:4440
+            mem64[stack + frame.l38] = t0
+        // @loc wingull_core.hydro:4469
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l35]
+            a0 = mem64[stack + frame.l36]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l36]
+            a0 = mem64[stack + frame.l37]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -28690,10 +28865,10 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4441
-            t0 = mem64[stack + frame.l37]
+        // @loc wingull_core.hydro:4470
+            t0 = mem64[stack + frame.l38]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4442
+        // @loc wingull_core.hydro:4471
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l9
@@ -28707,7 +28882,7 @@ render_quick_card:
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 52]
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l38]
             mem64[stack + frame.e4] = t0
             t0 = 0
             if_abi win64_x64
@@ -28731,7 +28906,7 @@ render_quick_card:
             end
             invoke ui.draw_card
             else
-        // @loc wingull_core.hydro:4444
+        // @loc wingull_core.hydro:4473
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l9
@@ -28750,7 +28925,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:4447
+        // @loc wingull_core.hydro:4476
             t0 = mem32[r_s1 + 92]
             t1 = 152
             t0 *= t1
@@ -28761,42 +28936,42 @@ render_quick_card:
             t0 := r0
             t0:32 := t0:32
             t0 = sext32(t0)
-            mem64[stack + frame.l38] = t0
-        // @loc wingull_core.hydro:4448
-            t0 = mem64[stack + frame.l38]
+            mem64[stack + frame.l39] = t0
+        // @loc wingull_core.hydro:4477
+            t0 = mem64[stack + frame.l39]
             if t0 >s 152 then
             t0 = 152
-            mem64[stack + frame.l38] = t0
-            end
-        // @loc wingull_core.hydro:4449
-            t0 = mem64[stack + frame.l38]
-            if t0 >s 0 then
-        // @loc wingull_core.hydro:4450
-            t0 = mem64[stack + frame.l7]
             mem64[stack + frame.l39] = t0
-        // @loc wingull_core.hydro:4451
+            end
+        // @loc wingull_core.hydro:4478
+            t0 = mem64[stack + frame.l39]
+            if t0 >s 0 then
+        // @loc wingull_core.hydro:4479
+            t0 = mem64[stack + frame.l7]
+            mem64[stack + frame.l40] = t0
+        // @loc wingull_core.hydro:4480
             t0 = mem32[r_s1 + 96]
             if t0 ~= 0 then
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 24]
-            mem64[stack + frame.l39] = t0
+            mem64[stack + frame.l40] = t0
             end
-        // @loc wingull_core.hydro:4452
+        // @loc wingull_core.hydro:4481
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l35]
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.e1] = t0
             a0 = mem64[stack + frame.l36]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
+            mem64[stack + frame.e1] = t0
+            a0 = mem64[stack + frame.l37]
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l38]
+            a0 = mem64[stack + frame.l39]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
@@ -28819,7 +28994,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4453
+        // @loc wingull_core.hydro:4482
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l9
@@ -28830,51 +29005,51 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l39]
+            t0 = mem64[stack + frame.l40]
             a3 := t0
             a0 = mem64[stack + frame.e0]
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:4456
-            t0 = mem64[stack + frame.l35]
-            t1 = mem64[stack + frame.l38]
+        // @loc wingull_core.hydro:4485
+            t0 = mem64[stack + frame.l36]
+            t1 = mem64[stack + frame.l39]
             t0 += t1
             t0 = sext32(t0)
             t0 -= 6
             t0 = sext32(t0)
-            mem64[stack + frame.l40] = t0
-        // @loc wingull_core.hydro:4457
-            t0 = mem64[stack + frame.l40]
-            t1 = mem64[stack + frame.l35]
+            mem64[stack + frame.l41] = t0
+        // @loc wingull_core.hydro:4486
+            t0 = mem64[stack + frame.l41]
+            t1 = mem64[stack + frame.l36]
             if t0 <s t1 then
-            t0 = mem64[stack + frame.l35]
-            mem64[stack + frame.l40] = t0
+            t0 = mem64[stack + frame.l36]
+            mem64[stack + frame.l41] = t0
             end
-        // @loc wingull_core.hydro:4458
-            t0 = mem64[stack + frame.l40]
+        // @loc wingull_core.hydro:4487
+            t0 = mem64[stack + frame.l41]
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l36]
             t0 += 140
             t0 = sext32(t0)
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 >s t1 then
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l36]
             t0 += 140
             t0 = sext32(t0)
-            mem64[stack + frame.l40] = t0
+            mem64[stack + frame.l41] = t0
             end
-        // @loc wingull_core.hydro:4459
-            a0 = mem64[stack + frame.l40]
+        // @loc wingull_core.hydro:4488
+            a0 = mem64[stack + frame.l41]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l41] = t0
-        // @loc wingull_core.hydro:4460
-            t0 = mem64[stack + frame.l34]
+            mem64[stack + frame.l42] = t0
+        // @loc wingull_core.hydro:4489
+            t0 = mem64[stack + frame.l35]
             t0 += 8
             t0 = sext32(t0)
             a0 := t0
@@ -28882,22 +29057,22 @@ render_quick_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l42] = t0
-        // @loc wingull_core.hydro:4461
+            mem64[stack + frame.l43] = t0
+        // @loc wingull_core.hydro:4490
             a0 = 12
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l43] = t0
-        // @loc wingull_core.hydro:4462
+            mem64[stack + frame.l44] = t0
+        // @loc wingull_core.hydro:4491
             a0 = 6
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l44] = t0
-        // @loc wingull_core.hydro:4463
+            mem64[stack + frame.l45] = t0
+        // @loc wingull_core.hydro:4492
             t0 = 88
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -28912,29 +29087,29 @@ render_quick_card:
             invoke motion.lerp_u32
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l45] = t0
-        // @loc wingull_core.hydro:4464
-            t0 = mem64[stack + frame.l45]
+            mem64[stack + frame.l46] = t0
+        // @loc wingull_core.hydro:4493
+            t0 = mem64[stack + frame.l46]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:4465
-            addr_stack @t0, frame.l46
+        // @loc wingull_core.hydro:4494
+            addr_stack @t0, frame.l47
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l41]
+            t0 = mem64[stack + frame.l42]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l42]
+            t0 = mem64[stack + frame.l43]
             t1 = mem64[stack + frame.e0]
             t1 += 4
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l43]
+            t0 = mem64[stack + frame.l44]
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l43]
+            t0 = mem64[stack + frame.l44]
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l44]
+            t0 = mem64[stack + frame.l45]
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
@@ -28954,24 +29129,24 @@ render_quick_card:
             t1 = mem64[stack + frame.e0]
             t1 += 24
             mem32[t1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l46]
             t1 = mem64[stack + frame.e0]
             t1 += 28
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4475
+        // @loc wingull_core.hydro:4504
             t0 = mem64[r_s2]
             a0 := t0
-            addr_stack @t0, frame.l46
+            addr_stack @t0, frame.l47
             a1 := t0
             invoke effects.draw_elevation_shadow
             end
-        // @loc wingull_core.hydro:4477
+        // @loc wingull_core.hydro:4506
             addr_stack @t0, frame.l9
             a0 := t0
-            a1 = mem64[stack + frame.l41]
-            a2 = mem64[stack + frame.l42]
-            a3 = mem64[stack + frame.l43]
-            t0 = mem64[stack + frame.l43]
+            a1 = mem64[stack + frame.l42]
+            a2 = mem64[stack + frame.l43]
+            a3 = mem64[stack + frame.l44]
+            t0 = mem64[stack + frame.l44]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -28980,12 +29155,12 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4478
+        // @loc wingull_core.hydro:4507
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l9
             a1 := t0
-            a2 = mem64[stack + frame.l44]
+            a2 = mem64[stack + frame.l45]
             movi @a3, 4294967295
             movi @t0, 2348810240
             if_abi win64_x64
@@ -29004,7 +29179,7 @@ render_quick_card:
                 mov x5, @t0
             end
             invoke ui.draw_card
-        // @loc wingull_core.hydro:4481
+        // @loc wingull_core.hydro:4510
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -29016,7 +29191,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l34]
+            a0 = mem64[stack + frame.l35]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -29045,7 +29220,7 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4482
+        // @loc wingull_core.hydro:4511
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 = mem64[r_s2]
@@ -29085,13 +29260,13 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_button_pill_lerp
-        // @loc wingull_core.hydro:4483
+        // @loc wingull_core.hydro:4512
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22382
+            addr.near @t0, _hstr_22542
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -29102,21 +29277,21 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4485
+        // @loc wingull_core.hydro:4514
             t0 = 296
-            mem64[stack + frame.l33] = t0
+            mem64[stack + frame.l34] = t0
             end
-        // @loc wingull_core.hydro:4489
+        // @loc wingull_core.hydro:4518
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l12
             t0 = smem32[t0]
             mem64[stack + frame.e1] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 8]
             mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l6]
-            t1 = mem64[stack + frame.l33]
+            t1 = mem64[stack + frame.l34]
             t0 += t1
             t0 = sext32(t0)
             a0 := t0
@@ -29149,17 +29324,17 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:4491
+        // @loc wingull_core.hydro:4520
             a0 := r_s1
-            addr.near @t0, _hstr_22412
+            addr.near @t0, _hstr_22572
             a1 := t0
             a2 = 26
             invoke has_catalog_app
             t0 := r0
-            mem64[stack + frame.l47] = t0
-        // @loc wingull_core.hydro:4492
+            mem64[stack + frame.l48] = t0
+        // @loc wingull_core.hydro:4521
             t0 = mem64[stack + frame.l6]
-            t1 = mem64[stack + frame.l33]
+            t1 = mem64[stack + frame.l34]
             t0 += t1
             t0 = sext32(t0)
             t0 += 1
@@ -29169,12 +29344,12 @@ render_quick_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l48] = t0
-        // @loc wingull_core.hydro:4493
-            addr_stack @t0, frame.l31
+            mem64[stack + frame.l49] = t0
+        // @loc wingull_core.hydro:4522
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l12
             t0 = smem32[t0 + 12]
             t1 := t0
             t0 = mem64[stack + frame.e0]
@@ -29182,12 +29357,12 @@ render_quick_card:
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l48]
+            t1 = mem64[stack + frame.l49]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l49] = t0
-        // @loc wingull_core.hydro:4494
-            t0 = mem64[stack + frame.l47]
+            mem64[stack + frame.l50] = t0
+        // @loc wingull_core.hydro:4523
+            t0 = mem64[stack + frame.l48]
             if t0 == 0 then
                 goto .L573
             end
@@ -29195,14 +29370,14 @@ render_quick_card:
             if t0 ~= 240 then
                 goto .L573
             end
-        // @loc wingull_core.hydro:4495
+        // @loc wingull_core.hydro:4524
             t0 = mem64[r_s2]
             a0 := t0
-            addr_stack @t0, frame.l31
+            addr_stack @t0, frame.l12
             a1 := t0
-            a2 = mem64[stack + frame.l32]
-            a3 = mem64[stack + frame.l48]
-            t0 = mem64[stack + frame.l49]
+            a2 = mem64[stack + frame.l13]
+            a3 = mem64[stack + frame.l49]
+            t0 = mem64[stack + frame.l50]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -29221,40 +29396,40 @@ render_quick_card:
             end
             invoke draw_panel_row_hover
             .L573:
-        // @loc wingull_core.hydro:4497
+        // @loc wingull_core.hydro:4526
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 24]
-            mem64[stack + frame.l50] = t0
-        // @loc wingull_core.hydro:4498
+            mem64[stack + frame.l51] = t0
+        // @loc wingull_core.hydro:4527
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 20]
-            mem64[stack + frame.l51] = t0
-        // @loc wingull_core.hydro:4499
-            t0 = mem64[stack + frame.l47]
+            mem64[stack + frame.l52] = t0
+        // @loc wingull_core.hydro:4528
+            t0 = mem64[stack + frame.l48]
             if t0 ~= 0 then
                 goto .L574
             end
-        // @loc wingull_core.hydro:4500
-            addr_stack @t0, frame.l8
-            t0 = mem32[t0 + 28]
-            mem64[stack + frame.l50] = t0
-        // @loc wingull_core.hydro:4501
+        // @loc wingull_core.hydro:4529
             addr_stack @t0, frame.l8
             t0 = mem32[t0 + 28]
             mem64[stack + frame.l51] = t0
+        // @loc wingull_core.hydro:4530
+            addr_stack @t0, frame.l8
+            t0 = mem32[t0 + 28]
+            mem64[stack + frame.l52] = t0
             .L574:
-        // @loc wingull_core.hydro:4503
+        // @loc wingull_core.hydro:4532
             a0 = 16
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l52] = t0
-        // @loc wingull_core.hydro:4504
-            t0 = mem64[stack + frame.l48]
-            mem64[stack + frame.e0] = t0
+            mem64[stack + frame.l53] = t0
+        // @loc wingull_core.hydro:4533
             t0 = mem64[stack + frame.l49]
-            t1 = mem64[stack + frame.l52]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l50]
+            t1 = mem64[stack + frame.l53]
             t0 -= t1
             t0 = sext32(t0)
             t0 >>>= 1
@@ -29262,8 +29437,8 @@ render_quick_card:
             t0 = mem64[stack + frame.e0]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l53] = t0
-        // @loc wingull_core.hydro:4505
+            mem64[stack + frame.l54] = t0
+        // @loc wingull_core.hydro:4534
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -29275,11 +29450,11 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l53]
+            t0 = mem64[stack + frame.l54]
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l52]
+            t0 = mem64[stack + frame.l53]
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l52]
+            t0 = mem64[stack + frame.l53]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -29292,14 +29467,14 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4506
+        // @loc wingull_core.hydro:4535
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
-            addr.near @t0, _hstr_22515
+            addr.near @t0, _hstr_22675
             a2 := t0
             a3 = 36
-            t0 = mem64[stack + frame.l50]
+            t0 = mem64[stack + frame.l51]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -29308,35 +29483,35 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:4507
+        // @loc wingull_core.hydro:4536
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4508
+        // @loc wingull_core.hydro:4537
             addr_stack @t0, frame.l10
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4509
+        // @loc wingull_core.hydro:4538
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l51]
+            t0 = mem64[stack + frame.l52]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4510
+        // @loc wingull_core.hydro:4539
             addr_stack @t0, frame.l10
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4511
+        // @loc wingull_core.hydro:4540
             addr_stack @t0, frame.l9
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -29348,7 +29523,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l48]
+            t0 = mem64[stack + frame.l49]
             mem64[stack + frame.e2] = t0
             t0 = 268
             t0 -= 54
@@ -29359,7 +29534,7 @@ render_quick_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l49]
+            t0 = mem64[stack + frame.l50]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -29372,13 +29547,13 @@ render_quick_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4512
+        // @loc wingull_core.hydro:4541
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_22568
+            addr.near @t0, _hstr_22728
             a3 := t0
             t0 = 19
             if_abi win64_x64
@@ -29389,30 +29564,37 @@ render_quick_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
+        // @loc wingull_core.hydro:4542
+            t0 = mem64[r_s2]
+            a0 := t0
+            addr_stack @t0, frame.l14
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render_desktop_menu st const*PanelState wingull_core.hydro 4519 0 0 0 8 3
-// @hydro-local render_desktop_menu env const*ui.RenderEnv wingull_core.hydro 4519 1 2 0 8 7
-// @hydro-local render_desktop_menu y_off_pt i32 wingull_core.hydro 4519 0 0 8 4 3
-// @hydro-local render_desktop_menu q u32 wingull_core.hydro 4520 1 0 0 4 6
-// @hydro-local render_desktop_menu tq u32 wingull_core.hydro 4521 0 0 16 4 2
-// @hydro-local render_desktop_menu mx i32 wingull_core.hydro 4522 0 0 24 4 2
-// @hydro-local render_desktop_menu my i32 wingull_core.hydro 4523 0 0 32 4 2
-// @hydro-local render_desktop_menu accent500 u32 wingull_core.hydro 4524 0 0 40 4 2
-// @hydro-local render_desktop_menu on_acc u32 wingull_core.hydro 4525 0 0 48 4 2
-// @hydro-local render_desktop_menu pal ui.PopoverPalette wingull_core.hydro 4526 0 0 56 64 2
-// @hydro-local render_desktop_menu r ui.Rect wingull_core.hydro 4529 0 0 120 16 2
-// @hydro-local render_desktop_menu ts ui.TextStyle wingull_core.hydro 4530 0 0 136 20 2
-// @hydro-local render_desktop_menu card_r ui.Rect wingull_core.hydro 4540 0 0 160 16 2
-// @hydro-local render_desktop_menu rad_px i32 wingull_core.hydro 4541 0 0 176 4 2
-// @hydro-local render_desktop_menu idx i32 wingull_core.hydro 4543 1 1 0 4 4
-// @hydro-local render_desktop_menu iy i32 wingull_core.hydro 4544 1 3 0 4 6
-// @hydro-local render_desktop_menu row_y_px i32 wingull_core.hydro 4546 1 4 0 4 6
-// @hydro-local render_desktop_menu row_h_px i32 wingull_core.hydro 4547 0 0 184 4 2
-// @loc wingull_core.hydro:4519
+// @hydro-local render_desktop_menu st const*PanelState wingull_core.hydro 4549 0 0 0 8 3
+// @hydro-local render_desktop_menu env const*ui.RenderEnv wingull_core.hydro 4549 1 2 0 8 7
+// @hydro-local render_desktop_menu y_off_pt i32 wingull_core.hydro 4549 0 0 8 4 3
+// @hydro-local render_desktop_menu q u32 wingull_core.hydro 4550 1 0 0 4 6
+// @hydro-local render_desktop_menu tq u32 wingull_core.hydro 4551 0 0 16 4 2
+// @hydro-local render_desktop_menu mx i32 wingull_core.hydro 4552 0 0 24 4 2
+// @hydro-local render_desktop_menu my i32 wingull_core.hydro 4553 0 0 32 4 2
+// @hydro-local render_desktop_menu accent500 u32 wingull_core.hydro 4554 0 0 40 4 2
+// @hydro-local render_desktop_menu on_acc u32 wingull_core.hydro 4555 0 0 48 4 2
+// @hydro-local render_desktop_menu pal ui.PopoverPalette wingull_core.hydro 4556 0 0 56 64 2
+// @hydro-local render_desktop_menu r ui.Rect wingull_core.hydro 4559 0 0 120 16 2
+// @hydro-local render_desktop_menu ts ui.TextStyle wingull_core.hydro 4560 0 0 136 20 2
+// @hydro-local render_desktop_menu card_r ui.Rect wingull_core.hydro 4570 0 0 160 16 2
+// @hydro-local render_desktop_menu rad_px i32 wingull_core.hydro 4571 0 0 176 4 2
+// @hydro-local render_desktop_menu clip_spec surf.CornerClipSpec wingull_core.hydro 4572 0 0 184 40 2
+// @hydro-local render_desktop_menu idx i32 wingull_core.hydro 4575 1 1 0 4 4
+// @hydro-local render_desktop_menu iy i32 wingull_core.hydro 4576 1 3 0 4 6
+// @hydro-local render_desktop_menu row_y_px i32 wingull_core.hydro 4578 1 4 0 4 6
+// @hydro-local render_desktop_menu row_h_px i32 wingull_core.hydro 4579 0 0 224 4 2
+// @loc wingull_core.hydro:4549
 align 4
 render_desktop_menu:
     do
@@ -29420,17 +29602,17 @@ render_desktop_menu:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l2: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u8[64], l10: u8[16], l11: u8[24], l12: u8[16], l13: u64, l17: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l2: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u8[64], l10: u8[16], l11: u8[24], l12: u8[16], l13: u64, l14: u8[40], l18: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), outargs 48, align 16
             mem64[stack + frame.l0] = a0
             r_s2 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4520
+        // @loc wingull_core.hydro:4550
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4521
+        // @loc wingull_core.hydro:4551
             a0 := r_s0
             t0 = mem64[stack + frame.l0]
             t0 = mem32[t0 + 84]
@@ -29439,18 +29621,18 @@ render_desktop_menu:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4522
+        // @loc wingull_core.hydro:4552
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 200]
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:4523
+        // @loc wingull_core.hydro:4553
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 204]
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4524
+        // @loc wingull_core.hydro:4554
             a0 = mem64[stack + frame.l0]
             t0 = 2
             t0:32 := t0:32
@@ -29459,20 +29641,20 @@ render_desktop_menu:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:4525
+        // @loc wingull_core.hydro:4555
             a0 = mem64[stack + frame.l7]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:4526
-        // @loc wingull_core.hydro:4527
+        // @loc wingull_core.hydro:4556
+        // @loc wingull_core.hydro:4557
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l9
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4529
-        // @loc wingull_core.hydro:4530
+        // @loc wingull_core.hydro:4559
+        // @loc wingull_core.hydro:4560
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -29496,7 +29678,7 @@ render_desktop_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4538
+        // @loc wingull_core.hydro:4568
             t0 = mem64[stack + frame.l0]
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -29528,7 +29710,7 @@ render_desktop_menu:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke draw_menu_card
-        // @loc wingull_core.hydro:4540
+        // @loc wingull_core.hydro:4570
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l5]
@@ -29562,14 +29744,23 @@ render_desktop_menu:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4541
+        // @loc wingull_core.hydro:4571
             a0 = 6
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:4543
+        // @loc wingull_core.hydro:4572
+        // @loc wingull_core.hydro:4573
+            a0 := r_s2
+            addr_stack @t0, frame.l12
+            a1 := t0
+            a2 = mem64[stack + frame.l13]
+            addr_stack @t0, frame.l14
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:4575
             t0 = 0
             r_s1 := t0
             t0 = 4
@@ -29580,7 +29771,7 @@ render_desktop_menu:
             if r_s1 >=s t1 then
                 goto .L577
             end
-        // @loc wingull_core.hydro:4544
+        // @loc wingull_core.hydro:4576
             t0 = mem64[stack + frame.l6]
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
@@ -29593,28 +29784,28 @@ render_desktop_menu:
             t0 += t1
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:4545
+        // @loc wingull_core.hydro:4577
             if r_s1 >=s 2 then
             r_s3 += 9
             r_s3 = sext32(r_s3)
             end
-        // @loc wingull_core.hydro:4546
+        // @loc wingull_core.hydro:4578
             a0 := r_s3
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:4547
+        // @loc wingull_core.hydro:4579
             a0 = 28
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:4548
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:4580
             if r_s1 == 3 then
-        // @loc wingull_core.hydro:4549
+        // @loc wingull_core.hydro:4581
             addr_stack @t0, frame.l12
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e1] = t0
@@ -29628,9 +29819,9 @@ render_desktop_menu:
             t0 = sext32(t0)
             t0 -= r_s4
             t0 = sext32(t0)
-            mem64[stack + frame.l17] = t0
+            mem64[stack + frame.l18] = t0
             end
-        // @loc wingull_core.hydro:4551
+        // @loc wingull_core.hydro:4583
             t0 = mem64[stack + frame.l0]
             t0 = smem32[t0 + 48]
             mem64[stack + frame.e1] = t0
@@ -29640,14 +29831,14 @@ render_desktop_menu:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 == t1 then
-        // @loc wingull_core.hydro:4552
+        // @loc wingull_core.hydro:4584
             t0 = mem64[r_s2]
             a0 := t0
             addr_stack @t0, frame.l12
             a1 := t0
             a2 = mem64[stack + frame.l13]
             a3 := r_s4
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -29664,7 +29855,7 @@ render_desktop_menu:
                 mov x5, @t0
             end
             invoke draw_panel_row_hover
-        // @loc wingull_core.hydro:4553
+        // @loc wingull_core.hydro:4585
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -29672,7 +29863,7 @@ render_desktop_menu:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4555
+        // @loc wingull_core.hydro:4587
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -29681,7 +29872,7 @@ render_desktop_menu:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:4557
+        // @loc wingull_core.hydro:4589
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l5]
@@ -29721,7 +29912,7 @@ render_desktop_menu:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4558
+        // @loc wingull_core.hydro:4590
             t0 := r_s1
             match t0
             when 0 goto .L578
@@ -29730,13 +29921,13 @@ render_desktop_menu:
             else goto .L582
             end
             .L578:
-        // @loc wingull_core.hydro:4559
+        // @loc wingull_core.hydro:4591
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_22813
+            addr.near @t0, _hstr_22994
             a3 := t0
             t0 = 19
             if_abi win64_x64
@@ -29749,13 +29940,13 @@ render_desktop_menu:
             invoke ui.draw_text
             goto .L581
             .L579:
-        // @loc wingull_core.hydro:4560
+        // @loc wingull_core.hydro:4592
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_22827
+            addr.near @t0, _hstr_23008
             a3 := t0
             t0 = 19
             if_abi win64_x64
@@ -29768,13 +29959,13 @@ render_desktop_menu:
             invoke ui.draw_text
             goto .L581
             .L580:
-        // @loc wingull_core.hydro:4561
+        // @loc wingull_core.hydro:4593
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_22841
+            addr.near @t0, _hstr_23022
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -29787,13 +29978,13 @@ render_desktop_menu:
             invoke ui.draw_text
             goto .L581
             .L582:
-        // @loc wingull_core.hydro:4562
+        // @loc wingull_core.hydro:4594
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_22854
+            addr.near @t0, _hstr_23035
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -29810,7 +30001,7 @@ render_desktop_menu:
             r_s1 = sext32(r_s1)
             goto .L575
             .L577:
-        // @loc wingull_core.hydro:4566
+        // @loc wingull_core.hydro:4598
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l12
@@ -29852,26 +30043,32 @@ render_desktop_menu:
                 mov x4, @t0
             end
             invoke draw_panel_divider
+        // @loc wingull_core.hydro:4599
+            t0 = mem64[r_s2]
+            a0 := t0
+            addr_stack @t0, frame.l14
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local draw_apps_grid_icon s *blit.BlitSurface wingull_core.hydro 4574 0 0 0 8 3
-// @hydro-local draw_apps_grid_icon x_pt i32 wingull_core.hydro 4574 0 0 8 4 3
-// @hydro-local draw_apps_grid_icon y_pt i32 wingull_core.hydro 4574 0 0 16 4 3
-// @hydro-local draw_apps_grid_icon q u32 wingull_core.hydro 4574 1 1 0 4 7
-// @hydro-local draw_apps_grid_icon fg_c u32 wingull_core.hydro 4574 0 0 24 4 3
-// @hydro-local draw_apps_grid_icon r ui.Rect wingull_core.hydro 4575 0 0 32 16 2
-// @hydro-local draw_apps_grid_icon rad_px i32 wingull_core.hydro 4576 0 0 48 4 2
-// @hydro-local draw_apps_grid_icon sz_px i32 wingull_core.hydro 4577 1 2 0 4 6
-// @hydro-local draw_apps_grid_icon row u64 wingull_core.hydro 4578 0 0 56 8 0
-// @hydro-local draw_apps_grid_icon col u64 wingull_core.hydro 4579 1 0 0 8 4
-// @hydro-local draw_apps_grid_icon cx_pt i32 wingull_core.hydro 4580 1 3 0 4 6
-// @hydro-local draw_apps_grid_icon cy_pt i32 wingull_core.hydro 4581 1 4 0 4 6
-// @hydro-local draw_apps_grid_icon px i32 wingull_core.hydro 4582 0 0 64 4 2
-// @hydro-local draw_apps_grid_icon py i32 wingull_core.hydro 4583 0 0 72 4 2
-// @loc wingull_core.hydro:4574
+// @hydro-local draw_apps_grid_icon s *blit.BlitSurface wingull_core.hydro 4607 0 0 0 8 3
+// @hydro-local draw_apps_grid_icon x_pt i32 wingull_core.hydro 4607 0 0 8 4 3
+// @hydro-local draw_apps_grid_icon y_pt i32 wingull_core.hydro 4607 0 0 16 4 3
+// @hydro-local draw_apps_grid_icon q u32 wingull_core.hydro 4607 1 1 0 4 7
+// @hydro-local draw_apps_grid_icon fg_c u32 wingull_core.hydro 4607 0 0 24 4 3
+// @hydro-local draw_apps_grid_icon r ui.Rect wingull_core.hydro 4608 0 0 32 16 2
+// @hydro-local draw_apps_grid_icon rad_px i32 wingull_core.hydro 4609 0 0 48 4 2
+// @hydro-local draw_apps_grid_icon sz_px i32 wingull_core.hydro 4610 1 2 0 4 6
+// @hydro-local draw_apps_grid_icon row u64 wingull_core.hydro 4611 0 0 56 8 0
+// @hydro-local draw_apps_grid_icon col u64 wingull_core.hydro 4612 1 0 0 8 4
+// @hydro-local draw_apps_grid_icon cx_pt i32 wingull_core.hydro 4613 1 3 0 4 6
+// @hydro-local draw_apps_grid_icon cy_pt i32 wingull_core.hydro 4614 1 4 0 4 6
+// @hydro-local draw_apps_grid_icon px i32 wingull_core.hydro 4615 0 0 64 4 2
+// @hydro-local draw_apps_grid_icon py i32 wingull_core.hydro 4616 0 0 72 4 2
+// @loc wingull_core.hydro:4607
 align 4
 draw_apps_grid_icon:
     do
@@ -29898,22 +30095,22 @@ draw_apps_grid_icon:
             mem64[stack + frame.l2] = t0
             r_s1 := a3
             r_s1:32 := r_s1:32
-        // @loc wingull_core.hydro:4575
-        // @loc wingull_core.hydro:4576
+        // @loc wingull_core.hydro:4608
+        // @loc wingull_core.hydro:4609
             a0 = 1
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4577
+        // @loc wingull_core.hydro:4610
             a0 = 3
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             r_s2 := t0
-        // @loc wingull_core.hydro:4578
+        // @loc wingull_core.hydro:4611
             t0 = 0
             mem64[stack + frame.l8] = t0
             t0 = 3
@@ -29924,7 +30121,7 @@ draw_apps_grid_icon:
             if t0 >=u t1 then
                 goto .L585
             end
-        // @loc wingull_core.hydro:4579
+        // @loc wingull_core.hydro:4612
             t0 = 0
             r_s0 := t0
             t0 = 3
@@ -29934,7 +30131,7 @@ draw_apps_grid_icon:
             if r_s0 >=u t1 then
                 goto .L588
             end
-        // @loc wingull_core.hydro:4580
+        // @loc wingull_core.hydro:4613
             t0 = mem64[stack + frame.l1]
             mem64[stack + frame.e2] = t0
             t0 := r_s0
@@ -29947,7 +30144,7 @@ draw_apps_grid_icon:
             t0 += t1
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:4581
+        // @loc wingull_core.hydro:4614
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l8]
@@ -29960,21 +30157,21 @@ draw_apps_grid_icon:
             t0 += t1
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:4582
+        // @loc wingull_core.hydro:4615
             a0 := r_s3
             a1 := r_s1
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:4583
+        // @loc wingull_core.hydro:4616
             a0 := r_s4
             a1 := r_s1
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:4584
+        // @loc wingull_core.hydro:4617
             addr_stack @t0, frame.l5
             a0 := t0
             a1 = mem64[stack + frame.l12]
@@ -29989,7 +30186,7 @@ draw_apps_grid_icon:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4585
+        // @loc wingull_core.hydro:4618
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l5
             a1 := t0
@@ -30011,15 +30208,15 @@ draw_apps_grid_icon:
         ret
     end
 
-// @hydro-local draw_text_right env const*ui.RenderEnv wingull_core.hydro 4591 1 4 0 8 7
-// @hydro-local draw_text_right r const*ui.Rect wingull_core.hydro 4591 1 0 0 8 7
-// @hydro-local draw_text_right ts const*ui.TextStyle wingull_core.hydro 4591 1 1 0 8 7
-// @hydro-local draw_text_right text const*u8 wingull_core.hydro 4591 0 0 0 8 3
-// @hydro-local draw_text_right len u64 wingull_core.hydro 4591 1 3 0 8 7
-// @hydro-local draw_text_right tw_px i32 wingull_core.hydro 4593 0 0 8 4 2
-// @hydro-local draw_text_right rx i32 wingull_core.hydro 4594 1 2 0 4 6
-// @hydro-local draw_text_right rr ui.Rect wingull_core.hydro 4596 0 0 16 16 2
-// @loc wingull_core.hydro:4591
+// @hydro-local draw_text_right env const*ui.RenderEnv wingull_core.hydro 4624 1 4 0 8 7
+// @hydro-local draw_text_right r const*ui.Rect wingull_core.hydro 4624 1 0 0 8 7
+// @hydro-local draw_text_right ts const*ui.TextStyle wingull_core.hydro 4624 1 1 0 8 7
+// @hydro-local draw_text_right text const*u8 wingull_core.hydro 4624 0 0 0 8 3
+// @hydro-local draw_text_right len u64 wingull_core.hydro 4624 1 3 0 8 7
+// @hydro-local draw_text_right tw_px i32 wingull_core.hydro 4626 0 0 8 4 2
+// @hydro-local draw_text_right rx i32 wingull_core.hydro 4627 1 2 0 4 6
+// @hydro-local draw_text_right rr ui.Rect wingull_core.hydro 4629 0 0 16 16 2
+// @loc wingull_core.hydro:4624
 align 4
 draw_text_right:
     do
@@ -30040,11 +30237,11 @@ draw_text_right:
             r_s0 := a1
             r_s1 := a2
             mem64[stack + frame.l3] = a3
-        // @loc wingull_core.hydro:4592
+        // @loc wingull_core.hydro:4625
             if r_s3 == 0 then
             goto .ret
             end
-        // @loc wingull_core.hydro:4593
+        // @loc wingull_core.hydro:4626
             t0 = mem64[r_s4 + 8]
             a0 := t0
             t0 = mem32[r_s1]
@@ -30073,7 +30270,7 @@ draw_text_right:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:4594
+        // @loc wingull_core.hydro:4627
             t0 = smem32[r_s0]
             mem64[stack + frame.e0] = t0
             t0 = smem32[r_s0 + 8]
@@ -30087,13 +30284,13 @@ draw_text_right:
             t0 -= 2
             t0 = sext32(t0)
             r_s2 := t0
-        // @loc wingull_core.hydro:4595
+        // @loc wingull_core.hydro:4628
             t0 = smem32[r_s0]
             if r_s2 <s t0 then
             t0 = smem32[r_s0]
             r_s2 := t0
             end
-        // @loc wingull_core.hydro:4596
+        // @loc wingull_core.hydro:4629
             addr_stack @t0, frame.l7
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -30121,7 +30318,7 @@ draw_text_right:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4597
+        // @loc wingull_core.hydro:4630
             a0 := r_s4
             addr_stack @t0, frame.l7
             a1 := t0
@@ -30141,36 +30338,37 @@ draw_text_right:
         ret
     end
 
-// @hydro-local render_omega_card st const*PanelState wingull_core.hydro 4601 1 3 0 8 7
-// @hydro-local render_omega_card env const*ui.RenderEnv wingull_core.hydro 4601 1 0 0 8 7
-// @hydro-local render_omega_card slide_pt i32 wingull_core.hydro 4601 0 0 0 4 3
-// @hydro-local render_omega_card q u32 wingull_core.hydro 4602 1 2 0 4 6
-// @hydro-local render_omega_card tq u32 wingull_core.hydro 4603 0 0 8 4 2
-// @hydro-local render_omega_card pal ui.PopoverPalette wingull_core.hydro 4604 0 0 16 64 2
-// @hydro-local render_omega_card accent500 u32 wingull_core.hydro 4606 0 0 80 4 2
-// @hydro-local render_omega_card on_acc u32 wingull_core.hydro 4607 0 0 88 4 2
-// @hydro-local render_omega_card cy0 i32 wingull_core.hydro 4608 0 0 96 4 2
-// @hydro-local render_omega_card r ui.Rect wingull_core.hydro 4612 0 0 104 16 2
-// @hydro-local render_omega_card ts ui.TextStyle wingull_core.hydro 4613 0 0 120 20 2
-// @hydro-local render_omega_card sc_ts ui.TextStyle wingull_core.hydro 4620 0 0 144 20 2
-// @hydro-local render_omega_card card_r ui.Rect wingull_core.hydro 4628 0 0 168 16 2
-// @hydro-local render_omega_card rad_px i32 wingull_core.hydro 4629 0 0 184 4 2
-// @hydro-local render_omega_card row_y [9]i32 wingull_core.hydro 4631 0 0 192 36 2
-// @hydro-local render_omega_card sep_y [4]i32 wingull_core.hydro 4634 0 0 232 16 2
-// @hydro-local render_omega_card si u64 wingull_core.hydro 4636 0 0 248 8 0
-// @hydro-local render_omega_card has_settings bool wingull_core.hydro 4640 0 0 256 1 2
-// @hydro-local render_omega_card close_lbl [64]u8 wingull_core.hydro 4641 0 0 264 64 2
-// @hydro-local render_omega_card close_len u32 wingull_core.hydro 4642 0 0 328 4 2
-// @hydro-local render_omega_card n2 u32 wingull_core.hydro 4646 0 0 336 4 2
-// @hydro-local render_omega_card i u32 wingull_core.hydro 4650 1 1 0 4 4
-// @hydro-local render_omega_card ry i32 wingull_core.hydro 4651 0 0 344 4 2
-// @hydro-local render_omega_card row_y_px i32 wingull_core.hydro 4652 0 0 352 4 2
-// @hydro-local render_omega_card row_h_px i32 wingull_core.hydro 4653 0 0 360 4 2
-// @hydro-local render_omega_card enabled bool wingull_core.hydro 4657 1 4 0 1 6
-// @hydro-local render_omega_card destructive bool wingull_core.hydro 4658 0 0 368 1 2
-// @hydro-local render_omega_card is_hov bool wingull_core.hydro 4661 0 0 376 1 2
-// @hydro-local render_omega_card hc u32 wingull_core.hydro 4663 0 0 384 4 2
-// @loc wingull_core.hydro:4601
+// @hydro-local render_omega_card st const*PanelState wingull_core.hydro 4634 1 3 0 8 7
+// @hydro-local render_omega_card env const*ui.RenderEnv wingull_core.hydro 4634 1 0 0 8 7
+// @hydro-local render_omega_card slide_pt i32 wingull_core.hydro 4634 0 0 0 4 3
+// @hydro-local render_omega_card q u32 wingull_core.hydro 4635 1 2 0 4 6
+// @hydro-local render_omega_card tq u32 wingull_core.hydro 4636 0 0 8 4 2
+// @hydro-local render_omega_card pal ui.PopoverPalette wingull_core.hydro 4637 0 0 16 64 2
+// @hydro-local render_omega_card accent500 u32 wingull_core.hydro 4639 0 0 80 4 2
+// @hydro-local render_omega_card on_acc u32 wingull_core.hydro 4640 0 0 88 4 2
+// @hydro-local render_omega_card cy0 i32 wingull_core.hydro 4641 0 0 96 4 2
+// @hydro-local render_omega_card r ui.Rect wingull_core.hydro 4645 0 0 104 16 2
+// @hydro-local render_omega_card ts ui.TextStyle wingull_core.hydro 4646 0 0 120 20 2
+// @hydro-local render_omega_card sc_ts ui.TextStyle wingull_core.hydro 4653 0 0 144 20 2
+// @hydro-local render_omega_card card_r ui.Rect wingull_core.hydro 4661 0 0 168 16 2
+// @hydro-local render_omega_card rad_px i32 wingull_core.hydro 4662 0 0 184 4 2
+// @hydro-local render_omega_card clip_spec surf.CornerClipSpec wingull_core.hydro 4663 0 0 192 40 2
+// @hydro-local render_omega_card row_y [9]i32 wingull_core.hydro 4666 0 0 232 36 2
+// @hydro-local render_omega_card sep_y [4]i32 wingull_core.hydro 4669 0 0 272 16 2
+// @hydro-local render_omega_card si u64 wingull_core.hydro 4671 0 0 288 8 0
+// @hydro-local render_omega_card has_settings bool wingull_core.hydro 4675 0 0 296 1 2
+// @hydro-local render_omega_card close_lbl [64]u8 wingull_core.hydro 4676 0 0 304 64 2
+// @hydro-local render_omega_card close_len u32 wingull_core.hydro 4677 0 0 368 4 2
+// @hydro-local render_omega_card n2 u32 wingull_core.hydro 4681 0 0 376 4 2
+// @hydro-local render_omega_card i u32 wingull_core.hydro 4685 1 1 0 4 4
+// @hydro-local render_omega_card ry i32 wingull_core.hydro 4686 0 0 384 4 2
+// @hydro-local render_omega_card row_y_px i32 wingull_core.hydro 4687 0 0 392 4 2
+// @hydro-local render_omega_card row_h_px i32 wingull_core.hydro 4688 0 0 400 4 2
+// @hydro-local render_omega_card enabled bool wingull_core.hydro 4692 1 4 0 1 6
+// @hydro-local render_omega_card destructive bool wingull_core.hydro 4693 0 0 408 1 2
+// @hydro-local render_omega_card is_hov bool wingull_core.hydro 4696 0 0 416 1 2
+// @hydro-local render_omega_card hc u32 wingull_core.hydro 4698 0 0 424 4 2
+// @loc wingull_core.hydro:4634
 align 4
 render_omega_card:
     do
@@ -30178,16 +30376,16 @@ render_omega_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u8[64], l6: u64, l7: u64, l8: u64, l9: u8[16], l10: u8[24], l11: u8[24], l12: u8[16], l13: u64, l14: u8[40], l15: u8[16], l16: u64, l17: u64, l18: u8[64], l19: u64, l20: u64, l22: u64, l23: u64, l24: u64, l26: u64, l27: u64, l28: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u8[64], l6: u64, l7: u64, l8: u64, l9: u8[16], l10: u8[24], l11: u8[24], l12: u8[16], l13: u64, l14: u8[40], l15: u8[40], l16: u8[16], l17: u64, l18: u64, l19: u8[64], l20: u64, l21: u64, l23: u64, l24: u64, l25: u64, l27: u64, l28: u64, l29: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64), outargs 48, align 16
             r_s3 := a0
             r_s0 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4602
+        // @loc wingull_core.hydro:4635
             t0 = mem32[r_s3 + 12]
             r_s2 := t0
-        // @loc wingull_core.hydro:4603
+        // @loc wingull_core.hydro:4636
             a0 := r_s2
             t0 = mem32[r_s3 + 84]
             a1 := t0
@@ -30195,13 +30393,13 @@ render_omega_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4604
-        // @loc wingull_core.hydro:4605
+        // @loc wingull_core.hydro:4637
+        // @loc wingull_core.hydro:4638
             a0 := r_s3
             addr_stack @t0, frame.l5
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4606
+        // @loc wingull_core.hydro:4639
             a0 := r_s3
             t0 = 2
             t0:32 := t0:32
@@ -30210,19 +30408,19 @@ render_omega_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4607
+        // @loc wingull_core.hydro:4640
             a0 = mem64[stack + frame.l6]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:4608
+        // @loc wingull_core.hydro:4641
             t0 = 32
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:4610
+        // @loc wingull_core.hydro:4643
             t0 := r_s3
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -30254,8 +30452,8 @@ render_omega_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke draw_menu_card
-        // @loc wingull_core.hydro:4612
-        // @loc wingull_core.hydro:4613
+        // @loc wingull_core.hydro:4645
+        // @loc wingull_core.hydro:4646
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -30279,7 +30477,7 @@ render_omega_card:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4620
+        // @loc wingull_core.hydro:4653
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -30303,7 +30501,7 @@ render_omega_card:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4628
+        // @loc wingull_core.hydro:4661
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             a0 = 6
@@ -30337,16 +30535,25 @@ render_omega_card:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4629
+        // @loc wingull_core.hydro:4662
             a0 = 6
             a1 := r_s2
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:4631
-        // @loc wingull_core.hydro:4632
+        // @loc wingull_core.hydro:4663
+        // @loc wingull_core.hydro:4664
+            a0 := r_s0
+            addr_stack @t0, frame.l12
+            a1 := t0
+            a2 = mem64[stack + frame.l13]
             addr_stack @t0, frame.l14
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:4666
+        // @loc wingull_core.hydro:4667
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0 <<= 2
@@ -30356,7 +30563,7 @@ render_omega_card:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l14
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0 <<= 2
@@ -30366,7 +30573,7 @@ render_omega_card:
             t0 = 37
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l14
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0 <<= 2
@@ -30376,7 +30583,7 @@ render_omega_card:
             t0 = 65
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l14
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 3
             t0 <<= 2
@@ -30386,7 +30593,7 @@ render_omega_card:
             t0 = 102
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l14
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 4
             t0 <<= 2
@@ -30396,8 +30603,8 @@ render_omega_card:
             t0 = 130
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4633
-            addr_stack @t0, frame.l14
+        // @loc wingull_core.hydro:4668
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 5
             t0 <<= 2
@@ -30407,7 +30614,7 @@ render_omega_card:
             t0 = 167
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l14
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 6
             t0 <<= 2
@@ -30417,7 +30624,7 @@ render_omega_card:
             t0 = 195
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l14
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 7
             t0 <<= 2
@@ -30427,7 +30634,7 @@ render_omega_card:
             t0 = 232
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l14
+            addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             t0 = 8
             t0 <<= 2
@@ -30437,9 +30644,9 @@ render_omega_card:
             t0 = 260
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4634
-        // @loc wingull_core.hydro:4635
-            addr_stack @t0, frame.l15
+        // @loc wingull_core.hydro:4669
+        // @loc wingull_core.hydro:4670
+            addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0 <<= 2
@@ -30449,7 +30656,7 @@ render_omega_card:
             t0 = 32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l15
+            addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0 <<= 2
@@ -30459,7 +30666,7 @@ render_omega_card:
             t0 = 97
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l15
+            addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0 <<= 2
@@ -30469,7 +30676,7 @@ render_omega_card:
             t0 = 162
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            addr_stack @t0, frame.l15
+            addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = 3
             t0 <<= 2
@@ -30479,18 +30686,18 @@ render_omega_card:
             t0 = 227
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4636
+        // @loc wingull_core.hydro:4671
             t0 = 0
-            mem64[stack + frame.l16] = t0
+            mem64[stack + frame.l17] = t0
             t0 = 4
             mem64[stack + frame.e0] = t0
             .L589:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l17]
             if t0 >=u t1 then
                 goto .L591
             end
-        // @loc wingull_core.hydro:4637
+        // @loc wingull_core.hydro:4672
             t0 = mem64[r_s0]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l12
@@ -30501,8 +30708,8 @@ render_omega_card:
             mem64[stack + frame.e3] = t0
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e4] = t0
-            t0 = mem64[stack + frame.l16]
-            addr_stack @t1, frame.l15
+            t0 = mem64[stack + frame.l17]
+            addr_stack @t1, frame.l16
             t0 = smem32[t1 + t0 * 4]
             t1 := t0
             t0 = mem64[stack + frame.e4]
@@ -30539,38 +30746,38 @@ render_omega_card:
             end
             invoke draw_panel_divider
             .L590:
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l17]
             t0 += 1
-            mem64[stack + frame.l16] = t0
+            mem64[stack + frame.l17] = t0
             goto .L589
             .L591:
-        // @loc wingull_core.hydro:4640
+        // @loc wingull_core.hydro:4675
             a0 := r_s3
-            addr.near @t0, _hstr_23299
+            addr.near @t0, _hstr_23501
             a1 := t0
             a2 = 26
             invoke has_catalog_app
             t0 := r0
-            mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:4641
-        // @loc wingull_core.hydro:4642
+            mem64[stack + frame.l18] = t0
+        // @loc wingull_core.hydro:4676
+        // @loc wingull_core.hydro:4677
             t0 = 12
-            mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:4643
-            addr_stack @t0, frame.l18
+            mem64[stack + frame.l20] = t0
+        // @loc wingull_core.hydro:4678
+            addr_stack @t0, frame.l19
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
             a1 = 64
-            addr.near @t0, _hstr_23317
+            addr.near @t0, _hstr_23519
             a2 := t0
             a3 = 12
             invoke ui.copy_bytes
             t0 := r0
             t0:32 := t0:32
-        // @loc wingull_core.hydro:4644
+        // @loc wingull_core.hydro:4679
             t0 = mem32[r_s3 + 232]
             if t0 == 0 then
                 goto .L592
@@ -30579,22 +30786,22 @@ render_omega_card:
             if t0 <=u 0 then
                 goto .L592
             end
-        // @loc wingull_core.hydro:4645
-            addr_stack @t0, frame.l18
+        // @loc wingull_core.hydro:4680
+            addr_stack @t0, frame.l19
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             t0 += t1
             a0 := t0
             a1 = 64
-            addr.near @t0, _hstr_23338
+            addr.near @t0, _hstr_23540
             a2 := t0
             a3 = 6
             invoke ui.copy_bytes
             t0 := r0
             t0:32 := t0:32
-        // @loc wingull_core.hydro:4646
-            addr_stack @t0, frame.l18
+        // @loc wingull_core.hydro:4681
+            addr_stack @t0, frame.l19
             mem64[stack + frame.e0] = t0
             t0 = 6
             t1 = mem64[stack + frame.e0]
@@ -30613,15 +30820,15 @@ render_omega_card:
             invoke ui.copy_bytes
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:4647
+            mem64[stack + frame.l21] = t0
+        // @loc wingull_core.hydro:4682
             t0 = 6
-            t1 = mem64[stack + frame.l20]
+            t1 = mem64[stack + frame.l21]
             t0 += t1
             t0:32 := t0:32
-            mem64[stack + frame.l19] = t0
+            mem64[stack + frame.l20] = t0
             .L592:
-        // @loc wingull_core.hydro:4650
+        // @loc wingull_core.hydro:4685
             t0 = 0
             r_s1 := t0
             t0 = 9
@@ -30631,36 +30838,36 @@ render_omega_card:
             if r_s1 >=u t1 then
                 goto .L595
             end
-        // @loc wingull_core.hydro:4651
+        // @loc wingull_core.hydro:4686
             t0 = mem64[stack + frame.l8]
             mem64[stack + frame.e1] = t0
-            addr_stack @t1, frame.l14
+            addr_stack @t1, frame.l15
             t0 = smem32[t1 + r_s1 * 4]
             t1 := t0
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:4652
-            a0 = mem64[stack + frame.l22]
+            mem64[stack + frame.l23] = t0
+        // @loc wingull_core.hydro:4687
+            a0 = mem64[stack + frame.l23]
             a1 := r_s2
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l23] = t0
-        // @loc wingull_core.hydro:4653
+            mem64[stack + frame.l24] = t0
+        // @loc wingull_core.hydro:4688
             a0 = 28
             a1 := r_s2
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:4654
+            mem64[stack + frame.l25] = t0
+        // @loc wingull_core.hydro:4689
             t0 = 9
             t0 -= 1
             t0:32 := t0:32
             if r_s1 == t0 then
-        // @loc wingull_core.hydro:4655
+        // @loc wingull_core.hydro:4690
             addr_stack @t0, frame.l12
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e1] = t0
@@ -30672,14 +30879,14 @@ render_omega_card:
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l23]
+            t1 = mem64[stack + frame.l24]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l24] = t0
+            mem64[stack + frame.l25] = t0
             end
-        // @loc wingull_core.hydro:4657
+        // @loc wingull_core.hydro:4692
             r_s4 = 1
-        // @loc wingull_core.hydro:4658
+        // @loc wingull_core.hydro:4693
             t0 := r_s1
             t1 = 8
             if t0 == t1 then
@@ -30687,18 +30894,18 @@ render_omega_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:4659
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:4694
             if r_s1 ~= 1 then
                 goto .L596
             end
-            t0 = mem64[stack + frame.l17]
+            t0 = mem64[stack + frame.l18]
             if t0 ~= 0 then
                 goto .L596
             end
             r_s4 = 0
             .L596:
-        // @loc wingull_core.hydro:4660
+        // @loc wingull_core.hydro:4695
             if r_s1 ~= 4 then
                 goto .L597
             end
@@ -30708,7 +30915,7 @@ render_omega_card:
             end
             r_s4 = 0
             .L597:
-        // @loc wingull_core.hydro:4661
+        // @loc wingull_core.hydro:4696
             t0 := r_s4
             if t0 == 0 then
                 goto .L598
@@ -30746,27 +30953,27 @@ render_omega_card:
             end
             .L599:
             .L598:
-            mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:4662
+            mem64[stack + frame.l28] = t0
+        // @loc wingull_core.hydro:4697
+            t0 = mem64[stack + frame.l28]
+            if t0 ~= 0 then
+        // @loc wingull_core.hydro:4698
+            t0 = mem64[stack + frame.l6]
+            mem64[stack + frame.l29] = t0
+        // @loc wingull_core.hydro:4699
             t0 = mem64[stack + frame.l27]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4663
-            t0 = mem64[stack + frame.l6]
-            mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:4664
-            t0 = mem64[stack + frame.l26]
-            if t0 ~= 0 then
             movi @t0, 4291175982
-            mem64[stack + frame.l28] = t0
+            mem64[stack + frame.l29] = t0
             end
-        // @loc wingull_core.hydro:4665
+        // @loc wingull_core.hydro:4700
             t0 = mem64[r_s0]
             a0 := t0
             addr_stack @t0, frame.l12
             a1 := t0
             a2 = mem64[stack + frame.l13]
-            a3 = mem64[stack + frame.l23]
-            t0 = mem64[stack + frame.l24]
+            a3 = mem64[stack + frame.l24]
+            t0 = mem64[stack + frame.l25]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -30774,7 +30981,7 @@ render_omega_card:
             elseif_arch aarch64
                 mov x4, @t0
             end
-            t0 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l29]
             if_abi win64_x64
                 mov [rsp + 40], @t0
             elseif_arch x86_64
@@ -30784,11 +30991,11 @@ render_omega_card:
             end
             invoke draw_panel_row_hover
             end
-        // @loc wingull_core.hydro:4668
+        // @loc wingull_core.hydro:4703
             if r_s4 ~= 0 then
                 goto .L600
             end
-        // @loc wingull_core.hydro:4669
+        // @loc wingull_core.hydro:4704
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -30796,7 +31003,7 @@ render_omega_card:
             t0 = mem32[t0 + 28]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4670
+        // @loc wingull_core.hydro:4705
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -30806,18 +31013,18 @@ render_omega_card:
             mem32[t1] = t0
             goto .L601
             .L600:
-        // @loc wingull_core.hydro:4671
-            t0 = mem64[stack + frame.l27]
+        // @loc wingull_core.hydro:4706
+            t0 = mem64[stack + frame.l28]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4672
+        // @loc wingull_core.hydro:4707
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4673
-            t0 = mem64[stack + frame.l26]
+        // @loc wingull_core.hydro:4708
+            t0 = mem64[stack + frame.l27]
             if t0 ~= 0 then
             addr_stack @t0, frame.l10
             t0 += 12
@@ -30826,7 +31033,7 @@ render_omega_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:4674
+        // @loc wingull_core.hydro:4709
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -30834,17 +31041,17 @@ render_omega_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4675
-            t0 = mem64[stack + frame.l26]
+        // @loc wingull_core.hydro:4710
+            t0 = mem64[stack + frame.l27]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4676
+        // @loc wingull_core.hydro:4711
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
             movi @t0, 4292888648
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4677
+        // @loc wingull_core.hydro:4712
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -30853,7 +31060,7 @@ render_omega_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4679
+        // @loc wingull_core.hydro:4714
             addr_stack @t0, frame.l10
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -30861,7 +31068,7 @@ render_omega_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4680
+        // @loc wingull_core.hydro:4715
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -30872,7 +31079,7 @@ render_omega_card:
             end
             end
             .L601:
-        // @loc wingull_core.hydro:4683
+        // @loc wingull_core.hydro:4718
             addr_stack @t0, frame.l9
             mem64[stack + frame.e1] = t0
             t0 = 6
@@ -30884,7 +31091,7 @@ render_omega_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l23]
+            t0 = mem64[stack + frame.l24]
             mem64[stack + frame.e3] = t0
             t0 = 232
             t0 -= 28
@@ -30912,7 +31119,7 @@ render_omega_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4684
+        // @loc wingull_core.hydro:4719
             t0 := r_s1
             match t0
             when 0 goto .L602
@@ -30926,13 +31133,13 @@ render_omega_card:
             else goto .L611
             end
             .L602:
-        // @loc wingull_core.hydro:4685
+        // @loc wingull_core.hydro:4720
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23572
+            addr.near @t0, _hstr_23774
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -30945,13 +31152,13 @@ render_omega_card:
             invoke ui.draw_text
             goto .L610
             .L603:
-        // @loc wingull_core.hydro:4686
+        // @loc wingull_core.hydro:4721
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23586
+            addr.near @t0, _hstr_23788
             a3 := t0
             t0 = 18
             if_abi win64_x64
@@ -30964,13 +31171,13 @@ render_omega_card:
             invoke ui.draw_text
             goto .L610
             .L604:
-        // @loc wingull_core.hydro:4687
+        // @loc wingull_core.hydro:4722
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23600
+            addr.near @t0, _hstr_23802
             a3 := t0
             t0 = 15
             if_abi win64_x64
@@ -30983,13 +31190,13 @@ render_omega_card:
             invoke ui.draw_text
             goto .L610
             .L605:
-        // @loc wingull_core.hydro:4689
+        // @loc wingull_core.hydro:4724
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23614
+            addr.near @t0, _hstr_23816
             a3 := t0
             t0 = 17
             if_abi win64_x64
@@ -31000,13 +31207,13 @@ render_omega_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4690
+        // @loc wingull_core.hydro:4725
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_23624
+            addr.near @t0, _hstr_23826
             a3 := t0
             t0 = 7
             if_abi win64_x64
@@ -31019,19 +31226,19 @@ render_omega_card:
             invoke draw_text_right
             goto .L610
             .L606:
-        // @loc wingull_core.hydro:4692
+        // @loc wingull_core.hydro:4727
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr_stack @t0, frame.l18
+            addr_stack @t0, frame.l19
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
             t0 += t1
             a3 := t0
-            t0 = mem64[stack + frame.l19]
+            t0 = mem64[stack + frame.l20]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -31042,13 +31249,13 @@ render_omega_card:
             invoke ui.draw_text
             goto .L610
             .L607:
-        // @loc wingull_core.hydro:4694
+        // @loc wingull_core.hydro:4729
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23657
+            addr.near @t0, _hstr_23859
             a3 := t0
             t0 = 11
             if_abi win64_x64
@@ -31059,13 +31266,13 @@ render_omega_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4695
+        // @loc wingull_core.hydro:4730
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l11
             a2 := t0
-            addr.near @t0, _hstr_23667
+            addr.near @t0, _hstr_23869
             a3 := t0
             t0 = 7
             if_abi win64_x64
@@ -31078,13 +31285,13 @@ render_omega_card:
             invoke draw_text_right
             goto .L610
             .L608:
-        // @loc wingull_core.hydro:4696
+        // @loc wingull_core.hydro:4731
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23681
+            addr.near @t0, _hstr_23883
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -31097,13 +31304,13 @@ render_omega_card:
             invoke ui.draw_text
             goto .L610
             .L609:
-        // @loc wingull_core.hydro:4697
+        // @loc wingull_core.hydro:4732
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23695
+            addr.near @t0, _hstr_23897
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -31116,13 +31323,13 @@ render_omega_card:
             invoke ui.draw_text
             goto .L610
             .L611:
-        // @loc wingull_core.hydro:4698
+        // @loc wingull_core.hydro:4733
             a0 := r_s0
             addr_stack @t0, frame.l9
             a1 := t0
             addr_stack @t0, frame.l10
             a2 := t0
-            addr.near @t0, _hstr_23708
+            addr.near @t0, _hstr_23910
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -31139,49 +31346,56 @@ render_omega_card:
             r_s1:32 := r_s1:32
             goto .L593
             .L595:
+        // @loc wingull_core.hydro:4736
+            t0 = mem64[r_s0]
+            a0 := t0
+            addr_stack @t0, frame.l14
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render_app_menu_card st const*PanelState wingull_core.hydro 4704 1 2 0 8 7
-// @hydro-local render_app_menu_card env const*ui.RenderEnv wingull_core.hydro 4704 1 3 0 8 7
-// @hydro-local render_app_menu_card slide_pt i32 wingull_core.hydro 4704 0 0 0 4 3
-// @hydro-local render_app_menu_card sec u32 wingull_core.hydro 4706 0 0 8 4 2
-// @hydro-local render_app_menu_card br ui.Rect wingull_core.hydro 4707 0 0 16 16 2
-// @hydro-local render_app_menu_card q u32 wingull_core.hydro 4709 1 0 0 4 6
-// @hydro-local render_app_menu_card tq u32 wingull_core.hydro 4710 0 0 32 4 2
-// @hydro-local render_app_menu_card pal ui.PopoverPalette wingull_core.hydro 4711 0 0 40 64 2
-// @hydro-local render_app_menu_card accent500 u32 wingull_core.hydro 4713 0 0 104 4 2
-// @hydro-local render_app_menu_card on_acc u32 wingull_core.hydro 4714 0 0 112 4 2
-// @hydro-local render_app_menu_card cy0 i32 wingull_core.hydro 4715 0 0 120 4 2
-// @hydro-local render_app_menu_card icnt u32 wingull_core.hydro 4719 0 0 128 4 2
-// @hydro-local render_app_menu_card any_checked bool wingull_core.hydro 4720 0 0 136 1 2
-// @hydro-local render_app_menu_card mv MenuItemView wingull_core.hydro 4721 0 0 144 32 2
-// @hydro-local render_app_menu_card ii u32 wingull_core.hydro 4722 0 0 176 4 0
-// @hydro-local render_app_menu_card r ui.Rect wingull_core.hydro 4730 0 0 184 16 2
-// @hydro-local render_app_menu_card ts ui.TextStyle wingull_core.hydro 4731 0 0 200 20 2
-// @hydro-local render_app_menu_card sc_ts ui.TextStyle wingull_core.hydro 4738 0 0 224 20 2
-// @hydro-local render_app_menu_card card_r ui.Rect wingull_core.hydro 4746 0 0 248 16 2
-// @hydro-local render_app_menu_card rad_px i32 wingull_core.hydro 4747 0 0 264 4 2
-// @hydro-local render_app_menu_card cur_y i32 wingull_core.hydro 4748 1 1 0 4 6
-// @hydro-local render_app_menu_card max_y i32 wingull_core.hydro 4749 0 0 272 4 2
-// @hydro-local render_app_menu_card lbl_pad_x i32 wingull_core.hydro 4750 0 0 280 4 2
-// @hydro-local render_app_menu_card chk_utf8 [3]u8 wingull_core.hydro 4752 0 0 288 3 2
-// @hydro-local render_app_menu_card enabled bool wingull_core.hydro 4759 0 0 296 1 2
-// @hydro-local render_app_menu_card checked bool wingull_core.hydro 4760 0 0 304 1 2
-// @hydro-local render_app_menu_card destructive bool wingull_core.hydro 4761 0 0 312 1 2
-// @hydro-local render_app_menu_card is_hov bool wingull_core.hydro 4762 0 0 320 1 2
-// @hydro-local render_app_menu_card hc u32 wingull_core.hydro 4764 0 0 328 4 2
-// @hydro-local render_app_menu_card ii u32 wingull_core.hydro 4798 1 4 0 4 4
-// @hydro-local render_app_menu_card enabled bool wingull_core.hydro 4807 0 0 336 1 2
-// @hydro-local render_app_menu_card checked bool wingull_core.hydro 4808 0 0 344 1 2
-// @hydro-local render_app_menu_card destructive bool wingull_core.hydro 4809 0 0 352 1 2
-// @hydro-local render_app_menu_card is_hov bool wingull_core.hydro 4810 0 0 360 1 2
-// @hydro-local render_app_menu_card hc u32 wingull_core.hydro 4812 0 0 368 4 2
-// @hydro-local render_app_menu_card row_y_px i32 wingull_core.hydro 4814 0 0 376 4 2
-// @hydro-local render_app_menu_card row_h_px i32 wingull_core.hydro 4815 0 0 384 4 2
-// @loc wingull_core.hydro:4704
+// @hydro-local render_app_menu_card st const*PanelState wingull_core.hydro 4740 1 2 0 8 7
+// @hydro-local render_app_menu_card env const*ui.RenderEnv wingull_core.hydro 4740 1 3 0 8 7
+// @hydro-local render_app_menu_card slide_pt i32 wingull_core.hydro 4740 0 0 0 4 3
+// @hydro-local render_app_menu_card sec u32 wingull_core.hydro 4742 0 0 8 4 2
+// @hydro-local render_app_menu_card br ui.Rect wingull_core.hydro 4743 0 0 16 16 2
+// @hydro-local render_app_menu_card q u32 wingull_core.hydro 4745 1 0 0 4 6
+// @hydro-local render_app_menu_card tq u32 wingull_core.hydro 4746 0 0 32 4 2
+// @hydro-local render_app_menu_card pal ui.PopoverPalette wingull_core.hydro 4747 0 0 40 64 2
+// @hydro-local render_app_menu_card accent500 u32 wingull_core.hydro 4749 0 0 104 4 2
+// @hydro-local render_app_menu_card on_acc u32 wingull_core.hydro 4750 0 0 112 4 2
+// @hydro-local render_app_menu_card cy0 i32 wingull_core.hydro 4751 0 0 120 4 2
+// @hydro-local render_app_menu_card icnt u32 wingull_core.hydro 4755 0 0 128 4 2
+// @hydro-local render_app_menu_card any_checked bool wingull_core.hydro 4756 0 0 136 1 2
+// @hydro-local render_app_menu_card mv MenuItemView wingull_core.hydro 4757 0 0 144 32 2
+// @hydro-local render_app_menu_card ii u32 wingull_core.hydro 4758 0 0 176 4 0
+// @hydro-local render_app_menu_card r ui.Rect wingull_core.hydro 4766 0 0 184 16 2
+// @hydro-local render_app_menu_card ts ui.TextStyle wingull_core.hydro 4767 0 0 200 20 2
+// @hydro-local render_app_menu_card sc_ts ui.TextStyle wingull_core.hydro 4774 0 0 224 20 2
+// @hydro-local render_app_menu_card card_r ui.Rect wingull_core.hydro 4782 0 0 248 16 2
+// @hydro-local render_app_menu_card rad_px i32 wingull_core.hydro 4783 0 0 264 4 2
+// @hydro-local render_app_menu_card clip_spec surf.CornerClipSpec wingull_core.hydro 4784 0 0 272 40 2
+// @hydro-local render_app_menu_card cur_y i32 wingull_core.hydro 4786 1 1 0 4 6
+// @hydro-local render_app_menu_card max_y i32 wingull_core.hydro 4787 0 0 312 4 2
+// @hydro-local render_app_menu_card lbl_pad_x i32 wingull_core.hydro 4788 0 0 320 4 2
+// @hydro-local render_app_menu_card chk_utf8 [3]u8 wingull_core.hydro 4790 0 0 328 3 2
+// @hydro-local render_app_menu_card enabled bool wingull_core.hydro 4797 0 0 336 1 2
+// @hydro-local render_app_menu_card checked bool wingull_core.hydro 4798 0 0 344 1 2
+// @hydro-local render_app_menu_card destructive bool wingull_core.hydro 4799 0 0 352 1 2
+// @hydro-local render_app_menu_card is_hov bool wingull_core.hydro 4800 0 0 360 1 2
+// @hydro-local render_app_menu_card hc u32 wingull_core.hydro 4802 0 0 368 4 2
+// @hydro-local render_app_menu_card ii u32 wingull_core.hydro 4837 1 4 0 4 4
+// @hydro-local render_app_menu_card enabled bool wingull_core.hydro 4846 0 0 376 1 2
+// @hydro-local render_app_menu_card checked bool wingull_core.hydro 4847 0 0 384 1 2
+// @hydro-local render_app_menu_card destructive bool wingull_core.hydro 4848 0 0 392 1 2
+// @hydro-local render_app_menu_card is_hov bool wingull_core.hydro 4849 0 0 400 1 2
+// @hydro-local render_app_menu_card hc u32 wingull_core.hydro 4851 0 0 408 4 2
+// @hydro-local render_app_menu_card row_y_px i32 wingull_core.hydro 4853 0 0 416 4 2
+// @hydro-local render_app_menu_card row_h_px i32 wingull_core.hydro 4854 0 0 424 4 2
+// @loc wingull_core.hydro:4740
 align 4
 render_app_menu_card:
     do
@@ -31189,23 +31403,23 @@ render_app_menu_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l4: u8[16], l6: u64, l7: u8[64], l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u8[32], l14: u64, l15: u8[16], l16: u8[24], l17: u8[24], l18: u8[16], l19: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64, e6: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l3: u64, l4: u8[16], l6: u64, l7: u8[64], l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u8[32], l14: u64, l15: u8[16], l16: u8[24], l17: u8[24], l18: u8[16], l19: u64, l20: u8[40], l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l31: u64, l32: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64, e5: u64, e6: u64), outargs 48, align 16
             r_s2 := a0
             r_s3 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4705
+        // @loc wingull_core.hydro:4741
             t0 = smem32[r_s2 + 256]
             if t0 <s 0 then
             goto .ret
             end
-        // @loc wingull_core.hydro:4706
+        // @loc wingull_core.hydro:4742
             t0 = smem32[r_s2 + 256]
             t0:32 := t0:32
             mem64[stack + frame.l3] = t0
-        // @loc wingull_core.hydro:4707
-        // @loc wingull_core.hydro:4708
+        // @loc wingull_core.hydro:4743
+        // @loc wingull_core.hydro:4744
             a0 := r_s2
             a1 = mem64[stack + frame.l3]
             addr_stack @t0, frame.l4
@@ -31217,10 +31431,10 @@ render_app_menu_card:
             end
             goto .ret
             .L612:
-        // @loc wingull_core.hydro:4709
+        // @loc wingull_core.hydro:4745
             t0 = mem32[r_s2 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4710
+        // @loc wingull_core.hydro:4746
             a0 := r_s0
             t0 = mem32[r_s2 + 84]
             a1 := t0
@@ -31228,13 +31442,13 @@ render_app_menu_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4711
-        // @loc wingull_core.hydro:4712
+        // @loc wingull_core.hydro:4747
+        // @loc wingull_core.hydro:4748
             a0 := r_s2
             addr_stack @t0, frame.l7
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4713
+        // @loc wingull_core.hydro:4749
             a0 := r_s2
             t0 = 2
             t0:32 := t0:32
@@ -31243,20 +31457,20 @@ render_app_menu_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:4714
+        // @loc wingull_core.hydro:4750
             a0 = mem64[stack + frame.l8]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:4715
+        // @loc wingull_core.hydro:4751
             addr_stack @t0, frame.l4
             t0 = smem32[t0 + 4]
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:4717
+        // @loc wingull_core.hydro:4753
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -31295,18 +31509,18 @@ render_app_menu_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke draw_menu_card
-        // @loc wingull_core.hydro:4719
+        // @loc wingull_core.hydro:4755
             a0 := r_s2
             a1 = mem64[stack + frame.l3]
             invoke gmenu_item_count
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l11] = t0
-        // @loc wingull_core.hydro:4720
+        // @loc wingull_core.hydro:4756
             t0 = 0
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:4721
-        // @loc wingull_core.hydro:4722
+        // @loc wingull_core.hydro:4757
+        // @loc wingull_core.hydro:4758
             t0 = 0
             mem64[stack + frame.l14] = t0
             t0 = mem64[stack + frame.l11]
@@ -31317,14 +31531,14 @@ render_app_menu_card:
             if t0 >=u t1 then
                 goto .L615
             end
-        // @loc wingull_core.hydro:4723
+        // @loc wingull_core.hydro:4759
             a0 := r_s2
             a1 = mem64[stack + frame.l3]
             a2 = mem64[stack + frame.l14]
             addr_stack @t0, frame.l13
             a3 := t0
             invoke gmenu_item_info
-        // @loc wingull_core.hydro:4724
+        // @loc wingull_core.hydro:4760
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -31334,10 +31548,10 @@ render_app_menu_card:
             t0 = mem64[stack + frame.e1]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4725
+        // @loc wingull_core.hydro:4761
             t0 = 1
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:4726
+        // @loc wingull_core.hydro:4762
             goto .L615
             end
             .L614:
@@ -31347,8 +31561,8 @@ render_app_menu_card:
             mem64[stack + frame.l14] = t0
             goto .L613
             .L615:
-        // @loc wingull_core.hydro:4730
-        // @loc wingull_core.hydro:4731
+        // @loc wingull_core.hydro:4766
+        // @loc wingull_core.hydro:4767
             addr_stack @t0, frame.l16
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -31372,7 +31586,7 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4738
+        // @loc wingull_core.hydro:4774
             addr_stack @t0, frame.l17
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -31396,7 +31610,7 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4746
+        // @loc wingull_core.hydro:4782
             addr_stack @t0, frame.l18
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l4
@@ -31436,18 +31650,27 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4747
+        // @loc wingull_core.hydro:4783
             a0 = 6
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:4748
+        // @loc wingull_core.hydro:4784
+        // @loc wingull_core.hydro:4785
+            a0 := r_s3
+            addr_stack @t0, frame.l18
+            a1 := t0
+            a2 = mem64[stack + frame.l19]
+            addr_stack @t0, frame.l20
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:4786
             t0 = mem64[stack + frame.l10]
             t0 = sext32(t0)
             r_s1 := t0
-        // @loc wingull_core.hydro:4749
+        // @loc wingull_core.hydro:4787
             t0 = mem64[stack + frame.l10]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l4
@@ -31457,19 +31680,19 @@ render_app_menu_card:
             t0 += t1
             t0 = sext32(t0)
             t0 = sext32(t0)
-            mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:4750
-            t0 = 14
             mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:4751
+        // @loc wingull_core.hydro:4788
+            t0 = 14
+            mem64[stack + frame.l23] = t0
+        // @loc wingull_core.hydro:4789
             t0 = mem64[stack + frame.l12]
             if t0 ~= 0 then
             t0 = 26
-            mem64[stack + frame.l22] = t0
+            mem64[stack + frame.l23] = t0
             end
-        // @loc wingull_core.hydro:4752
-        // @loc wingull_core.hydro:4753
-            addr_stack @t0, frame.l23
+        // @loc wingull_core.hydro:4790
+        // @loc wingull_core.hydro:4791
+            addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
@@ -31478,7 +31701,7 @@ render_app_menu_card:
             t0 = 226
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            addr_stack @t0, frame.l23
+            addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
@@ -31487,7 +31710,7 @@ render_app_menu_card:
             t0 = 156
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-            addr_stack @t0, frame.l23
+            addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
@@ -31496,17 +31719,17 @@ render_app_menu_card:
             t0 = 147
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:4756
+        // @loc wingull_core.hydro:4794
             t0 = mem64[stack + frame.l11]
             if t0 == 1 then
-        // @loc wingull_core.hydro:4757
+        // @loc wingull_core.hydro:4795
             a0 := r_s2
             a1 = mem64[stack + frame.l3]
             a2 = 0
             addr_stack @t0, frame.l13
             a3 := t0
             invoke gmenu_item_info
-        // @loc wingull_core.hydro:4758
+        // @loc wingull_core.hydro:4796
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e0] = t0
@@ -31516,27 +31739,11 @@ render_app_menu_card:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 == 0 then
-        // @loc wingull_core.hydro:4759
+        // @loc wingull_core.hydro:4797
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e0] = t0
             t0 = 1
-            t0:32 := t0:32
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            t0 &= t1
-            t1 = 0
-            if t0 ~= t1 then
-                t0 = 1
-            else
-                t0 = 0
-            end
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:4760
-            addr_stack @t0, frame.l13
-            t0 = mem32[t0 + 12]
-            mem64[stack + frame.e0] = t0
-            t0 = 2
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e0]
@@ -31548,7 +31755,23 @@ render_app_menu_card:
                 t0 = 0
             end
             mem64[stack + frame.l25] = t0
-        // @loc wingull_core.hydro:4761
+        // @loc wingull_core.hydro:4798
+            addr_stack @t0, frame.l13
+            t0 = mem32[t0 + 12]
+            mem64[stack + frame.e0] = t0
+            t0 = 2
+            t0:32 := t0:32
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 &= t1
+            t1 = 0
+            if t0 ~= t1 then
+                t0 = 1
+            else
+                t0 = 0
+            end
+            mem64[stack + frame.l26] = t0
+        // @loc wingull_core.hydro:4799
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e0] = t0
@@ -31563,9 +31786,9 @@ render_app_menu_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:4762
-            t0 = mem64[stack + frame.l24]
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:4800
+            t0 = mem64[stack + frame.l25]
             if t0 == 0 then
                 goto .L616
             end
@@ -31592,20 +31815,20 @@ render_app_menu_card:
             end
             .L617:
             .L616:
-            mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:4763
+            mem64[stack + frame.l28] = t0
+        // @loc wingull_core.hydro:4801
+            t0 = mem64[stack + frame.l28]
+            if t0 ~= 0 then
+        // @loc wingull_core.hydro:4802
+            t0 = mem64[stack + frame.l8]
+            mem64[stack + frame.l29] = t0
+        // @loc wingull_core.hydro:4803
             t0 = mem64[stack + frame.l27]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4764
-            t0 = mem64[stack + frame.l8]
-            mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:4765
-            t0 = mem64[stack + frame.l26]
-            if t0 ~= 0 then
             movi @t0, 4291175982
-            mem64[stack + frame.l28] = t0
+            mem64[stack + frame.l29] = t0
             end
-        // @loc wingull_core.hydro:4766
+        // @loc wingull_core.hydro:4804
             t0 = mem64[r_s3]
             a0 := t0
             addr_stack @t0, frame.l18
@@ -31627,7 +31850,7 @@ render_app_menu_card:
             elseif_arch aarch64
                 mov x4, @t0
             end
-            t0 = mem64[stack + frame.l28]
+            t0 = mem64[stack + frame.l29]
             if_abi win64_x64
                 mov [rsp + 40], @t0
             elseif_arch x86_64
@@ -31637,12 +31860,12 @@ render_app_menu_card:
             end
             invoke draw_panel_row_hover
             end
-        // @loc wingull_core.hydro:4769
-            t0 = mem64[stack + frame.l24]
+        // @loc wingull_core.hydro:4807
+            t0 = mem64[stack + frame.l25]
             if t0 ~= 0 then
                 goto .L618
             end
-        // @loc wingull_core.hydro:4770
+        // @loc wingull_core.hydro:4808
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -31650,7 +31873,7 @@ render_app_menu_card:
             t0 = mem32[t0 + 28]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4771
+        // @loc wingull_core.hydro:4809
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -31660,18 +31883,18 @@ render_app_menu_card:
             mem32[t1] = t0
             goto .L619
             .L618:
-        // @loc wingull_core.hydro:4772
-            t0 = mem64[stack + frame.l27]
+        // @loc wingull_core.hydro:4810
+            t0 = mem64[stack + frame.l28]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4773
+        // @loc wingull_core.hydro:4811
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4774
-            t0 = mem64[stack + frame.l26]
+        // @loc wingull_core.hydro:4812
+            t0 = mem64[stack + frame.l27]
             if t0 ~= 0 then
             addr_stack @t0, frame.l16
             t0 += 12
@@ -31680,7 +31903,7 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:4775
+        // @loc wingull_core.hydro:4813
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -31688,17 +31911,17 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4776
-            t0 = mem64[stack + frame.l26]
+        // @loc wingull_core.hydro:4814
+            t0 = mem64[stack + frame.l27]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4777
+        // @loc wingull_core.hydro:4815
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e0] = t0
             movi @t0, 4292888648
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4778
+        // @loc wingull_core.hydro:4816
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -31707,7 +31930,7 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4780
+        // @loc wingull_core.hydro:4818
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -31715,7 +31938,7 @@ render_app_menu_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4781
+        // @loc wingull_core.hydro:4819
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -31726,10 +31949,10 @@ render_app_menu_card:
             end
             end
             .L619:
-        // @loc wingull_core.hydro:4784
-            t0 = mem64[stack + frame.l25]
+        // @loc wingull_core.hydro:4822
+            t0 = mem64[stack + frame.l26]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4785
+        // @loc wingull_core.hydro:4823
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l4
@@ -31773,13 +31996,13 @@ render_app_menu_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4786
+        // @loc wingull_core.hydro:4824
             a0 := r_s3
             addr_stack @t0, frame.l15
             a1 := t0
             addr_stack @t0, frame.l16
             a2 := t0
-            addr_stack @t0, frame.l23
+            addr_stack @t0, frame.l24
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
@@ -31795,12 +32018,12 @@ render_app_menu_card:
             end
             invoke ui.draw_text
             end
-        // @loc wingull_core.hydro:4788
+        // @loc wingull_core.hydro:4826
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l4
             t0 = smem32[t0]
-            t1 = mem64[stack + frame.l22]
+            t1 = mem64[stack + frame.l23]
             t0 += t1
             t0 = sext32(t0)
             a0 := t0
@@ -31817,7 +32040,7 @@ render_app_menu_card:
             mem64[stack + frame.e2] = t0
             addr_stack @t0, frame.l4
             t0 = smem32[t0 + 8]
-            t1 = mem64[stack + frame.l22]
+            t1 = mem64[stack + frame.l23]
             t0 -= t1
             t0 = sext32(t0)
             t0 -= 14
@@ -31847,7 +32070,7 @@ render_app_menu_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4789
+        // @loc wingull_core.hydro:4827
             a0 := r_s3
             addr_stack @t0, frame.l15
             a1 := t0
@@ -31866,11 +32089,11 @@ render_app_menu_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4790
+        // @loc wingull_core.hydro:4828
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 8]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:4791
+        // @loc wingull_core.hydro:4829
             addr_stack @t0, frame.l15
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l4
@@ -31918,7 +32141,7 @@ render_app_menu_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4792
+        // @loc wingull_core.hydro:4830
             a0 := r_s3
             addr_stack @t0, frame.l15
             a1 := t0
@@ -31938,11 +32161,17 @@ render_app_menu_card:
             end
             invoke draw_text_right
             end
-        // @loc wingull_core.hydro:4794
+        // @loc wingull_core.hydro:4832
+            t0 = mem64[r_s3]
+            a0 := t0
+            addr_stack @t0, frame.l20
+            a1 := t0
+            invoke ui.corner_clip_end
+        // @loc wingull_core.hydro:4833
             goto .ret
             end
             end
-        // @loc wingull_core.hydro:4798
+        // @loc wingull_core.hydro:4837
             t0 = 0
             r_s4 := t0
             t0 = mem64[stack + frame.l11]
@@ -31952,14 +32181,14 @@ render_app_menu_card:
             if r_s4 >=u t1 then
                 goto .L622
             end
-        // @loc wingull_core.hydro:4799
+        // @loc wingull_core.hydro:4838
             a0 := r_s2
             a1 = mem64[stack + frame.l3]
             a2 := r_s4
             addr_stack @t0, frame.l13
             a3 := t0
             invoke gmenu_item_info
-        // @loc wingull_core.hydro:4800
+        // @loc wingull_core.hydro:4839
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -31969,13 +32198,13 @@ render_app_menu_card:
             t0 = mem64[stack + frame.e1]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4801
+        // @loc wingull_core.hydro:4840
             t0 := r_s1
             t0 += 9
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             if t0 <=s t1 then
-        // @loc wingull_core.hydro:4802
+        // @loc wingull_core.hydro:4841
             t0 = mem64[r_s3]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l18
@@ -32018,19 +32247,19 @@ render_app_menu_card:
             end
             invoke draw_panel_divider
             end
-        // @loc wingull_core.hydro:4804
+        // @loc wingull_core.hydro:4843
             r_s1 += 9
             r_s1 = sext32(r_s1)
             else
-        // @loc wingull_core.hydro:4806
+        // @loc wingull_core.hydro:4845
             t0 := r_s1
             t0 += 28
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             if t0 >s t1 then
             goto .L622
             end
-        // @loc wingull_core.hydro:4807
+        // @loc wingull_core.hydro:4846
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -32045,8 +32274,8 @@ render_app_menu_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l30] = t0
-        // @loc wingull_core.hydro:4808
+            mem64[stack + frame.l31] = t0
+        // @loc wingull_core.hydro:4847
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -32061,8 +32290,8 @@ render_app_menu_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l31] = t0
-        // @loc wingull_core.hydro:4809
+            mem64[stack + frame.l32] = t0
+        // @loc wingull_core.hydro:4848
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 12]
             mem64[stack + frame.e1] = t0
@@ -32077,9 +32306,9 @@ render_app_menu_card:
             else
                 t0 = 0
             end
-            mem64[stack + frame.l32] = t0
-        // @loc wingull_core.hydro:4810
-            t0 = mem64[stack + frame.l30]
+            mem64[stack + frame.l33] = t0
+        // @loc wingull_core.hydro:4849
+            t0 = mem64[stack + frame.l31]
             if t0 == 0 then
                 goto .L623
             end
@@ -32116,40 +32345,40 @@ render_app_menu_card:
             end
             .L624:
             .L623:
-            mem64[stack + frame.l33] = t0
-        // @loc wingull_core.hydro:4811
+            mem64[stack + frame.l34] = t0
+        // @loc wingull_core.hydro:4850
+            t0 = mem64[stack + frame.l34]
+            if t0 ~= 0 then
+        // @loc wingull_core.hydro:4851
+            t0 = mem64[stack + frame.l8]
+            mem64[stack + frame.l35] = t0
+        // @loc wingull_core.hydro:4852
             t0 = mem64[stack + frame.l33]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4812
-            t0 = mem64[stack + frame.l8]
-            mem64[stack + frame.l34] = t0
-        // @loc wingull_core.hydro:4813
-            t0 = mem64[stack + frame.l32]
-            if t0 ~= 0 then
             movi @t0, 4291175982
-            mem64[stack + frame.l34] = t0
+            mem64[stack + frame.l35] = t0
             end
-        // @loc wingull_core.hydro:4814
+        // @loc wingull_core.hydro:4853
             a0 := r_s1
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l35] = t0
-        // @loc wingull_core.hydro:4815
+            mem64[stack + frame.l36] = t0
+        // @loc wingull_core.hydro:4854
             a0 = 28
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l36] = t0
-        // @loc wingull_core.hydro:4816
+            mem64[stack + frame.l37] = t0
+        // @loc wingull_core.hydro:4855
             t0 := r_s1
             t0 += 28
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l21]
+            t1 = mem64[stack + frame.l22]
             if t0 >=s t1 then
-        // @loc wingull_core.hydro:4817
+        // @loc wingull_core.hydro:4856
             addr_stack @t0, frame.l18
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e1] = t0
@@ -32161,19 +32390,19 @@ render_app_menu_card:
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l35]
+            t1 = mem64[stack + frame.l36]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l36] = t0
+            mem64[stack + frame.l37] = t0
             end
-        // @loc wingull_core.hydro:4819
+        // @loc wingull_core.hydro:4858
             t0 = mem64[r_s3]
             a0 := t0
             addr_stack @t0, frame.l18
             a1 := t0
             a2 = mem64[stack + frame.l19]
-            a3 = mem64[stack + frame.l35]
-            t0 = mem64[stack + frame.l36]
+            a3 = mem64[stack + frame.l36]
+            t0 = mem64[stack + frame.l37]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -32181,7 +32410,7 @@ render_app_menu_card:
             elseif_arch aarch64
                 mov x4, @t0
             end
-            t0 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l35]
             if_abi win64_x64
                 mov [rsp + 40], @t0
             elseif_arch x86_64
@@ -32191,12 +32420,12 @@ render_app_menu_card:
             end
             invoke draw_panel_row_hover
             end
-        // @loc wingull_core.hydro:4822
-            t0 = mem64[stack + frame.l30]
+        // @loc wingull_core.hydro:4861
+            t0 = mem64[stack + frame.l31]
             if t0 ~= 0 then
                 goto .L625
             end
-        // @loc wingull_core.hydro:4823
+        // @loc wingull_core.hydro:4862
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -32204,7 +32433,7 @@ render_app_menu_card:
             t0 = mem32[t0 + 28]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4824
+        // @loc wingull_core.hydro:4863
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -32214,18 +32443,18 @@ render_app_menu_card:
             mem32[t1] = t0
             goto .L626
             .L625:
-        // @loc wingull_core.hydro:4825
-            t0 = mem64[stack + frame.l33]
+        // @loc wingull_core.hydro:4864
+            t0 = mem64[stack + frame.l34]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4826
+        // @loc wingull_core.hydro:4865
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l9]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4827
-            t0 = mem64[stack + frame.l32]
+        // @loc wingull_core.hydro:4866
+            t0 = mem64[stack + frame.l33]
             if t0 ~= 0 then
             addr_stack @t0, frame.l16
             t0 += 12
@@ -32234,7 +32463,7 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:4828
+        // @loc wingull_core.hydro:4867
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -32242,17 +32471,17 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4829
-            t0 = mem64[stack + frame.l32]
+        // @loc wingull_core.hydro:4868
+            t0 = mem64[stack + frame.l33]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4830
+        // @loc wingull_core.hydro:4869
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e1] = t0
             movi @t0, 4292888648
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4831
+        // @loc wingull_core.hydro:4870
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -32261,7 +32490,7 @@ render_app_menu_card:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:4833
+        // @loc wingull_core.hydro:4872
             addr_stack @t0, frame.l16
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -32269,7 +32498,7 @@ render_app_menu_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4834
+        // @loc wingull_core.hydro:4873
             addr_stack @t0, frame.l17
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -32280,10 +32509,10 @@ render_app_menu_card:
             end
             end
             .L626:
-        // @loc wingull_core.hydro:4837
-            t0 = mem64[stack + frame.l31]
+        // @loc wingull_core.hydro:4876
+            t0 = mem64[stack + frame.l32]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:4838
+        // @loc wingull_core.hydro:4877
             addr_stack @t0, frame.l15
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l4
@@ -32325,13 +32554,13 @@ render_app_menu_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4839
+        // @loc wingull_core.hydro:4878
             a0 := r_s3
             addr_stack @t0, frame.l15
             a1 := t0
             addr_stack @t0, frame.l16
             a2 := t0
-            addr_stack @t0, frame.l23
+            addr_stack @t0, frame.l24
             mem64[stack + frame.e1] = t0
             t0 = 0
             t1 = mem64[stack + frame.e1]
@@ -32347,12 +32576,12 @@ render_app_menu_card:
             end
             invoke ui.draw_text
             end
-        // @loc wingull_core.hydro:4841
+        // @loc wingull_core.hydro:4880
             addr_stack @t0, frame.l15
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l4
             t0 = smem32[t0]
-            t1 = mem64[stack + frame.l22]
+            t1 = mem64[stack + frame.l23]
             t0 += t1
             t0 = sext32(t0)
             a0 := t0
@@ -32369,7 +32598,7 @@ render_app_menu_card:
             mem64[stack + frame.e3] = t0
             addr_stack @t0, frame.l4
             t0 = smem32[t0 + 8]
-            t1 = mem64[stack + frame.l22]
+            t1 = mem64[stack + frame.l23]
             t0 -= t1
             t0 = sext32(t0)
             t0 -= 14
@@ -32397,7 +32626,7 @@ render_app_menu_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4842
+        // @loc wingull_core.hydro:4881
             a0 := r_s3
             addr_stack @t0, frame.l15
             a1 := t0
@@ -32416,11 +32645,11 @@ render_app_menu_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4843
+        // @loc wingull_core.hydro:4882
             addr_stack @t0, frame.l13
             t0 = mem32[t0 + 8]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:4844
+        // @loc wingull_core.hydro:4883
             addr_stack @t0, frame.l15
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l4
@@ -32466,7 +32695,7 @@ render_app_menu_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4845
+        // @loc wingull_core.hydro:4884
             a0 := r_s3
             addr_stack @t0, frame.l15
             a1 := t0
@@ -32486,7 +32715,7 @@ render_app_menu_card:
             end
             invoke draw_text_right
             end
-        // @loc wingull_core.hydro:4847
+        // @loc wingull_core.hydro:4886
             r_s1 += 28
             r_s1 = sext32(r_s1)
             end
@@ -32495,26 +32724,32 @@ render_app_menu_card:
             r_s4:32 := r_s4:32
             goto .L620
             .L622:
+        // @loc wingull_core.hydro:4889
+            t0 = mem64[r_s3]
+            a0 := t0
+            addr_stack @t0, frame.l20
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render_about_card st const*PanelState wingull_core.hydro 4853 1 1 0 8 7
-// @hydro-local render_about_card env const*ui.RenderEnv wingull_core.hydro 4853 1 2 0 8 7
-// @hydro-local render_about_card slide_pt i32 wingull_core.hydro 4853 0 0 0 4 3
-// @hydro-local render_about_card q u32 wingull_core.hydro 4854 1 0 0 4 6
-// @hydro-local render_about_card tq u32 wingull_core.hydro 4855 0 0 8 4 2
-// @hydro-local render_about_card pal ui.PopoverPalette wingull_core.hydro 4856 0 0 16 64 2
-// @hydro-local render_about_card accent500 u32 wingull_core.hydro 4858 0 0 80 4 2
-// @hydro-local render_about_card on_acc u32 wingull_core.hydro 4859 0 0 88 4 2
-// @hydro-local render_about_card ax i32 wingull_core.hydro 4860 1 3 0 4 6
-// @hydro-local render_about_card ay i32 wingull_core.hydro 4861 1 4 0 4 6
-// @hydro-local render_about_card r ui.Rect wingull_core.hydro 4865 0 0 96 16 2
-// @hydro-local render_about_card omega_utf8 [2]u8 wingull_core.hydro 4866 0 0 112 2 2
-// @hydro-local render_about_card ts ui.TextStyle wingull_core.hydro 4868 0 0 120 20 2
-// @hydro-local render_about_card btn_c u32 wingull_core.hydro 4892 0 0 144 4 2
-// @loc wingull_core.hydro:4853
+// @hydro-local render_about_card st const*PanelState wingull_core.hydro 4893 1 1 0 8 7
+// @hydro-local render_about_card env const*ui.RenderEnv wingull_core.hydro 4893 1 2 0 8 7
+// @hydro-local render_about_card slide_pt i32 wingull_core.hydro 4893 0 0 0 4 3
+// @hydro-local render_about_card q u32 wingull_core.hydro 4894 1 0 0 4 6
+// @hydro-local render_about_card tq u32 wingull_core.hydro 4895 0 0 8 4 2
+// @hydro-local render_about_card pal ui.PopoverPalette wingull_core.hydro 4896 0 0 16 64 2
+// @hydro-local render_about_card accent500 u32 wingull_core.hydro 4898 0 0 80 4 2
+// @hydro-local render_about_card on_acc u32 wingull_core.hydro 4899 0 0 88 4 2
+// @hydro-local render_about_card ax i32 wingull_core.hydro 4900 1 3 0 4 6
+// @hydro-local render_about_card ay i32 wingull_core.hydro 4901 1 4 0 4 6
+// @hydro-local render_about_card r ui.Rect wingull_core.hydro 4905 0 0 96 16 2
+// @hydro-local render_about_card omega_utf8 [2]u8 wingull_core.hydro 4906 0 0 112 2 2
+// @hydro-local render_about_card ts ui.TextStyle wingull_core.hydro 4908 0 0 120 20 2
+// @hydro-local render_about_card btn_c u32 wingull_core.hydro 4932 0 0 144 4 2
+// @loc wingull_core.hydro:4893
 align 4
 render_about_card:
     do
@@ -32528,10 +32763,10 @@ render_about_card:
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4854
+        // @loc wingull_core.hydro:4894
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4855
+        // @loc wingull_core.hydro:4895
             a0 := r_s0
             t0 = mem32[r_s1 + 84]
             a1 := t0
@@ -32539,13 +32774,13 @@ render_about_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4856
-        // @loc wingull_core.hydro:4857
+        // @loc wingull_core.hydro:4896
+        // @loc wingull_core.hydro:4897
             a0 := r_s1
             addr_stack @t0, frame.l5
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4858
+        // @loc wingull_core.hydro:4898
             a0 := r_s1
             t0 = 2
             t0:32 := t0:32
@@ -32554,25 +32789,25 @@ render_about_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4859
+        // @loc wingull_core.hydro:4899
             a0 = mem64[stack + frame.l6]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:4860
+        // @loc wingull_core.hydro:4900
             t0 = smem32[r_s1]
             t0 -= 292
             t0 = sext32(t0)
             t0 >>>= 1
             r_s3 := t0
-        // @loc wingull_core.hydro:4861
+        // @loc wingull_core.hydro:4901
             t0 = 42
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:4863
+        // @loc wingull_core.hydro:4903
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -32614,9 +32849,9 @@ render_about_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:4865
-        // @loc wingull_core.hydro:4866
-        // @loc wingull_core.hydro:4867
+        // @loc wingull_core.hydro:4905
+        // @loc wingull_core.hydro:4906
+        // @loc wingull_core.hydro:4907
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -32635,7 +32870,7 @@ render_about_card:
             t0 = 169
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:4868
+        // @loc wingull_core.hydro:4908
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -32658,7 +32893,7 @@ render_about_card:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4875
+        // @loc wingull_core.hydro:4915
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             a0 := r_s3
@@ -32699,7 +32934,7 @@ render_about_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4876
+        // @loc wingull_core.hydro:4916
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
@@ -32720,14 +32955,14 @@ render_about_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4878
+        // @loc wingull_core.hydro:4918
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 16
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4879
+        // @loc wingull_core.hydro:4919
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -32735,7 +32970,7 @@ render_about_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4880
+        // @loc wingull_core.hydro:4920
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             a0 := r_s3
@@ -32776,13 +33011,13 @@ render_about_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4881
+        // @loc wingull_core.hydro:4921
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_24836
+            addr.near @t0, _hstr_25075
             a3 := t0
             t0 = 7
             if_abi win64_x64
@@ -32793,21 +33028,21 @@ render_about_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4883
+        // @loc wingull_core.hydro:4923
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4884
+        // @loc wingull_core.hydro:4924
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4885
+        // @loc wingull_core.hydro:4925
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -32815,7 +33050,7 @@ render_about_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4886
+        // @loc wingull_core.hydro:4926
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -32862,13 +33097,13 @@ render_about_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4887
+        // @loc wingull_core.hydro:4927
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_24895
+            addr.near @t0, _hstr_25134
             a3 := t0
             t0 = 36
             if_abi win64_x64
@@ -32879,7 +33114,7 @@ render_about_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4888
+        // @loc wingull_core.hydro:4928
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -32926,13 +33161,13 @@ render_about_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4889
+        // @loc wingull_core.hydro:4929
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_24938
+            addr.near @t0, _hstr_25177
             a3 := t0
             t0 = 41
             if_abi win64_x64
@@ -32943,10 +33178,10 @@ render_about_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4892
+        // @loc wingull_core.hydro:4932
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:4893
+        // @loc wingull_core.hydro:4933
             t0 = smem32[r_s1 + 48]
             if t0 == 450 then
             a0 = mem64[stack + frame.l6]
@@ -32956,7 +33191,7 @@ render_about_card:
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-        // @loc wingull_core.hydro:4894
+        // @loc wingull_core.hydro:4934
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -33004,7 +33239,7 @@ render_about_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4895
+        // @loc wingull_core.hydro:4935
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -33021,34 +33256,34 @@ render_about_card:
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:4896
+        // @loc wingull_core.hydro:4936
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4897
+        // @loc wingull_core.hydro:4937
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4898
+        // @loc wingull_core.hydro:4938
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4899
+        // @loc wingull_core.hydro:4939
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_25028
+            addr.near @t0, _hstr_25267
             a3 := t0
             t0 = 5
             if_abi win64_x64
@@ -33064,22 +33299,22 @@ render_about_card:
         ret
     end
 
-// @hydro-local draw_resources_gauge_icon s *blit.BlitSurface wingull_core.hydro 4903 0 0 0 8 3
-// @hydro-local draw_resources_gauge_icon x_pt i32 wingull_core.hydro 4903 0 0 8 4 3
-// @hydro-local draw_resources_gauge_icon y_pt i32 wingull_core.hydro 4903 0 0 16 4 3
-// @hydro-local draw_resources_gauge_icon q u32 wingull_core.hydro 4903 1 1 0 4 7
-// @hydro-local draw_resources_gauge_icon fg_c u32 wingull_core.hydro 4903 0 0 24 4 3
-// @hydro-local draw_resources_gauge_icon r ui.Rect wingull_core.hydro 4904 0 0 32 16 2
-// @hydro-local draw_resources_gauge_icon rad_px i32 wingull_core.hydro 4905 0 0 48 4 2
-// @hydro-local draw_resources_gauge_icon bx [3]i32 wingull_core.hydro 4907 0 0 56 12 2
-// @hydro-local draw_resources_gauge_icon by [3]i32 wingull_core.hydro 4908 0 0 72 12 2
-// @hydro-local draw_resources_gauge_icon bh [3]i32 wingull_core.hydro 4909 0 0 88 12 2
-// @hydro-local draw_resources_gauge_icon bw_px i32 wingull_core.hydro 4913 0 0 104 4 2
-// @hydro-local draw_resources_gauge_icon bi u64 wingull_core.hydro 4914 1 0 0 8 4
-// @hydro-local draw_resources_gauge_icon px i32 wingull_core.hydro 4915 1 2 0 4 6
-// @hydro-local draw_resources_gauge_icon py i32 wingull_core.hydro 4916 1 3 0 4 6
-// @hydro-local draw_resources_gauge_icon ph i32 wingull_core.hydro 4917 1 4 0 4 6
-// @loc wingull_core.hydro:4903
+// @hydro-local draw_resources_gauge_icon s *blit.BlitSurface wingull_core.hydro 4943 0 0 0 8 3
+// @hydro-local draw_resources_gauge_icon x_pt i32 wingull_core.hydro 4943 0 0 8 4 3
+// @hydro-local draw_resources_gauge_icon y_pt i32 wingull_core.hydro 4943 0 0 16 4 3
+// @hydro-local draw_resources_gauge_icon q u32 wingull_core.hydro 4943 1 1 0 4 7
+// @hydro-local draw_resources_gauge_icon fg_c u32 wingull_core.hydro 4943 0 0 24 4 3
+// @hydro-local draw_resources_gauge_icon r ui.Rect wingull_core.hydro 4944 0 0 32 16 2
+// @hydro-local draw_resources_gauge_icon rad_px i32 wingull_core.hydro 4945 0 0 48 4 2
+// @hydro-local draw_resources_gauge_icon bx [3]i32 wingull_core.hydro 4947 0 0 56 12 2
+// @hydro-local draw_resources_gauge_icon by [3]i32 wingull_core.hydro 4948 0 0 72 12 2
+// @hydro-local draw_resources_gauge_icon bh [3]i32 wingull_core.hydro 4949 0 0 88 12 2
+// @hydro-local draw_resources_gauge_icon bw_px i32 wingull_core.hydro 4953 0 0 104 4 2
+// @hydro-local draw_resources_gauge_icon bi u64 wingull_core.hydro 4954 1 0 0 8 4
+// @hydro-local draw_resources_gauge_icon px i32 wingull_core.hydro 4955 1 2 0 4 6
+// @hydro-local draw_resources_gauge_icon py i32 wingull_core.hydro 4956 1 3 0 4 6
+// @hydro-local draw_resources_gauge_icon ph i32 wingull_core.hydro 4957 1 4 0 4 6
+// @loc wingull_core.hydro:4943
 align 4
 draw_resources_gauge_icon:
     do
@@ -33106,18 +33341,18 @@ draw_resources_gauge_icon:
             mem64[stack + frame.l2] = t0
             r_s1 := a3
             r_s1:32 := r_s1:32
-        // @loc wingull_core.hydro:4904
-        // @loc wingull_core.hydro:4905
+        // @loc wingull_core.hydro:4944
+        // @loc wingull_core.hydro:4945
             a0 = 1
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4907
-        // @loc wingull_core.hydro:4908
-        // @loc wingull_core.hydro:4909
-        // @loc wingull_core.hydro:4910
+        // @loc wingull_core.hydro:4947
+        // @loc wingull_core.hydro:4948
+        // @loc wingull_core.hydro:4949
+        // @loc wingull_core.hydro:4950
             addr_stack @t0, frame.l7
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33152,7 +33387,7 @@ draw_resources_gauge_icon:
             t0 = 7
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4911
+        // @loc wingull_core.hydro:4951
             addr_stack @t0, frame.l7
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -33187,7 +33422,7 @@ draw_resources_gauge_icon:
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4912
+        // @loc wingull_core.hydro:4952
             addr_stack @t0, frame.l7
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -33222,14 +33457,14 @@ draw_resources_gauge_icon:
             t0 = 9
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4913
+        // @loc wingull_core.hydro:4953
             a0 = 3
             a1 := r_s1
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:4914
+        // @loc wingull_core.hydro:4954
             t0 = 0
             r_s0 := t0
             t0 = 3
@@ -33239,7 +33474,7 @@ draw_resources_gauge_icon:
             if r_s0 >=u t1 then
                 goto .L629
             end
-        // @loc wingull_core.hydro:4915
+        // @loc wingull_core.hydro:4955
             addr_stack @t1, frame.l7
             t0 = smem32[t1 + r_s0 * 4]
             a0 := t0
@@ -33248,7 +33483,7 @@ draw_resources_gauge_icon:
             t0 := r0
             t0 = sext32(t0)
             r_s2 := t0
-        // @loc wingull_core.hydro:4916
+        // @loc wingull_core.hydro:4956
             addr_stack @t1, frame.l8
             t0 = smem32[t1 + r_s0 * 4]
             a0 := t0
@@ -33257,7 +33492,7 @@ draw_resources_gauge_icon:
             t0 := r0
             t0 = sext32(t0)
             r_s3 := t0
-        // @loc wingull_core.hydro:4917
+        // @loc wingull_core.hydro:4957
             addr_stack @t1, frame.l9
             t0 = smem32[t1 + r_s0 * 4]
             a0 := t0
@@ -33266,7 +33501,7 @@ draw_resources_gauge_icon:
             t0 := r0
             t0 = sext32(t0)
             r_s4 := t0
-        // @loc wingull_core.hydro:4918
+        // @loc wingull_core.hydro:4958
             addr_stack @t0, frame.l5
             a0 := t0
             a1 := r_s2
@@ -33281,7 +33516,7 @@ draw_resources_gauge_icon:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4919
+        // @loc wingull_core.hydro:4959
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l5
             a1 := t0
@@ -33297,14 +33532,14 @@ draw_resources_gauge_icon:
         ret
     end
 
-// @hydro-local append_str dst *u8 wingull_core.hydro 4923 1 2 0 8 7
-// @hydro-local append_str pos u32 wingull_core.hydro 4923 0 0 0 4 3
-// @hydro-local append_str cap u32 wingull_core.hydro 4923 1 3 0 4 7
-// @hydro-local append_str src const*u8 wingull_core.hydro 4923 1 4 0 8 7
-// @hydro-local append_str slen u32 wingull_core.hydro 4923 0 0 8 4 3
-// @hydro-local append_str p u32 wingull_core.hydro 4924 1 0 0 4 6
-// @hydro-local append_str i u32 wingull_core.hydro 4925 1 1 0 4 4
-// @loc wingull_core.hydro:4923
+// @hydro-local append_str dst *u8 wingull_core.hydro 4963 1 2 0 8 7
+// @hydro-local append_str pos u32 wingull_core.hydro 4963 0 0 0 4 3
+// @hydro-local append_str cap u32 wingull_core.hydro 4963 1 3 0 4 7
+// @hydro-local append_str src const*u8 wingull_core.hydro 4963 1 4 0 8 7
+// @hydro-local append_str slen u32 wingull_core.hydro 4963 0 0 8 4 3
+// @hydro-local append_str p u32 wingull_core.hydro 4964 1 0 0 4 6
+// @hydro-local append_str i u32 wingull_core.hydro 4965 1 1 0 4 4
+// @loc wingull_core.hydro:4963
 align 4
 append_str:
     do
@@ -33329,9 +33564,9 @@ append_str:
             r_s3 := a2
             r_s3:32 := r_s3:32
             r_s4 := a3
-        // @loc wingull_core.hydro:4924
+        // @loc wingull_core.hydro:4964
             r_s0 = mem64[stack + frame.l1]
-        // @loc wingull_core.hydro:4925
+        // @loc wingull_core.hydro:4965
             t0 = 0
             r_s1 := t0
             t0 = mem64[stack + frame.l4]
@@ -33341,17 +33576,17 @@ append_str:
             if r_s1 >=u t1 then
                 goto .L632
             end
-        // @loc wingull_core.hydro:4926
+        // @loc wingull_core.hydro:4966
             t0 := r_s0
             t0 += 1
             t0:32 := t0:32
             if t0 >=u r_s3 then
             goto .L632
             end
-        // @loc wingull_core.hydro:4927
+        // @loc wingull_core.hydro:4967
             t0 = mem8[r_s4 + r_s1]
             mem8[r_s2 + r_s0] = t0
-        // @loc wingull_core.hydro:4928
+        // @loc wingull_core.hydro:4968
             r_s0 += 1
             r_s0:32 := r_s0:32
             .L631:
@@ -33359,10 +33594,10 @@ append_str:
             r_s1:32 := r_s1:32
             goto .L630
             .L632:
-        // @loc wingull_core.hydro:4930
+        // @loc wingull_core.hydro:4970
             t0 = 0
             mem8[r_s2 + r_s0] = t0
-        // @loc wingull_core.hydro:4931
+        // @loc wingull_core.hydro:4971
             t0 := r_s0
             r0 := t0
         .ret:
@@ -33370,9 +33605,9 @@ append_str:
         ret
     end
 
-// @hydro-local resource_load_color pct u32 wingull_core.hydro 4934 1 0 0 4 7
-// @hydro-local resource_load_color accent500 u32 wingull_core.hydro 4934 1 1 0 4 7
-// @loc wingull_core.hydro:4934
+// @hydro-local resource_load_color pct u32 wingull_core.hydro 4974 1 0 0 4 7
+// @hydro-local resource_load_color accent500 u32 wingull_core.hydro 4974 1 1 0 4 7
+// @loc wingull_core.hydro:4974
 align 4
 resource_load_color:
     do
@@ -33385,19 +33620,19 @@ resource_load_color:
             r_s0:32 := r_s0:32
             r_s1 := a1
             r_s1:32 := r_s1:32
-        // @loc wingull_core.hydro:4935
+        // @loc wingull_core.hydro:4975
             if r_s0 >=u 85 then
             movi @t0, 4292888648
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:4936
+        // @loc wingull_core.hydro:4976
             if r_s0 >=u 60 then
             movi @t0, 4292444683
             r0 := t0
             goto .ret
             end
-        // @loc wingull_core.hydro:4937
+        // @loc wingull_core.hydro:4977
             t0 := r_s1
             r0 := t0
         .ret:
@@ -33405,59 +33640,60 @@ resource_load_color:
         ret
     end
 
-// @hydro-local render_resources_card st const*PanelState wingull_core.hydro 4941 1 2 0 8 7
-// @hydro-local render_resources_card env const*ui.RenderEnv wingull_core.hydro 4941 1 4 0 8 7
-// @hydro-local render_resources_card y_off_pt i32 wingull_core.hydro 4941 0 0 0 4 3
-// @hydro-local render_resources_card q u32 wingull_core.hydro 4942 1 0 0 4 6
-// @hydro-local render_resources_card tq u32 wingull_core.hydro 4943 0 0 8 4 2
-// @hydro-local render_resources_card rx i32 wingull_core.hydro 4944 0 0 16 4 2
-// @hydro-local render_resources_card ry0 i32 wingull_core.hydro 4945 0 0 24 4 2
-// @hydro-local render_resources_card accent500 u32 wingull_core.hydro 4946 0 0 32 4 2
-// @hydro-local render_resources_card accent_fg u32 wingull_core.hydro 4947 0 0 40 4 2
-// @hydro-local render_resources_card pal ui.PopoverPalette wingull_core.hydro 4948 0 0 48 64 2
-// @hydro-local render_resources_card card_inset u32 wingull_core.hydro 4950 0 0 112 4 2
-// @hydro-local render_resources_card r ui.Rect wingull_core.hydro 4952 0 0 120 16 2
-// @hydro-local render_resources_card ts ui.TextStyle wingull_core.hydro 4953 0 0 136 20 2
-// @hydro-local render_resources_card buf [64]u8 wingull_core.hydro 4954 0 0 160 64 2
-// @hydro-local render_resources_card up_s u64 wingull_core.hydro 4966 0 0 224 8 2
-// @hydro-local render_resources_card p u32 wingull_core.hydro 4967 1 1 0 4 6
-// @hydro-local render_resources_card days u64 wingull_core.hydro 4969 0 0 232 8 2
-// @hydro-local render_resources_card hrs u64 wingull_core.hydro 4970 0 0 240 8 2
-// @hydro-local render_resources_card hrs u64 wingull_core.hydro 4976 0 0 248 8 2
-// @hydro-local render_resources_card mins u64 wingull_core.hydro 4977 0 0 256 8 2
-// @hydro-local render_resources_card mins u64 wingull_core.hydro 4983 0 0 264 8 2
-// @hydro-local render_resources_card secs u64 wingull_core.hydro 4984 0 0 272 8 2
-// @hydro-local render_resources_card cpu_st ui.RecessedStyle wingull_core.hydro 4998 0 0 280 20 2
-// @hydro-local render_resources_card ncpu u32 wingull_core.hydro 5013 0 0 304 4 2
-// @hydro-local render_resources_card chart_x i32 wingull_core.hydro 5041 0 0 312 4 2
-// @hydro-local render_resources_card chart_bot i32 wingull_core.hydro 5042 0 0 320 4 2
-// @hydro-local render_resources_card chart_h i32 wingull_core.hydro 5043 0 0 328 4 2
-// @hydro-local render_resources_card hcnt u32 wingull_core.hydro 5047 0 0 336 4 2
-// @hydro-local render_resources_card empty_slots u32 wingull_core.hydro 5048 0 0 344 4 2
-// @hydro-local render_resources_card bi u32 wingull_core.hydro 5049 0 0 352 4 0
-// @hydro-local render_resources_card bx_pt i32 wingull_core.hydro 5050 0 0 360 4 2
-// @hydro-local render_resources_card si u32 wingull_core.hydro 5055 0 0 368 4 2
-// @hydro-local render_resources_card ring_i u32 wingull_core.hydro 5056 1 3 0 4 6
-// @hydro-local render_resources_card val u32 wingull_core.hydro 5058 0 0 376 4 2
-// @hydro-local render_resources_card bh i32 wingull_core.hydro 5059 0 0 384 4 2
-// @hydro-local render_resources_card bc u32 wingull_core.hydro 5062 0 0 392 4 2
-// @hydro-local render_resources_card show_cores u32 wingull_core.hydro 5069 0 0 400 4 2
-// @hydro-local render_resources_card ci u32 wingull_core.hydro 5071 0 0 408 4 0
-// @hydro-local render_resources_card col i32 wingull_core.hydro 5072 0 0 416 4 2
-// @hydro-local render_resources_card row i32 wingull_core.hydro 5073 0 0 424 4 2
-// @hydro-local render_resources_card cx0 i32 wingull_core.hydro 5074 0 0 432 4 2
-// @hydro-local render_resources_card cy0_c i32 wingull_core.hydro 5075 0 0 440 4 2
-// @hydro-local render_resources_card cpct u32 wingull_core.hydro 5076 0 0 448 4 2
-// @hydro-local render_resources_card fw i32 wingull_core.hydro 5090 0 0 456 4 2
-// @hydro-local render_resources_card mw i32 wingull_core.hydro 5133 0 0 464 4 2
-// @hydro-local render_resources_card ti u32 wingull_core.hydro 5168 0 0 472 4 0
-// @hydro-local render_resources_card ty i32 wingull_core.hydro 5169 0 0 480 4 2
-// @hydro-local render_resources_card card_r ui.Rect wingull_core.hydro 5192 0 0 488 16 2
-// @hydro-local render_resources_card rad_px i32 wingull_core.hydro 5193 0 0 504 4 2
-// @hydro-local render_resources_card has_mon bool wingull_core.hydro 5196 0 0 512 1 2
-// @hydro-local render_resources_card foot_y_px i32 wingull_core.hydro 5197 0 0 520 4 2
-// @hydro-local render_resources_card foot_h_px i32 wingull_core.hydro 5198 0 0 528 4 2
-// @loc wingull_core.hydro:4941
+// @hydro-local render_resources_card st const*PanelState wingull_core.hydro 4981 1 2 0 8 7
+// @hydro-local render_resources_card env const*ui.RenderEnv wingull_core.hydro 4981 1 4 0 8 7
+// @hydro-local render_resources_card y_off_pt i32 wingull_core.hydro 4981 0 0 0 4 3
+// @hydro-local render_resources_card q u32 wingull_core.hydro 4982 1 0 0 4 6
+// @hydro-local render_resources_card tq u32 wingull_core.hydro 4983 0 0 8 4 2
+// @hydro-local render_resources_card rx i32 wingull_core.hydro 4984 0 0 16 4 2
+// @hydro-local render_resources_card ry0 i32 wingull_core.hydro 4985 0 0 24 4 2
+// @hydro-local render_resources_card accent500 u32 wingull_core.hydro 4986 0 0 32 4 2
+// @hydro-local render_resources_card accent_fg u32 wingull_core.hydro 4987 0 0 40 4 2
+// @hydro-local render_resources_card pal ui.PopoverPalette wingull_core.hydro 4988 0 0 48 64 2
+// @hydro-local render_resources_card card_inset u32 wingull_core.hydro 4990 0 0 112 4 2
+// @hydro-local render_resources_card r ui.Rect wingull_core.hydro 4992 0 0 120 16 2
+// @hydro-local render_resources_card ts ui.TextStyle wingull_core.hydro 4993 0 0 136 20 2
+// @hydro-local render_resources_card buf [64]u8 wingull_core.hydro 4994 0 0 160 64 2
+// @hydro-local render_resources_card card_r ui.Rect wingull_core.hydro 4998 0 0 224 16 2
+// @hydro-local render_resources_card rad_px i32 wingull_core.hydro 4999 0 0 240 4 2
+// @hydro-local render_resources_card clip_spec surf.CornerClipSpec wingull_core.hydro 5000 0 0 248 40 2
+// @hydro-local render_resources_card up_s u64 wingull_core.hydro 5011 0 0 288 8 2
+// @hydro-local render_resources_card p u32 wingull_core.hydro 5012 1 1 0 4 6
+// @hydro-local render_resources_card days u64 wingull_core.hydro 5014 0 0 296 8 2
+// @hydro-local render_resources_card hrs u64 wingull_core.hydro 5015 0 0 304 8 2
+// @hydro-local render_resources_card hrs u64 wingull_core.hydro 5021 0 0 312 8 2
+// @hydro-local render_resources_card mins u64 wingull_core.hydro 5022 0 0 320 8 2
+// @hydro-local render_resources_card mins u64 wingull_core.hydro 5028 0 0 328 8 2
+// @hydro-local render_resources_card secs u64 wingull_core.hydro 5029 0 0 336 8 2
+// @hydro-local render_resources_card cpu_st ui.RecessedStyle wingull_core.hydro 5043 0 0 344 20 2
+// @hydro-local render_resources_card ncpu u32 wingull_core.hydro 5058 0 0 368 4 2
+// @hydro-local render_resources_card chart_x i32 wingull_core.hydro 5086 0 0 376 4 2
+// @hydro-local render_resources_card chart_bot i32 wingull_core.hydro 5087 0 0 384 4 2
+// @hydro-local render_resources_card chart_h i32 wingull_core.hydro 5088 0 0 392 4 2
+// @hydro-local render_resources_card hcnt u32 wingull_core.hydro 5092 0 0 400 4 2
+// @hydro-local render_resources_card empty_slots u32 wingull_core.hydro 5093 0 0 408 4 2
+// @hydro-local render_resources_card bi u32 wingull_core.hydro 5094 0 0 416 4 0
+// @hydro-local render_resources_card bx_pt i32 wingull_core.hydro 5095 0 0 424 4 2
+// @hydro-local render_resources_card si u32 wingull_core.hydro 5100 0 0 432 4 2
+// @hydro-local render_resources_card ring_i u32 wingull_core.hydro 5101 1 3 0 4 6
+// @hydro-local render_resources_card val u32 wingull_core.hydro 5103 0 0 440 4 2
+// @hydro-local render_resources_card bh i32 wingull_core.hydro 5104 0 0 448 4 2
+// @hydro-local render_resources_card bc u32 wingull_core.hydro 5107 0 0 456 4 2
+// @hydro-local render_resources_card show_cores u32 wingull_core.hydro 5114 0 0 464 4 2
+// @hydro-local render_resources_card ci u32 wingull_core.hydro 5116 0 0 472 4 0
+// @hydro-local render_resources_card col i32 wingull_core.hydro 5117 0 0 480 4 2
+// @hydro-local render_resources_card row i32 wingull_core.hydro 5118 0 0 488 4 2
+// @hydro-local render_resources_card cx0 i32 wingull_core.hydro 5119 0 0 496 4 2
+// @hydro-local render_resources_card cy0_c i32 wingull_core.hydro 5120 0 0 504 4 2
+// @hydro-local render_resources_card cpct u32 wingull_core.hydro 5121 0 0 512 4 2
+// @hydro-local render_resources_card fw i32 wingull_core.hydro 5135 0 0 520 4 2
+// @hydro-local render_resources_card mw i32 wingull_core.hydro 5178 0 0 528 4 2
+// @hydro-local render_resources_card ti u32 wingull_core.hydro 5213 0 0 536 4 0
+// @hydro-local render_resources_card ty i32 wingull_core.hydro 5214 0 0 544 4 2
+// @hydro-local render_resources_card has_mon bool wingull_core.hydro 5239 0 0 552 1 2
+// @hydro-local render_resources_card foot_y_px i32 wingull_core.hydro 5240 0 0 560 4 2
+// @hydro-local render_resources_card foot_h_px i32 wingull_core.hydro 5241 0 0 568 4 2
+// @loc wingull_core.hydro:4981
 align 4
 render_resources_card:
     do
@@ -33465,16 +33701,16 @@ render_resources_card:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u8[64], l10: u64, l11: u8[16], l12: u8[24], l13: u8[64], l14: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u8[24], l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l33: u64, l34: u64, l35: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u8[16], l48: u64, l49: u64, l50: u64, l51: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), outargs 48, align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l2: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u8[64], l10: u64, l11: u8[16], l12: u8[24], l13: u8[64], l14: u8[16], l15: u64, l16: u8[40], l17: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u8[24], l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), outargs 48, align 16
             r_s2 := a0
             r_s4 := a1
             t0 := a2
             t0 = sext32(t0)
             mem64[stack + frame.l2] = t0
-        // @loc wingull_core.hydro:4942
+        // @loc wingull_core.hydro:4982
             t0 = mem32[r_s2 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:4943
+        // @loc wingull_core.hydro:4983
             a0 := r_s0
             t0 = mem32[r_s2 + 84]
             a1 := t0
@@ -33482,19 +33718,19 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:4944
+        // @loc wingull_core.hydro:4984
             a0 := r_s2
             invoke res_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:4945
+        // @loc wingull_core.hydro:4985
             t0 = 32
             t1 = mem64[stack + frame.l2]
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:4946
+        // @loc wingull_core.hydro:4986
             a0 := r_s2
             t0 = 2
             t0:32 := t0:32
@@ -33503,19 +33739,19 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:4947
+        // @loc wingull_core.hydro:4987
             a0 := r_s2
             invoke live_accent_text
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:4948
-        // @loc wingull_core.hydro:4949
+        // @loc wingull_core.hydro:4988
+        // @loc wingull_core.hydro:4989
             a0 := r_s2
             addr_stack @t0, frame.l9
             a1 := t0
             invoke resolve_live_palette
-        // @loc wingull_core.hydro:4950
+        // @loc wingull_core.hydro:4990
             a0 := r_s2
             movi @a1, 939524096
             movi @a2, 2013265920
@@ -33523,8 +33759,8 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
-        // @loc wingull_core.hydro:4952
-        // @loc wingull_core.hydro:4953
+        // @loc wingull_core.hydro:4992
+        // @loc wingull_core.hydro:4993
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33536,8 +33772,8 @@ render_resources_card:
             t1 = mem64[stack + frame.e0]
             t1 += 8
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4954
-        // @loc wingull_core.hydro:4956
+        // @loc wingull_core.hydro:4994
+        // @loc wingull_core.hydro:4996
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 := r_s4
@@ -33583,21 +33819,71 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke draw_popover_card
-        // @loc wingull_core.hydro:4959
+        // @loc wingull_core.hydro:4998
+            addr_stack @t0, frame.l14
+            mem64[stack + frame.e0] = t0
+            a0 = mem64[stack + frame.l5]
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            mem32[t1] = t0
+            a0 = mem64[stack + frame.l6]
+            a1 := r_s0
+            invoke ui.scale_px
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 4
+            mem32[t1] = t0
+            a0 = 312
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 8
+            mem32[t1] = t0
+            a0 = 358
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            t1 = mem64[stack + frame.e0]
+            t1 += 12
+            mem32[t1] = t0
+        // @loc wingull_core.hydro:4999
+            a0 = 8
+            a1 := r_s0
+            invoke ui.scale_px_min1
+            t0 := r0
+            t0 = sext32(t0)
+            mem64[stack + frame.l15] = t0
+        // @loc wingull_core.hydro:5000
+        // @loc wingull_core.hydro:5001
+            a0 := r_s4
+            addr_stack @t0, frame.l14
+            a1 := t0
+            a2 = mem64[stack + frame.l15]
+            addr_stack @t0, frame.l16
+            a3 := t0
+            invoke ui.corner_clip_begin
+        // @loc wingull_core.hydro:5004
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4960
+        // @loc wingull_core.hydro:5005
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4961
+        // @loc wingull_core.hydro:5006
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -33605,14 +33891,14 @@ render_resources_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4962
+        // @loc wingull_core.hydro:5007
             addr_stack @t0, frame.l12
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4963
+        // @loc wingull_core.hydro:5008
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -33656,13 +33942,13 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4964
+        // @loc wingull_core.hydro:5009
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_25402
+            addr.near @t0, _hstr_25689
             a3 := t0
             t0 = 16
             if_abi win64_x64
@@ -33673,10 +33959,10 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:4966
+        // @loc wingull_core.hydro:5011
             t0 = mem64[r_s2 + 6336]
-            mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:4967
+            mem64[stack + frame.l17] = t0
+        // @loc wingull_core.hydro:5012
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33685,7 +33971,7 @@ render_resources_card:
             a0 := t0
             a1 = 0
             a2 = 64
-            addr.near @t0, _hstr_25418
+            addr.near @t0, _hstr_25705
             a3 := t0
             t0 = 3
             if_abi win64_x64
@@ -33699,20 +33985,20 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:4968
-            t0 = mem64[stack + frame.l14]
+        // @loc wingull_core.hydro:5013
+            t0 = mem64[stack + frame.l17]
             movi @t1, 86400
             if t0 >=u t1 then
-        // @loc wingull_core.hydro:4969
-            a0 = mem64[stack + frame.l14]
+        // @loc wingull_core.hydro:5014
+            a0 = mem64[stack + frame.l17]
             movi @a1, 86400
             invoke math.divide_unsigned_64
             t0 := r0
-            mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:4970
-            t0 = mem64[stack + frame.l14]
+            mem64[stack + frame.l19] = t0
+        // @loc wingull_core.hydro:5015
+            t0 = mem64[stack + frame.l17]
             mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l16]
+            t0 = mem64[stack + frame.l19]
             movi @t1, 86400
             t0 *= t1
             t1 := t0
@@ -33722,149 +34008,8 @@ render_resources_card:
             a1 = 3600
             invoke math.divide_unsigned_64
             t0 := r0
-            mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:4971
-            addr_stack @t0, frame.l13
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            a1 := r_s1
-            a2 = 62
-            t0 = mem64[stack + frame.l16]
-            t0:32 := t0:32
-            a3 := t0
-            invoke ui.append_u32
-            t0 := r0
-            t0:32 := t0:32
-            r_s1 := t0
-        // @loc wingull_core.hydro:4972
-            addr_stack @t0, frame.l13
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            a1 := r_s1
-            a2 = 64
-            addr.near @t0, _hstr_25466
-            a3 := t0
-            t0 = 2
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            invoke append_str
-            t0 := r0
-            t0:32 := t0:32
-            r_s1 := t0
-        // @loc wingull_core.hydro:4973
-            addr_stack @t0, frame.l13
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            a1 := r_s1
-            a2 = 62
-            t0 = mem64[stack + frame.l17]
-            t0:32 := t0:32
-            a3 := t0
-            invoke ui.append_u32
-            t0 := r0
-            t0:32 := t0:32
-            r_s1 := t0
-        // @loc wingull_core.hydro:4974
-            addr_stack @t0, frame.l13
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            a1 := r_s1
-            a2 = 64
-            addr.near @t0, _hstr_25492
-            a3 := t0
-            t0 = 1
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            invoke append_str
-            t0 := r0
-            t0:32 := t0:32
-            r_s1 := t0
-            else
-        // @loc wingull_core.hydro:4975
-            t0 = mem64[stack + frame.l14]
-            if t0 >=u 3600 then
-        // @loc wingull_core.hydro:4976
-            a0 = mem64[stack + frame.l14]
-            a1 = 3600
-            invoke math.divide_unsigned_64
-            t0 := r0
-            mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:4977
-            t0 = mem64[stack + frame.l14]
-            mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l18]
-            t1 = 3600
-            t0 *= t1
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            t0 -= t1
-            a0 := t0
-            a1 = 60
-            invoke math.divide_unsigned_64
-            t0 := r0
-            mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:4978
-            addr_stack @t0, frame.l13
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            a1 := r_s1
-            a2 = 62
-            t0 = mem64[stack + frame.l18]
-            t0:32 := t0:32
-            a3 := t0
-            invoke ui.append_u32
-            t0 := r0
-            t0:32 := t0:32
-            r_s1 := t0
-        // @loc wingull_core.hydro:4979
-            addr_stack @t0, frame.l13
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            a1 := r_s1
-            a2 = 64
-            addr.near @t0, _hstr_25540
-            a3 := t0
-            t0 = 2
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            invoke append_str
-            t0 := r0
-            t0:32 := t0:32
-            r_s1 := t0
-        // @loc wingull_core.hydro:4980
+            mem64[stack + frame.l20] = t0
+        // @loc wingull_core.hydro:5016
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33880,7 +34025,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:4981
+        // @loc wingull_core.hydro:5017
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33889,9 +34034,9 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_25566
+            addr.near @t0, _hstr_25753
             a3 := t0
-            t0 = 1
+            t0 = 2
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -33903,24 +34048,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-            else
-        // @loc wingull_core.hydro:4983
-            a0 = mem64[stack + frame.l14]
-            a1 = 60
-            invoke math.divide_unsigned_64
-            t0 := r0
-            mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:4984
-            t0 = mem64[stack + frame.l14]
-            mem64[stack + frame.e0] = t0
-            t0 = mem64[stack + frame.l20]
-            t1 = 60
-            t0 *= t1
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
-            t0 -= t1
-            mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:4985
+        // @loc wingull_core.hydro:5018
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33936,7 +34064,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:4986
+        // @loc wingull_core.hydro:5019
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33945,9 +34073,9 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_25607
+            addr.near @t0, _hstr_25779
             a3 := t0
-            t0 = 2
+            t0 = 1
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -33959,7 +34087,31 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:4987
+            else
+        // @loc wingull_core.hydro:5020
+            t0 = mem64[stack + frame.l17]
+            if t0 >=u 3600 then
+        // @loc wingull_core.hydro:5021
+            a0 = mem64[stack + frame.l17]
+            a1 = 3600
+            invoke math.divide_unsigned_64
+            t0 := r0
+            mem64[stack + frame.l21] = t0
+        // @loc wingull_core.hydro:5022
+            t0 = mem64[stack + frame.l17]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l21]
+            t1 = 3600
+            t0 *= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 -= t1
+            a0 := t0
+            a1 = 60
+            invoke math.divide_unsigned_64
+            t0 := r0
+            mem64[stack + frame.l22] = t0
+        // @loc wingull_core.hydro:5023
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33975,7 +34127,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:4988
+        // @loc wingull_core.hydro:5024
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -33984,7 +34136,141 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_25633
+            addr.near @t0, _hstr_25827
+            a3 := t0
+            t0 = 2
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            invoke append_str
+            t0 := r0
+            t0:32 := t0:32
+            r_s1 := t0
+        // @loc wingull_core.hydro:5025
+            addr_stack @t0, frame.l13
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 := r_s1
+            a2 = 62
+            t0 = mem64[stack + frame.l22]
+            t0:32 := t0:32
+            a3 := t0
+            invoke ui.append_u32
+            t0 := r0
+            t0:32 := t0:32
+            r_s1 := t0
+        // @loc wingull_core.hydro:5026
+            addr_stack @t0, frame.l13
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 := r_s1
+            a2 = 64
+            addr.near @t0, _hstr_25853
+            a3 := t0
+            t0 = 1
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            invoke append_str
+            t0 := r0
+            t0:32 := t0:32
+            r_s1 := t0
+            else
+        // @loc wingull_core.hydro:5028
+            a0 = mem64[stack + frame.l17]
+            a1 = 60
+            invoke math.divide_unsigned_64
+            t0 := r0
+            mem64[stack + frame.l23] = t0
+        // @loc wingull_core.hydro:5029
+            t0 = mem64[stack + frame.l17]
+            mem64[stack + frame.e0] = t0
+            t0 = mem64[stack + frame.l23]
+            t1 = 60
+            t0 *= t1
+            t1 := t0
+            t0 = mem64[stack + frame.e0]
+            t0 -= t1
+            mem64[stack + frame.l24] = t0
+        // @loc wingull_core.hydro:5030
+            addr_stack @t0, frame.l13
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 := r_s1
+            a2 = 62
+            t0 = mem64[stack + frame.l23]
+            t0:32 := t0:32
+            a3 := t0
+            invoke ui.append_u32
+            t0 := r0
+            t0:32 := t0:32
+            r_s1 := t0
+        // @loc wingull_core.hydro:5031
+            addr_stack @t0, frame.l13
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 := r_s1
+            a2 = 64
+            addr.near @t0, _hstr_25894
+            a3 := t0
+            t0 = 2
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            invoke append_str
+            t0 := r0
+            t0:32 := t0:32
+            r_s1 := t0
+        // @loc wingull_core.hydro:5032
+            addr_stack @t0, frame.l13
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 := r_s1
+            a2 = 62
+            t0 = mem64[stack + frame.l24]
+            t0:32 := t0:32
+            a3 := t0
+            invoke ui.append_u32
+            t0 := r0
+            t0:32 := t0:32
+            r_s1 := t0
+        // @loc wingull_core.hydro:5033
+            addr_stack @t0, frame.l13
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 := r_s1
+            a2 = 64
+            addr.near @t0, _hstr_25920
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -34000,21 +34286,21 @@ render_resources_card:
             r_s1 := t0
             end
             end
-        // @loc wingull_core.hydro:4990
+        // @loc wingull_core.hydro:5035
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4991
+        // @loc wingull_core.hydro:5036
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4992
+        // @loc wingull_core.hydro:5037
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -34022,7 +34308,7 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:4993
+        // @loc wingull_core.hydro:5038
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -34069,7 +34355,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4994
+        // @loc wingull_core.hydro:5039
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -34090,7 +34376,7 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke draw_text_right
-        // @loc wingull_core.hydro:4997
+        // @loc wingull_core.hydro:5042
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -34137,8 +34423,8 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:4998
-            addr_stack @t0, frame.l22
+        // @loc wingull_core.hydro:5043
+            addr_stack @t0, frame.l25
             mem64[stack + frame.e0] = t0
             a0 = 6
             a1 := r_s0
@@ -34165,29 +34451,29 @@ render_resources_card:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5005
+        // @loc wingull_core.hydro:5050
             t0 = mem64[r_s4]
             a0 := t0
             addr_stack @t0, frame.l11
             a1 := t0
-            addr_stack @t0, frame.l22
+            addr_stack @t0, frame.l25
             a2 := t0
             invoke ui.draw_recessed_box
-        // @loc wingull_core.hydro:5007
+        // @loc wingull_core.hydro:5052
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5008
+        // @loc wingull_core.hydro:5053
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5009
+        // @loc wingull_core.hydro:5054
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -34195,7 +34481,7 @@ render_resources_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5010
+        // @loc wingull_core.hydro:5055
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -34239,13 +34525,13 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5011
+        // @loc wingull_core.hydro:5056
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_25817
+            addr.near @t0, _hstr_26104
             a3 := t0
             t0 = 3
             if_abi win64_x64
@@ -34256,16 +34542,16 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5013
+        // @loc wingull_core.hydro:5058
             t0 = mem32[r_s2 + 6284]
-            mem64[stack + frame.l23] = t0
-        // @loc wingull_core.hydro:5014
-            t0 = mem64[stack + frame.l23]
+            mem64[stack + frame.l26] = t0
+        // @loc wingull_core.hydro:5059
+            t0 = mem64[stack + frame.l26]
             if t0 == 0 then
             t0 = 1
-            mem64[stack + frame.l23] = t0
+            mem64[stack + frame.l26] = t0
             end
-        // @loc wingull_core.hydro:5015
+        // @loc wingull_core.hydro:5060
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -34274,15 +34560,15 @@ render_resources_card:
             a0 := t0
             a1 = 0
             a2 = 62
-            a3 = mem64[stack + frame.l23]
+            a3 = mem64[stack + frame.l26]
             invoke ui.append_u32
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5016
-            t0 = mem64[stack + frame.l23]
+        // @loc wingull_core.hydro:5061
+            t0 = mem64[stack + frame.l26]
             if t0 == 1 then
-        // @loc wingull_core.hydro:5017
+        // @loc wingull_core.hydro:5062
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -34291,7 +34577,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_25857
+            addr.near @t0, _hstr_26144
             a3 := t0
             t0 = 5
             if_abi win64_x64
@@ -34306,7 +34592,7 @@ render_resources_card:
             t0:32 := t0:32
             r_s1 := t0
             else
-        // @loc wingull_core.hydro:5019
+        // @loc wingull_core.hydro:5064
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -34315,7 +34601,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_25870
+            addr.near @t0, _hstr_26157
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -34330,21 +34616,21 @@ render_resources_card:
             t0:32 := t0:32
             r_s1 := t0
             end
-        // @loc wingull_core.hydro:5021
+        // @loc wingull_core.hydro:5066
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5022
+        // @loc wingull_core.hydro:5067
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5023
+        // @loc wingull_core.hydro:5068
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -34352,7 +34638,7 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5024
+        // @loc wingull_core.hydro:5069
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -34396,7 +34682,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5025
+        // @loc wingull_core.hydro:5070
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -34417,10 +34703,10 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5027
+        // @loc wingull_core.hydro:5072
             t0 = mem32[r_s2 + 6280]
             if t0 >=u 2 then
-        // @loc wingull_core.hydro:5028
+        // @loc wingull_core.hydro:5073
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -34435,7 +34721,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5029
+        // @loc wingull_core.hydro:5074
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -34444,7 +34730,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_25963
+            addr.near @t0, _hstr_26250
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -34458,7 +34744,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5030
+        // @loc wingull_core.hydro:5075
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -34471,7 +34757,7 @@ render_resources_card:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:5032
+        // @loc wingull_core.hydro:5077
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -34480,7 +34766,7 @@ render_resources_card:
             a0 := t0
             a1 = 0
             a2 = 64
-            addr.near @t0, _hstr_25984
+            addr.near @t0, _hstr_26271
             a3 := t0
             t0 = 3
             if_abi win64_x64
@@ -34494,7 +34780,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5033
+        // @loc wingull_core.hydro:5078
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -34503,21 +34789,21 @@ render_resources_card:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:5035
+        // @loc wingull_core.hydro:5080
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5036
+        // @loc wingull_core.hydro:5081
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5037
+        // @loc wingull_core.hydro:5082
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -34564,7 +34850,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5038
+        // @loc wingull_core.hydro:5083
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -34585,29 +34871,29 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke draw_text_right
-        // @loc wingull_core.hydro:5041
+        // @loc wingull_core.hydro:5086
             t0 = mem64[stack + frame.l5]
             t0 += 24
             t0 = sext32(t0)
-            mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:5042
+            mem64[stack + frame.l27] = t0
+        // @loc wingull_core.hydro:5087
             t0 = mem64[stack + frame.l6]
             t0 += 104
             t0 = sext32(t0)
-            mem64[stack + frame.l25] = t0
-        // @loc wingull_core.hydro:5043
+            mem64[stack + frame.l28] = t0
+        // @loc wingull_core.hydro:5088
             t0 = 34
-            mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:5044
+            mem64[stack + frame.l29] = t0
+        // @loc wingull_core.hydro:5089
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l24]
+            a0 = mem64[stack + frame.l27]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             t0 += 1
             t0 = sext32(t0)
             a0 := t0
@@ -34639,7 +34925,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5045
+        // @loc wingull_core.hydro:5090
             t0 = mem64[r_s4]
             a0 := t0
             addr_stack @t0, frame.l11
@@ -34649,30 +34935,30 @@ render_resources_card:
             t0 = mem32[t0 + 32]
             a3 := t0
             invoke ui.fill_box
-        // @loc wingull_core.hydro:5047
+        // @loc wingull_core.hydro:5092
             t0 = mem32[r_s2 + 6324]
-            mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:5048
+            mem64[stack + frame.l30] = t0
+        // @loc wingull_core.hydro:5093
             t0 = 24
-            t1 = mem64[stack + frame.l27]
+            t1 = mem64[stack + frame.l30]
             t0 -= t1
             t0:32 := t0:32
-            mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:5049
+            mem64[stack + frame.l31] = t0
+        // @loc wingull_core.hydro:5094
             t0 = 0
-            mem64[stack + frame.l29] = t0
+            mem64[stack + frame.l32] = t0
             t0 = 24
             mem64[stack + frame.e0] = t0
             .L633:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l29]
+            t0 = mem64[stack + frame.l32]
             if t0 >=u t1 then
                 goto .L635
             end
-        // @loc wingull_core.hydro:5050
-            t0 = mem64[stack + frame.l24]
+        // @loc wingull_core.hydro:5095
+            t0 = mem64[stack + frame.l27]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l29]
+            t0 = mem64[stack + frame.l32]
             t0 = sext32(t0)
             t1 = 11
             t0 *= t1
@@ -34681,21 +34967,21 @@ render_resources_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l30] = t0
-        // @loc wingull_core.hydro:5051
-            t0 = mem64[stack + frame.l29]
-            t1 = mem64[stack + frame.l28]
+            mem64[stack + frame.l33] = t0
+        // @loc wingull_core.hydro:5096
+            t0 = mem64[stack + frame.l32]
+            t1 = mem64[stack + frame.l31]
             if t0 <u t1 then
-        // @loc wingull_core.hydro:5052
+        // @loc wingull_core.hydro:5097
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l30]
+            a0 = mem64[stack + frame.l33]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l25]
+            t0 = mem64[stack + frame.l28]
             t0 -= 2
             t0 = sext32(t0)
             a0 := t0
@@ -34727,7 +35013,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5053
+        // @loc wingull_core.hydro:5098
             t0 = mem64[r_s4]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l11
@@ -34746,24 +35032,24 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             invoke ui.fill_box
             else
-        // @loc wingull_core.hydro:5055
-            t0 = mem64[stack + frame.l29]
-            t1 = mem64[stack + frame.l28]
+        // @loc wingull_core.hydro:5100
+            t0 = mem64[stack + frame.l32]
+            t1 = mem64[stack + frame.l31]
             t0 -= t1
             t0:32 := t0:32
-            mem64[stack + frame.l31] = t0
-        // @loc wingull_core.hydro:5056
+            mem64[stack + frame.l34] = t0
+        // @loc wingull_core.hydro:5101
             t0 = mem32[r_s2 + 6320]
             t0 += 24
             t0:32 := t0:32
-            t1 = mem64[stack + frame.l27]
+            t1 = mem64[stack + frame.l30]
             t0 -= t1
             t0:32 := t0:32
-            t1 = mem64[stack + frame.l31]
+            t1 = mem64[stack + frame.l34]
             t0 += t1
             t0:32 := t0:32
             r_s3 := t0
-        // @loc wingull_core.hydro:5057
+        // @loc wingull_core.hydro:5102
             .L636:
             if r_s3 <u 24 then
                 goto .L637
@@ -34772,7 +35058,7 @@ render_resources_card:
             r_s3:32 := r_s3:32
             goto .L636
             .L637:
-        // @loc wingull_core.hydro:5058
+        // @loc wingull_core.hydro:5103
             t0 := r_s2
             t1 = 6352
             t0 += t1
@@ -34782,11 +35068,11 @@ render_resources_card:
             t0 += t1
             t0 = mem8[t0]
             t0:32 := t0:32
-            mem64[stack + frame.l33] = t0
-        // @loc wingull_core.hydro:5059
-            t0 = mem64[stack + frame.l33]
+            mem64[stack + frame.l36] = t0
+        // @loc wingull_core.hydro:5104
+            t0 = mem64[stack + frame.l36]
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l26]
+            t0 = mem64[stack + frame.l29]
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e1]
@@ -34798,38 +35084,38 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             t0 = sext32(t0)
-            mem64[stack + frame.l34] = t0
-        // @loc wingull_core.hydro:5060
-            t0 = mem64[stack + frame.l34]
+            mem64[stack + frame.l37] = t0
+        // @loc wingull_core.hydro:5105
+            t0 = mem64[stack + frame.l37]
             if t0 <s 2 then
             t0 = 2
-            mem64[stack + frame.l34] = t0
+            mem64[stack + frame.l37] = t0
             end
-        // @loc wingull_core.hydro:5061
-            t0 = mem64[stack + frame.l34]
-            t1 = mem64[stack + frame.l26]
+        // @loc wingull_core.hydro:5106
+            t0 = mem64[stack + frame.l37]
+            t1 = mem64[stack + frame.l29]
             if t0 >s t1 then
-            t0 = mem64[stack + frame.l26]
-            mem64[stack + frame.l34] = t0
+            t0 = mem64[stack + frame.l29]
+            mem64[stack + frame.l37] = t0
             end
-        // @loc wingull_core.hydro:5062
-            a0 = mem64[stack + frame.l33]
+        // @loc wingull_core.hydro:5107
+            a0 = mem64[stack + frame.l36]
             a1 = mem64[stack + frame.l7]
             invoke resource_load_color
             t0 := r0
             t0:32 := t0:32
-            mem64[stack + frame.l35] = t0
-        // @loc wingull_core.hydro:5063
+            mem64[stack + frame.l38] = t0
+        // @loc wingull_core.hydro:5108
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l30]
+            a0 = mem64[stack + frame.l33]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l25]
-            t1 = mem64[stack + frame.l34]
+            t0 = mem64[stack + frame.l28]
+            t1 = mem64[stack + frame.l37]
             t0 -= t1
             t0 = sext32(t0)
             a0 := t0
@@ -34844,7 +35130,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e4] = t0
-            a0 = mem64[stack + frame.l34]
+            a0 = mem64[stack + frame.l37]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
@@ -34861,7 +35147,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5064
+        // @loc wingull_core.hydro:5109
             t0 = mem64[r_s4]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l11
@@ -34872,7 +35158,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l35]
+            t0 = mem64[stack + frame.l38]
             a3 := t0
             a0 = mem64[stack + frame.e1]
             a1 = mem64[stack + frame.e2]
@@ -34880,49 +35166,49 @@ render_resources_card:
             invoke ui.fill_box
             end
             .L634:
-            t0 = mem64[stack + frame.l29]
+            t0 = mem64[stack + frame.l32]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l29] = t0
+            mem64[stack + frame.l32] = t0
             goto .L633
             .L635:
-        // @loc wingull_core.hydro:5069
+        // @loc wingull_core.hydro:5114
             t0 = mem32[r_s2 + 6284]
-            mem64[stack + frame.l36] = t0
-        // @loc wingull_core.hydro:5070
-            t0 = mem64[stack + frame.l36]
+            mem64[stack + frame.l39] = t0
+        // @loc wingull_core.hydro:5115
+            t0 = mem64[stack + frame.l39]
             if t0 >u 8 then
             t0 = 8
-            mem64[stack + frame.l36] = t0
+            mem64[stack + frame.l39] = t0
             end
-        // @loc wingull_core.hydro:5071
+        // @loc wingull_core.hydro:5116
             t0 = 0
-            mem64[stack + frame.l37] = t0
-            t0 = mem64[stack + frame.l36]
+            mem64[stack + frame.l40] = t0
+            t0 = mem64[stack + frame.l39]
             mem64[stack + frame.e0] = t0
             .L638:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l40]
             if t0 >=u t1 then
                 goto .L640
             end
-        // @loc wingull_core.hydro:5072
-            t0 = mem64[stack + frame.l37]
+        // @loc wingull_core.hydro:5117
+            t0 = mem64[stack + frame.l40]
             t1 = 1
             t0 &= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l38] = t0
-        // @loc wingull_core.hydro:5073
-            t0 = mem64[stack + frame.l37]
+            mem64[stack + frame.l41] = t0
+        // @loc wingull_core.hydro:5118
+            t0 = mem64[stack + frame.l40]
             t0 >>= 1
             t0 = sext32(t0)
-            mem64[stack + frame.l39] = t0
-        // @loc wingull_core.hydro:5074
+            mem64[stack + frame.l42] = t0
+        // @loc wingull_core.hydro:5119
             t0 = mem64[stack + frame.l5]
             t0 += 24
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l38]
+            t0 = mem64[stack + frame.l41]
             t1 = 138
             t0 *= t1
             t0 = sext32(t0)
@@ -34930,13 +35216,13 @@ render_resources_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l40] = t0
-        // @loc wingull_core.hydro:5075
+            mem64[stack + frame.l43] = t0
+        // @loc wingull_core.hydro:5120
             t0 = mem64[stack + frame.l6]
             t0 += 112
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l39]
+            t0 = mem64[stack + frame.l42]
             t1 = 14
             t0 *= t1
             t0 = sext32(t0)
@@ -34944,19 +35230,19 @@ render_resources_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l41] = t0
-        // @loc wingull_core.hydro:5076
+            mem64[stack + frame.l44] = t0
+        // @loc wingull_core.hydro:5121
             t0 := r_s2
             t1 = 6376
             t0 += t1
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l40]
             t1 = mem64[stack + frame.e1]
             t0 += t1
             t0 = mem8[t0]
             t0:32 := t0:32
-            mem64[stack + frame.l42] = t0
-        // @loc wingull_core.hydro:5078
+            mem64[stack + frame.l45] = t0
+        // @loc wingull_core.hydro:5123
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -34965,7 +35251,7 @@ render_resources_card:
             a0 := t0
             a1 = 0
             a2 = 64
-            addr.near @t0, _hstr_26346
+            addr.near @t0, _hstr_26633
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -34979,7 +35265,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5079
+        // @loc wingull_core.hydro:5124
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -34988,26 +35274,26 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 62
-            a3 = mem64[stack + frame.l37]
+            a3 = mem64[stack + frame.l40]
             invoke ui.append_u32
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5080
+        // @loc wingull_core.hydro:5125
             addr_stack @t0, frame.l12
             mem64[stack + frame.e1] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5081
+        // @loc wingull_core.hydro:5126
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 10
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5082
+        // @loc wingull_core.hydro:5127
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -35015,16 +35301,16 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5083
+        // @loc wingull_core.hydro:5128
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
-            a0 = mem64[stack + frame.l40]
+            a0 = mem64[stack + frame.l43]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l41]
+            a0 = mem64[stack + frame.l44]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -35053,7 +35339,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5084
+        // @loc wingull_core.hydro:5129
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -35074,10 +35360,10 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5087
+        // @loc wingull_core.hydro:5132
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l40]
+            t0 = mem64[stack + frame.l43]
             t0 += 22
             t0 = sext32(t0)
             a0 := t0
@@ -35086,7 +35372,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l41]
+            t0 = mem64[stack + frame.l44]
             t0 += 4
             t0 = sext32(t0)
             a0 := t0
@@ -35118,7 +35404,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5088
+        // @loc wingull_core.hydro:5133
             t0 = mem64[r_s4]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l11
@@ -35136,17 +35422,17 @@ render_resources_card:
             a1 = mem64[stack + frame.e2]
             a2 = mem64[stack + frame.e3]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:5089
+        // @loc wingull_core.hydro:5134
             t0 = mem32[r_s2 + 6280]
             if t0 <u 2 then
                 goto .L641
             end
-            t0 = mem64[stack + frame.l42]
+            t0 = mem64[stack + frame.l45]
             if t0 <=u 0 then
                 goto .L641
             end
-        // @loc wingull_core.hydro:5090
-            t0 = mem64[stack + frame.l42]
+        // @loc wingull_core.hydro:5135
+            t0 = mem64[stack + frame.l45]
             t1 = 70
             t0 *= t1
             t0:32 := t0:32
@@ -35156,23 +35442,23 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             t0 = sext32(t0)
-            mem64[stack + frame.l43] = t0
-        // @loc wingull_core.hydro:5091
-            t0 = mem64[stack + frame.l43]
+            mem64[stack + frame.l46] = t0
+        // @loc wingull_core.hydro:5136
+            t0 = mem64[stack + frame.l46]
             if t0 <s 2 then
             t0 = 2
-            mem64[stack + frame.l43] = t0
+            mem64[stack + frame.l46] = t0
             end
-        // @loc wingull_core.hydro:5092
-            t0 = mem64[stack + frame.l43]
+        // @loc wingull_core.hydro:5137
+            t0 = mem64[stack + frame.l46]
             if t0 >s 70 then
             t0 = 70
-            mem64[stack + frame.l43] = t0
+            mem64[stack + frame.l46] = t0
             end
-        // @loc wingull_core.hydro:5093
+        // @loc wingull_core.hydro:5138
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l40]
+            t0 = mem64[stack + frame.l43]
             t0 += 22
             t0 = sext32(t0)
             a0 := t0
@@ -35181,7 +35467,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            t0 = mem64[stack + frame.l41]
+            t0 = mem64[stack + frame.l44]
             t0 += 4
             t0 = sext32(t0)
             a0 := t0
@@ -35190,7 +35476,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            a0 = mem64[stack + frame.l43]
+            a0 = mem64[stack + frame.l46]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
@@ -35213,7 +35499,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5094
+        // @loc wingull_core.hydro:5139
             t0 = mem64[r_s4]
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l11
@@ -35224,7 +35510,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            a0 = mem64[stack + frame.l42]
+            a0 = mem64[stack + frame.l45]
             a1 = mem64[stack + frame.l7]
             invoke resource_load_color
             t0 := r0
@@ -35235,10 +35521,10 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             invoke ui.fill_box
             .L641:
-        // @loc wingull_core.hydro:5097
+        // @loc wingull_core.hydro:5142
             t0 = mem32[r_s2 + 6280]
             if t0 >=u 2 then
-        // @loc wingull_core.hydro:5098
+        // @loc wingull_core.hydro:5143
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -35247,12 +35533,12 @@ render_resources_card:
             a0 := t0
             a1 = 0
             a2 = 62
-            a3 = mem64[stack + frame.l42]
+            a3 = mem64[stack + frame.l45]
             invoke ui.append_u32
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5099
+        // @loc wingull_core.hydro:5144
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -35261,7 +35547,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_26574
+            addr.near @t0, _hstr_26861
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -35276,7 +35562,7 @@ render_resources_card:
             t0:32 := t0:32
             r_s1 := t0
             else
-        // @loc wingull_core.hydro:5101
+        // @loc wingull_core.hydro:5146
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -35285,7 +35571,7 @@ render_resources_card:
             a0 := t0
             a1 = 0
             a2 = 64
-            addr.near @t0, _hstr_26587
+            addr.near @t0, _hstr_26874
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -35300,10 +35586,10 @@ render_resources_card:
             t0:32 := t0:32
             r_s1 := t0
             end
-        // @loc wingull_core.hydro:5103
+        // @loc wingull_core.hydro:5148
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l40]
+            t0 = mem64[stack + frame.l43]
             t0 += 94
             t0 = sext32(t0)
             a0 := t0
@@ -35312,7 +35598,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l41]
+            a0 = mem64[stack + frame.l44]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -35341,7 +35627,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5104
+        // @loc wingull_core.hydro:5149
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -35363,13 +35649,13 @@ render_resources_card:
             end
             invoke draw_text_right
             .L639:
-            t0 = mem64[stack + frame.l37]
+            t0 = mem64[stack + frame.l40]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l37] = t0
+            mem64[stack + frame.l40] = t0
             goto .L638
             .L640:
-        // @loc wingull_core.hydro:5108
+        // @loc wingull_core.hydro:5153
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -35416,29 +35702,29 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5109
+        // @loc wingull_core.hydro:5154
             t0 = mem64[r_s4]
             a0 := t0
             addr_stack @t0, frame.l11
             a1 := t0
-            addr_stack @t0, frame.l22
+            addr_stack @t0, frame.l25
             a2 := t0
             invoke ui.draw_recessed_box
-        // @loc wingull_core.hydro:5111
+        // @loc wingull_core.hydro:5156
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5112
+        // @loc wingull_core.hydro:5157
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5113
+        // @loc wingull_core.hydro:5158
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -35446,7 +35732,7 @@ render_resources_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5114
+        // @loc wingull_core.hydro:5159
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -35490,13 +35776,13 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5115
+        // @loc wingull_core.hydro:5160
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_26731
+            addr.near @t0, _hstr_27018
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -35507,7 +35793,7 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5117
+        // @loc wingull_core.hydro:5162
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35522,7 +35808,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5118
+        // @loc wingull_core.hydro:5163
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35531,7 +35817,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_26756
+            addr.near @t0, _hstr_27043
             a3 := t0
             t0 = 3
             if_abi win64_x64
@@ -35545,7 +35831,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5119
+        // @loc wingull_core.hydro:5164
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35560,7 +35846,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5120
+        // @loc wingull_core.hydro:5165
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35569,7 +35855,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_26781
+            addr.near @t0, _hstr_27068
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -35583,7 +35869,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5121
+        // @loc wingull_core.hydro:5166
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35598,7 +35884,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5122
+        // @loc wingull_core.hydro:5167
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35607,7 +35893,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_26806
+            addr.near @t0, _hstr_27093
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -35621,21 +35907,21 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5123
+        // @loc wingull_core.hydro:5168
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5124
+        // @loc wingull_core.hydro:5169
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5125
+        // @loc wingull_core.hydro:5170
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -35643,7 +35929,7 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5126
+        // @loc wingull_core.hydro:5171
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -35690,7 +35976,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5127
+        // @loc wingull_core.hydro:5172
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -35711,7 +35997,7 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke draw_text_right
-        // @loc wingull_core.hydro:5130
+        // @loc wingull_core.hydro:5175
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -35755,7 +36041,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5131
+        // @loc wingull_core.hydro:5176
             t0 = mem64[r_s4]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l11
@@ -35773,10 +36059,10 @@ render_resources_card:
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:5132
+        // @loc wingull_core.hydro:5177
             t0 = mem32[r_s2 + 6300]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:5133
+        // @loc wingull_core.hydro:5178
             t0 = mem32[r_s2 + 6300]
             t1 = 264
             t0 *= t1
@@ -35787,20 +36073,20 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             t0 = sext32(t0)
-            mem64[stack + frame.l44] = t0
-        // @loc wingull_core.hydro:5134
-            t0 = mem64[stack + frame.l44]
+            mem64[stack + frame.l47] = t0
+        // @loc wingull_core.hydro:5179
+            t0 = mem64[stack + frame.l47]
             if t0 <s 4 then
             t0 = 4
-            mem64[stack + frame.l44] = t0
+            mem64[stack + frame.l47] = t0
             end
-        // @loc wingull_core.hydro:5135
-            t0 = mem64[stack + frame.l44]
+        // @loc wingull_core.hydro:5180
+            t0 = mem64[stack + frame.l47]
             if t0 >s 264 then
             t0 = 264
-            mem64[stack + frame.l44] = t0
+            mem64[stack + frame.l47] = t0
             end
-        // @loc wingull_core.hydro:5136
+        // @loc wingull_core.hydro:5181
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -35821,7 +36107,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l44]
+            a0 = mem64[stack + frame.l47]
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
@@ -35844,7 +36130,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5137
+        // @loc wingull_core.hydro:5182
             t0 = mem64[r_s4]
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l11
@@ -35867,7 +36153,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:5141
+        // @loc wingull_core.hydro:5186
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35876,7 +36162,7 @@ render_resources_card:
             a0 := t0
             a1 = 0
             a2 = 64
-            addr.near @t0, _hstr_27008
+            addr.near @t0, _hstr_27295
             a3 := t0
             t0 = 11
             if_abi win64_x64
@@ -35890,7 +36176,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5142
+        // @loc wingull_core.hydro:5187
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35905,7 +36191,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5143
+        // @loc wingull_core.hydro:5188
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35914,7 +36200,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_27033
+            addr.near @t0, _hstr_27320
             a3 := t0
             t0 = 11
             if_abi win64_x64
@@ -35928,7 +36214,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5144
+        // @loc wingull_core.hydro:5189
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35943,7 +36229,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5145
+        // @loc wingull_core.hydro:5190
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35952,7 +36238,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_27058
+            addr.near @t0, _hstr_27345
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -35966,7 +36252,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5146
+        // @loc wingull_core.hydro:5191
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35981,7 +36267,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5147
+        // @loc wingull_core.hydro:5192
             addr_stack @t0, frame.l13
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -35990,7 +36276,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_27083
+            addr.near @t0, _hstr_27370
             a3 := t0
             t0 = 9
             if_abi win64_x64
@@ -36004,21 +36290,21 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5148
+        // @loc wingull_core.hydro:5193
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5149
+        // @loc wingull_core.hydro:5194
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 10
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5150
+        // @loc wingull_core.hydro:5195
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -36026,7 +36312,7 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5151
+        // @loc wingull_core.hydro:5196
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -36070,7 +36356,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5152
+        // @loc wingull_core.hydro:5197
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -36091,21 +36377,21 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5155
+        // @loc wingull_core.hydro:5200
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5156
+        // @loc wingull_core.hydro:5201
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5157
+        // @loc wingull_core.hydro:5202
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -36113,7 +36399,7 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5158
+        // @loc wingull_core.hydro:5203
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -36157,13 +36443,13 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5159
+        // @loc wingull_core.hydro:5204
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_27202
+            addr.near @t0, _hstr_27489
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -36174,24 +36460,24 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5161
+        // @loc wingull_core.hydro:5206
             t0 = mem32[r_s2 + 6316]
             if t0 == 0 then
-        // @loc wingull_core.hydro:5162
+        // @loc wingull_core.hydro:5207
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5163
+        // @loc wingull_core.hydro:5208
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5164
+        // @loc wingull_core.hydro:5209
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e0] = t0
@@ -36199,7 +36485,7 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5165
+        // @loc wingull_core.hydro:5210
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -36246,13 +36532,13 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5166
+        // @loc wingull_core.hydro:5211
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_27266
+            addr.near @t0, _hstr_27553
             a3 := t0
             t0 = 11
             if_abi win64_x64
@@ -36264,23 +36550,23 @@ render_resources_card:
             end
             invoke ui.draw_text
             else
-        // @loc wingull_core.hydro:5168
+        // @loc wingull_core.hydro:5213
             t0 = 0
-            mem64[stack + frame.l45] = t0
+            mem64[stack + frame.l48] = t0
             t0 = mem32[r_s2 + 6316]
             mem64[stack + frame.e0] = t0
             .L642:
             t1 = mem64[stack + frame.e0]
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             if t0 >=u t1 then
                 goto .L644
             end
-        // @loc wingull_core.hydro:5169
+        // @loc wingull_core.hydro:5214
             t0 = mem64[stack + frame.l6]
             t0 += 260
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t0 = sext32(t0)
             t1 = 18
             t0 *= t1
@@ -36289,22 +36575,22 @@ render_resources_card:
             t0 = mem64[stack + frame.e1]
             t0 += t1
             t0 = sext32(t0)
-            mem64[stack + frame.l46] = t0
-        // @loc wingull_core.hydro:5170
+            mem64[stack + frame.l49] = t0
+        // @loc wingull_core.hydro:5215
             addr_stack @t0, frame.l12
             mem64[stack + frame.e1] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5171
+        // @loc wingull_core.hydro:5216
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 11
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5172
+        // @loc wingull_core.hydro:5217
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -36312,7 +36598,7 @@ render_resources_card:
             t0 = mem32[t0 + 20]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5173
+        // @loc wingull_core.hydro:5218
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l5]
@@ -36324,7 +36610,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l46]
+            a0 = mem64[stack + frame.l49]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -36353,7 +36639,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5174
+        // @loc wingull_core.hydro:5219
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -36363,7 +36649,7 @@ render_resources_card:
             t1 = 7688
             t0 += t1
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t1 = 56
             t0 *= t1
             t1 = mem64[stack + frame.e1]
@@ -36378,7 +36664,7 @@ render_resources_card:
             t1 = 7688
             t0 += t1
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t1 = 56
             t0 *= t1
             t1 = mem64[stack + frame.e1]
@@ -36392,21 +36678,21 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5176
+        // @loc wingull_core.hydro:5221
             r_s1 = 0
-        // @loc wingull_core.hydro:5177
+        // @loc wingull_core.hydro:5222
             t0 := r_s2
             t1 = 7688
             t0 += t1
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t1 = 56
             t0 *= t1
             t1 = mem64[stack + frame.e1]
             t0 += t1
             t0 = mem32[t0 + 12]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:5178
+        // @loc wingull_core.hydro:5223
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -36419,7 +36705,7 @@ render_resources_card:
             t1 = 7688
             t0 += t1
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t1 = 56
             t0 *= t1
             t1 = mem64[stack + frame.e1]
@@ -36430,7 +36716,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5179
+        // @loc wingull_core.hydro:5224
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -36439,7 +36725,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_27389
+            addr.near @t0, _hstr_27676
             a3 := t0
             t0 = 3
             if_abi win64_x64
@@ -36454,7 +36740,7 @@ render_resources_card:
             t0:32 := t0:32
             r_s1 := t0
             end
-        // @loc wingull_core.hydro:5181
+        // @loc wingull_core.hydro:5226
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -36467,7 +36753,7 @@ render_resources_card:
             t1 = 7688
             t0 += t1
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t1 = 56
             t0 *= t1
             t1 = mem64[stack + frame.e1]
@@ -36478,7 +36764,7 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5182
+        // @loc wingull_core.hydro:5227
             addr_stack @t0, frame.l13
             mem64[stack + frame.e1] = t0
             t0 = 0
@@ -36487,7 +36773,7 @@ render_resources_card:
             a0 := t0
             a1 := r_s1
             a2 = 64
-            addr.near @t0, _hstr_27418
+            addr.near @t0, _hstr_27705
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -36501,21 +36787,21 @@ render_resources_card:
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc wingull_core.hydro:5183
+        // @loc wingull_core.hydro:5228
             addr_stack @t0, frame.l12
             mem64[stack + frame.e1] = t0
             t0 = 0
             t0:32 := t0:32
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5184
+        // @loc wingull_core.hydro:5229
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e1] = t0
             t0 = 11
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5185
+        // @loc wingull_core.hydro:5230
             addr_stack @t0, frame.l12
             t0 += 12
             mem64[stack + frame.e1] = t0
@@ -36523,7 +36809,7 @@ render_resources_card:
             t0 = mem32[t0 + 24]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5186
+        // @loc wingull_core.hydro:5231
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l5]
@@ -36535,7 +36821,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e2] = t0
-            a0 = mem64[stack + frame.l46]
+            a0 = mem64[stack + frame.l49]
             a1 := r_s0
             invoke ui.scale_px
             t0 := r0
@@ -36567,7 +36853,7 @@ render_resources_card:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5187
+        // @loc wingull_core.hydro:5232
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
@@ -36589,61 +36875,20 @@ render_resources_card:
             end
             invoke draw_text_right
             .L643:
-            t0 = mem64[stack + frame.l45]
+            t0 = mem64[stack + frame.l48]
             t0 += 1
             t0:32 := t0:32
-            mem64[stack + frame.l45] = t0
+            mem64[stack + frame.l48] = t0
             goto .L642
             .L644:
             end
-        // @loc wingull_core.hydro:5192
-            addr_stack @t0, frame.l47
-            mem64[stack + frame.e0] = t0
-            a0 = mem64[stack + frame.l5]
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            mem32[t1] = t0
-            a0 = mem64[stack + frame.l6]
-            a1 := r_s0
-            invoke ui.scale_px
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 4
-            mem32[t1] = t0
-            a0 = 312
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 8
-            mem32[t1] = t0
-            a0 = 358
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            t1 = mem64[stack + frame.e0]
-            t1 += 12
-            mem32[t1] = t0
-        // @loc wingull_core.hydro:5193
-            a0 = 8
-            a1 := r_s0
-            invoke ui.scale_px_min1
-            t0 := r0
-            t0 = sext32(t0)
-            mem64[stack + frame.l48] = t0
-        // @loc wingull_core.hydro:5194
+        // @loc wingull_core.hydro:5237
             t0 = mem64[r_s4]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l47
+            addr_stack @t0, frame.l14
             t0 = smem32[t0]
             mem64[stack + frame.e1] = t0
-            addr_stack @t0, frame.l47
+            addr_stack @t0, frame.l14
             t0 = smem32[t0 + 8]
             mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l6]
@@ -36679,15 +36924,15 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke draw_panel_divider
-        // @loc wingull_core.hydro:5196
+        // @loc wingull_core.hydro:5239
             a0 := r_s2
-            addr.near @t0, _hstr_27542
+            addr.near @t0, _hstr_27794
             a1 := t0
             a2 = 25
             invoke has_catalog_app
             t0 := r0
-            mem64[stack + frame.l49] = t0
-        // @loc wingull_core.hydro:5197
+            mem64[stack + frame.l50] = t0
+        // @loc wingull_core.hydro:5240
             t0 = mem64[stack + frame.l6]
             t0 += 319
             t0 = sext32(t0)
@@ -36696,12 +36941,12 @@ render_resources_card:
             invoke ui.scale_px
             t0 := r0
             t0 = sext32(t0)
-            mem64[stack + frame.l50] = t0
-        // @loc wingull_core.hydro:5198
-            addr_stack @t0, frame.l47
+            mem64[stack + frame.l51] = t0
+        // @loc wingull_core.hydro:5241
+            addr_stack @t0, frame.l14
             t0 = smem32[t0 + 4]
             mem64[stack + frame.e0] = t0
-            addr_stack @t0, frame.l47
+            addr_stack @t0, frame.l14
             t0 = smem32[t0 + 12]
             t1 := t0
             t0 = mem64[stack + frame.e0]
@@ -36709,12 +36954,12 @@ render_resources_card:
             t0 = sext32(t0)
             t0 -= 1
             t0 = sext32(t0)
-            t1 = mem64[stack + frame.l50]
+            t1 = mem64[stack + frame.l51]
             t0 -= t1
             t0 = sext32(t0)
-            mem64[stack + frame.l51] = t0
-        // @loc wingull_core.hydro:5199
-            t0 = mem64[stack + frame.l49]
+            mem64[stack + frame.l52] = t0
+        // @loc wingull_core.hydro:5242
+            t0 = mem64[stack + frame.l50]
             if t0 == 0 then
                 goto .L645
             end
@@ -36722,14 +36967,14 @@ render_resources_card:
             if t0 ~= 260 then
                 goto .L645
             end
-        // @loc wingull_core.hydro:5200
+        // @loc wingull_core.hydro:5243
             t0 = mem64[r_s4]
             a0 := t0
-            addr_stack @t0, frame.l47
+            addr_stack @t0, frame.l14
             a1 := t0
-            a2 = mem64[stack + frame.l48]
-            a3 = mem64[stack + frame.l50]
-            t0 = mem64[stack + frame.l51]
+            a2 = mem64[stack + frame.l15]
+            a3 = mem64[stack + frame.l51]
+            t0 = mem64[stack + frame.l52]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -36748,29 +36993,29 @@ render_resources_card:
             end
             invoke draw_panel_row_hover
             .L645:
-        // @loc wingull_core.hydro:5202
+        // @loc wingull_core.hydro:5245
             addr_stack @t0, frame.l12
             mem64[stack + frame.e0] = t0
             t0 = 1
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5203
+        // @loc wingull_core.hydro:5246
             addr_stack @t0, frame.l12
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 12
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5204
+        // @loc wingull_core.hydro:5247
             addr_stack @t0, frame.l12
             t0 += 16
             mem64[stack + frame.e0] = t0
             t0 = 2
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5205
-            t0 = mem64[stack + frame.l49]
+        // @loc wingull_core.hydro:5248
+            t0 = mem64[stack + frame.l50]
             if t0 ~= 0 then
             addr_stack @t0, frame.l12
             t0 += 12
@@ -36787,7 +37032,7 @@ render_resources_card:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:5206
+        // @loc wingull_core.hydro:5249
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
@@ -36799,7 +37044,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e1] = t0
-            t0 = mem64[stack + frame.l50]
+            t0 = mem64[stack + frame.l51]
             mem64[stack + frame.e2] = t0
             t0 = 312
             t0 -= 28
@@ -36810,7 +37055,7 @@ render_resources_card:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.e3] = t0
-            t0 = mem64[stack + frame.l51]
+            t0 = mem64[stack + frame.l52]
             if_abi win64_x64
                 mov [rsp + 32], @t0
             elseif_arch x86_64
@@ -36823,13 +37068,13 @@ render_resources_card:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5207
+        // @loc wingull_core.hydro:5250
             a0 := r_s4
             addr_stack @t0, frame.l11
             a1 := t0
             addr_stack @t0, frame.l12
             a2 := t0
-            addr.near @t0, _hstr_27644
+            addr.near @t0, _hstr_27896
             a3 := t0
             t0 = 22
             if_abi win64_x64
@@ -36840,109 +37085,115 @@ render_resources_card:
                 mov x4, @t0
             end
             invoke ui.draw_text
+        // @loc wingull_core.hydro:5251
+            t0 = mem64[r_s4]
+            a0 := t0
+            addr_stack @t0, frame.l16
+            a1 := t0
+            invoke ui.corner_clip_end
         .ret:
         end
         ret
     end
 
-// @hydro-local render st const*PanelState wingull_core.hydro 5210 1 1 0 8 7
-// @hydro-local render env const*ui.RenderEnv wingull_core.hydro 5210 1 4 0 8 7
-// @hydro-local render s *blit.BlitSurface wingull_core.hydro 5211 1 2 0 8 6
-// @hydro-local render q u32 wingull_core.hydro 5212 1 0 0 4 6
-// @hydro-local render tq u32 wingull_core.hydro 5213 0 0 0 4 2
-// @hydro-local render w_px i32 wingull_core.hydro 5214 0 0 8 4 2
-// @hydro-local render h_px i32 wingull_core.hydro 5215 0 0 16 4 2
-// @hydro-local render bar_h_px i32 wingull_core.hydro 5216 0 0 24 4 2
-// @hydro-local render total_px u64 wingull_core.hydro 5219 0 0 32 8 2
-// @hydro-local render pixels *u32 wingull_core.hydro 5220 0 0 40 8 2
-// @hydro-local render r ui.Rect wingull_core.hydro 5225 0 0 48 16 2
-// @hydro-local render ts ui.TextStyle wingull_core.hydro 5226 0 0 64 20 2
-// @hydro-local render solid_t u32 wingull_core.hydro 5236 0 0 88 4 2
-// @hydro-local render bar_top u32 wingull_core.hydro 5238 0 0 96 4 2
-// @hydro-local render bar_bot u32 wingull_core.hydro 5239 0 0 104 4 2
-// @hydro-local render border_bot u32 wingull_core.hydro 5240 0 0 112 4 2
-// @hydro-local render bar_fg u32 wingull_core.hydro 5241 0 0 120 4 2
-// @hydro-local render hover_pill u32 wingull_core.hydro 5242 0 0 128 4 2
-// @hydro-local render shadow_bit u32 wingull_core.hydro 5243 0 0 136 4 2
-// @hydro-local render dark_t u32 wingull_core.hydro 5245 0 0 144 4 2
-// @hydro-local render t_q16 u32 wingull_core.hydro 5246 0 0 152 4 2
-// @hydro-local render glass_top u32 wingull_core.hydro 5249 0 0 160 4 2
-// @hydro-local render glass_bot u32 wingull_core.hydro 5250 0 0 168 4 2
-// @hydro-local render glass_border u32 wingull_core.hydro 5251 0 0 176 4 2
-// @hydro-local render glass_fg u32 wingull_core.hydro 5252 0 0 184 4 2
-// @hydro-local render glass_hover u32 wingull_core.hydro 5253 0 0 192 4 2
-// @hydro-local render bar_fg_dim u32 wingull_core.hydro 5262 0 0 200 4 2
-// @hydro-local render accent500 u32 wingull_core.hydro 5263 0 0 208 4 2
-// @hydro-local render on_acc u32 wingull_core.hydro 5264 0 0 216 4 2
-// @hydro-local render omega_open bool wingull_core.hydro 5273 0 0 224 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5275 0 0 232 4 2
-// @hydro-local render omega_utf8 [2]u8 wingull_core.hydro 5280 0 0 240 2 2
-// @hydro-local render apps_open bool wingull_core.hydro 5295 0 0 248 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5297 0 0 256 4 2
-// @hydro-local render apps_fg u32 wingull_core.hydro 5302 0 0 264 4 2
-// @hydro-local render mi u32 wingull_core.hydro 5308 1 3 0 4 4
-// @hydro-local render mx i32 wingull_core.hydro 5309 0 0 272 4 2
-// @hydro-local render mw i32 wingull_core.hydro 5310 0 0 280 4 2
-// @hydro-local render is_open bool wingull_core.hydro 5311 0 0 288 1 2
-// @hydro-local render is_hov bool wingull_core.hydro 5312 0 0 296 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5314 0 0 304 4 2
-// @hydro-local render tlen u32 wingull_core.hydro 5319 0 0 312 4 2
-// @hydro-local render tfl u32 wingull_core.hydro 5320 0 0 320 4 2
-// @hydro-local render tptr const*u8 wingull_core.hydro 5321 0 0 328 8 2
-// @hydro-local render cx_pt i32 wingull_core.hydro 5340 0 0 336 4 2
-// @hydro-local render cal_open bool wingull_core.hydro 5341 0 0 344 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5343 0 0 352 4 2
-// @hydro-local render rx_pt i32 wingull_core.hydro 5359 0 0 360 4 2
-// @hydro-local render ico_sz i32 wingull_core.hydro 5360 0 0 368 4 2
-// @hydro-local render ico_y i32 wingull_core.hydro 5361 0 0 376 4 2
-// @hydro-local render bat_pill_c u32 wingull_core.hydro 5367 0 0 384 4 2
-// @hydro-local render bbuf [8]u8 wingull_core.hydro 5376 0 0 392 8 2
-// @hydro-local render blen u64 wingull_core.hydro 5377 0 0 400 8 2
-// @hydro-local render bp u32 wingull_core.hydro 5382 0 0 408 4 2
-// @hydro-local render tens u32 wingull_core.hydro 5390 0 0 416 4 2
-// @hydro-local render ones u32 wingull_core.hydro 5391 0 0 424 4 2
-// @hydro-local render km_pill_c u32 wingull_core.hydro 5406 0 0 432 4 2
-// @hydro-local render km_lbl const*u8 wingull_core.hydro 5410 0 0 440 8 2
-// @hydro-local render res_open bool wingull_core.hydro 5423 0 0 448 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5425 0 0 456 4 2
-// @hydro-local render res_fg u32 wingull_core.hydro 5430 0 0 464 4 2
-// @hydro-local render net_open bool wingull_core.hydro 5434 0 0 472 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5436 0 0 480 4 2
-// @hydro-local render net_c u32 wingull_core.hydro 5443 0 0 488 4 2
-// @hydro-local render net_c u32 wingull_core.hydro 5447 0 0 496 4 2
-// @hydro-local render notif_open bool wingull_core.hydro 5452 0 0 504 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5454 0 0 512 4 2
-// @hydro-local render notif_c u32 wingull_core.hydro 5461 0 0 520 4 2
-// @hydro-local render notif_c u32 wingull_core.hydro 5465 0 0 528 4 2
-// @hydro-local render notif_c u32 wingull_core.hydro 5469 0 0 536 4 2
-// @hydro-local render quick_open bool wingull_core.hydro 5474 0 0 544 1 2
-// @hydro-local render pill_c u32 wingull_core.hydro 5476 0 0 552 4 2
-// @hydro-local render quick_fg u32 wingull_core.hydro 5481 0 0 560 4 2
-// @hydro-local render active_pop u32 wingull_core.hydro 5488 0 0 568 4 2
-// @hydro-local render is_closing_pop bool wingull_core.hydro 5489 0 0 576 1 2
-// @hydro-local render drew_below bool wingull_core.hydro 5495 0 0 584 1 2
-// @hydro-local render alpha_u8 u32 wingull_core.hydro 5497 0 0 592 4 2
-// @hydro-local render start_slide i32 wingull_core.hydro 5500 0 0 600 4 2
-// @hydro-local render slide_pt i32 wingull_core.hydro 5504 0 0 608 4 2
-// @hydro-local render old_cy0 i32 wingull_core.hydro 5506 0 0 616 4 2
-// @hydro-local render br ui.Rect wingull_core.hydro 5523 0 0 624 16 2
-// @hydro-local render fx0 i32 wingull_core.hydro 5525 0 0 640 4 2
-// @hydro-local render fy0 i32 wingull_core.hydro 5526 0 0 648 4 2
-// @hydro-local render fx1 i32 wingull_core.hydro 5527 0 0 656 4 2
-// @hydro-local render fy1 i32 wingull_core.hydro 5528 0 0 664 4 2
-// @hydro-local render alpha_u8 u32 wingull_core.hydro 5540 0 0 672 4 2
-// @hydro-local render start_slide i32 wingull_core.hydro 5543 0 0 680 4 2
-// @hydro-local render slide_pt i32 wingull_core.hydro 5545 0 0 688 4 2
-// @hydro-local render old_cy0 i32 wingull_core.hydro 5547 0 0 696 4 2
-// @hydro-local render tx i32 wingull_core.hydro 5553 0 0 704 4 2
-// @hydro-local render fx0 i32 wingull_core.hydro 5554 0 0 712 4 2
-// @hydro-local render fy0 i32 wingull_core.hydro 5555 0 0 720 4 2
-// @hydro-local render fx1 i32 wingull_core.hydro 5556 0 0 728 4 2
-// @hydro-local render fy1 i32 wingull_core.hydro 5557 0 0 736 4 2
-// @hydro-local render top_h i32 wingull_core.hydro 5570 0 0 744 4 2
-// @hydro-local render off_px u64 wingull_core.hydro 5576 0 0 752 8 2
-// @hydro-local render rem_px u64 wingull_core.hydro 5577 0 0 760 8 2
-// @loc wingull_core.hydro:5210
+// @hydro-local render st const*PanelState wingull_core.hydro 5254 1 1 0 8 7
+// @hydro-local render env const*ui.RenderEnv wingull_core.hydro 5254 1 4 0 8 7
+// @hydro-local render s *blit.BlitSurface wingull_core.hydro 5255 1 2 0 8 6
+// @hydro-local render q u32 wingull_core.hydro 5256 1 0 0 4 6
+// @hydro-local render tq u32 wingull_core.hydro 5257 0 0 0 4 2
+// @hydro-local render w_px i32 wingull_core.hydro 5258 0 0 8 4 2
+// @hydro-local render h_px i32 wingull_core.hydro 5259 0 0 16 4 2
+// @hydro-local render bar_h_px i32 wingull_core.hydro 5260 0 0 24 4 2
+// @hydro-local render total_px u64 wingull_core.hydro 5263 0 0 32 8 2
+// @hydro-local render pixels *u32 wingull_core.hydro 5264 0 0 40 8 2
+// @hydro-local render r ui.Rect wingull_core.hydro 5269 0 0 48 16 2
+// @hydro-local render ts ui.TextStyle wingull_core.hydro 5270 0 0 64 20 2
+// @hydro-local render solid_t u32 wingull_core.hydro 5280 0 0 88 4 2
+// @hydro-local render bar_top u32 wingull_core.hydro 5282 0 0 96 4 2
+// @hydro-local render bar_bot u32 wingull_core.hydro 5283 0 0 104 4 2
+// @hydro-local render border_bot u32 wingull_core.hydro 5284 0 0 112 4 2
+// @hydro-local render bar_fg u32 wingull_core.hydro 5285 0 0 120 4 2
+// @hydro-local render hover_pill u32 wingull_core.hydro 5286 0 0 128 4 2
+// @hydro-local render shadow_bit u32 wingull_core.hydro 5287 0 0 136 4 2
+// @hydro-local render dark_t u32 wingull_core.hydro 5289 0 0 144 4 2
+// @hydro-local render t_q16 u32 wingull_core.hydro 5290 0 0 152 4 2
+// @hydro-local render glass_top u32 wingull_core.hydro 5293 0 0 160 4 2
+// @hydro-local render glass_bot u32 wingull_core.hydro 5294 0 0 168 4 2
+// @hydro-local render glass_border u32 wingull_core.hydro 5295 0 0 176 4 2
+// @hydro-local render glass_fg u32 wingull_core.hydro 5296 0 0 184 4 2
+// @hydro-local render glass_hover u32 wingull_core.hydro 5297 0 0 192 4 2
+// @hydro-local render bar_fg_dim u32 wingull_core.hydro 5306 0 0 200 4 2
+// @hydro-local render accent500 u32 wingull_core.hydro 5307 0 0 208 4 2
+// @hydro-local render on_acc u32 wingull_core.hydro 5308 0 0 216 4 2
+// @hydro-local render omega_open bool wingull_core.hydro 5317 0 0 224 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5319 0 0 232 4 2
+// @hydro-local render omega_utf8 [2]u8 wingull_core.hydro 5324 0 0 240 2 2
+// @hydro-local render apps_open bool wingull_core.hydro 5339 0 0 248 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5341 0 0 256 4 2
+// @hydro-local render apps_fg u32 wingull_core.hydro 5346 0 0 264 4 2
+// @hydro-local render mi u32 wingull_core.hydro 5352 1 3 0 4 4
+// @hydro-local render mx i32 wingull_core.hydro 5353 0 0 272 4 2
+// @hydro-local render mw i32 wingull_core.hydro 5354 0 0 280 4 2
+// @hydro-local render is_open bool wingull_core.hydro 5355 0 0 288 1 2
+// @hydro-local render is_hov bool wingull_core.hydro 5356 0 0 296 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5358 0 0 304 4 2
+// @hydro-local render tlen u32 wingull_core.hydro 5363 0 0 312 4 2
+// @hydro-local render tfl u32 wingull_core.hydro 5364 0 0 320 4 2
+// @hydro-local render tptr const*u8 wingull_core.hydro 5365 0 0 328 8 2
+// @hydro-local render cx_pt i32 wingull_core.hydro 5384 0 0 336 4 2
+// @hydro-local render cal_open bool wingull_core.hydro 5385 0 0 344 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5387 0 0 352 4 2
+// @hydro-local render rx_pt i32 wingull_core.hydro 5403 0 0 360 4 2
+// @hydro-local render ico_sz i32 wingull_core.hydro 5404 0 0 368 4 2
+// @hydro-local render ico_y i32 wingull_core.hydro 5405 0 0 376 4 2
+// @hydro-local render bat_pill_c u32 wingull_core.hydro 5411 0 0 384 4 2
+// @hydro-local render bbuf [8]u8 wingull_core.hydro 5420 0 0 392 8 2
+// @hydro-local render blen u64 wingull_core.hydro 5421 0 0 400 8 2
+// @hydro-local render bp u32 wingull_core.hydro 5426 0 0 408 4 2
+// @hydro-local render tens u32 wingull_core.hydro 5434 0 0 416 4 2
+// @hydro-local render ones u32 wingull_core.hydro 5435 0 0 424 4 2
+// @hydro-local render km_pill_c u32 wingull_core.hydro 5450 0 0 432 4 2
+// @hydro-local render km_lbl const*u8 wingull_core.hydro 5454 0 0 440 8 2
+// @hydro-local render res_open bool wingull_core.hydro 5467 0 0 448 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5469 0 0 456 4 2
+// @hydro-local render res_fg u32 wingull_core.hydro 5474 0 0 464 4 2
+// @hydro-local render net_open bool wingull_core.hydro 5478 0 0 472 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5480 0 0 480 4 2
+// @hydro-local render net_c u32 wingull_core.hydro 5487 0 0 488 4 2
+// @hydro-local render net_c u32 wingull_core.hydro 5491 0 0 496 4 2
+// @hydro-local render notif_open bool wingull_core.hydro 5496 0 0 504 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5498 0 0 512 4 2
+// @hydro-local render notif_c u32 wingull_core.hydro 5505 0 0 520 4 2
+// @hydro-local render notif_c u32 wingull_core.hydro 5509 0 0 528 4 2
+// @hydro-local render notif_c u32 wingull_core.hydro 5513 0 0 536 4 2
+// @hydro-local render quick_open bool wingull_core.hydro 5518 0 0 544 1 2
+// @hydro-local render pill_c u32 wingull_core.hydro 5520 0 0 552 4 2
+// @hydro-local render quick_fg u32 wingull_core.hydro 5525 0 0 560 4 2
+// @hydro-local render active_pop u32 wingull_core.hydro 5532 0 0 568 4 2
+// @hydro-local render is_closing_pop bool wingull_core.hydro 5533 0 0 576 1 2
+// @hydro-local render drew_below bool wingull_core.hydro 5539 0 0 584 1 2
+// @hydro-local render alpha_u8 u32 wingull_core.hydro 5541 0 0 592 4 2
+// @hydro-local render start_slide i32 wingull_core.hydro 5544 0 0 600 4 2
+// @hydro-local render slide_pt i32 wingull_core.hydro 5548 0 0 608 4 2
+// @hydro-local render old_cy0 i32 wingull_core.hydro 5550 0 0 616 4 2
+// @hydro-local render br ui.Rect wingull_core.hydro 5567 0 0 624 16 2
+// @hydro-local render fx0 i32 wingull_core.hydro 5569 0 0 640 4 2
+// @hydro-local render fy0 i32 wingull_core.hydro 5570 0 0 648 4 2
+// @hydro-local render fx1 i32 wingull_core.hydro 5571 0 0 656 4 2
+// @hydro-local render fy1 i32 wingull_core.hydro 5572 0 0 664 4 2
+// @hydro-local render alpha_u8 u32 wingull_core.hydro 5584 0 0 672 4 2
+// @hydro-local render start_slide i32 wingull_core.hydro 5587 0 0 680 4 2
+// @hydro-local render slide_pt i32 wingull_core.hydro 5589 0 0 688 4 2
+// @hydro-local render old_cy0 i32 wingull_core.hydro 5591 0 0 696 4 2
+// @hydro-local render tx i32 wingull_core.hydro 5597 0 0 704 4 2
+// @hydro-local render fx0 i32 wingull_core.hydro 5598 0 0 712 4 2
+// @hydro-local render fy0 i32 wingull_core.hydro 5599 0 0 720 4 2
+// @hydro-local render fx1 i32 wingull_core.hydro 5600 0 0 728 4 2
+// @hydro-local render fy1 i32 wingull_core.hydro 5601 0 0 736 4 2
+// @hydro-local render top_h i32 wingull_core.hydro 5614 0 0 744 4 2
+// @hydro-local render off_px u64 wingull_core.hydro 5620 0 0 752 8 2
+// @hydro-local render rem_px u64 wingull_core.hydro 5621 0 0 760 8 2
+// @loc wingull_core.hydro:5254
 align 4
 render:
     do
@@ -36953,13 +37204,13 @@ render:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u8[16], l11: u8[24], l12: u64, l13: u64, l14: u64, l15: u64, l16: u64, l17: u64, l18: u64, l19: u64, l20: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, l32: u64, l33: u64, l34: u64, l36: u64, l37: u64, l38: u64, l39: u64, l40: u64, l41: u64, l42: u64, l43: u64, l44: u64, l45: u64, l46: u64, l47: u64, l48: u64, l49: u64, l50: u64, l51: u64, l52: u64, l53: u64, l54: u64, l55: u64, l56: u64, l57: u64, l58: u64, l59: u64, l60: u64, l61: u64, l62: u64, l63: u64, l64: u64, l65: u64, l66: u64, l67: u64, l68: u64, l69: u64, l70: u64, l71: u64, l72: u64, l73: u64, l74: u64, l75: u64, l76: u64, l77: u64, l78: u64, l79: u64, l80: u8[16], l81: u64, l82: u64, l83: u64, l84: u64, l85: u64, l86: u64, l87: u64, l88: u64, l89: u64, l90: u64, l91: u64, l92: u64, l93: u64, l94: u64, l95: u64, l96: u64, e0: u64, e1: u64, e2: u64, e3: u64, e4: u64), outargs 48, align 16
             r_s1 := a0
             r_s4 := a1
-        // @loc wingull_core.hydro:5211
+        // @loc wingull_core.hydro:5255
             t0 = mem64[r_s4]
             r_s2 := t0
-        // @loc wingull_core.hydro:5212
+        // @loc wingull_core.hydro:5256
             t0 = mem32[r_s1 + 12]
             r_s0 := t0
-        // @loc wingull_core.hydro:5213
+        // @loc wingull_core.hydro:5257
             a0 := r_s0
             t0 = mem32[r_s1 + 84]
             a1 := t0
@@ -36967,15 +37218,15 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l4] = t0
-        // @loc wingull_core.hydro:5214
+        // @loc wingull_core.hydro:5258
             t0 = mem32[r_s2 + 8]
             t0 = sext32(t0)
             mem64[stack + frame.l5] = t0
-        // @loc wingull_core.hydro:5215
+        // @loc wingull_core.hydro:5259
             t0 = mem32[r_s2 + 12]
             t0 = sext32(t0)
             mem64[stack + frame.l6] = t0
-        // @loc wingull_core.hydro:5216
+        // @loc wingull_core.hydro:5260
             t0 = 28
             t0 = sext32(t0)
             a0 := t0
@@ -36984,7 +37235,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l7] = t0
-        // @loc wingull_core.hydro:5219
+        // @loc wingull_core.hydro:5263
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l6]
@@ -36992,13 +37243,13 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l8] = t0
-        // @loc wingull_core.hydro:5220
+        // @loc wingull_core.hydro:5264
             t0 = mem64[r_s2]
             mem64[stack + frame.l9] = t0
-        // @loc wingull_core.hydro:5221
+        // @loc wingull_core.hydro:5265
             t0 = mem64[stack + frame.l8]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:5222
+        // @loc wingull_core.hydro:5266
             t0 = mem64[r_s2]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l8]
@@ -37007,7 +37258,7 @@ render:
             a0 = mem64[stack + frame.e0]
             invoke mem_zero
             end
-        // @loc wingull_core.hydro:5225
+        // @loc wingull_core.hydro:5269
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -37025,7 +37276,7 @@ render:
             t1 = mem64[stack + frame.e0]
             t1 += 12
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5226
+        // @loc wingull_core.hydro:5270
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -37048,37 +37299,37 @@ render:
             t1 = mem64[stack + frame.e0]
             t1 += 16
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5236
+        // @loc wingull_core.hydro:5280
             t0 = mem32[r_s1 + 108]
             mem64[stack + frame.l12] = t0
-        // @loc wingull_core.hydro:5237
+        // @loc wingull_core.hydro:5281
             t0 = mem64[stack + frame.l12]
             if t0 >u 255 then
             t0 = 255
             mem64[stack + frame.l12] = t0
             end
-        // @loc wingull_core.hydro:5238
+        // @loc wingull_core.hydro:5282
             movi @t0, 1476395008
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:5239
+        // @loc wingull_core.hydro:5283
             movi @t0, 134217728
             mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:5240
+        // @loc wingull_core.hydro:5284
             t0 = 0
             mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:5241
+        // @loc wingull_core.hydro:5285
             movi @t0, 4294967295
             mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:5242
+        // @loc wingull_core.hydro:5286
             movi @t0, 419430399
             mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:5243
+        // @loc wingull_core.hydro:5287
             t0 = 1
             mem64[stack + frame.l18] = t0
-        // @loc wingull_core.hydro:5244
+        // @loc wingull_core.hydro:5288
             t0 = mem64[stack + frame.l12]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:5245
+        // @loc wingull_core.hydro:5289
             t0 := r_s1
             t1 = 4584
             t0 += t1
@@ -37087,30 +37338,30 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l19] = t0
-        // @loc wingull_core.hydro:5246
+        // @loc wingull_core.hydro:5290
             t0 = mem64[stack + frame.l12]
             t1 = 257
             t0 *= t1
             t0:32 := t0:32
             mem64[stack + frame.l20] = t0
-        // @loc wingull_core.hydro:5247
+        // @loc wingull_core.hydro:5291
             t0 = mem64[stack + frame.l12]
             if t0 >=u 255 then
             movi @t0, 65536
             mem64[stack + frame.l20] = t0
             end
-        // @loc wingull_core.hydro:5249
-            movi @a0, 3337942520
-            movi @a1, 3022267948
+        // @loc wingull_core.hydro:5293
+            movi @a0, 2129982968
+            movi @a1, 2485002278
             a2 = mem64[stack + frame.l19]
             invoke color.lerp_linear_rgb
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l21] = t0
-        // @loc wingull_core.hydro:5250
+        // @loc wingull_core.hydro:5294
             t0 = mem64[stack + frame.l21]
             mem64[stack + frame.l22] = t0
-        // @loc wingull_core.hydro:5251
+        // @loc wingull_core.hydro:5295
             movi @a0, 603979776
             movi @a1, 1879048192
             a2 = mem64[stack + frame.l19]
@@ -37118,7 +37369,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l23] = t0
-        // @loc wingull_core.hydro:5252
+        // @loc wingull_core.hydro:5296
             movi @a0, 4280164130
             movi @a1, 4294112245
             a2 = mem64[stack + frame.l19]
@@ -37126,7 +37377,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l24] = t0
-        // @loc wingull_core.hydro:5253
+        // @loc wingull_core.hydro:5297
             movi @a0, 469762048
             movi @a1, 452984831
             a2 = mem64[stack + frame.l19]
@@ -37134,7 +37385,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l25] = t0
-        // @loc wingull_core.hydro:5255
+        // @loc wingull_core.hydro:5299
             movi @a0, 1476395008
             a1 = mem64[stack + frame.l21]
             a2 = mem64[stack + frame.l20]
@@ -37142,7 +37393,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-        // @loc wingull_core.hydro:5256
+        // @loc wingull_core.hydro:5300
             movi @a0, 134217728
             a1 = mem64[stack + frame.l22]
             a2 = mem64[stack + frame.l20]
@@ -37150,7 +37401,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l14] = t0
-        // @loc wingull_core.hydro:5257
+        // @loc wingull_core.hydro:5301
             movi @a0, 4294967295
             a1 = mem64[stack + frame.l24]
             a2 = mem64[stack + frame.l20]
@@ -37158,7 +37409,7 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l16] = t0
-        // @loc wingull_core.hydro:5258
+        // @loc wingull_core.hydro:5302
             movi @a0, 419430399
             a1 = mem64[stack + frame.l25]
             a2 = mem64[stack + frame.l20]
@@ -37166,28 +37417,28 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l17] = t0
-        // @loc wingull_core.hydro:5259
+        // @loc wingull_core.hydro:5303
             a0 = mem64[stack + frame.l23]
             a1 = mem64[stack + frame.l12]
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l15] = t0
-        // @loc wingull_core.hydro:5260
+        // @loc wingull_core.hydro:5304
             t0 = mem64[stack + frame.l12]
             if t0 >=u 128 then
             t0 = 0
             mem64[stack + frame.l18] = t0
             end
             end
-        // @loc wingull_core.hydro:5262
+        // @loc wingull_core.hydro:5306
             a0 = mem64[stack + frame.l16]
             a1 = 160
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l26] = t0
-        // @loc wingull_core.hydro:5263
+        // @loc wingull_core.hydro:5307
             a0 := r_s1
             t0 = 2
             t0:32 := t0:32
@@ -37196,23 +37447,23 @@ render:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l27] = t0
-        // @loc wingull_core.hydro:5264
+        // @loc wingull_core.hydro:5308
             a0 = mem64[stack + frame.l27]
             invoke color.contrast_ink
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l28] = t0
-        // @loc wingull_core.hydro:5266
+        // @loc wingull_core.hydro:5310
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
             a2 = mem64[stack + frame.l13]
             a3 = mem64[stack + frame.l14]
             invoke ui.draw_grad_rect
-        // @loc wingull_core.hydro:5267
+        // @loc wingull_core.hydro:5311
             t0 = mem64[stack + frame.l15]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5268
+        // @loc wingull_core.hydro:5312
             addr_stack @t0, frame.l10
             a0 := t0
             a1 = 0
@@ -37230,7 +37481,7 @@ render:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5269
+        // @loc wingull_core.hydro:5313
             a0 := r_s2
             addr_stack @t0, frame.l10
             a1 := t0
@@ -37238,7 +37489,7 @@ render:
             a3 = mem64[stack + frame.l15]
             invoke ui.fill_box
             end
-        // @loc wingull_core.hydro:5273
+        // @loc wingull_core.hydro:5317
             t0 = mem32[r_s1 + 32]
             t1 = 7
             if t0 == t1 then
@@ -37247,7 +37498,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l29] = t0
-        // @loc wingull_core.hydro:5274
+        // @loc wingull_core.hydro:5318
             t0 = mem64[stack + frame.l29]
             if t0 ~= 0 then
                 goto .L647
@@ -37257,16 +37508,16 @@ render:
                 goto .L646
             end
             .L647:
-        // @loc wingull_core.hydro:5275
+        // @loc wingull_core.hydro:5319
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l30] = t0
-        // @loc wingull_core.hydro:5276
+        // @loc wingull_core.hydro:5320
             t0 = mem64[stack + frame.l29]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l30] = t0
             end
-        // @loc wingull_core.hydro:5277
+        // @loc wingull_core.hydro:5321
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             a0 = 4
@@ -37304,7 +37555,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5278
+        // @loc wingull_core.hydro:5322
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -37322,8 +37573,8 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             .L646:
-        // @loc wingull_core.hydro:5280
-        // @loc wingull_core.hydro:5281
+        // @loc wingull_core.hydro:5324
+        // @loc wingull_core.hydro:5325
             addr_stack @t0, frame.l31
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -37342,31 +37593,31 @@ render:
             t0 = 169
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5282
+        // @loc wingull_core.hydro:5326
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 3
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5283
+        // @loc wingull_core.hydro:5327
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 14
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5284
+        // @loc wingull_core.hydro:5328
             t0 = mem64[stack + frame.l29]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5285
+        // @loc wingull_core.hydro:5329
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l28]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5286
+        // @loc wingull_core.hydro:5330
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -37374,14 +37625,14 @@ render:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:5288
+        // @loc wingull_core.hydro:5332
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5289
+        // @loc wingull_core.hydro:5333
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -37391,7 +37642,7 @@ render:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:5291
+        // @loc wingull_core.hydro:5335
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             a0 = 4
@@ -37421,7 +37672,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5292
+        // @loc wingull_core.hydro:5336
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
@@ -37442,7 +37693,7 @@ render:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5295
+        // @loc wingull_core.hydro:5339
             t0 = mem32[r_s1 + 32]
             t1 = 1
             if t0 == t1 then
@@ -37451,7 +37702,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l32] = t0
-        // @loc wingull_core.hydro:5296
+        // @loc wingull_core.hydro:5340
             t0 = mem64[stack + frame.l32]
             if t0 ~= 0 then
                 goto .L649
@@ -37461,16 +37712,16 @@ render:
                 goto .L648
             end
             .L649:
-        // @loc wingull_core.hydro:5297
+        // @loc wingull_core.hydro:5341
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l33] = t0
-        // @loc wingull_core.hydro:5298
+        // @loc wingull_core.hydro:5342
             t0 = mem64[stack + frame.l32]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l33] = t0
             end
-        // @loc wingull_core.hydro:5299
+        // @loc wingull_core.hydro:5343
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             a0 = 36
@@ -37508,7 +37759,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5300
+        // @loc wingull_core.hydro:5344
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -37526,16 +37777,16 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             .L648:
-        // @loc wingull_core.hydro:5302
+        // @loc wingull_core.hydro:5346
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l34] = t0
-        // @loc wingull_core.hydro:5303
+        // @loc wingull_core.hydro:5347
             t0 = mem64[stack + frame.l32]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l34] = t0
             end
-        // @loc wingull_core.hydro:5304
+        // @loc wingull_core.hydro:5348
             a0 := r_s2
             a1 = 45
             a2 = 7
@@ -37549,14 +37800,14 @@ render:
                 mov x4, @t0
             end
             invoke draw_apps_grid_icon
-        // @loc wingull_core.hydro:5307
+        // @loc wingull_core.hydro:5351
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 13
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5308
+        // @loc wingull_core.hydro:5352
             t0 = 0
             r_s3 := t0
             t0 = mem32[r_s1 + 264]
@@ -37566,7 +37817,7 @@ render:
             if r_s3 >=u t1 then
                 goto .L652
             end
-        // @loc wingull_core.hydro:5309
+        // @loc wingull_core.hydro:5353
             t0 := r_s1
             t0 += 268
             mem64[stack + frame.e1] = t0
@@ -37576,7 +37827,7 @@ render:
             t0 += t1
             t0 = smem32[t0]
             mem64[stack + frame.l36] = t0
-        // @loc wingull_core.hydro:5310
+        // @loc wingull_core.hydro:5354
             t0 := r_s1
             t0 += 364
             mem64[stack + frame.e1] = t0
@@ -37586,7 +37837,7 @@ render:
             t0 += t1
             t0 = smem32[t0]
             mem64[stack + frame.l37] = t0
-        // @loc wingull_core.hydro:5311
+        // @loc wingull_core.hydro:5355
             t0 = mem32[r_s1 + 32]
             t1 = 8
             if t0 == t1 then
@@ -37610,7 +37861,7 @@ render:
             end
             .L653:
             mem64[stack + frame.l38] = t0
-        // @loc wingull_core.hydro:5312
+        // @loc wingull_core.hydro:5356
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
             t0 = 600
@@ -37629,7 +37880,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l39] = t0
-        // @loc wingull_core.hydro:5313
+        // @loc wingull_core.hydro:5357
             t0 = mem64[stack + frame.l38]
             if t0 ~= 0 then
                 goto .L655
@@ -37639,16 +37890,16 @@ render:
                 goto .L654
             end
             .L655:
-        // @loc wingull_core.hydro:5314
+        // @loc wingull_core.hydro:5358
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l40] = t0
-        // @loc wingull_core.hydro:5315
+        // @loc wingull_core.hydro:5359
             t0 = mem64[stack + frame.l38]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l40] = t0
             end
-        // @loc wingull_core.hydro:5316
+        // @loc wingull_core.hydro:5360
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
             a0 = mem64[stack + frame.l36]
@@ -37686,7 +37937,7 @@ render:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5317
+        // @loc wingull_core.hydro:5361
             t0 := r_s2
             mem64[stack + frame.e1] = t0
             addr_stack @t0, frame.l10
@@ -37704,13 +37955,13 @@ render:
             a2 = mem64[stack + frame.e3]
             invoke ui.fill_box
             .L654:
-        // @loc wingull_core.hydro:5319
+        // @loc wingull_core.hydro:5363
             t0 = 0
             mem64[stack + frame.l41] = t0
-        // @loc wingull_core.hydro:5320
+        // @loc wingull_core.hydro:5364
             t0 = 0
             mem64[stack + frame.l42] = t0
-        // @loc wingull_core.hydro:5321
+        // @loc wingull_core.hydro:5365
             a0 := r_s1
             a1 := r_s3
             addr_stack @t0, frame.l41
@@ -37720,7 +37971,7 @@ render:
             invoke gmenu_section_title
             t0 := r0
             mem64[stack + frame.l43] = t0
-        // @loc wingull_core.hydro:5322
+        // @loc wingull_core.hydro:5366
             t0 = mem64[stack + frame.l42]
             mem64[stack + frame.e1] = t0
             t0 = 1
@@ -37735,7 +37986,7 @@ render:
                 goto .L656
             end
             .L657:
-        // @loc wingull_core.hydro:5323
+        // @loc wingull_core.hydro:5367
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = 3
@@ -37744,7 +37995,7 @@ render:
             mem32[t1] = t0
             goto .L658
             .L656:
-        // @loc wingull_core.hydro:5325
+        // @loc wingull_core.hydro:5369
             addr_stack @t0, frame.l11
             mem64[stack + frame.e1] = t0
             t0 = 1
@@ -37752,17 +38003,17 @@ render:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             .L658:
-        // @loc wingull_core.hydro:5327
+        // @loc wingull_core.hydro:5371
             t0 = mem64[stack + frame.l38]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5328
+        // @loc wingull_core.hydro:5372
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l28]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5329
+        // @loc wingull_core.hydro:5373
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e1] = t0
@@ -37770,14 +38021,14 @@ render:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:5331
+        // @loc wingull_core.hydro:5375
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5332
+        // @loc wingull_core.hydro:5376
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e1] = t0
@@ -37787,7 +38038,7 @@ render:
             t1 = mem64[stack + frame.e1]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:5334
+        // @loc wingull_core.hydro:5378
             addr_stack @t0, frame.l10
             mem64[stack + frame.e1] = t0
             a0 = mem64[stack + frame.l36]
@@ -37817,7 +38068,7 @@ render:
             a2 = mem64[stack + frame.e3]
             a3 = mem64[stack + frame.e4]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5335
+        // @loc wingull_core.hydro:5379
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
@@ -37838,18 +38089,18 @@ render:
             r_s3:32 := r_s3:32
             goto .L650
             .L652:
-        // @loc wingull_core.hydro:5337
+        // @loc wingull_core.hydro:5381
             addr_stack @t0, frame.l11
             mem64[stack + frame.e0] = t0
             t0 = 2
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5340
+        // @loc wingull_core.hydro:5384
             t0 = smem32[r_s1]
             t0 >>>= 1
             mem64[stack + frame.l44] = t0
-        // @loc wingull_core.hydro:5341
+        // @loc wingull_core.hydro:5385
             t0 = mem32[r_s1 + 32]
             t1 = 2
             if t0 == t1 then
@@ -37858,7 +38109,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l45] = t0
-        // @loc wingull_core.hydro:5342
+        // @loc wingull_core.hydro:5386
             t0 = mem64[stack + frame.l45]
             if t0 ~= 0 then
                 goto .L660
@@ -37868,16 +38119,16 @@ render:
                 goto .L659
             end
             .L660:
-        // @loc wingull_core.hydro:5343
+        // @loc wingull_core.hydro:5387
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l46] = t0
-        // @loc wingull_core.hydro:5344
+        // @loc wingull_core.hydro:5388
             t0 = mem64[stack + frame.l45]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l46] = t0
             end
-        // @loc wingull_core.hydro:5345
+        // @loc wingull_core.hydro:5389
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l44]
@@ -37918,7 +38169,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5346
+        // @loc wingull_core.hydro:5390
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -37936,17 +38187,17 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             .L659:
-        // @loc wingull_core.hydro:5348
+        // @loc wingull_core.hydro:5392
             t0 = mem64[stack + frame.l45]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5349
+        // @loc wingull_core.hydro:5393
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l28]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5350
+        // @loc wingull_core.hydro:5394
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -37954,14 +38205,14 @@ render:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             else
-        // @loc wingull_core.hydro:5352
+        // @loc wingull_core.hydro:5396
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5353
+        // @loc wingull_core.hydro:5397
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -37971,7 +38222,7 @@ render:
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
             end
-        // @loc wingull_core.hydro:5355
+        // @loc wingull_core.hydro:5399
             addr_stack @t0, frame.l10
             a0 := t0
             a1 = 0
@@ -37986,7 +38237,7 @@ render:
                 mov x4, @t0
             end
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5356
+        // @loc wingull_core.hydro:5400
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
@@ -38009,71 +38260,71 @@ render:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5359
+        // @loc wingull_core.hydro:5403
             t0 = smem32[r_s1]
             t0 -= 96
             t0 = sext32(t0)
             mem64[stack + frame.l47] = t0
-        // @loc wingull_core.hydro:5360
+        // @loc wingull_core.hydro:5404
             a0 = 16
             a1 := r_s0
             invoke ui.scale_px_min1
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l48] = t0
-        // @loc wingull_core.hydro:5361
+        // @loc wingull_core.hydro:5405
             t0 = mem64[stack + frame.l7]
             t1 = mem64[stack + frame.l48]
             t0 -= t1
             t0 = sext32(t0)
             t0 >>>= 1
             mem64[stack + frame.l49] = t0
-        // @loc wingull_core.hydro:5364
+        // @loc wingull_core.hydro:5408
             addr_stack @t0, frame.l11
             t0 += 4
             mem64[stack + frame.e0] = t0
             t0 = 11
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5365
+        // @loc wingull_core.hydro:5409
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5366
+        // @loc wingull_core.hydro:5410
             t0 = mem32[r_s1 + 100]
             t1 = 1
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5367
+        // @loc wingull_core.hydro:5411
             a0 = mem64[stack + frame.l17]
             a1 = 160
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l50] = t0
-        // @loc wingull_core.hydro:5368
+        // @loc wingull_core.hydro:5412
             t0 = mem32[r_s1 + 100]
             t1 = 16
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5369
+        // @loc wingull_core.hydro:5413
             movi @t0, 1440759872
             mem64[stack + frame.l50] = t0
             else
-        // @loc wingull_core.hydro:5370
+        // @loc wingull_core.hydro:5414
             t0 = mem32[r_s1 + 100]
             t1 = 4
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5371
+        // @loc wingull_core.hydro:5415
             movi @t0, 809021528
             mem64[stack + frame.l50] = t0
             end
             end
-        // @loc wingull_core.hydro:5373
+        // @loc wingull_core.hydro:5417
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -38114,7 +38365,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5374
+        // @loc wingull_core.hydro:5418
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -38131,16 +38382,16 @@ render:
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:5376
-        // @loc wingull_core.hydro:5377
+        // @loc wingull_core.hydro:5420
+        // @loc wingull_core.hydro:5421
             t0 = 0
             mem64[stack + frame.l52] = t0
-        // @loc wingull_core.hydro:5378
+        // @loc wingull_core.hydro:5422
             t0 = mem32[r_s1 + 100]
             t1 = 4
             t0 &= t1
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5379
+        // @loc wingull_core.hydro:5423
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38150,24 +38401,24 @@ render:
             t0 = 43
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5380
+        // @loc wingull_core.hydro:5424
             t0 = mem64[stack + frame.l52]
             t0 += 1
             mem64[stack + frame.l52] = t0
             end
-        // @loc wingull_core.hydro:5382
+        // @loc wingull_core.hydro:5426
             t0 = mem32[r_s1 + 104]
             mem64[stack + frame.l53] = t0
-        // @loc wingull_core.hydro:5383
+        // @loc wingull_core.hydro:5427
             t0 = mem64[stack + frame.l53]
             if t0 >u 100 then
             t0 = 100
             mem64[stack + frame.l53] = t0
             end
-        // @loc wingull_core.hydro:5384
+        // @loc wingull_core.hydro:5428
             t0 = mem64[stack + frame.l53]
             if t0 >=u 100 then
-        // @loc wingull_core.hydro:5385
+        // @loc wingull_core.hydro:5429
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38177,7 +38428,7 @@ render:
             t0 = 49
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5386
+        // @loc wingull_core.hydro:5430
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38188,7 +38439,7 @@ render:
             t0 = 48
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5387
+        // @loc wingull_core.hydro:5431
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38199,22 +38450,22 @@ render:
             t0 = 48
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5388
+        // @loc wingull_core.hydro:5432
             t0 = mem64[stack + frame.l52]
             t0 += 3
             mem64[stack + frame.l52] = t0
             else
-        // @loc wingull_core.hydro:5389
+        // @loc wingull_core.hydro:5433
             t0 = mem64[stack + frame.l53]
             if t0 >=u 10 then
-        // @loc wingull_core.hydro:5390
+        // @loc wingull_core.hydro:5434
             a0 = mem64[stack + frame.l53]
             a1 = 10
             invoke math.divide_unsigned_32
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l54] = t0
-        // @loc wingull_core.hydro:5391
+        // @loc wingull_core.hydro:5435
             t0 = mem64[stack + frame.l53]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l54]
@@ -38226,7 +38477,7 @@ render:
             t0 -= t1
             t0:32 := t0:32
             mem64[stack + frame.l55] = t0
-        // @loc wingull_core.hydro:5392
+        // @loc wingull_core.hydro:5436
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38240,7 +38491,7 @@ render:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5393
+        // @loc wingull_core.hydro:5437
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38255,12 +38506,12 @@ render:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5394
+        // @loc wingull_core.hydro:5438
             t0 = mem64[stack + frame.l52]
             t0 += 2
             mem64[stack + frame.l52] = t0
             else
-        // @loc wingull_core.hydro:5396
+        // @loc wingull_core.hydro:5440
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38274,13 +38525,13 @@ render:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5397
+        // @loc wingull_core.hydro:5441
             t0 = mem64[stack + frame.l52]
             t0 += 1
             mem64[stack + frame.l52] = t0
             end
             end
-        // @loc wingull_core.hydro:5399
+        // @loc wingull_core.hydro:5443
             addr_stack @t0, frame.l51
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l52]
@@ -38290,11 +38541,11 @@ render:
             t0 = 37
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc wingull_core.hydro:5400
+        // @loc wingull_core.hydro:5444
             t0 = mem64[stack + frame.l52]
             t0 += 1
             mem64[stack + frame.l52] = t0
-        // @loc wingull_core.hydro:5401
+        // @loc wingull_core.hydro:5445
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -38303,7 +38554,7 @@ render:
             t0 |= t1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5402
+        // @loc wingull_core.hydro:5446
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
@@ -38325,20 +38576,20 @@ render:
             end
             invoke ui.draw_text
             end
-        // @loc wingull_core.hydro:5406
+        // @loc wingull_core.hydro:5450
             a0 = mem64[stack + frame.l17]
             a1 = 140
             invoke ui.scale_alpha_color
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l56] = t0
-        // @loc wingull_core.hydro:5407
+        // @loc wingull_core.hydro:5451
             t0 = smem32[r_s1 + 48]
             if t0 == 6 then
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l56] = t0
             end
-        // @loc wingull_core.hydro:5408
+        // @loc wingull_core.hydro:5452
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -38379,7 +38630,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5409
+        // @loc wingull_core.hydro:5453
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -38396,10 +38647,10 @@ render:
             a1 = mem64[stack + frame.e1]
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
-        // @loc wingull_core.hydro:5410
-            addr.near @t0, _hstr_28814
+        // @loc wingull_core.hydro:5454
+            addr.near @t0, _hstr_29074
             mem64[stack + frame.l57] = t0
-        // @loc wingull_core.hydro:5411
+        // @loc wingull_core.hydro:5455
             t0 = mem32[r_s1 + 76]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -38407,10 +38658,10 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_28825
+            addr.near @t0, _hstr_29085
             mem64[stack + frame.l57] = t0
             else
-        // @loc wingull_core.hydro:5412
+        // @loc wingull_core.hydro:5456
             t0 = mem32[r_s1 + 76]
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -38418,10 +38669,10 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_28836
+            addr.near @t0, _hstr_29096
             mem64[stack + frame.l57] = t0
             else
-        // @loc wingull_core.hydro:5413
+        // @loc wingull_core.hydro:5457
             t0 = mem32[r_s1 + 76]
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -38429,10 +38680,10 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_28847
+            addr.near @t0, _hstr_29107
             mem64[stack + frame.l57] = t0
             else
-        // @loc wingull_core.hydro:5414
+        // @loc wingull_core.hydro:5458
             t0 = mem32[r_s1 + 76]
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -38440,10 +38691,10 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_28858
+            addr.near @t0, _hstr_29118
             mem64[stack + frame.l57] = t0
             else
-        // @loc wingull_core.hydro:5415
+        // @loc wingull_core.hydro:5459
             t0 = mem32[r_s1 + 76]
             mem64[stack + frame.e0] = t0
             t0 = 5
@@ -38451,10 +38702,10 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_28869
+            addr.near @t0, _hstr_29129
             mem64[stack + frame.l57] = t0
             else
-        // @loc wingull_core.hydro:5416
+        // @loc wingull_core.hydro:5460
             t0 = mem32[r_s1 + 76]
             mem64[stack + frame.e0] = t0
             t0 = 6
@@ -38462,7 +38713,7 @@ render:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-            addr.near @t0, _hstr_28880
+            addr.near @t0, _hstr_29140
             mem64[stack + frame.l57] = t0
             end
             end
@@ -38470,14 +38721,14 @@ render:
             end
             end
             end
-        // @loc wingull_core.hydro:5418
+        // @loc wingull_core.hydro:5462
             addr_stack @t0, frame.l11
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5419
+        // @loc wingull_core.hydro:5463
             addr_stack @t0, frame.l11
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -38486,7 +38737,7 @@ render:
             t0 |= t1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc wingull_core.hydro:5420
+        // @loc wingull_core.hydro:5464
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
@@ -38502,7 +38753,7 @@ render:
                 mov x4, @t0
             end
             invoke ui.draw_text
-        // @loc wingull_core.hydro:5423
+        // @loc wingull_core.hydro:5467
             t0 = mem32[r_s1 + 32]
             t1 = 10
             if t0 == t1 then
@@ -38511,7 +38762,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l58] = t0
-        // @loc wingull_core.hydro:5424
+        // @loc wingull_core.hydro:5468
             t0 = mem64[stack + frame.l58]
             if t0 ~= 0 then
                 goto .L662
@@ -38521,16 +38772,16 @@ render:
                 goto .L661
             end
             .L662:
-        // @loc wingull_core.hydro:5425
+        // @loc wingull_core.hydro:5469
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l59] = t0
-        // @loc wingull_core.hydro:5426
+        // @loc wingull_core.hydro:5470
             t0 = mem64[stack + frame.l58]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l59] = t0
             end
-        // @loc wingull_core.hydro:5427
+        // @loc wingull_core.hydro:5471
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -38571,7 +38822,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5428
+        // @loc wingull_core.hydro:5472
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -38589,16 +38840,16 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             .L661:
-        // @loc wingull_core.hydro:5430
+        // @loc wingull_core.hydro:5474
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l60] = t0
-        // @loc wingull_core.hydro:5431
+        // @loc wingull_core.hydro:5475
             t0 = mem64[stack + frame.l58]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l60] = t0
             end
-        // @loc wingull_core.hydro:5432
+        // @loc wingull_core.hydro:5476
             a0 := r_s2
             t0 = mem64[stack + frame.l47]
             t0 -= 30
@@ -38615,7 +38866,7 @@ render:
                 mov x4, @t0
             end
             invoke draw_resources_gauge_icon
-        // @loc wingull_core.hydro:5434
+        // @loc wingull_core.hydro:5478
             t0 = mem32[r_s1 + 32]
             t1 = 3
             if t0 == t1 then
@@ -38624,7 +38875,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l61] = t0
-        // @loc wingull_core.hydro:5435
+        // @loc wingull_core.hydro:5479
             t0 = mem64[stack + frame.l61]
             if t0 ~= 0 then
                 goto .L664
@@ -38634,16 +38885,16 @@ render:
                 goto .L663
             end
             .L664:
-        // @loc wingull_core.hydro:5436
+        // @loc wingull_core.hydro:5480
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l62] = t0
-        // @loc wingull_core.hydro:5437
+        // @loc wingull_core.hydro:5481
             t0 = mem64[stack + frame.l61]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l62] = t0
             end
-        // @loc wingull_core.hydro:5438
+        // @loc wingull_core.hydro:5482
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -38684,7 +38935,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5439
+        // @loc wingull_core.hydro:5483
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -38702,7 +38953,7 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             .L663:
-        // @loc wingull_core.hydro:5441
+        // @loc wingull_core.hydro:5485
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             a0 = mem64[stack + frame.l47]
@@ -38728,23 +38979,23 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5442
+        // @loc wingull_core.hydro:5486
             t0 = mem32[r_s1 + 80]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5443
+        // @loc wingull_core.hydro:5487
             t0 = mem64[stack + frame.l26]
             mem64[stack + frame.l63] = t0
-        // @loc wingull_core.hydro:5444
+        // @loc wingull_core.hydro:5488
             t0 = mem64[stack + frame.l61]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l63] = t0
             end
-        // @loc wingull_core.hydro:5445
+        // @loc wingull_core.hydro:5489
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_29090
+            addr.near @t0, _hstr_29350
             a2 := t0
             a3 = 24
             t0 = mem64[stack + frame.l63]
@@ -38757,20 +39008,20 @@ render:
             end
             invoke ui.draw_icon
             else
-        // @loc wingull_core.hydro:5447
+        // @loc wingull_core.hydro:5491
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l64] = t0
-        // @loc wingull_core.hydro:5448
+        // @loc wingull_core.hydro:5492
             t0 = mem64[stack + frame.l61]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l64] = t0
             end
-        // @loc wingull_core.hydro:5449
+        // @loc wingull_core.hydro:5493
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_29110
+            addr.near @t0, _hstr_29370
             a2 := t0
             a3 = 22
             t0 = mem64[stack + frame.l64]
@@ -38783,7 +39034,7 @@ render:
             end
             invoke ui.draw_icon
             end
-        // @loc wingull_core.hydro:5452
+        // @loc wingull_core.hydro:5496
             t0 = mem32[r_s1 + 32]
             t1 = 4
             if t0 == t1 then
@@ -38792,7 +39043,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l65] = t0
-        // @loc wingull_core.hydro:5453
+        // @loc wingull_core.hydro:5497
             t0 = mem64[stack + frame.l65]
             if t0 ~= 0 then
                 goto .L666
@@ -38802,16 +39053,16 @@ render:
                 goto .L665
             end
             .L666:
-        // @loc wingull_core.hydro:5454
+        // @loc wingull_core.hydro:5498
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l66] = t0
-        // @loc wingull_core.hydro:5455
+        // @loc wingull_core.hydro:5499
             t0 = mem64[stack + frame.l65]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l66] = t0
             end
-        // @loc wingull_core.hydro:5456
+        // @loc wingull_core.hydro:5500
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -38852,7 +39103,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5457
+        // @loc wingull_core.hydro:5501
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -38870,7 +39121,7 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             .L665:
-        // @loc wingull_core.hydro:5459
+        // @loc wingull_core.hydro:5503
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -38899,23 +39150,23 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5460
+        // @loc wingull_core.hydro:5504
             t0 = mem32[r_s1 + 72]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5461
+        // @loc wingull_core.hydro:5505
             t0 = mem64[stack + frame.l26]
             mem64[stack + frame.l67] = t0
-        // @loc wingull_core.hydro:5462
+        // @loc wingull_core.hydro:5506
             t0 = mem64[stack + frame.l65]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l67] = t0
             end
-        // @loc wingull_core.hydro:5463
+        // @loc wingull_core.hydro:5507
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_29215
+            addr.near @t0, _hstr_29475
             a2 := t0
             a3 = 30
             t0 = mem64[stack + frame.l67]
@@ -38928,23 +39179,23 @@ render:
             end
             invoke ui.draw_icon
             else
-        // @loc wingull_core.hydro:5464
+        // @loc wingull_core.hydro:5508
             t0 = mem32[r_s1 + 212]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:5465
+        // @loc wingull_core.hydro:5509
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l68] = t0
-        // @loc wingull_core.hydro:5466
+        // @loc wingull_core.hydro:5510
             t0 = mem64[stack + frame.l65]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l68] = t0
             end
-        // @loc wingull_core.hydro:5467
+        // @loc wingull_core.hydro:5511
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_29239
+            addr.near @t0, _hstr_29499
             a2 := t0
             a3 = 25
             t0 = mem64[stack + frame.l68]
@@ -38957,20 +39208,20 @@ render:
             end
             invoke ui.draw_icon
             else
-        // @loc wingull_core.hydro:5469
+        // @loc wingull_core.hydro:5513
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l69] = t0
-        // @loc wingull_core.hydro:5470
+        // @loc wingull_core.hydro:5514
             t0 = mem64[stack + frame.l65]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l69] = t0
             end
-        // @loc wingull_core.hydro:5471
+        // @loc wingull_core.hydro:5515
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_29259
+            addr.near @t0, _hstr_29519
             a2 := t0
             a3 = 21
             t0 = mem64[stack + frame.l69]
@@ -38984,7 +39235,7 @@ render:
             invoke ui.draw_icon
             end
             end
-        // @loc wingull_core.hydro:5474
+        // @loc wingull_core.hydro:5518
             t0 = mem32[r_s1 + 32]
             t1 = 5
             if t0 == t1 then
@@ -38993,7 +39244,7 @@ render:
                 t0 = 0
             end
             mem64[stack + frame.l70] = t0
-        // @loc wingull_core.hydro:5475
+        // @loc wingull_core.hydro:5519
             t0 = mem64[stack + frame.l70]
             if t0 ~= 0 then
                 goto .L668
@@ -39003,16 +39254,16 @@ render:
                 goto .L667
             end
             .L668:
-        // @loc wingull_core.hydro:5476
+        // @loc wingull_core.hydro:5520
             t0 = mem64[stack + frame.l17]
             mem64[stack + frame.l71] = t0
-        // @loc wingull_core.hydro:5477
+        // @loc wingull_core.hydro:5521
             t0 = mem64[stack + frame.l70]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l27]
             mem64[stack + frame.l71] = t0
             end
-        // @loc wingull_core.hydro:5478
+        // @loc wingull_core.hydro:5522
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -39053,7 +39304,7 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5479
+        // @loc wingull_core.hydro:5523
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             addr_stack @t0, frame.l10
@@ -39071,16 +39322,16 @@ render:
             a2 = mem64[stack + frame.e2]
             invoke ui.fill_box
             .L667:
-        // @loc wingull_core.hydro:5481
+        // @loc wingull_core.hydro:5525
             t0 = mem64[stack + frame.l16]
             mem64[stack + frame.l72] = t0
-        // @loc wingull_core.hydro:5482
+        // @loc wingull_core.hydro:5526
             t0 = mem64[stack + frame.l70]
             if t0 ~= 0 then
             t0 = mem64[stack + frame.l28]
             mem64[stack + frame.l72] = t0
             end
-        // @loc wingull_core.hydro:5483
+        // @loc wingull_core.hydro:5527
             addr_stack @t0, frame.l10
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l47]
@@ -39109,11 +39360,11 @@ render:
             a2 = mem64[stack + frame.e2]
             a3 = mem64[stack + frame.e3]
             invoke ui.set_rect
-        // @loc wingull_core.hydro:5484
+        // @loc wingull_core.hydro:5528
             a0 := r_s4
             addr_stack @t0, frame.l10
             a1 := t0
-            addr.near @t0, _hstr_29360
+            addr.near @t0, _hstr_29620
             a2 := t0
             a3 = 36
             t0 = mem64[stack + frame.l72]
@@ -39125,13 +39376,13 @@ render:
                 mov x4, @t0
             end
             invoke ui.draw_icon
-        // @loc wingull_core.hydro:5488
+        // @loc wingull_core.hydro:5532
             t0 = mem32[r_s1 + 32]
             mem64[stack + frame.l73] = t0
-        // @loc wingull_core.hydro:5489
+        // @loc wingull_core.hydro:5533
             t0 = 0
             mem64[stack + frame.l74] = t0
-        // @loc wingull_core.hydro:5490
+        // @loc wingull_core.hydro:5534
             t0 = mem64[stack + frame.l73]
             if t0 ~= 0 then
                 goto .L669
@@ -39140,38 +39391,38 @@ render:
             if t0 == 0 then
                 goto .L669
             end
-        // @loc wingull_core.hydro:5491
+        // @loc wingull_core.hydro:5535
             t0 = mem32[r_s1 + 4408]
             mem64[stack + frame.l73] = t0
-        // @loc wingull_core.hydro:5492
+        // @loc wingull_core.hydro:5536
             t0 = 1
             mem64[stack + frame.l74] = t0
             .L669:
-        // @loc wingull_core.hydro:5495
+        // @loc wingull_core.hydro:5539
             t0 = 0
             mem64[stack + frame.l75] = t0
-        // @loc wingull_core.hydro:5496
+        // @loc wingull_core.hydro:5540
             t0 = mem64[stack + frame.l73]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5497
+        // @loc wingull_core.hydro:5541
             t0 = mem32[r_s1 + 4412]
             a0 := t0
             invoke ui.q16_to_u8
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l76] = t0
-        // @loc wingull_core.hydro:5498
+        // @loc wingull_core.hydro:5542
             t0 = mem64[stack + frame.l76]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:5499
+        // @loc wingull_core.hydro:5543
             t0 = 1
             mem64[stack + frame.l75] = t0
-        // @loc wingull_core.hydro:5500
+        // @loc wingull_core.hydro:5544
             t0 = 6
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l77] = t0
-        // @loc wingull_core.hydro:5501
+        // @loc wingull_core.hydro:5545
             t0 = mem64[stack + frame.l74]
             if t0 ~= 0 then
                 goto .L671
@@ -39186,13 +39437,13 @@ render:
                 goto .L670
             end
             .L671:
-        // @loc wingull_core.hydro:5502
+        // @loc wingull_core.hydro:5546
             t0 = 4
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l77] = t0
             .L670:
-        // @loc wingull_core.hydro:5504
+        // @loc wingull_core.hydro:5548
             a0 = mem64[stack + frame.l77]
             a1 = 0
             t0 = mem32[r_s1 + 4412]
@@ -39201,17 +39452,17 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l78] = t0
-        // @loc wingull_core.hydro:5506
+        // @loc wingull_core.hydro:5550
             t0 = smem32[r_s2 + 28]
             mem64[stack + frame.l79] = t0
-        // @loc wingull_core.hydro:5507
+        // @loc wingull_core.hydro:5551
             t0 = smem32[r_s2 + 28]
             t1 = mem64[stack + frame.l7]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l7]
             mem32[r_s2 + 28] = t0
             end
-        // @loc wingull_core.hydro:5508
+        // @loc wingull_core.hydro:5552
             t0 = mem64[stack + frame.l73]
             match t0
             when 1 goto .L672
@@ -39227,84 +39478,84 @@ render:
             else goto .L682
             end
             .L672:
-        // @loc wingull_core.hydro:5509
+        // @loc wingull_core.hydro:5553
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_launcher_card
             goto .L682
             .L673:
-        // @loc wingull_core.hydro:5510
+        // @loc wingull_core.hydro:5554
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_omega_card
             goto .L682
             .L674:
-        // @loc wingull_core.hydro:5511
+        // @loc wingull_core.hydro:5555
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_app_menu_card
             goto .L682
             .L675:
-        // @loc wingull_core.hydro:5512
+        // @loc wingull_core.hydro:5556
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_about_card
             goto .L682
             .L676:
-        // @loc wingull_core.hydro:5513
+        // @loc wingull_core.hydro:5557
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_calendar_card
             goto .L682
             .L677:
-        // @loc wingull_core.hydro:5514
+        // @loc wingull_core.hydro:5558
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_network_card
             goto .L682
             .L678:
-        // @loc wingull_core.hydro:5515
+        // @loc wingull_core.hydro:5559
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_notif_card
             goto .L682
             .L679:
-        // @loc wingull_core.hydro:5516
+        // @loc wingull_core.hydro:5560
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_quick_card
             goto .L682
             .L680:
-        // @loc wingull_core.hydro:5517
+        // @loc wingull_core.hydro:5561
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_resources_card
             goto .L682
             .L681:
-        // @loc wingull_core.hydro:5518
+        // @loc wingull_core.hydro:5562
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l78]
             invoke render_desktop_menu
             goto .L682
             .L682:
-        // @loc wingull_core.hydro:5520
+        // @loc wingull_core.hydro:5564
             t0 = mem64[stack + frame.l79]
             mem32[r_s2 + 28] = t0
-        // @loc wingull_core.hydro:5522
+        // @loc wingull_core.hydro:5566
             t0 = mem64[stack + frame.l76]
             if t0 <u 255 then
-        // @loc wingull_core.hydro:5523
-        // @loc wingull_core.hydro:5524
+        // @loc wingull_core.hydro:5567
+        // @loc wingull_core.hydro:5568
             a0 := r_s1
             a1 = mem64[stack + frame.l73]
             addr_stack @t0, frame.l80
@@ -39312,7 +39563,7 @@ render:
             invoke popover_bounds_pt
             t0 := r0
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5525
+        // @loc wingull_core.hydro:5569
             addr_stack @t0, frame.l80
             t0 = smem32[t0]
             t0 -= 14
@@ -39323,7 +39574,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l81] = t0
-        // @loc wingull_core.hydro:5526
+        // @loc wingull_core.hydro:5570
             addr_stack @t0, frame.l80
             t0 = smem32[t0 + 4]
             t1 = mem64[stack + frame.l78]
@@ -39337,7 +39588,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l82] = t0
-        // @loc wingull_core.hydro:5527
+        // @loc wingull_core.hydro:5571
             addr_stack @t0, frame.l80
             t0 = smem32[t0]
             mem64[stack + frame.e0] = t0
@@ -39355,7 +39606,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l83] = t0
-        // @loc wingull_core.hydro:5528
+        // @loc wingull_core.hydro:5572
             addr_stack @t0, frame.l80
             t0 = smem32[t0 + 4]
             t1 = mem64[stack + frame.l78]
@@ -39376,34 +39627,34 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l84] = t0
-        // @loc wingull_core.hydro:5529
+        // @loc wingull_core.hydro:5573
             t0 = mem64[stack + frame.l82]
             t1 = mem64[stack + frame.l7]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.l82] = t0
             end
-        // @loc wingull_core.hydro:5530
+        // @loc wingull_core.hydro:5574
             t0 = mem64[stack + frame.l81]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l81] = t0
             end
-        // @loc wingull_core.hydro:5531
+        // @loc wingull_core.hydro:5575
             t0 = mem64[stack + frame.l83]
             t1 = mem64[stack + frame.l5]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l83] = t0
             end
-        // @loc wingull_core.hydro:5532
+        // @loc wingull_core.hydro:5576
             t0 = mem64[stack + frame.l84]
             t1 = mem64[stack + frame.l6]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.l84] = t0
             end
-        // @loc wingull_core.hydro:5533
+        // @loc wingull_core.hydro:5577
             t0 = mem64[stack + frame.l83]
             t1 = mem64[stack + frame.l81]
             if t0 <=s t1 then
@@ -39414,7 +39665,7 @@ render:
             if t0 <=s t1 then
                 goto .L683
             end
-        // @loc wingull_core.hydro:5534
+        // @loc wingull_core.hydro:5578
             a0 := r_s2
             a1 = mem64[stack + frame.l81]
             a2 = mem64[stack + frame.l82]
@@ -39448,28 +39699,28 @@ render:
             end
             end
             else
-        // @loc wingull_core.hydro:5539
+        // @loc wingull_core.hydro:5583
             t0 = mem32[r_s1 + 4396]
             if t0 ~= 0 then
-        // @loc wingull_core.hydro:5540
+        // @loc wingull_core.hydro:5584
             t0 = mem32[r_s1 + 4424]
             a0 := t0
             invoke ui.q16_to_u8
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l85] = t0
-        // @loc wingull_core.hydro:5541
+        // @loc wingull_core.hydro:5585
             t0 = mem64[stack + frame.l85]
             if t0 >u 0 then
-        // @loc wingull_core.hydro:5542
+        // @loc wingull_core.hydro:5586
             t0 = 1
             mem64[stack + frame.l75] = t0
-        // @loc wingull_core.hydro:5543
+        // @loc wingull_core.hydro:5587
             t0 = 8
             t0 = -t0
             t0 = sext32(t0)
             mem64[stack + frame.l86] = t0
-        // @loc wingull_core.hydro:5544
+        // @loc wingull_core.hydro:5588
             t0 = mem32[r_s1 + 4400]
             if t0 ~= 0 then
             t0 = 6
@@ -39477,7 +39728,7 @@ render:
             t0 = sext32(t0)
             mem64[stack + frame.l86] = t0
             end
-        // @loc wingull_core.hydro:5545
+        // @loc wingull_core.hydro:5589
             a0 = mem64[stack + frame.l86]
             a1 = 0
             t0 = mem32[r_s1 + 4424]
@@ -39486,34 +39737,34 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l87] = t0
-        // @loc wingull_core.hydro:5547
+        // @loc wingull_core.hydro:5591
             t0 = smem32[r_s2 + 28]
             mem64[stack + frame.l88] = t0
-        // @loc wingull_core.hydro:5548
+        // @loc wingull_core.hydro:5592
             t0 = smem32[r_s2 + 28]
             t1 = mem64[stack + frame.l7]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l7]
             mem32[r_s2 + 28] = t0
             end
-        // @loc wingull_core.hydro:5549
+        // @loc wingull_core.hydro:5593
             a0 := r_s1
             a1 := r_s4
             a2 = mem64[stack + frame.l87]
             invoke render_toast_card
-        // @loc wingull_core.hydro:5550
+        // @loc wingull_core.hydro:5594
             t0 = mem64[stack + frame.l88]
             mem32[r_s2 + 28] = t0
-        // @loc wingull_core.hydro:5552
+        // @loc wingull_core.hydro:5596
             t0 = mem64[stack + frame.l85]
             if t0 <u 255 then
-        // @loc wingull_core.hydro:5553
+        // @loc wingull_core.hydro:5597
             a0 := r_s1
             invoke toast_card_x
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l89] = t0
-        // @loc wingull_core.hydro:5554
+        // @loc wingull_core.hydro:5598
             t0 = mem64[stack + frame.l89]
             t0 -= 14
             t0 = sext32(t0)
@@ -39523,7 +39774,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l90] = t0
-        // @loc wingull_core.hydro:5555
+        // @loc wingull_core.hydro:5599
             t0 = 34
             t1 = mem64[stack + frame.l87]
             t0 += t1
@@ -39536,7 +39787,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l91] = t0
-        // @loc wingull_core.hydro:5556
+        // @loc wingull_core.hydro:5600
             t0 = mem64[stack + frame.l89]
             t0 += 300
             t0 = sext32(t0)
@@ -39548,7 +39799,7 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l92] = t0
-        // @loc wingull_core.hydro:5557
+        // @loc wingull_core.hydro:5601
             t0 = 34
             t1 = mem64[stack + frame.l87]
             t0 += t1
@@ -39563,34 +39814,34 @@ render:
             t0 := r0
             t0 = sext32(t0)
             mem64[stack + frame.l93] = t0
-        // @loc wingull_core.hydro:5558
+        // @loc wingull_core.hydro:5602
             t0 = mem64[stack + frame.l91]
             t1 = mem64[stack + frame.l7]
             if t0 <s t1 then
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.l91] = t0
             end
-        // @loc wingull_core.hydro:5559
+        // @loc wingull_core.hydro:5603
             t0 = mem64[stack + frame.l90]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l90] = t0
             end
-        // @loc wingull_core.hydro:5560
+        // @loc wingull_core.hydro:5604
             t0 = mem64[stack + frame.l92]
             t1 = mem64[stack + frame.l5]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.l92] = t0
             end
-        // @loc wingull_core.hydro:5561
+        // @loc wingull_core.hydro:5605
             t0 = mem64[stack + frame.l93]
             t1 = mem64[stack + frame.l6]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.l93] = t0
             end
-        // @loc wingull_core.hydro:5562
+        // @loc wingull_core.hydro:5606
             t0 = mem64[stack + frame.l92]
             t1 = mem64[stack + frame.l90]
             if t0 <=s t1 then
@@ -39601,7 +39852,7 @@ render:
             if t0 <=s t1 then
                 goto .L684
             end
-        // @loc wingull_core.hydro:5563
+        // @loc wingull_core.hydro:5607
             a0 := r_s2
             a1 = mem64[stack + frame.l90]
             a2 = mem64[stack + frame.l91]
@@ -39635,20 +39886,20 @@ render:
             end
             end
             end
-        // @loc wingull_core.hydro:5570
+        // @loc wingull_core.hydro:5614
             t0 = mem64[stack + frame.l7]
             mem64[stack + frame.l94] = t0
-        // @loc wingull_core.hydro:5571
+        // @loc wingull_core.hydro:5615
             t0 = mem64[stack + frame.l94]
             t1 = mem64[stack + frame.l6]
             if t0 >s t1 then
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.l94] = t0
             end
-        // @loc wingull_core.hydro:5572
+        // @loc wingull_core.hydro:5616
             t0 = mem64[stack + frame.l94]
             if t0 >s 0 then
-        // @loc wingull_core.hydro:5573
+        // @loc wingull_core.hydro:5617
             a0 = mem64[stack + frame.l9]
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e0] = t0
@@ -39659,7 +39910,7 @@ render:
             a1 := t0
             invoke blit.premul_buffer
             end
-        // @loc wingull_core.hydro:5575
+        // @loc wingull_core.hydro:5619
             t0 = mem64[stack + frame.l75]
             if t0 == 0 then
                 goto .L685
@@ -39669,7 +39920,7 @@ render:
             if t0 <=s t1 then
                 goto .L685
             end
-        // @loc wingull_core.hydro:5576
+        // @loc wingull_core.hydro:5620
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l94]
@@ -39677,7 +39928,7 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l95] = t0
-        // @loc wingull_core.hydro:5577
+        // @loc wingull_core.hydro:5621
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l6]
@@ -39688,7 +39939,7 @@ render:
             t0 = mem64[stack + frame.e0]
             t0 *= t1
             mem64[stack + frame.l96] = t0
-        // @loc wingull_core.hydro:5578
+        // @loc wingull_core.hydro:5622
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l95]
@@ -39809,247 +40060,247 @@ _hstr_3013:
     byte "Dec", 0
 _hstr_6458:
     byte "dialog-information", 0
-_hstr_9744:
+_hstr_9772:
     byte "/Applications/Settings.app", 0
-_hstr_9800:
+_hstr_9828:
     byte "/Applications/Monitor.app", 0
-_hstr_10970:
+_hstr_10998:
     byte "/Applications/Settings.app", 0
-_hstr_10976:
+_hstr_11004:
     byte "/Applications/Settings.app", 0
-_hstr_11259:
+_hstr_11287:
     byte "/Applications/Settings.app", 0
-_hstr_12818:
+_hstr_12846:
     byte "/Applications/Settings.app", 0
-_hstr_13021:
+_hstr_13049:
     byte "/Applications/Settings.app", 0
-_hstr_13027:
+_hstr_13055:
     byte "/Applications/Settings.app", 0
-_hstr_13040:
+_hstr_13068:
     byte "/Applications/Monitor.app", 0
-_hstr_13046:
+_hstr_13074:
     byte "/Applications/Monitor.app", 0
-_hstr_13190:
+_hstr_13218:
     byte "/Applications/Terminal.app", 0
-_hstr_13202:
+_hstr_13230:
     byte "/Applications/Files.app", 0
-_hstr_15958:
+_hstr_16034:
     byte "view-grid-symbolic", 0
-_hstr_15998:
+_hstr_16074:
     byte "view-list-symbolic", 0
-_hstr_16166:
+_hstr_16242:
     byte "edit-find-symbolic", 0
-_hstr_16432:
+_hstr_16508:
     byte "edit-clear-symbolic", 0
-_hstr_16451:
+_hstr_16527:
     byte "Search Apps", 226, 128, 166, 0
-_hstr_16830:
+_hstr_16906:
     byte "No Applications Installed", 0
-_hstr_16842:
+_hstr_16918:
     byte "No Matching Applications", 0
-_hstr_18017:
+_hstr_18149:
     byte "go-previous-symbolic", 0
-_hstr_18236:
+_hstr_18368:
     byte "go-next-symbolic", 0
-_hstr_18318:
+_hstr_18450:
     byte "Today", 0
-_hstr_18345:
+_hstr_18477:
     byte "SuMoTuWeThFrSa", 0
-_hstr_18981:
+_hstr_19078:
     byte "No Events on This Day", 0
-_hstr_19091:
+_hstr_19188:
     byte "Date & Time Settings", 226, 128, 166, 0
-_hstr_19299:
+_hstr_19452:
     byte "Network", 0
-_hstr_19433:
+_hstr_19586:
     byte "Wired Network", 0
-_hstr_19499:
+_hstr_19652:
     byte "Connected", 0
-_hstr_19511:
+_hstr_19664:
     byte "Disconnected", 0
-_hstr_19645:
+_hstr_19763:
     byte "preferences-system-symbolic", 0
-_hstr_19700:
+_hstr_19818:
     byte "Network Settings", 226, 128, 166, 0
-_hstr_19838:
+_hstr_20012:
     byte "Do Not Disturb", 0
-_hstr_19963:
+_hstr_20102:
     byte "notification-symbolic", 0
-_hstr_20029:
+_hstr_20168:
     byte "No Notifications", 0
-_hstr_20441:
+_hstr_20580:
     byte "Clear All", 0
-_hstr_20869:
+_hstr_21064:
     byte "Dark Style", 0
-_hstr_20953:
+_hstr_21148:
     byte "Accent Color", 0
-_hstr_21237:
+_hstr_21432:
     byte "Display Scale", 0
-_hstr_21287:
+_hstr_21482:
     byte "100%", 0
-_hstr_21293:
+_hstr_21488:
     byte "100%", 0
-_hstr_21305:
+_hstr_21500:
     byte "125%", 0
-_hstr_21322:
+_hstr_21517:
     byte "150%", 0
-_hstr_21338:
-    byte "200%", 0
-_hstr_21470:
-    byte "weather-clear-night-symbolic", 0
 _hstr_21533:
+    byte "200%", 0
+_hstr_21665:
+    byte "weather-clear-night-symbolic", 0
+_hstr_21728:
     byte "Night Light", 0
-_hstr_21617:
+_hstr_21812:
     byte "Text Size", 0
-_hstr_21666:
+_hstr_21861:
     byte "Default", 0
-_hstr_21675:
+_hstr_21870:
     byte "Default", 0
-_hstr_21684:
+_hstr_21879:
     byte "Large", 0
-_hstr_21692:
+_hstr_21887:
     byte "Larger", 0
-_hstr_21944:
+_hstr_22104:
     byte "audio-volume-muted-symbolic", 0
-_hstr_21956:
+_hstr_22116:
     byte "audio-volume-high-symbolic", 0
-_hstr_22036:
+_hstr_22196:
     byte "-", 0
-_hstr_22382:
+_hstr_22542:
     byte "+", 0
-_hstr_22412:
+_hstr_22572:
     byte "/Applications/Settings.app", 0
-_hstr_22515:
+_hstr_22675:
     byte "preferences-desktop-display-symbolic", 0
-_hstr_22568:
+_hstr_22728:
     byte "Display Settings", 226, 128, 166, 0
-_hstr_22813:
+_hstr_22994:
     byte "Change Wallpaper", 226, 128, 166, 0
-_hstr_22827:
+_hstr_23008:
     byte "Display Settings", 226, 128, 166, 0
-_hstr_22841:
+_hstr_23022:
     byte "Open Terminal", 0
-_hstr_22854:
+_hstr_23035:
     byte "Open Files", 0
-_hstr_23299:
+_hstr_23501:
     byte "/Applications/Settings.app", 0
-_hstr_23317:
+_hstr_23519:
     byte "Close Window", 0
-_hstr_23338:
+_hstr_23540:
     byte "Close ", 0
-_hstr_23572:
+_hstr_23774:
     byte "About Ruby", 0
-_hstr_23586:
+_hstr_23788:
     byte "System Settings...", 0
-_hstr_23600:
+_hstr_23802:
     byte "Applications...", 0
-_hstr_23614:
+_hstr_23816:
     byte "Multitasking View", 0
-_hstr_23624:
+_hstr_23826:
     byte "Super+S", 0
-_hstr_23657:
+_hstr_23859:
     byte "Lock Screen", 0
-_hstr_23667:
+_hstr_23869:
     byte "Super+L", 0
-_hstr_23681:
+_hstr_23883:
     byte "Log Out...", 0
-_hstr_23695:
+_hstr_23897:
     byte "Restart...", 0
-_hstr_23708:
+_hstr_23910:
     byte "Shut Down...", 0
-_hstr_24836:
+_hstr_25075:
     byte "Ruby OS", 0
-_hstr_24895:
+_hstr_25134:
     byte "Emerald Desktop & Porygon Compositor", 0
-_hstr_24938:
+_hstr_25177:
     byte "Bare-Metal Capability OS (Kyogre + Hydro)", 0
-_hstr_25028:
+_hstr_25267:
     byte "Close", 0
-_hstr_25402:
+_hstr_25689:
     byte "System Resources", 0
-_hstr_25418:
+_hstr_25705:
     byte "Up ", 0
-_hstr_25466:
+_hstr_25753:
     byte "d ", 0
-_hstr_25492:
+_hstr_25779:
     byte "h", 0
-_hstr_25540:
+_hstr_25827:
     byte "h ", 0
-_hstr_25566:
+_hstr_25853:
     byte "m", 0
-_hstr_25607:
+_hstr_25894:
     byte "m ", 0
-_hstr_25633:
+_hstr_25920:
     byte "s", 0
-_hstr_25817:
+_hstr_26104:
     byte "CPU", 0
-_hstr_25857:
+_hstr_26144:
     byte " Core", 0
-_hstr_25870:
+_hstr_26157:
     byte " Cores", 0
-_hstr_25963:
+_hstr_26250:
     byte "%", 0
-_hstr_25984:
+_hstr_26271:
     byte "--%", 0
-_hstr_26346:
+_hstr_26633:
     byte "C", 0
-_hstr_26574:
+_hstr_26861:
     byte "%", 0
-_hstr_26587:
+_hstr_26874:
     byte "--", 0
-_hstr_26731:
+_hstr_27018:
     byte "Memory", 0
-_hstr_26756:
+_hstr_27043:
     byte " / ", 0
-_hstr_26781:
+_hstr_27068:
     byte " MiB (", 0
-_hstr_26806:
+_hstr_27093:
     byte "%)", 0
-_hstr_27008:
+_hstr_27295:
     byte "Processes: ", 0
-_hstr_27033:
+_hstr_27320:
     byte "  Threads: ", 0
-_hstr_27058:
+_hstr_27345:
     byte " (", 0
-_hstr_27083:
+_hstr_27370:
     byte " running)", 0
-_hstr_27202:
+_hstr_27489:
     byte "Top Processes", 0
-_hstr_27266:
+_hstr_27553:
     byte "Sampling", 226, 128, 166, 0
-_hstr_27389:
+_hstr_27676:
     byte "%  ", 0
-_hstr_27418:
+_hstr_27705:
     byte " MiB", 0
-_hstr_27542:
+_hstr_27794:
     byte "/Applications/Monitor.app", 0
-_hstr_27644:
+_hstr_27896:
     byte "Open System Monitor", 226, 128, 166, 0
-_hstr_28814:
+_hstr_29074:
     byte "US", 0
-_hstr_28825:
+_hstr_29085:
     byte "UK", 0
-_hstr_28836:
+_hstr_29096:
     byte "DE", 0
-_hstr_28847:
+_hstr_29107:
     byte "FR", 0
-_hstr_28858:
+_hstr_29118:
     byte "ES", 0
-_hstr_28869:
+_hstr_29129:
     byte "DV", 0
-_hstr_28880:
+_hstr_29140:
     byte "CM", 0
-_hstr_29090:
+_hstr_29350:
     byte "network-offline-symbolic", 0
-_hstr_29110:
+_hstr_29370:
     byte "network-wired-symbolic", 0
-_hstr_29215:
+_hstr_29475:
     byte "notification-disabled-symbolic", 0
-_hstr_29239:
+_hstr_29499:
     byte "notification-new-symbolic", 0
-_hstr_29259:
+_hstr_29519:
     byte "notification-symbolic", 0
-_hstr_29360:
+_hstr_29620:
     byte "preferences-desktop-display-symbolic", 0
 end
 // @hydro-provenance v1
@@ -40060,16 +40311,16 @@ end
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=bfd57f746ff817d73b68625c40df520f5c29768529f9caa004927feb341d3e0f
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=49ebcbf1fed19a800864cdc8aadf6f779389a5c708e7f4dbdee9bc29836a2477
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=1e5424acdb4ccadf91e0ad1451fa78e6740c9f236ba97244d2d2f5c1f2d3a41a
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=06ec7e96295bd105b5487da9c46f256827eb9d55b546c13355992a3e30bdf0a3
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=cc5713cf6d4b225bf7f7eddb27fe76dc5ab2d9b125d0d554b1438cbaab848911
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-input kind=asm path=user/lib/gfx/motion.asm ver=0.0.0 blake3=53509cf421746ace410e17a41fa2b452b9f24dd21963e1bc7a0b4ab565e3d53d
-// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=6d2ddb29e65392f11051fee99421c4124b71343eddb5b977f23e89b836a0aa2b
+// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=37a7a6f53426cab11dc4ceef7db71af17e3ccb9a142aeb039b6cd1c749dd126e
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
 // @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
 // @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7
-// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=65d7959b48d3b3a38f728a208dad24fa090ff739186628c6f4b01fc4dbe90a6a
+// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=a3987159514df973f15fda5df7635ca02e9d2c19b5f9e5382b9395356c5356a5
 // @hydro-provenance-end

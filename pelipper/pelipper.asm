@@ -165,6 +165,7 @@ region bss, write, nobits, align=16
     open_req:     reserve u8[proto.OpenRequest.SIZE]
     sub_req:      reserve u8[proto.BlurSubrectRequest.SIZE]
     last_sub_req: reserve u8[proto.BlurSubrectRequest.SIZE]
+    last_blur_aux: reserve u32
     rx_buf:       reserve u8[ipc.CHAN_MAX_MSG_BYTES]
     rx_handle:    reserve u64
     pins_tx_buf:  reserve u8[proto.DockPinsHeader.SIZE + 2048]
@@ -242,8 +243,12 @@ region text, exec, align=16
                     addr @t0, open_req
                 end
                 mem32[t0 + proto.OpenRequest.surface_flags] = t1:32
-                movi @t1, 14 | (410 << 8)
-                mem32[t0 + proto.Header.aux] = t1:32
+                addr @a0, dstate
+                invoke core.dock_blur_aux
+                addr @t0, open_req
+                mem32[t0 + proto.Header.aux] = r0:32
+                addr @t1, last_blur_aux
+                mem32[t1] = r0:32
 
                 // Copy "Pelipper" (8 bytes)
                 t1 = 8
@@ -557,6 +562,11 @@ region text, exec, align=16
                 if a0:32 ~= a1:32 then
                     a2 = 1
                 end
+                a0:32 = mem32[t0 + proto.BlurSubrectRequest.sigma_pt]
+                a1:32 = mem32[t1 + proto.BlurSubrectRequest.sigma_pt]
+                if a0:32 ~= a1:32 then
+                    a2 = 1
+                end
                 if a2 ~= 0 then
                     a0 := t1
                     a1 := t0
@@ -819,6 +829,18 @@ region text, exec, align=16
                                         invoke send_dock_open
                                     end
                                 end
+                            end
+
+                            // Re-sync MSG_OPEN vibrancy aux whenever Light <-> Dark theme flips
+                            addr @a0, dstate
+                            invoke core.dock_blur_aux
+                            addr @t0, last_blur_aux
+                            t1:32 = mem32[t0]
+                            if r0:32 ~= t1:32 then
+                                addr @t0, dstate
+                                a0:32 = mem32[t0 + core.DockState.width_pt]
+                                a1:32 = mem32[t0 + core.DockState.height_pt]
+                                invoke send_dock_open
                             end
                         end
                     end

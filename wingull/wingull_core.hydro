@@ -1980,6 +1980,14 @@ region text
         return x >= br.x and x < (br.x + br.w) and y >= br.y and y < (br.y + br.h)
     end
 
+    export function bar_blur_aux(st: *const PanelState): u32
+        local bri_q8: u32 = 276
+        if st.appear.theme == (color.THEME_DARK as u32) then
+            bri_q8 = 200
+        end
+        return 22 | (486 << 8) | (bri_q8 << 20)
+    end
+
     export function active_popover_blur_rect(st: *const PanelState, out_req: *proto.BlurSubrectRequest)
         out_req.x_pt = 0
         out_req.y_pt = 0
@@ -2021,7 +2029,7 @@ region text
                 out_req.w_pt = br.w as u32
                 out_req.h_pt = h_pt as u32
                 out_req.radius_pt = blur_rad
-                out_req.sigma_pt = 14 | (410 << 8)
+                out_req.sigma_pt = bar_blur_aux(st)
             end
         elseif st.toast_active ~= 0 and st.notif_count > 0 then
             if ui.q16_to_u8(st.toast_anim_q16) == 0 then return end
@@ -2041,7 +2049,7 @@ region text
                 out_req.w_pt = TOAST_W as u32
                 out_req.h_pt = h_pt as u32
                 out_req.radius_pt = 8
-                out_req.sigma_pt = 14 | (410 << 8)
+                out_req.sigma_pt = bar_blur_aux(st)
             end
         end
     end
@@ -3614,6 +3622,11 @@ region text
 
         draw_popover_card(st, env, LAUNCHER_X, ly0, pack_wh(LAUNCHER_W, LAUNCHER_H), 56)
 
+        local card_r: ui.Rect = { x = ui.scale_px(LAUNCHER_X, q), y = ui.scale_px(ly0, q), w = ui.scale_px_min1(LAUNCHER_W, q), h = ui.scale_px_min1(LAUNCHER_H, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
+
         // Top row: Grid | Category segmented ModeButtons
         local vx: i32 = LAUNCHER_X + 14
         local vy: i32 = ly0 + 12
@@ -3897,6 +3910,7 @@ region text
                 end
             end
         end
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     // ========================================================================
@@ -3917,6 +3931,11 @@ region text
         local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         draw_popover_card(st, env, cx, cy0, pack_wh(CAL_W, CAL_H), st.width_pt >> 1)
+
+        local card_r: ui.Rect = { x = ui.scale_px(cx, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(CAL_W, q), h = ui.scale_px_min1(CAL_H, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
 
         // Header: < | Month Year | > | Today
         if st.hover_zone == ZONE_CAL_PREV then
@@ -4033,8 +4052,6 @@ region text
         end
 
         // Calm "No Events on This Day" divider row
-        local card_r: ui.Rect = { x = ui.scale_px(cx, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(CAL_W, q), h = ui.scale_px_min1(CAL_H, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(cy0 + 256, q), q, pal.divider)
         ts.face = font.FACE_SANS_REGULAR as u32
         ts.size_pt = 12
@@ -4057,6 +4074,7 @@ region text
         ts.flags = ui.TEXT_CENTER
         ui.set_rect(&r, ui.scale_px(cx + 14, q), foot_y_px, ui.scale_px_min1(CAL_W - 28, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Date & Time Settings…", 23)
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     // ========================================================================
@@ -4077,6 +4095,11 @@ region text
         local ts: ui.TextStyle = { scale_q16 = tq, ..0 }
 
         draw_popover_card(st, env, nx, ny0, pack_wh(NET_W, NET_H), (st.width_pt - 96) + 8)
+
+        local card_r: ui.Rect = { x = ui.scale_px(nx, q), y = ui.scale_px(ny0, q), w = ui.scale_px_min1(NET_W, q), h = ui.scale_px_min1(NET_H, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
 
         // Status dot + "Wired Network" + Connected/Offline switch
         local dot_c: u32 = green500
@@ -4116,8 +4139,6 @@ region text
         end
 
         // Divider + Network Settings…
-        local card_r: ui.Rect = { x = ui.scale_px(nx, q), y = ui.scale_px(ny0, q), w = ui.scale_px_min1(NET_W, q), h = ui.scale_px_min1(NET_H, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(ny0 + 132, q), q, pal.divider)
 
         local foot_y_px: i32 = ui.scale_px(ny0 + 133, q)
@@ -4135,6 +4156,7 @@ region text
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(nx + 38, q), foot_y_px, ui.scale_px_min1(NET_W - 54, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Network Settings…", 19)
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     // ========================================================================
@@ -4155,6 +4177,11 @@ region text
 
         draw_popover_card(st, env, fx, fy0, pack_wh(NOTIF_W, NOTIF_H), (st.width_pt - 96) + 36)
 
+        local card_r: ui.Rect = { x = ui.scale_px(fx, q), y = ui.scale_px(fy0, q), w = ui.scale_px_min1(NOTIF_W, q), h = ui.scale_px_min1(NOTIF_H, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
+
         // Top row: Do Not Disturb switch
         ts.face = font.FACE_SANS_SEMIBOLD as u32
         ts.size_pt = 13
@@ -4164,8 +4191,6 @@ region text
         ui.draw_text(env, &r, &ts, "Do Not Disturb", 14)
         draw_switch(st, env.surface, pack_wh(fx + NOTIF_W - 58, fy0 + 14), st.sw_q16[SW_DND], pal.track_off, accent500)
 
-        local card_r: ui.Rect = { x = ui.scale_px(fx, q), y = ui.scale_px(fy0, q), w = ui.scale_px_min1(NOTIF_W, q), h = ui.scale_px_min1(NOTIF_H, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(fy0 + 48, q), q, pal.divider)
 
         if st.notif_count == 0 then
@@ -4217,6 +4242,7 @@ region text
         if st.notif_count > 0 then ts.fg = pal.fg else ts.fg = pal.fg_muted end
         ui.set_rect(&r, ui.scale_px(fx + 14, q), foot_y_px, ui.scale_px_min1(NOTIF_W - 28, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Clear All", 9)
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     function render_toast_card(st: *const PanelState, env: *const ui.RenderEnv, y_off_pt: i32)
@@ -4278,6 +4304,11 @@ region text
         local qh: i32 = QUICK_H
         if st.audio_present ~= 0 then qh = QUICK_H + 44 end
         draw_popover_card(st, env, qx, qy0, pack_wh(QUICK_W, qh), (st.width_pt - 96) + 64)
+
+        local card_r: ui.Rect = { x = ui.scale_px(qx, q), y = ui.scale_px(qy0, q), w = ui.scale_px_min1(QUICK_W, q), h = ui.scale_px_min1(qh, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
 
         // Row 1: Dark Style toggle (ly 8..44 -> y 40..76)
         ts.face = font.FACE_SANS_SEMIBOLD as u32
@@ -4407,8 +4438,6 @@ region text
         end
 
         // Row 6 (when audio.exe is present): Volume mute toggle + '-' / progress bar / '+' (ly 260..288)
-        local card_r: ui.Rect = { x = ui.scale_px(qx, q), y = ui.scale_px(qy0, q), w = ui.scale_px_min1(QUICK_W, q), h = ui.scale_px_min1(qh, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
         local foot_div_y: i32 = 254
         if st.audio_present ~= 0 then
             draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(qy0 + 254, q), q, pal.divider)
@@ -4510,6 +4539,7 @@ region text
         ts.flags = 0
         ui.set_rect(&r, ui.scale_px(qx + 38, q), foot_y_px, ui.scale_px_min1(QUICK_W - 54, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Display Settings…", 19)
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     // ========================================================================
@@ -4539,6 +4569,8 @@ region text
 
         local card_r: ui.Rect = { x = ui.scale_px(mx, q), y = ui.scale_px(my, q), w = ui.scale_px_min1(DMENU_W, q), h = ui.scale_px_min1(DMENU_H, q) }
         local rad_px: i32 = ui.scale_px_min1(6, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
 
         for idx in 0 ..< (4 as i32) do
             local iy: i32 = my + MENU_PAD_Y + idx * 28
@@ -4564,6 +4596,7 @@ region text
         end
 
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(my + 60, q), q, pal.divider)
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     // ========================================================================
@@ -4627,6 +4660,8 @@ region text
 
         local card_r: ui.Rect = { x = ui.scale_px(OMEGA_X, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(OMEGA_W, q), h = ui.scale_px_min1(OMEGA_H, q) }
         local rad_px: i32 = ui.scale_px_min1(6, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
 
         local row_y: [9]i32
         row_y[0] = 0; row_y[1] = 37; row_y[2] = 65; row_y[3] = 102; row_y[4] = 130
@@ -4698,6 +4733,7 @@ region text
             else        ui.draw_text(env, &r, &ts, "Shut Down...", 12)
             end
         end
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     // ---- macOS-style Global App Menu Dropdown ----
@@ -4745,6 +4781,8 @@ region text
 
         local card_r: ui.Rect = { x = ui.scale_px(br.x, q), y = ui.scale_px(cy0, q), w = ui.scale_px_min1(br.w, q), h = ui.scale_px_min1(br.h, q) }
         local rad_px: i32 = ui.scale_px_min1(6, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
         local cur_y: i32 = cy0 + MENU_PAD_Y
         local max_y: i32 = cy0 + br.h - MENU_PAD_Y
         local lbl_pad_x: i32 = 14
@@ -4791,6 +4829,7 @@ region text
                     ui.set_rect(&r, ui.scale_px(br.x + 14, q), ui.scale_px(cy0, q), ui.scale_px_min1(br.w - 28, q), ui.scale_px_min1(br.h, q))
                     draw_text_right(env, &r, &sc_ts, mv.sc, mv.sc_len as u64)
                 end
+                ui.corner_clip_end(env.surface, &clip_spec)
                 return
             end
         end
@@ -4847,6 +4886,7 @@ region text
                 cur_y += MENU_ROW_H
             end
         end
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     // ---- About Ruby Card (from Ω -> About Ruby) ----
@@ -4954,6 +4994,11 @@ region text
         local buf: [64]u8
 
         draw_popover_card(st, env, rx, ry0, pack_wh(RES_W, RES_H), (st.width_pt - 96) - 22)
+
+        local card_r: ui.Rect = { x = ui.scale_px(rx, q), y = ui.scale_px(ry0, q), w = ui.scale_px_min1(RES_W, q), h = ui.scale_px_min1(RES_H, q) }
+        local rad_px: i32 = ui.scale_px_min1(8, q)
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &card_r, rad_px, &clip_spec)
 
         // 1. Header: "System Resources" bold + right-aligned live uptime
         ts.face = font.FACE_SANS_BOLD as u32
@@ -5189,8 +5234,6 @@ region text
         end
 
         // 5. Footer: Divider + "Open System Monitor…" (disabled if Monitor.app not in catalog)
-        local card_r: ui.Rect = { x = ui.scale_px(rx, q), y = ui.scale_px(ry0, q), w = ui.scale_px_min1(RES_W, q), h = ui.scale_px_min1(RES_H, q) }
-        local rad_px: i32 = ui.scale_px_min1(8, q)
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(ry0 + 318, q), q, pal.divider)
 
         local has_mon: bool = has_catalog_app(st, "/Applications/Monitor.app", 25)
@@ -5205,6 +5248,7 @@ region text
         if has_mon then ts.fg = accent_fg else ts.fg = pal.fg_dim end
         ui.set_rect(&r, ui.scale_px(rx + 14, q), foot_y_px, ui.scale_px_min1(RES_W - 28, q), foot_h_px)
         ui.draw_text(env, &r, &ts, "Open System Monitor…", 22)
+        ui.corner_clip_end(env.surface, &clip_spec)
     end
 
     export function render(st: *const PanelState, env: *const ui.RenderEnv)
@@ -5246,7 +5290,7 @@ region text
             local t_q16: u32  = solid_t * 257
             if solid_t >= 255 then t_q16 = 65536 end
 
-            local glass_top: u32    = color.lerp_linear_rgb(0xC6F4F5F8, 0xB424262C, dark_t)
+            local glass_top: u32    = color.lerp_linear_rgb(0x7EF4F5F8, 0x941E2026, dark_t)
             local glass_bot: u32    = glass_top
             local glass_border: u32 = color.lerp_linear_rgb(0x24000000, 0x70000000, dark_t)
             local glass_fg: u32     = color.lerp_linear_rgb(0xFF1E1F22, 0xFFF2F3F5, dark_t)
