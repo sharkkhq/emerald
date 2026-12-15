@@ -3509,53 +3509,18 @@ region text
         return lerp_theme_color(st, 0xC8C6262E, 0xB8C6262E)
     end
 
-    // Edge-to-edge full-bleed panel hover strip on borderless glass (corner-clipped by active corner_clip_begin).
+    // Edge-to-edge full-bleed panel hover strip on borderless glass.
+    // Analytic corner masking is applied seamlessly to the exact outer rad_px by corner_clip_begin/end.
     function draw_panel_row_hover(s: *blit.BlitSurface, card_r: *const ui.Rect, rad_px: i32, row_y_px: i32, row_h_px: i32, fill_c: u32)
         if card_r.w <= 0 or row_h_px <= 0 then return end
-        local rx: i32 = card_r.x
-        local rw: i32 = card_r.w
-        local min_y: i32 = card_r.y
-        local max_y: i32 = card_r.y + card_r.h
         local ry: i32 = row_y_px
         local ry1: i32 = row_y_px + row_h_px
-        if ry < min_y then ry = min_y end
-        if ry1 > max_y then ry1 = max_y end
+        if ry < card_r.y then ry = card_r.y end
+        if ry1 > (card_r.y + card_r.h) then ry1 = card_r.y + card_r.h end
         local rh: i32 = ry1 - ry
         if rh <= 0 then return end
-
-        local top_r: i32 = 0
-        local bot_r: i32 = 0
-        if rad_px > 0 then
-            if ry <= (card_r.y + 2) then
-                top_r = rad_px
-            end
-            if (ry + rh) >= (card_r.y + card_r.h - 2) then
-                bot_r = rad_px
-            end
-        end
-
-        if top_r > 0 or bot_r > 0 then
-            local spec: surf.CornerBoxSpec = {
-                x = rx,
-                y = ry,
-                width = rw,
-                height = rh,
-                radius_tl = top_r,
-                radius_tr = top_r,
-                radius_br = bot_r,
-                radius_bl = bot_r,
-                fill_top_argb = fill_c,
-                fill_bottom_argb = fill_c,
-                border_argb = 0,
-                border_width_px = 0,
-                border_sides_mask = 0,
-                inner_highlight_argb = 0
-            }
-            surf.draw_bordered_box_ex(s, &spec)
-        else
-            local r: ui.Rect = { x = rx, y = ry, w = rw, h = rh }
-            ui.fill_box(s, &r, 0, fill_c)
-        end
+        local r: ui.Rect = { x = card_r.x, y = ry, w = card_r.w, h = rh }
+        ui.fill_box(s, &r, 0, fill_c)
     end
 
     // Edge-to-edge stained-glass menu hover tint: replaces neutral glass pixels directly with translucent
@@ -3815,7 +3780,7 @@ region text
             ui.fill_box(env.surface, &r, 0, pal.divider)
 
             local searching: bool = (st.search_len > 0)
-            local cat_strip_x: i32 = card_x_px + 1
+            local cat_strip_x: i32 = card_x_px
             local cat_strip_w: i32 = div_x_px - cat_strip_x
             if cat_strip_w < 1 then cat_strip_w = 1 end
             for ci in 0 ..< CAT_COUNT do
@@ -3823,8 +3788,7 @@ region text
                 local c_act: bool = (not searching) and (st.launcher_cat == ci)
                 local c_hov: bool = (not searching) and (st.hover_zone == (ZONE_CAT_BASE + (ci as i32)))
                 if c_act then
-                    ui.set_rect(&r, cat_strip_x, ui.scale_px(cy, q), cat_strip_w, ui.scale_px_min1(30, q))
-                    ui.fill_box(env.surface, &r, 0, accent500)
+                    ui.replace_rect_argb(env.surface, cat_strip_x, ui.scale_px(cy, q), cat_strip_w, ui.scale_px_min1(30, q), glass_accent_tint(st, accent500))
                 elseif c_hov then
                     ui.set_rect(&r, cat_strip_x, ui.scale_px(cy, q), cat_strip_w, ui.scale_px_min1(30, q))
                     ui.fill_box(env.surface, &r, 0, pal.hover_bg)
@@ -4089,7 +4053,7 @@ region text
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(cy0 + 292, q), q, pal.divider)
 
         local foot_y_px: i32 = ui.scale_px(cy0 + 293, q)
-        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
+        local foot_h_px: i32 = (card_r.y + card_r.h) - foot_y_px
         if st.hover_zone == ZONE_CAL_SETTINGS then
             draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
@@ -4167,7 +4131,7 @@ region text
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(ny0 + 132, q), q, pal.divider)
 
         local foot_y_px: i32 = ui.scale_px(ny0 + 133, q)
-        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
+        local foot_h_px: i32 = (card_r.y + card_r.h) - foot_y_px
         if st.hover_zone == ZONE_NET_SETTINGS then
             draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
@@ -4257,7 +4221,7 @@ region text
         draw_panel_divider(env.surface, card_r.x, card_r.w, ui.scale_px(fy0 + 224, q), q, pal.divider)
 
         local foot_y_px: i32 = ui.scale_px(fy0 + 225, q)
-        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
+        local foot_h_px: i32 = (card_r.y + card_r.h) - foot_y_px
         if st.notif_count > 0 and st.hover_zone == ZONE_NOTIF_CLEAR then
             draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
@@ -4544,7 +4508,7 @@ region text
 
         local has_settings: bool = has_catalog_app(st, "/Applications/Settings.app", 26)
         local foot_y_px: i32 = ui.scale_px(qy0 + foot_div_y + 1, q)
-        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
+        local foot_h_px: i32 = (card_r.y + card_r.h) - foot_y_px
         if has_settings and st.hover_zone == ZONE_QUICK_SETTINGS then
             draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end
@@ -4606,7 +4570,13 @@ region text
                 row_h_px = (card_r.y + card_r.h) - row_y_px
             end
             if st.hover_zone == (ZONE_DMENU_BASE + idx) then
-                draw_glass_tint_row(env.surface, &card_r, row_y_px, row_h_px, glass_accent_tint(st, accent500))
+                local hy: i32 = row_y_px
+                local hh: i32 = row_h_px
+                if idx == 0 then
+                    hh += hy - card_r.y
+                    hy = card_r.y
+                end
+                draw_glass_tint_row(env.surface, &card_r, hy, hh, glass_accent_tint(st, accent500))
                 ts.fg = on_acc
             else
                 ts.fg = pal.fg
@@ -5273,7 +5243,7 @@ region text
 
         local has_mon: bool = has_catalog_app(st, "/Applications/Monitor.app", 25)
         local foot_y_px: i32 = ui.scale_px(ry0 + 319, q)
-        local foot_h_px: i32 = (card_r.y + card_r.h - 1) - foot_y_px
+        local foot_h_px: i32 = (card_r.y + card_r.h) - foot_y_px
         if has_mon and st.hover_zone == ZONE_RES_MONITOR then
             draw_panel_row_hover(env.surface, &card_r, rad_px, foot_y_px, foot_h_px, pal.hover_bg)
         end

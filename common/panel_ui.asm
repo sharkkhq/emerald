@@ -3441,14 +3441,10 @@ corner_clip_begin:
             mem64[stack + frame.l2] = t0
             r_s0 := a3
         // @loc panel_ui.hydro:560
-            r_s1 = 0
+            r_s1 = mem64[stack + frame.l2]
         // @loc panel_ui.hydro:561
-            t0 = mem64[stack + frame.l2]
-            if t0 >s 1 then
-            t0 = mem64[stack + frame.l2]
-            t0 -= 1
-            t0 = sext32(t0)
-            r_s1 := t0
+            if r_s1 <s 0 then
+            r_s1 = 0
             end
         // @loc panel_ui.hydro:562
             if r_s1 >s 24 then
@@ -3456,13 +3452,9 @@ corner_clip_begin:
             end
         // @loc panel_ui.hydro:563
             t0 = smem32[r_s2 + 8]
-            t0 -= 2
-            t0 = sext32(t0)
             r_s3 := t0
         // @loc panel_ui.hydro:564
             t0 = smem32[r_s2 + 12]
-            t0 -= 2
-            t0 = sext32(t0)
             r_s4 := t0
         // @loc panel_ui.hydro:565
             if r_s3 <s 0 then
@@ -3484,13 +3476,9 @@ corner_clip_begin:
             end
         // @loc panel_ui.hydro:571
             t0 = smem32[r_s2]
-            t0 += 1
-            t0 = sext32(t0)
             mem32[r_s0] = t0
         // @loc panel_ui.hydro:572
             t0 = smem32[r_s2 + 4]
-            t0 += 1
-            t0 = sext32(t0)
             mem32[r_s0 + 4] = t0
         // @loc panel_ui.hydro:573
             t0 := r_s3
@@ -8167,7 +8155,7 @@ draw_icon:
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_6045
+            addr.near @t0, _hstr_6035
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l25
@@ -8520,7 +8508,7 @@ draw_icon:
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_6301
+            addr.near @t0, _hstr_6291
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l35
@@ -9044,7 +9032,7 @@ resolve_icon_glow:
             t0 = mem64[stack + frame.l0]
             t0 = mem64[t0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_6679
+            addr.near @t0, _hstr_6669
             a2 := t0
             a3 = 24
             addr_stack @t0, frame.l20
@@ -9375,16 +9363,16 @@ resolve_icon_glow:
 end
 
 region rodata
-_hstr_6045:
+_hstr_6035:
     byte "application-default-icon", 0
-_hstr_6301:
+_hstr_6291:
     byte "application-default-icon", 0
-_hstr_6679:
+_hstr_6669:
     byte "application-default-icon", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=5b55792e7d981aeb1dcf627afd1b40276b07e1957f9e4d5c5a092c2db213c01b
+// @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=84b9a6961eca72245d189ff9d31e2c35c31c02473e1a2d1218d60d56cc10d923
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf

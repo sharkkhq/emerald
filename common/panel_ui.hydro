@@ -557,19 +557,19 @@ region text
     end
 
     export function corner_clip_begin(env: *const RenderEnv, card_r: *const Rect, rad_px: i32, out_spec: *surf.CornerClipSpec)
-        local ir: i32 = 0
-        if rad_px > 1 then ir = rad_px - 1 end
+        local ir: i32 = rad_px
+        if ir < 0 then ir = 0 end
         if ir > 24 then ir = 24 end
-        local iw: i32 = card_r.w - 2
-        local ih: i32 = card_r.h - 2
+        local iw: i32 = card_r.w
+        local ih: i32 = card_r.h
         if iw < 0 then iw = 0 end
         if ih < 0 then ih = 0 end
         local cache: *IconCache = env.icon_cache
         if (cache as u64) == 0 then
             ir = 0
         end
-        out_spec.x = card_r.x + 1
-        out_spec.y = card_r.y + 1
+        out_spec.x = card_r.x
+        out_spec.y = card_r.y
         out_spec.width = iw
         out_spec.height = ih
         out_spec.radius_tl = ir as u32
