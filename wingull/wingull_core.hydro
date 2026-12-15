@@ -3235,28 +3235,28 @@ region text
         if r.w <= 0 or r.h <= 0 then return end
         local lt_top: u32 = 0xFFFBFBFB
         local lt_bot: u32 = 0xFFDADCE0
-        local lt_bd: u32  = 0x78000000
-        local lt_hi: u32  = 0xCCFFFFFF
+        local lt_bd: u32  = 0x62000000
+        local lt_hi: u32  = 0xA6FFFFFF
         local dk_top: u32 = 0xFF454545
         local dk_bot: u32 = 0xFF3B3B3B
         local dk_bd: u32  = 0x8C000000
-        local dk_hi: u32  = 0x14B0B0B0
+        local dk_hi: u32  = 0x12B0B0B0
         if btn_state == 2 then
-            lt_top = 0xFFD8DCE3
-            lt_bot = 0xFFD8DCE3
-            lt_bd  = 0x9E000000
+            lt_top = 0xFFBCBEC5
+            lt_bot = 0xFFBCBEC5
+            lt_bd  = 0x90000000
             lt_hi  = 0
             dk_top = 0xFF292929
             dk_bot = 0xFF292929
-            dk_bd  = 0xA4000000
+            dk_bd  = 0xB8000000
             dk_hi  = 0
         elseif btn_state == 1 then
             lt_top = 0xFFEEEDF0
             lt_bot = 0xFFC8CAD0
-            lt_bd  = 0x9E000000
+            lt_bd  = 0x90000000
             dk_top = 0xFF4F4F4F
-            dk_bot = 0xFF444444
-            dk_bd  = 0xA4000000
+            dk_bot = 0xFF434343
+            dk_bd  = 0xB8000000
         end
         local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local spec: surf.CornerBoxSpec = {
@@ -3386,9 +3386,9 @@ region text
 
         local tx: i32 = ui.scale_px(x_pt, q)
         local ty: i32 = ui.scale_px(y_pt, q)
-        local tw: i32 = ui.scale_px_min1(42, q)
-        local th: i32 = ui.scale_px_min1(22, q)
-        local trad: i32 = ui.scale_px_min1(11, q)
+        local tw: i32 = ui.scale_px_min1(44, q)
+        local th: i32 = ui.scale_px_min1(24, q)
+        local trad: i32 = ui.scale_px_min1(12, q)
         local r: ui.Rect = { x = tx, y = ty, w = tw, h = th }
         local sw_st: ui.RecessedStyle = {
             radius_px = trad,
@@ -3403,8 +3403,8 @@ region text
         local kx1: i32 = ui.scale_px(x_pt + 22, q)
         local kx: i32 = motion.lerp_i32(kx0, kx1, knob_q16)
         local ky: i32 = ui.scale_px(y_pt + 2, q)
-        local ksz: i32 = ui.scale_px_min1(18, q)
-        local krad: i32 = ui.scale_px_min1(9, q)
+        local ksz: i32 = ui.scale_px_min1(20, q)
+        local krad: i32 = ui.scale_px_min1(10, q)
         local ksh: effects.ShadowSpec = {
             x = kx,
             y = ky,
@@ -5013,10 +5013,10 @@ region text
 
         // 3a. Far-Left: Capital Omega (Ω) Primary System Panel Trigger (x = 4..34)
         if st.popover == POPOVER_OMEGA or st.hover_zone == ZONE_BAR_OMEGA then
-            local pill_c: u32 = 0x18B0B0B0
-            if st.popover == POPOVER_OMEGA then pill_c = 0x2CB0B0B0 end
+            local pill_c: u32 = 0x14B0B0B0
+            if st.popover == POPOVER_OMEGA then pill_c = 0x24B0B0B0 end
             ui.set_rect(&r, ui.scale_px(4, q), ui.scale_px(3, q), ui.scale_px_min1(30, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
         local omega_utf8: [2]u8
         omega_utf8[0] = 0xCE; omega_utf8[1] = 0xA9        // U+03A9 'Ω'
@@ -5028,10 +5028,10 @@ region text
 
         // 3b. Apps Grid Icon (3x3 slightly rounded squares) immediately right of Ω (x = 36..66)
         if st.popover == POPOVER_LAUNCHER or st.hover_zone == ZONE_BAR_APPS then
-            local pill_c: u32 = 0x18B0B0B0
-            if st.popover == POPOVER_LAUNCHER then pill_c = 0x2CB0B0B0 end
+            local pill_c: u32 = 0x14B0B0B0
+            if st.popover == POPOVER_LAUNCHER then pill_c = 0x24B0B0B0 end
             ui.set_rect(&r, ui.scale_px(36, q), ui.scale_px(3, q), ui.scale_px_min1(30, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
         draw_apps_grid_icon(s, 45, 7, q, shadow_bit ~= 0)
 
@@ -5043,10 +5043,10 @@ region text
             local is_open: bool = (st.popover == POPOVER_APP_MENU and st.open_menu_idx == (mi as i32))
             local is_hov: bool = (st.hover_zone == (ZONE_BAR_MENU_BASE + (mi as i32)))
             if is_open or is_hov then
-                local pill_c: u32 = 0x18B0B0B0
-                if is_open then pill_c = 0x2CB0B0B0 end
+                local pill_c: u32 = 0x14B0B0B0
+                if is_open then pill_c = 0x24B0B0B0 end
                 ui.set_rect(&r, ui.scale_px(mx, q), ui.scale_px(3, q), ui.scale_px_min1(mw, q), ui.scale_px_min1(22, q))
-                ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+                ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
             end
             local tlen: u32 = 0
             local tfl: u32 = 0
@@ -5068,7 +5068,7 @@ region text
             local pill_c: u32 = 0x14B0B0B0
             if st.popover == POPOVER_CALENDAR then pill_c = 0x24B0B0B0 end
             ui.set_rect(&r, ui.scale_px(cx_pt - 78, q), ui.scale_px(3, q), ui.scale_px_min1(156, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
         ts.flags = shadow_bit | ui.TEXT_CENTER
         ui.set_rect(&r, 0, 0, w_px, bar_h_px)
@@ -5090,7 +5090,7 @@ region text
                 bat_pill_c = 0x3038B058
             end
             ui.set_rect(&r, ui.scale_px(rx_pt - 122, q), ui.scale_px(4, q), ui.scale_px_min1(48, q), ui.scale_px_min1(20, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), bat_pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), bat_pill_c)
 
             local bbuf: [8]u8
             local blen: u64 = 0
@@ -5123,9 +5123,9 @@ region text
 
         // 5a. Subtle 2-letter Keymap Layout Pill (clickable -> cycles live!)
         local km_pill_c: u32 = 0x10B0B0B0
-        if st.hover_zone == ZONE_BAR_KEYMAP then km_pill_c = 0x22B0B0B0 end
+        if st.hover_zone == ZONE_BAR_KEYMAP then km_pill_c = 0x24B0B0B0 end
         ui.set_rect(&r, ui.scale_px(rx_pt - 69, q), ui.scale_px(4, q), ui.scale_px_min1(28, q), ui.scale_px_min1(20, q))
-        ui.fill_box(s, &r, ui.scale_px_min1(5, q), km_pill_c)
+        ui.fill_box(s, &r, ui.scale_px_min1(4, q), km_pill_c)
         local km_lbl: *const u8 = "US"
         if st.keymap_id == (proto.KEYMAP_UK as u32) then km_lbl = "UK"
         elseif st.keymap_id == (proto.KEYMAP_DE as u32) then km_lbl = "DE"
@@ -5142,7 +5142,7 @@ region text
             local pill_c: u32 = 0x14B0B0B0
             if st.popover == POPOVER_RESOURCES then pill_c = 0x24B0B0B0 end
             ui.set_rect(&r, ui.scale_px(rx_pt - 35, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
         draw_resources_gauge_icon(s, rx_pt - 30, 6, q, shadow_bit ~= 0)
 
@@ -5150,7 +5150,7 @@ region text
             local pill_c: u32 = 0x14B0B0B0
             if st.popover == POPOVER_NETWORK then pill_c = 0x24B0B0B0 end
             ui.set_rect(&r, ui.scale_px(rx_pt - 5, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
         if shadow_bit ~= 0 then
             ui.set_rect(&r, ui.scale_px(rx_pt, q), ico_y + sh_dy, ico_sz, ico_sz)
@@ -5171,7 +5171,7 @@ region text
             local pill_c: u32 = 0x14B0B0B0
             if st.popover == POPOVER_NOTIF then pill_c = 0x24B0B0B0 end
             ui.set_rect(&r, ui.scale_px(rx_pt + 23, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
         if shadow_bit ~= 0 then
             ui.set_rect(&r, ui.scale_px(rx_pt + 28, q), ico_y + sh_dy, ico_sz, ico_sz)
@@ -5196,7 +5196,7 @@ region text
             local pill_c: u32 = 0x14B0B0B0
             if st.popover == POPOVER_QUICK then pill_c = 0x24B0B0B0 end
             ui.set_rect(&r, ui.scale_px(rx_pt + 51, q), ui.scale_px(3, q), ui.scale_px_min1(26, q), ui.scale_px_min1(22, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(5, q), pill_c)
+            ui.fill_box(s, &r, ui.scale_px_min1(4, q), pill_c)
         end
         if shadow_bit ~= 0 then
             ui.set_rect(&r, ui.scale_px(rx_pt + 56, q), ico_y + sh_dy, ico_sz, ico_sz)

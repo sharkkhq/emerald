@@ -2267,7 +2267,7 @@ region text
             y = ry,
             width = rw,
             height = rh,
-            corner_radius = ui.scale_px_min1(7, q),
+            corner_radius = ui.scale_px_min1(6, q),
             tier = effects.SHADOW_TIER_POPOVER as u32,
             scale_q16 = q,
             alpha_u8 = alpha_u8,
@@ -2285,7 +2285,7 @@ region text
         }
 
         local card: ui.CardStyle = {
-            radius_px = ui.scale_px_min1(7, q),
+            radius_px = ui.scale_px_min1(6, q),
             fill_top = bg_top_c,
             fill_bottom = bg_bot_c,
             border = bd_c,
