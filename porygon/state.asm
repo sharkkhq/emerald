@@ -590,6 +590,14 @@ contract swap_slot_for_ptr
     stack_net 0
 end
 
+contract blur_sigma_for_ptr
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.arg0, abi.arg1, abi.ret0, abi.ret1, abi.t0, abi.t1, flags
+    stack_max 64
+    stack_net 0
+end
+
 contract init_swap_slot
     inputs    abi.arg0
     outputs   none
@@ -907,6 +915,7 @@ region bss, nobits, align=16
     surface_allow_panel:    reserve u32[MAX_SURFACES]
     surface_menu_len:       reserve u32[MAX_SURFACES]
     surface_menu_gen:       reserve u32[MAX_SURFACES]
+    surface_blur_sigma:     reserve u16[MAX_SURFACES]
     surface_swap:           reserve u8[MAX_SURFACES * SurfaceSwapSlot.SIZE]
     active_menu_tx_buf:     reserve u8[proto.ActiveMenuHeader.SIZE + proto.GLOBAL_MENU_INLINE_MAX]
 end
@@ -1057,6 +1066,30 @@ region text, align=16
                 else
                     a0 := r0
                     invoke swap_slot_ptr
+                end
+            end
+            ret
+        end
+
+    // blur_sigma_for_ptr(slot_ptr) -> u32 (requested CSS backdrop-blur sigma in pt, or 0 for default)
+    align 4
+    blur_sigma_for_ptr:
+        do
+            let a0 @ abi.arg0, a1 @ abi.arg1, r0 @ abi.ret0, t0 @ abi.t0
+            addr @t0, surfaces
+            if a0 <u t0 then
+                r0 = 0
+                ret
+            end
+            a0 -= t0
+            frame save abi.lr, align 16
+                movi @a1, SurfaceSlot.SIZE
+                invoke math.divide_unsigned_64
+                if r0 >=u MAX_SURFACES then
+                    r0 = 0
+                else
+                    addr @t0, surface_blur_sigma
+                    r0 = mem16[t0 + r0 * 2]
                 end
             end
             ret
@@ -2216,10 +2249,13 @@ region text, align=16
                     invoke usys.u_syscall5
                 end
 
-                // Zero entire SurfaceSlot
+                // Zero entire SurfaceSlot & per-surface blur sigma
                 a0 := slotp
                 a1 = SurfaceSlot.SIZE
                 invoke mem.zero
+                t0 = 0
+                addr @a0, surface_blur_sigma
+                mem16[a0 + slot_i * 2] = t0
             .done:
             end
             ret

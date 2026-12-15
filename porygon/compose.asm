@@ -431,7 +431,7 @@ contract blur_rounded_rect
     inputs    abi.arg0, abi.arg1, abi.arg2, abi.arg3, abi.arg4, abi.arg5
     outputs   none
     clobbers  abi.volatile_gp, flags
-    stack_max 512
+    stack_max 2688
     stack_net 0
 end
 
@@ -5385,7 +5385,16 @@ region text, align=16
                 a2 = sext32(a2)
                 a3 = sext32(a3)
                 a4 = sext32(a4)
-                rad:32 := a5:32
+                // a5 packs rad_px | (sigma_pt << 16); sigma_pt == 0 => default 7pt
+                t0 := a5
+                t0 >>= 16
+                t0 &= 0xFFFF
+                if t0 == 0 then
+                    t0 = 7
+                end
+                mem64[stack + frame.blur_r] = t0
+                rad := a5
+                rad &= 0xFFFF
                 if a3 <=s a1 then
                     goto .done
                 end
@@ -5430,13 +5439,13 @@ region text, align=16
                 t0 = mem64[dst_s + blit.BlitSurface.pixels]
                 mem64[stack + frame.pixels] = t0
 
-                // DPI-scaled blur radius: scale_q16_min1(7, scale_q16) clamped to [4..24]
+                // DPI-scaled CSS Gaussian blur sigma: clamp(scale_q16_min1(sigma_pt, scale_q16), 1, 24)
                 addr @t0, pstate.comp
-                a0 = 7
+                a0 = mem64[stack + frame.blur_r]
                 a1:32 = mem32[t0 + pstate.CompositorState.scale_q16]
                 invoke math.scale_q16_min1
-                if r0 <u 4 then
-                    r0 = 4
+                if r0 <u 1 then
+                    r0 = 1
                 elseif r0 >u 24 then
                     r0 = 24
                 end
@@ -5545,7 +5554,7 @@ region text, align=16
                     end
                 end
 
-                // 2. Run 2 passes of separable box blur for smooth Gaussian-like frosted glass
+                // 2. Run W3C CSS backdrop-filter: blur(sigma) 3-pass Gaussian blur in 12-bit linear light
                 a1 = mem64[stack + frame.bx0]
                 a2 = mem64[stack + frame.by0]
                 a3 = mem64[stack + frame.bx1]
@@ -5564,27 +5573,7 @@ region text, align=16
                 a3 := t0                        // stride_px
                 a4 = mem64[stack + frame.blur_r]
                 addr @a5, blur_scratch
-                invoke effects.blur_backdrop_linear
-
-                a1 = mem64[stack + frame.bx0]
-                a2 = mem64[stack + frame.by0]
-                a3 = mem64[stack + frame.bx1]
-                a4 = mem64[stack + frame.by1]
-                a3 -= a1                        // bw
-                a4 -= a2                        // bh
-                t0 = mem64[stack + frame.stride]
-                t1 := a2
-                t1 *= t0
-                t1 += a1
-                t1 <<= 2
-                a0 = mem64[stack + frame.pixels]
-                a0 += t1
-                a1 := a3                        // width
-                a2 := a4                        // height
-                a3 := t0                        // stride_px
-                a4 = mem64[stack + frame.blur_r]
-                addr @a5, blur_scratch
-                invoke effects.blur_backdrop_linear
+                invoke effects.blur_gaussian_css
 
                 // 3. Restore saved unblurred pixels outside the 4 rounded corner arcs
                 if rad >u 0 then
@@ -6278,10 +6267,14 @@ region text, align=16
                     end
                 end
 
-                // 2. Frosted backdrop blur if FLAG_BACKDROP_BLUR set (2-pass DPI-scaled + SDF rounded corner mask)
+                // 2. Frosted backdrop blur if FLAG_BACKDROP_BLUR set (W3C CSS 3-pass Gaussian + SDF rounded corner mask)
                 t0 = mem64[stack + frame.sflags]
                 t0 &= proto.FLAG_BACKDROP_BLUR
                 if t0 ~= 0 then
+                    a0 := slotp
+                    invoke pstate.blur_sigma_for_ptr
+                    mem32[stack + frame.save_clip] = r0:32
+
                     // Default blur region = full surface rect with surface corner radius
                     a1 := px_x
                     a2 := px_y
@@ -6356,6 +6349,10 @@ region text, align=16
                         end
                     end
 
+                    a5 &= 0xFFFF
+                    t0:32 = mem32[stack + frame.save_clip]
+                    t0 <<= 16
+                    a5 |= t0
                     a0 := dst_s
                     invoke blur_rounded_rect
                 end

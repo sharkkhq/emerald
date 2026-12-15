@@ -1616,6 +1616,8 @@ region text, exec, align=16
                                 mem32[t1 + t0] = a1:32
                                 addr @t1, pstate.surface_menu_gen
                                 mem32[t1 + t0] = a1:32
+                                addr @t1, pstate.surface_blur_sigma
+                                mem16[t1 + i * 2] = a1
                                 rxh = 0
                             end
                             break
@@ -1669,6 +1671,8 @@ region text, exec, align=16
                                     mem32[t1 + t0] = a1:32
                                     addr @t1, pstate.surface_menu_gen
                                     mem32[t1 + t0] = a1:32
+                                    addr @t1, pstate.surface_blur_sigma
+                                    mem16[t1 + i * 2] = a1
                                     rxh = 0
                                 end
                                 break
@@ -4418,6 +4422,14 @@ region text, exec, align=16
                     end
                     mem32[slotp + pstate.SurfaceSlot.parent_id] = a2:32
 
+                    // Requested CSS backdrop-blur sigma in pt (header.aux; 0 = default, clamped <= 48)
+                    a2:32 = mem32[a5 + proto.Header.aux]
+                    if a2 >u 48 then
+                        a2 = 48
+                    end
+                    addr @t0, pstate.surface_blur_sigma
+                    mem16[t0 + sidx * 2] = a2
+
                     a2:32 = mem32[a5 + proto.OpenRequest.min_width]
                     if a2 <u 64 then
                         a2 = 120
@@ -6584,6 +6596,8 @@ region text, exec, align=16
                                                 mem32[t1 + t0] = a1:32
                                                 addr @t1, pstate.surface_menu_gen
                                                 mem32[t1 + t0] = a1:32
+                                                addr @t1, pstate.surface_blur_sigma
+                                                mem16[t1 + a4 * 2] = a1
                                                 rxh = 0
                                             end
                                         end
