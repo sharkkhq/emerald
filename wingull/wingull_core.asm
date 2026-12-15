@@ -16893,7 +16893,7 @@ draw_button_pill_lerp:
         // @loc user/emerald/wingull/wingull_core.hydro:3236
             movi @r_s4, 4294967295
         // @loc user/emerald/wingull/wingull_core.hydro:3237
-            movi @t0, 4293717489
+            movi @t0, 4293191920
             mem64[stack + frame.l8] = t0
         // @loc user/emerald/wingull/wingull_core.hydro:3238
             movi @t0, 2013265920
@@ -16942,9 +16942,9 @@ draw_button_pill_lerp:
         // @loc user/emerald/wingull/wingull_core.hydro:3253
             if r_s3 == 1 then
         // @loc user/emerald/wingull/wingull_core.hydro:3254
-            movi @r_s4, 4294178039
+            movi @r_s4, 4294112762
         // @loc user/emerald/wingull/wingull_core.hydro:3255
-            movi @t0, 4292994282
+            movi @t0, 4292336871
             mem64[stack + frame.l8] = t0
         // @loc user/emerald/wingull/wingull_core.hydro:3256
             movi @t0, 2650800128
@@ -38575,7 +38575,7 @@ end
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=1ae2085474e6adaa3b72d65d270acd69e525884ef5a93e2cc4bfb4c55d1a55e0
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=271f7b4b5a1a63f84744a32e724b13bf7cd1560de5e731fc229dac7420fcad34
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=0b80cedf45f40e85377cac9191719ddee929c93b4e176c97115cf2336a57e7d7
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=694aad0ac77694e059264c7f581fdf20ccba297fe5dd5edd6bd9a8055005b85e
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=57da419e327f032877c5e4f2c8d7660c6f3205158df816af51deaaa5ab6426f1
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
@@ -38586,5 +38586,5 @@ end
 // @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
 // @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
 // @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7
-// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=ad02bddaf900782ee16d12ceb8518488a5f3f65c5997e1301649736af2f32b44
+// @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=9127a7c248a524184b2e59aa936036802a02f74f22f780498140c814e00ed404
 // @hydro-provenance-end
