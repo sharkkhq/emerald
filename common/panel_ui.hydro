@@ -314,20 +314,20 @@ region text
             out.hover_bg     = 0x14B0B0B0
             out.shadow_alpha = 96
         else
-            out.bg           = 0xFCFDFEFF
-            out.bg_top       = 0xFCFFFFFF
-            out.bg_bottom    = 0xFCEAEFF6
-            out.border       = 0x82000000
-            out.highlight    = 0xCCFFFFFF
-            out.fg           = 0xFF1E2025
-            out.fg_muted     = 0xFF545861
-            out.fg_dim       = 0xFF8C919C
-            out.divider      = 0x64000000
-            out.pill_bg      = 0xFFE7E9EE
-            out.card_bg      = 0xFFECEEF2
+            out.bg           = 0xFCF4F4F6
+            out.bg_top       = 0xFCF7F7F8
+            out.bg_bottom    = 0xFCE2E4E8
+            out.border       = 0x86000000
+            out.highlight    = 0xE0FFFFFF
+            out.fg           = 0xFF16181D
+            out.fg_muted     = 0xFF4A4E57
+            out.fg_dim       = 0xFF7E838E
+            out.divider      = 0x6A000000
+            out.pill_bg      = 0xFFD9DBE0
+            out.card_bg      = 0xFFE5E6EA
             out.entry_bg     = 0xFFFFFFFF
-            out.entry_border = 0x78000000
-            out.track_off    = 0xFFC5C9D1
+            out.entry_border = 0x7A000000
+            out.track_off    = 0xFFB8BCC4
             out.hover_bg     = 0x3E000000
             out.shadow_alpha = 104
         end
@@ -385,16 +385,16 @@ region text
 
         if is_light ~= 0 then
             if y_bg > 3500 then
-                out.win_bg_top = color.lerp_linear_rgb(bg, ink_dark, 2950)
-                out.win_bg_bot = color.lerp_linear_rgb(bg, ink_dark, 8192)
+                out.win_bg_top = color.lerp_linear_rgb(bg, ink_dark, 1966)
+                out.win_bg_bot = color.lerp_linear_rgb(bg, ink_dark, 6554)
             else
                 out.win_bg_top = color.lerp_linear_rgb(bg, ink_dark, 1311)
                 out.win_bg_bot = color.lerp_linear_rgb(bg, ink_dark, 6554)
             end
             out.side_bg      = color.lerp_linear_rgb(out.win_bg_top, ink_dark, 3604)
             out.side_sep     = color.lerp_linear_rgb(out.side_bg, ink_dark, 10500)
-            out.card_bg_top  = color.lerp_linear_rgb(bg, 0xFFFFFFFF, 57672)
-            out.card_bg_bot  = color.lerp_linear_rgb(bg, 0xFFFFFFFF, 34079)
+            out.card_bg_top  = color.lerp_linear_rgb(bg, 0xFFFFFFFF, 61604)
+            out.card_bg_bot  = color.lerp_linear_rgb(bg, 0xFFFFFFFF, 44564)
             out.card_border  = color.lerp_linear_rgb(out.win_bg_bot, ink_dark, 11796)
             out.card_hi      = 0xB0FFFFFF
             out.seg_bg       = color.lerp_linear_rgb(out.win_bg_top, ink_dark, 5243)
@@ -558,7 +558,7 @@ region text
     export function draw_button_pill_ex(s: *blit.BlitSurface, r: *const Rect, rad: i32, is_dark: bool, state: u32, scale_q16: u32)
         if r.w <= 0 or r.h <= 0 then return end
         local top_c: u32 = 0xFFFFFFFF
-        local bot_c: u32 = 0xFFE4E8F0
+        local bot_c: u32 = 0xFFD9DBE0
         local border_c: u32 = 0x78000000
         local hi_c: u32 = 0xCCFFFFFF
         if is_dark then
@@ -582,8 +582,8 @@ region text
             border_c = 0x9E000000
             hi_c = 0
         elseif state == 1 then
-            top_c = 0xFFF2F5FA
-            bot_c = 0xFFD7DCE7
+            top_c = 0xFFF3F4F6
+            bot_c = 0xFFC8CBD2
             border_c = 0x9E000000
         end
         local bevel_bits: u32 = (math.scale_q16_min1(1, scale_q16) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)

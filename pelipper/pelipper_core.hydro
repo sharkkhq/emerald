@@ -2375,8 +2375,8 @@ region text
         end
 
         // 2. Floating frosted translucent glass capsule (12-bit linear-light Light <-> Dark morph)
-        local cap_top: u32 = 0xCCFFFFFF
-        local cap_bot: u32 = 0xB8DDE3EF
+        local cap_top: u32 = 0xD2F2F3F5
+        local cap_bot: u32 = 0xC4CED1D8
         local border_c: u32 = 0x82000000
         local hi_c: u32 = 0xCCFFFFFF
         local div_c: u32 = 0x64000000
@@ -2397,8 +2397,8 @@ region text
             glow_base = 0x24FFFFFF
             press_glow = 0x24FFFFFF
         elseif dark_t > 0 then
-            cap_top = color.lerp_linear_rgb(0xCCFFFFFF, 0xB22C2C2C, dark_t)
-            cap_bot = color.lerp_linear_rgb(0xB8DDE3EF, 0xAE1E1E1E, dark_t)
+            cap_top = color.lerp_linear_rgb(0xD2F2F3F5, 0xB22C2C2C, dark_t)
+            cap_bot = color.lerp_linear_rgb(0xC4CED1D8, 0xAE1E1E1E, dark_t)
             border_c = color.lerp_linear_rgb(0x82000000, 0xB8000000, dark_t)
             hi_c = color.lerp_linear_rgb(0xCCFFFFFF, 0x14B0B0B0, dark_t)
             div_c = color.lerp_linear_rgb(0x64000000, 0x1CB0B0B0, dark_t)
