@@ -2497,39 +2497,27 @@ region text
             mem_zero(s.pixels as *u8, total_px << 2)
         end
 
-        // 2. Floating frosted translucent glass capsule (flat Yosemite optical glass; 12-bit linear-light Light <-> Dark morph)
+        // 2. Floating borderless frosted translucent glass capsule (flat Yosemite optical glass; 12-bit linear-light morph)
         local cap_top: u32 = 0x70F4F5F8
         local cap_bot: u32 = 0x70F4F5F8
-        local border_c: u32 = 0x22000000
-        local hi_c: u32 = 0x28FFFFFF
         local div_c: u32 = 0x1E000000
         local dot_bg: u32 = 0xB0282C34
-        local ico_sh_alpha: u32 = 34
         local icon_tint: u32 = 0xFF1E2025
-        local glow_base: u32 = 0x2C000000
-        local press_glow: u32 = 0x42000000
+        local light_base_a: u32 = 52
         if dark_t >= Q16_ONE then
             cap_top = 0x881E2026
             cap_bot = 0x881E2026
-            border_c = 0x4A000000
-            hi_c = 0x14FFFFFF
             div_c = 0x1CFFFFFF
             dot_bg = 0x8CE4E4E4
-            ico_sh_alpha = 38
             icon_tint = 0xFFF0F0F0
-            glow_base = 0x24FFFFFF
-            press_glow = 0x24FFFFFF
+            light_base_a = 44
         elseif dark_t > 0 then
             cap_top = color.lerp_linear_rgb(0x70F4F5F8, 0x881E2026, dark_t)
             cap_bot = cap_top
-            border_c = color.lerp_linear_rgb(0x22000000, 0x4A000000, dark_t)
-            hi_c = color.lerp_linear_rgb(0x28FFFFFF, 0x14FFFFFF, dark_t)
             div_c = color.lerp_linear_rgb(0x1E000000, 0x1CFFFFFF, dark_t)
             dot_bg = color.lerp_linear_rgb(0xB0282C34, 0x8CE4E4E4, dark_t)
-            ico_sh_alpha = motion.lerp_u32(34, 38, dark_t)
             icon_tint = color.lerp_linear_rgb(0xFF1E2025, 0xFFF0F0F0, dark_t)
-            glow_base = color.lerp_linear_rgb(0x2C000000, 0x24FFFFFF, dark_t)
-            press_glow = color.lerp_linear_rgb(0x42000000, 0x24FFFFFF, dark_t)
+            light_base_a = motion.lerp_u32(52, 44, dark_t)
         end
 
         local cap_x_px: i32 = ui.scale_px(DOCK_SIDE_MARGIN_PT as i32, q)
@@ -2539,7 +2527,7 @@ region text
         local cap_h_px: i32 = ui.scale_px_min1(cap_h, q)
         local cap_rad_px: i32 = ui.scale_px_min1(DOCK_RADIUS_PT as i32, q)
 
-        // Unclipped canonical two-layer elevation shadow beneath the floating capsule
+        // Unclipped canonical two-layer elevation shadow strictly outside the borderless floating capsule
         local elev: effects.ElevationSpec = {
             x = cap_x_px,
             y = cap_y_px,
@@ -2553,7 +2541,6 @@ region text
         }
         effects.draw_elevation_tier(s, &elev)
 
-        local cap_bevel: u32 = (math.scale_q16_min1(1, q) as u32) << (surf.BOX_BEVEL_WIDTH_SHIFT as u32)
         local cap: surf.CornerBoxSpec = {
             x = cap_x_px,
             y = cap_y_px,
@@ -2565,10 +2552,10 @@ region text
             radius_bl = cap_rad_px,
             fill_top_argb = cap_top,
             fill_bottom_argb = cap_bot,
-            border_argb = border_c,
-            border_width_px = 1,
-            border_sides_mask = (surf.BORDER_SIDE_ALL as u32) | (surf.BOX_FLAG_OUTSET_BEVEL as u32) | cap_bevel,
-            inner_highlight_argb = hi_c
+            border_argb = 0,
+            border_width_px = 0,
+            border_sides_mask = 0,
+            inner_highlight_argb = 0
         }
         surf.draw_bordered_box_ex(s, &cap)
 
@@ -2578,60 +2565,64 @@ region text
         local lift_max_px: i32 = ui.scale_px(3, q)
         local dip_max_px: i32 = ui.scale_px(2, q)
         local bounce_max_px: i32 = ui.scale_px(6, q)
-        local glow_y_px: i32 = ui.scale_px(cap_y + 4, q)
-        local glow_w_px: i32 = ui.scale_px_min1(iw - 2, q)
-        local glow_h_px: i32 = ui.scale_px_min1(cap_h - 10, q)
-        local glow_rad_px: i32 = ui.scale_px_min1(10, q)
+        local light_rx_base: i32 = ui.scale_px_min1((iw * 3) / 4, q)
+        local light_ry_base: i32 = ui.scale_px_min1((cap_h * 3) / 5, q)
         local div_h_pt: i32 = cap_h - 22
         if div_h_pt < 16 then div_h_pt = 16 end
 
-        // 3. Render pinned & transient app icons with hover glow, lift, tactile press dip & launch hop
+        // 3a. Standard icon cast light + dividers + running dots, analytically clipped inside the rounded glass capsule
+        local cap_r: ui.Rect = { x = cap_x_px, y = cap_y_px, w = cap_w_px, h = cap_h_px }
+        local clip_spec: surf.CornerClipSpec
+        ui.corner_clip_begin(env, &cap_r, cap_rad_px, &clip_spec)
+
+        local old_cx0: i32 = s.clip_x0
+        local old_cy0: i32 = s.clip_y0
+        local old_cx1: i32 = s.clip_x1
+        local old_cy1: i32 = s.clip_y1
+        if s.clip_x0 < cap_x_px then s.clip_x0 = cap_x_px end
+        if s.clip_y0 < cap_y_px then s.clip_y0 = cap_y_px end
+        if s.clip_x1 > (cap_x_px + cap_w_px) then s.clip_x1 = cap_x_px + cap_w_px end
+        if s.clip_y1 > (cap_y_px + cap_h_px) then s.clip_y1 = cap_y_px + cap_h_px end
+
         for i in 0 ..< st.pin_count do
             local ix_pt: i32 = item_x_pt(st, i as i32)
             local ico_x_pt: i32 = ix_pt + ((iw - ico_pt) >> 1)
             local ix_px: i32 = ui.scale_px(ico_x_pt, q)
             local hq: u32 = st.hover_q16[i]
-
             local is_pressed: bool = (st.pressed_item == (i as i32))
-            if hq > 0 or is_pressed then
-                local ga: u32 = ui.q16_to_u8(hq)
-                local gb: u32 = glow_base
-                if is_pressed then
-                    gb = press_glow
-                    if ga < 255 then ga = 255 end
-                end
-                local glow_c: u32 = color.scale_alpha(gb, ga)
-                ui.set_rect(&r, ui.scale_px(ix_pt + 1, q), glow_y_px, glow_w_px, glow_h_px)
-                ui.fill_box(s, &r, glow_rad_px, glow_c)
-            end
 
             local lift_px: i32 = (lift_max_px * (hq as i32)) >> 16
             local dip_px: i32 = 0
-            if st.pressed_item == (i as i32) then dip_px = dip_max_px end
+            if is_pressed then dip_px = dip_max_px end
             local bounce_px: i32 = 0
             if st.bounce_item == (i as i32) then
                 bounce_px = (bounce_max_px * (st.bounce_q16 as i32)) >> 16
             end
             local item_y_px: i32 = iy_px - lift_px + dip_px - bounce_px
-            local sh_y_px: i32 = iy_px + 2 - ((lift_px + bounce_px) >> 1) + dip_px
 
-            local ish: effects.ShadowSpec = {
-                x = ix_px + 2,
-                y = sh_y_px,
-                width = ico_px - 4,
-                height = ico_px - 4,
-                corner_radius = ui.scale_px_min1(8, q),
-                offset_y = ui.scale_px_min1(2, q),
-                spread = ui.scale_px_min1(4, q),
-                alpha = ico_sh_alpha
-            }
-            effects.draw_elevation_shadow(s, &ish)
+            local glow_rgb: u32 = ui.resolve_icon_glow(env, ico_px, ico_px, &st.pins[i].icon[0], st.pins[i].icon_len as u64, icon_tint)
+            local la: u32 = light_base_a
+            local rs: u32 = st.pins[i].run_state
+            if rs == 2 then
+                la += 18
+            elseif rs == 1 then
+                la += 10
+            end
+            if hq > 0 then
+                la += (38 * hq) >> 16
+            end
+            if is_pressed then
+                la += 18
+            end
+            if la > 140 then la = 140 end
 
-            ui.set_rect(&r, ix_px, item_y_px, ico_px, ico_px)
-            ui.draw_icon(env, &r, &st.pins[i].icon[0], st.pins[i].icon_len as u64, icon_tint)
+            local lcx: i32 = ix_px + (ico_px >> 1)
+            local lcy: i32 = item_y_px + ((ico_px * 3) >> 2)
+            local lrx: i32 = light_rx_base + (lift_px << 1)
+            local lry: i32 = light_ry_base + lift_px
+            ui.draw_radial_light(s, lcx, lcy, lrx, lry, (la << 24) | (glow_rgb & 0x00FFFFFF))
 
             // Uniform circular 4x4pt running dots (1..3 dots, 7pt stride)
-            local rs: u32 = st.pins[i].run_state
             if rs ~= 0 then
                 local dots: i32 = st.pins[i].window_count as i32
                 if dots < 1 then dots = 1 end
@@ -2645,6 +2636,31 @@ region text
                     ui.fill_box(s, &r, ui.scale_px_min1(2, q), dot_c)
                 end
             end
+        end
+
+        // Multitasking View cast light + active dot inside the glass capsule
+        local mx_pt: i32 = item_x_pt(st, ITEM_MULTITASK)
+        local m_ix_pt: i32 = mx_pt + ((iw - ico_pt) >> 1)
+        local m_ix_px: i32 = ui.scale_px(m_ix_pt, q)
+        local m_hq: u32 = st.hover_q16[MAX_PINS]
+        local m_pressed: bool = (st.pressed_item == ITEM_MULTITASK)
+        local m_lift_px: i32 = (lift_max_px * (m_hq as i32)) >> 16
+        local m_dip_px: i32 = 0
+        if m_pressed then m_dip_px = dip_max_px end
+        local m_y_px: i32 = iy_px - m_lift_px + m_dip_px
+
+        local m_glow: u32 = ui.resolve_icon_glow(env, ico_px, ico_px, "multitasking-view", 17, icon_tint)
+        local m_la: u32 = light_base_a
+        if st.overview_active ~= 0 then m_la += 18 end
+        if m_hq > 0 then m_la += (38 * m_hq) >> 16 end
+        if m_pressed then m_la += 18 end
+        if m_la > 140 then m_la = 140 end
+        ui.draw_radial_light(s, m_ix_px + (ico_px >> 1), m_y_px + ((ico_px * 3) >> 2), light_rx_base + (m_lift_px << 1), light_ry_base + m_lift_px, (m_la << 24) | (m_glow & 0x00FFFFFF))
+
+        if st.overview_active ~= 0 then
+            local mdx: i32 = mx_pt + ((iw - 4) >> 1)
+            ui.set_rect(&r, ui.scale_px(mdx, q), ui.scale_px(dot_y_pt, q), ui.scale_px_min1(4, q), ui.scale_px_min1(4, q))
+            ui.fill_box(s, &r, ui.scale_px_min1(2, q), accent500)
         end
 
         // 4a. Pinned-vs-Transient 1px translucent vertical divider (when both pinned and transient exist)
@@ -2662,51 +2678,34 @@ region text
             ui.fill_box(s, &r, 0, div_c)
         end
 
-        // 5. Multitasking View / Workspace Switcher icon (slot 12) with hover glow, lift & tactile dip
-        local mx_pt: i32 = item_x_pt(st, ITEM_MULTITASK)
-        local m_ix_pt: i32 = mx_pt + ((iw - ico_pt) >> 1)
-        local m_ix_px: i32 = ui.scale_px(m_ix_pt, q)
-        local m_hq: u32 = st.hover_q16[MAX_PINS]
+        s.clip_x0 = old_cx0
+        s.clip_y0 = old_cy0
+        s.clip_x1 = old_cx1
+        s.clip_y1 = old_cy1
+        ui.corner_clip_end(s, &clip_spec)
 
-        local m_pressed: bool = (st.pressed_item == ITEM_MULTITASK)
-        if m_hq > 0 or m_pressed then
-            local mga: u32 = ui.q16_to_u8(m_hq)
-            local mgb: u32 = glow_base
-            if m_pressed then
-                mgb = press_glow
-                if mga < 255 then mga = 255 end
+        // 3b. Render crisp app icons & Multitasking View floating cleanly above their cast light
+        for i in 0 ..< st.pin_count do
+            local ix_pt: i32 = item_x_pt(st, i as i32)
+            local ico_x_pt: i32 = ix_pt + ((iw - ico_pt) >> 1)
+            local ix_px: i32 = ui.scale_px(ico_x_pt, q)
+            local hq: u32 = st.hover_q16[i]
+
+            local lift_px: i32 = (lift_max_px * (hq as i32)) >> 16
+            local dip_px: i32 = 0
+            if st.pressed_item == (i as i32) then dip_px = dip_max_px end
+            local bounce_px: i32 = 0
+            if st.bounce_item == (i as i32) then
+                bounce_px = (bounce_max_px * (st.bounce_q16 as i32)) >> 16
             end
-            local mglow_c: u32 = color.scale_alpha(mgb, mga)
-            ui.set_rect(&r, ui.scale_px(mx_pt + 1, q), glow_y_px, glow_w_px, glow_h_px)
-            ui.fill_box(s, &r, glow_rad_px, mglow_c)
+            local item_y_px: i32 = iy_px - lift_px + dip_px - bounce_px
+
+            ui.set_rect(&r, ix_px, item_y_px, ico_px, ico_px)
+            ui.draw_icon(env, &r, &st.pins[i].icon[0], st.pins[i].icon_len as u64, icon_tint)
         end
-
-        local m_lift_px: i32 = (lift_max_px * (m_hq as i32)) >> 16
-        local m_dip_px: i32 = 0
-        if st.pressed_item == ITEM_MULTITASK then m_dip_px = dip_max_px end
-        local m_y_px: i32 = iy_px - m_lift_px + m_dip_px
-        local m_sh_y_px: i32 = iy_px + 2 - (m_lift_px >> 1) + m_dip_px
-
-        local msh: effects.ShadowSpec = {
-            x = m_ix_px + 2,
-            y = m_sh_y_px,
-            width = ico_px - 4,
-            height = ico_px - 4,
-            corner_radius = ui.scale_px_min1(8, q),
-            offset_y = ui.scale_px_min1(2, q),
-            spread = ui.scale_px_min1(4, q),
-            alpha = ico_sh_alpha
-        }
-        effects.draw_elevation_shadow(s, &msh)
 
         ui.set_rect(&r, m_ix_px, m_y_px, ico_px, ico_px)
         ui.draw_icon(env, &r, "multitasking-view", 17, icon_tint)
-
-        if st.overview_active ~= 0 then
-            local mdx: i32 = mx_pt + ((iw - 4) >> 1)
-            ui.set_rect(&r, ui.scale_px(mdx, q), ui.scale_px(dot_y_pt, q), ui.scale_px_min1(4, q), ui.scale_px_min1(4, q))
-            ui.fill_box(s, &r, ui.scale_px_min1(2, q), accent500)
-        end
 
         // 5b. Render context menu or tooltip pill ON TOP of capsule shadow & icons (clipped strictly above capsule/bounce)
         local drew_overlay: bool = false

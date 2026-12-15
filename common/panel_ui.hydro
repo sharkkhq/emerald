@@ -31,7 +31,7 @@ export struct IconCacheEntry
     tint_argb:   u32
     name_len:    u32
     valid:       u32
-    _pad:        u32
+    glow_rgb:    u32
     name:        [48]u8
 end
 
@@ -301,8 +301,8 @@ region text
             out.bg           = 0x881E2026
             out.bg_top       = 0x881E2026
             out.bg_bottom    = 0x881E2026
-            out.border       = 0x4A000000
-            out.highlight    = 0x14FFFFFF
+            out.border       = 0
+            out.highlight    = 0
             out.fg           = 0xFFF0F0F0
             out.fg_muted     = 0xFFB0B0B0
             out.fg_dim       = 0x5CF0F0F0
@@ -318,8 +318,8 @@ region text
             out.bg           = 0x70F4F5F8
             out.bg_top       = 0x70F4F5F8
             out.bg_bottom    = 0x70F4F5F8
-            out.border       = 0x22000000
-            out.highlight    = 0x26FFFFFF
+            out.border       = 0
+            out.highlight    = 0
             out.fg           = 0xFF1E1F22
             out.fg_muted     = 0xFF4E5056
             out.fg_dim       = 0xFF7B7E86
@@ -698,8 +698,16 @@ region text
         pixels[idx] = color.blend_linear_over(pixels[idx], argb, 255)
     end
 
-    // Draws an upward (`CARET_UP`) or downward (`CARET_DOWN`) triangular popover caret
-    // with Retina-scaled border stroke and symmetric base seam erasure.
+    export function set_pixel(s: *blit.BlitSurface, x: i32, y: i32, argb: u32)
+        if x < s.clip_x0 or y < s.clip_y0 or x >= s.clip_x1 or y >= s.clip_y1 then return end
+        if x < 0 or y < 0 or x >= (s.width as i32) or y >= (s.height as i32) then return end
+        local idx: u64 = ((y as u64) * (s.stride_px as u64)) + (x as u64)
+        local pixels: *u32 = s.pixels as *u32
+        pixels[idx] = argb
+    end
+
+    // Draws an upward (`CARET_UP`) or downward (`CARET_DOWN`) triangular popover caret.
+    // Borderless glass carets write fill directly (never double-blending over popover drop shadows).
     export function draw_caret(s: *blit.BlitSurface, spec: *const CaretSpec)
         local h_px: i32 = spec.height
         if h_px <= 0 then return end
@@ -707,6 +715,7 @@ region text
         local base_y_px: i32 = spec.base_y
         local fill_c: u32 = spec.fill
         local border_c: u32 = spec.border
+        local has_border: bool = ((border_c >> 24) & 0xFF) ~= 0
         local bw: i32 = 1
         if spec.scale_q16 > 0 then
             bw = scale_px_min1(1, spec.scale_q16)
@@ -715,23 +724,31 @@ region text
         local seam_hw: i32 = h_px - 1
         if spec.dir == CARET_UP then
             local tip_y: i32 = base_y_px - h_px
-            for b in 0 ..< bw do
-                blend_pixel(s, cx_px, tip_y - 1 - b, border_c)
+            if has_border then
+                for b in 0 ..< bw do
+                    blend_pixel(s, cx_px, tip_y - 1 - b, border_c)
+                end
             end
             for row in 0 ..< h_px do
                 local y: i32 = tip_y + row
                 local hw: i32 = row
-                for b in 0 ..< bw do
-                    blend_pixel(s, cx_px - hw - 1 - b, y, border_c)
-                    blend_pixel(s, cx_px + hw + 1 + b, y, border_c)
+                if has_border then
+                    for b in 0 ..< bw do
+                        blend_pixel(s, cx_px - hw - 1 - b, y, border_c)
+                        blend_pixel(s, cx_px + hw + 1 + b, y, border_c)
+                    end
                 end
                 local x: i32 = cx_px - hw
                 while x <= (cx_px + hw) do
-                    blend_pixel(s, x, y, fill_c)
+                    if has_border then
+                        blend_pixel(s, x, y, fill_c)
+                    else
+                        set_pixel(s, x, y, fill_c)
+                    end
                     x += 1
                 end
             end
-            if seam_hw > 0 then
+            if has_border and seam_hw > 0 then
                 for sr in 0 ..< seam_rows do
                     local sy: i32 = base_y_px + sr
                     local x: i32 = cx_px - seam_hw
@@ -742,7 +759,7 @@ region text
                 end
             end
         else
-            if seam_hw > 0 then
+            if has_border and seam_hw > 0 then
                 for sr in 0 ..< seam_rows do
                     local sy: i32 = base_y_px - 1 - sr
                     local x: i32 = cx_px - seam_hw
@@ -755,19 +772,156 @@ region text
             for row in 0 ..< h_px do
                 local y: i32 = base_y_px + row
                 local hw: i32 = (h_px - 1) - row
-                for b in 0 ..< bw do
-                    blend_pixel(s, cx_px - hw - 1 - b, y, border_c)
-                    blend_pixel(s, cx_px + hw + 1 + b, y, border_c)
+                if has_border then
+                    for b in 0 ..< bw do
+                        blend_pixel(s, cx_px - hw - 1 - b, y, border_c)
+                        blend_pixel(s, cx_px + hw + 1 + b, y, border_c)
+                    end
                 end
                 local x: i32 = cx_px - hw
                 while x <= (cx_px + hw) do
-                    blend_pixel(s, x, y, fill_c)
+                    if has_border then
+                        blend_pixel(s, x, y, fill_c)
+                    else
+                        set_pixel(s, x, y, fill_c)
+                    end
                     x += 1
                 end
             end
-            for b in 0 ..< bw do
-                blend_pixel(s, cx_px, base_y_px + h_px + b, border_c)
+            if has_border then
+                for b in 0 ..< bw do
+                    blend_pixel(s, cx_px, base_y_px + h_px + b, border_c)
+                end
             end
+        end
+    end
+
+    // Extracts a luminous chromatic cast-light RGB (0x00RRGGBB) from a rasterized icon bitmap once on cache fill.
+    function compute_icon_glow_rgb(pix: *const u32, w: i32, h: i32): u32
+        if w <= 0 or h <= 0 then return 0x00A0C8FF end
+        local sum_r: u64 = 0
+        local sum_g: u64 = 0
+        local sum_b: u64 = 0
+        local sum_w: u64 = 0
+        local half_y: i32 = h >> 1
+        for y in 0 ..< h do
+            local row_off: u64 = (y as u64) * (w as u64)
+            local wy: u64 = 1
+            if y >= half_y then wy = 2 end
+            for x in 0 ..< w do
+                local p: u32 = pix[row_off + (x as u64)]
+                local a: u32 = (p >> 24) & 0xFF
+                if a >= 48 then
+                    local r: u32 = (p >> 16) & 0xFF
+                    local g: u32 = (p >> 8) & 0xFF
+                    local b: u32 = p & 0xFF
+                    local mx: u32 = r
+                    if g > mx then mx = g end
+                    if b > mx then mx = b end
+                    local mn: u32 = r
+                    if g < mn then mn = g end
+                    if b < mn then mn = b end
+                    local chroma: u64 = (mx - mn) as u64
+                    local wt: u64 = (((a as u64) * (12 + chroma * 5) * wy) >> 8)
+                    if wt == 0 then wt = 1 end
+                    sum_r += wt * (color.to_linear12(r) as u64)
+                    sum_g += wt * (color.to_linear12(g) as u64)
+                    sum_b += wt * (color.to_linear12(b) as u64)
+                    sum_w += wt
+                end
+            end
+        end
+        if sum_w == 0 then return 0x00A0C8FF end
+        local lr: i64 = (sum_r / sum_w) as i64
+        local lg: i64 = (sum_g / sum_w) as i64
+        local lb: i64 = (sum_b / sum_w) as i64
+
+        // Boost luminous peak proportionally to chromaticity so colorful icons radiate vivid light
+        // while neutral charcoal/silver icons cast a refined subtle sheen (never a white spotlight).
+        local peak: i64 = lr
+        if lg > peak then peak = lg end
+        if lb > peak then peak = lb end
+        local low: i64 = lr
+        if lg < low then low = lg end
+        if lb < low then low = lb end
+        if peak > 0 then
+            local sat_ratio: i64 = ((peak - low) * 256) / peak
+            local target_peak: i64 = 1500 + ((sat_ratio * 1400) >> 8)
+            if peak < target_peak then
+                lr = (lr * target_peak) / peak
+                lg = (lg * target_peak) / peak
+                lb = (lb * target_peak) / peak
+            end
+        else
+            return 0x00788496
+        end
+
+        // Gentle linear12 vibrancy boost (+35% around BT.709 luminance) so icon light reads clearly on glass
+        local luma: i64 = (54 * lr + 183 * lg + 19 * lb) >> 8
+        lr = luma + (((lr - luma) * 345) >> 8)
+        lg = luma + (((lg - luma) * 345) >> 8)
+        lb = luma + (((lb - luma) * 345) >> 8)
+        if lr < 0 then lr = 0 elseif lr > 4095 then lr = 4095 end
+        if lg < 0 then lg = 0 elseif lg > 4095 then lg = 4095 end
+        if lb < 0 then lb = 0 elseif lb > 4095 then lb = 4095 end
+
+        local sr: u32 = color.from_linear12(lr as u32) & 0xFF
+        local sg: u32 = color.from_linear12(lg as u32) & 0xFF
+        local sb: u32 = color.from_linear12(lb as u32) & 0xFF
+        return (sr << 16) | (sg << 8) | sb
+    end
+
+    // Draws a smooth cubic-Gaussian elliptical ambient light pool in 12-bit linear light (clipped to surface clip rect).
+    // argb encodes peak alpha in bits 24..31 and linear-light RGB in bits 0..23.
+    export function draw_radial_light(s: *blit.BlitSurface, cx: i32, cy: i32, rx: i32, ry: i32, argb: u32)
+        local pa: u32 = (argb >> 24) & 0xFF
+        if (s as u64) == 0 or (s.pixels as u64) == 0 or rx <= 0 or ry <= 0 or pa == 0 then return end
+
+        local x0: i32 = cx - rx
+        local x1: i32 = cx + rx + 1
+        local y0: i32 = cy - ry
+        local y1: i32 = cy + ry + 1
+        if x0 < s.clip_x0 then x0 = s.clip_x0 end
+        if y0 < s.clip_y0 then y0 = s.clip_y0 end
+        if x1 > s.clip_x1 then x1 = s.clip_x1 end
+        if y1 > s.clip_y1 then y1 = s.clip_y1 end
+        if x0 < 0 then x0 = 0 end
+        if y0 < 0 then y0 = 0 end
+        if x1 > (s.width as i32) then x1 = s.width as i32 end
+        if y1 > (s.height as i32) then y1 = s.height as i32 end
+        if x0 >= x1 or y0 >= y1 then return end
+
+        local inv_rx2: u64 = 65536 / ((rx as u64) * (rx as u64))
+        local inv_ry2: u64 = 65536 / ((ry as u64) * (ry as u64))
+        if inv_rx2 == 0 then inv_rx2 = 1 end
+        if inv_ry2 == 0 then inv_ry2 = 1 end
+
+        local src_argb: u32 = 0xFF000000 | (argb & 0x00FFFFFF)
+        local stride: u64 = s.stride_px as u64
+        local pixels: *u32 = s.pixels as *u32
+        local y: i32 = y0
+        while y < y1 do
+            local dy: i64 = (y - cy) as i64
+            local dy2_q16: u64 = ((dy * dy) as u64) * inv_ry2
+            if dy2_q16 < 65536 then
+                local row: u64 = (y as u64) * stride
+                local x: i32 = x0
+                while x < x1 do
+                    local dx: i64 = (x - cx) as i64
+                    local d2: u64 = dy2_q16 + (((dx * dx) as u64) * inv_rx2)
+                    if d2 < 65536 then
+                        local u: u64 = (65536 - d2) >> 8
+                        local falloff: u64 = (u * u * u) >> 16
+                        local a: u32 = ((falloff * (pa as u64) + 128) >> 8) as u32
+                        if a > 0 then
+                            local idx: u64 = row + (x as u64)
+                            pixels[idx] = color.blend_linear_over(pixels[idx], src_argb, a)
+                        end
+                    end
+                    x += 1
+                end
+            end
+            y += 1
         end
     end
 
@@ -1132,6 +1286,7 @@ region text
             ve.h_px = r.h
             ve.tint_argb = tint_argb
             ve.name_len = nlen as u32
+            ve.glow_rgb = compute_icon_glow_rgb(slot_pix, r.w, r.h)
             for k in 0 ..< nlen do
                 ve.name[k] = name[k]
             end
@@ -1172,6 +1327,116 @@ region text
             ..0
         }
         vec.render(dst, &rspec)
+    end
+
+    // Returns the cached 0x00RRGGBB luminous cast-light color for an icon (rasterizing into cache once on miss).
+    export function resolve_icon_glow(env: *const RenderEnv, w_px: i32, h_px: i32, name: *const u8, nlen: u64, tint_argb: u32): u32
+        if (env.icons_pack as u64) == 0 or env.icons_len == 0 or (env.scratch as u64) == 0 or env.scratch_len == 0 then
+            return 0x00A0C8FF
+        end
+        local cache: *IconCache = env.icon_cache
+        if (cache as u64) == 0 or w_px <= 0 or h_px <= 0 or w_px > ICON_CACHE_MAX_DIM or h_px > ICON_CACHE_MAX_DIM or nlen == 0 or nlen > ICON_CACHE_NAME_MAX then
+            return 0x00A0C8FF
+        end
+
+        local vpk_ptr: u64 = env.icons_pack as u64
+        local vpk_len: u64 = env.icons_len
+        local h: u64 = 0xCBF29CE484222325
+        local f8: u64 = 0
+        for k in 0 ..< nlen do
+            local b: u64 = name[k] as u64
+            h = (h ^ b) * 0x00000100000001B3
+            if k < 8 then
+                f8 = f8 | (b << (k * 8))
+            end
+        end
+
+        local victim: u32 = 0
+        local has_free: bool = false
+        local min_tick: u64 = 0xFFFFFFFFFFFFFFFF
+        for i in 0 ..< ICON_CACHE_SLOTS do
+            local e: *IconCacheEntry = &cache.entries[i]
+            if e.valid ~= 0 then
+                if e.name_hash == h and e.name_len == (nlen as u32) and e.name_first8 == f8 and e.w_px == w_px and e.h_px == h_px and e.tint_argb == tint_argb and e.vpk_ptr == vpk_ptr and e.vpk_len == vpk_len then
+                    local matched: bool = true
+                    for k in 0 ..< nlen do
+                        if e.name[k] ~= name[k] then
+                            matched = false
+                            break
+                        end
+                    end
+                    if matched then
+                        cache.clock += 1
+                        e.lru_tick = cache.clock
+                        return e.glow_rgb
+                    end
+                end
+                if not has_free and e.lru_tick < min_tick then
+                    min_tick = e.lru_tick
+                    victim = i
+                end
+            elseif not has_free then
+                has_free = true
+                victim = i
+            end
+        end
+
+        local entry: vec.PackEntry
+        if vec.pack_find(env.icons_pack, env.icons_len, name, nlen, &entry) ~= 0 then
+            if vec.pack_find(env.icons_pack, env.icons_len, "application-default-icon", 24, &entry) ~= 0 then
+                return 0x00A0C8FF
+            end
+        end
+        local tint: u32 = 0
+        if ((entry.flags as u32) & (vec.PACK_FLAG_SYMBOLIC as u32)) ~= 0 then
+            tint = tint_argb
+        end
+        local flags: u32 = 0
+        if (entry.kind as u32) == (vec.PACK_KIND_DEFLATE as u32) then
+            flags = vec.RENDER_DEFLATE as u32
+        end
+
+        local slot_pix: *u32 = &cache.pixels[(victim as u64) * ICON_CACHE_PIX_PER_SLOT]
+        local pix_count: u64 = (w_px as u64) * (h_px as u64)
+        for p in 0 ..< pix_count do
+            slot_pix[p] = 0
+        end
+
+        local tmp_surf: blit.BlitSurface
+        blit.surface_init(&tmp_surf, slot_pix, w_px as u32, h_px as u32, w_px as u32)
+        local rspec: vec.RenderSpec = {
+            src_ptr = entry.payload_ptr,
+            src_len = entry.payload_len as u64,
+            scratch_ptr = env.scratch as u64,
+            scratch_len = env.scratch_len,
+            dst_x = 0,
+            dst_y = 0,
+            dst_width = w_px,
+            dst_height = h_px,
+            tint_argb = tint,
+            flags = flags,
+            ..0
+        }
+        vec.render(&tmp_surf, &rspec)
+
+        local glow: u32 = compute_icon_glow_rgb(slot_pix, w_px, h_px)
+        local ve: *IconCacheEntry = &cache.entries[victim]
+        ve.vpk_ptr = vpk_ptr
+        ve.vpk_len = vpk_len
+        ve.name_hash = h
+        ve.name_first8 = f8
+        ve.w_px = w_px
+        ve.h_px = h_px
+        ve.tint_argb = tint_argb
+        ve.name_len = nlen as u32
+        ve.glow_rgb = glow
+        for k in 0 ..< nlen do
+            ve.name[k] = name[k]
+        end
+        cache.clock += 1
+        ve.lru_tick = cache.clock
+        ve.valid = 1
+        return glow
     end
 
 end

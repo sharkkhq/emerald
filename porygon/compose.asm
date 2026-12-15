@@ -6778,39 +6778,8 @@ region text, align=16
                     end
                 end
 
-                // 1. Canonical two-layer global elevation shadow unless FLAG_NO_SHADOW or maximized/tiled
-                // Smoothly interpolates WINDOW_UNFOCUSED -> WINDOW_FOCUSED via slot.shadow_focus_q16 and scales by win_alpha.
-                t0 = mem64[stack + frame.sflags]
-                t0 &= proto.FLAG_NO_SHADOW
-                if t0 == 0 then
-                    t0:32 = mem32[slotp + pstate.SurfaceSlot.states]
-                    movi @a1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
-                    t1 := t0
-                    t1 &= a1
-                    if t1 == 0 then
-                        t0 = mem64[stack + frame.win_alpha]
-                        if t0 >u 0 then
-                            addr_stack @a1, frame.sh_spec
-                            mem32[a1 + effects.ElevationSpec.x] = px_x:32
-                            mem32[a1 + effects.ElevationSpec.y] = px_y:32
-                            mem32[a1 + effects.ElevationSpec.width] = px_w:32
-                            mem32[a1 + effects.ElevationSpec.height] = px_h:32
-                            t1 = mem64[stack + frame.rad_px]
-                            mem32[a1 + effects.ElevationSpec.corner_radius] = t1:32
-                            t1 = effects.SHADOW_TIER_WINDOW_UNFOCUSED
-                            mem32[a1 + effects.ElevationSpec.tier] = t1:32
-                            t1 = mem64[stack + frame.sc_q]
-                            mem32[a1 + effects.ElevationSpec.scale_q16] = t1:32
-                            mem32[a1 + effects.ElevationSpec.alpha_u8] = t0:32
-                            t1:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
-                            mem32[a1 + effects.ElevationSpec.focus_q16] = t1:32
-                            a0 := dst_s
-                            invoke effects.draw_elevation_tier
-                        end
-                    end
-                end
-
-                // 2. Frosted backdrop blur if FLAG_BACKDROP_BLUR set (per-surface cached linear12 CSS Gaussian pyramid)
+                // 1. Frosted backdrop blur FIRST if FLAG_BACKDROP_BLUR set (per-surface cached linear12 CSS Gaussian pyramid)
+                // Runs BEFORE elevation shadow so the surface's own drop shadow NEVER bleeds into its blurred glass background.
                 t0 = mem64[stack + frame.sflags]
                 t0 &= proto.FLAG_BACKDROP_BLUR
                 if t0 ~= 0 then
@@ -6827,7 +6796,7 @@ region text, align=16
                     addr_stack @a2, frame.bbox
                     invoke draw_cached_surface_backdrop
 
-                    // 2a. Secondary frosted-glass blur sub-rect (e.g. Wingull popovers/menus, Pelipper context menu)
+                    // 1a. Secondary frosted-glass blur sub-rect (e.g. Wingull popovers/menus, Pelipper context menu)
                     a0 := slotp
                     invoke pstate.blur_subrect_for_ptr
                     if r0 ~= 0 then
@@ -6959,6 +6928,38 @@ region text, align=16
                                     end
                                 end
                             end
+                        end
+                    end
+                end
+
+                // 2. Canonical two-layer global elevation shadow AFTER backdrop blur (strictly outside caster rounded cutout)
+                // Smoothly interpolates WINDOW_UNFOCUSED -> WINDOW_FOCUSED via slot.shadow_focus_q16 and scales by win_alpha.
+                t0 = mem64[stack + frame.sflags]
+                t0 &= proto.FLAG_NO_SHADOW
+                if t0 == 0 then
+                    t0:32 = mem32[slotp + pstate.SurfaceSlot.states]
+                    movi @a1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT
+                    t1 := t0
+                    t1 &= a1
+                    if t1 == 0 then
+                        t0 = mem64[stack + frame.win_alpha]
+                        if t0 >u 0 then
+                            addr_stack @a1, frame.sh_spec
+                            mem32[a1 + effects.ElevationSpec.x] = px_x:32
+                            mem32[a1 + effects.ElevationSpec.y] = px_y:32
+                            mem32[a1 + effects.ElevationSpec.width] = px_w:32
+                            mem32[a1 + effects.ElevationSpec.height] = px_h:32
+                            t1 = mem64[stack + frame.rad_px]
+                            mem32[a1 + effects.ElevationSpec.corner_radius] = t1:32
+                            t1 = effects.SHADOW_TIER_WINDOW_UNFOCUSED
+                            mem32[a1 + effects.ElevationSpec.tier] = t1:32
+                            t1 = mem64[stack + frame.sc_q]
+                            mem32[a1 + effects.ElevationSpec.scale_q16] = t1:32
+                            mem32[a1 + effects.ElevationSpec.alpha_u8] = t0:32
+                            t1:32 = mem32[slotp + pstate.SurfaceSlot.shadow_focus_q16]
+                            mem32[a1 + effects.ElevationSpec.focus_q16] = t1:32
+                            a0 := dst_s
+                            invoke effects.draw_elevation_tier
                         end
                     end
                 end
@@ -7308,8 +7309,10 @@ region text, align=16
                     a2 = 1
                 end
                 if a2 ~= 0 then
+                    // Borderless glass: skip outer window hairline when FLAG_BACKDROP_BLUR or FLAG_NO_SHADOW is set
                     t0 = mem64[stack + frame.sflags]
-                    t0 &= proto.FLAG_NO_SHADOW
+                    movi @t1, proto.FLAG_NO_SHADOW | proto.FLAG_BACKDROP_BLUR
+                    t0 &= t1
                     if t0 == 0 then
                         t0:32 = mem32[slotp + pstate.SurfaceSlot.states]
                         movi @t1, proto.STATE_MAXIMIZED | proto.STATE_TILED_LEFT | proto.STATE_TILED_RIGHT

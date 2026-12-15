@@ -5292,7 +5292,6 @@ region text
 
             local glass_top: u32    = color.lerp_linear_rgb(0x7EF4F5F8, 0x941E2026, dark_t)
             local glass_bot: u32    = glass_top
-            local glass_border: u32 = color.lerp_linear_rgb(0x20000000, 0x4A000000, dark_t)
             local glass_fg: u32     = color.lerp_linear_rgb(0xFF1E1F22, 0xFFF2F3F5, dark_t)
             local glass_hover: u32  = color.lerp_linear_rgb(0x1C000000, 0x1AFFFFFF, dark_t)
 
@@ -5300,7 +5299,7 @@ region text
             bar_bot    = color.lerp_linear_rgb(0x08000000, glass_bot, t_q16)
             bar_fg     = color.lerp_linear_rgb(0xFFFFFFFF, glass_fg, t_q16)
             hover_pill = color.lerp_linear_rgb(0x18FFFFFF, glass_hover, t_q16)
-            border_bot = ui.scale_alpha_color(glass_border, solid_t)
+            border_bot = 0
             if solid_t >= 128 then shadow_bit = 0 end
         end
         local bar_fg_dim: u32 = ui.scale_alpha_color(bar_fg, 160)
