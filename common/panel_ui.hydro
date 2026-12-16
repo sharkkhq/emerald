@@ -402,7 +402,7 @@ region text
             out.hover_bg     = color.lerp_linear_rgb(out.card_bg_top, ink_dark, 3932)
             out.entry_bg     = 0xFFFFFFFF
             out.entry_border = color.lerp_linear_rgb(out.win_bg_bot, ink_dark, 13107)
-            out.divider      = color.lerp_linear_rgb(out.card_bg_bot, ink_dark, 6554)
+            out.divider      = color.lerp_linear_rgb(out.card_bg_bot, ink_dark, 9000)
         else
             if y_bg < 25 then
                 out.side_bg    = bg
@@ -441,8 +441,8 @@ region text
             else
                 out.fg_primary = fg
             end
-            out.fg_secondary = color.lerp_linear_rgb(out.fg_primary, out.card_bg_top, 21000)
-            out.fg_dim       = color.lerp_linear_rgb(out.fg_primary, out.card_bg_top, 33000)
+            out.fg_secondary = color.lerp_linear_rgb(out.fg_primary, out.card_bg_top, 6800)
+            out.fg_dim       = color.lerp_linear_rgb(out.fg_primary, out.card_bg_top, 13500)
         else
             if y_fg < 2600 then
                 out.fg_primary = color.lerp_linear_rgb(fg, 0xFFF5F7FA, 26214)
