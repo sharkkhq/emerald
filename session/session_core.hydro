@@ -1246,6 +1246,8 @@ region text
             out.icon_len = copy_str(&out.icon[0], 40, "utilities-system-monitor", 24)
         elseif streq_ci(idp, idl, "ruby.viewer", 11) or streq_ci(idp, idl, "ruby.photos", 11) or streq_ci(np, nl, "Photos", 6) or streq_ci(np, nl, "Image Viewer", 12) then
             out.icon_len = copy_str(&out.icon[0], 40, "multimedia-photo-viewer", 23)
+        elseif streq_ci(idp, idl, "ruby.music", 10) or streq_ci(np, nl, "Music", 5) then
+            out.icon_len = copy_str(&out.icon[0], 40, "audio-x-generic", 15)
         elseif streq_ci(idp, idl, "ruby.onboarding", 15) or streq_ci(np, nl, "Onboarding", 10) or streq_ci(np, nl, "Welcome", 7) then
             out.icon_len = copy_str(&out.icon[0], 40, "preferences-desktop", 19)
         elseif streq_ci(idp, idl, "ruby.calendar", 13) or streq_ci(np, nl, "Calendar", 8) then

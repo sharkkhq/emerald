@@ -8495,7 +8495,7 @@ resolve_canonical_icon:
             a1 := r_s4
             addr.near @t0, _hstr_6462
             a2 := t0
-            a3 = 15
+            a3 = 10
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
@@ -8505,17 +8505,7 @@ resolve_canonical_icon:
             a1 := r_s2
             addr.near @t0, _hstr_6468
             a2 := t0
-            a3 = 10
-            invoke streq_ci
-            t0 := r0
-            if t0 ~= 0 then
-                goto .L216
-            end
-            a0 := r_s1
-            a1 := r_s2
-            addr.near @t0, _hstr_6475
-            a2 := t0
-            a3 = 7
+            a3 = 5
             invoke streq_ci
             t0 := r0
             if t0 == 0 then
@@ -8531,9 +8521,9 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6489
+            addr.near @t0, _hstr_6482
             a2 := t0
-            a3 = 19
+            a3 = 15
             invoke copy_str
             t0 := r0
             t0:32 := t0:32
@@ -8543,9 +8533,19 @@ resolve_canonical_icon:
         // @loc session_core.hydro:1251
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6496
+            addr.near @t0, _hstr_6489
             a2 := t0
-            a3 = 13
+            a3 = 15
+            invoke streq_ci
+            t0 := r0
+            if t0 ~= 0 then
+                goto .L219
+            end
+            a0 := r_s1
+            a1 := r_s2
+            addr.near @t0, _hstr_6495
+            a2 := t0
+            a3 = 10
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
@@ -8555,7 +8555,7 @@ resolve_canonical_icon:
             a1 := r_s2
             addr.near @t0, _hstr_6502
             a2 := t0
-            a3 = 8
+            a3 = 7
             invoke streq_ci
             t0 := r0
             if t0 == 0 then
@@ -8573,7 +8573,7 @@ resolve_canonical_icon:
             a1 = 40
             addr.near @t0, _hstr_6516
             a2 := t0
-            a3 = 15
+            a3 = 19
             invoke copy_str
             t0 := r0
             t0:32 := t0:32
@@ -8585,7 +8585,7 @@ resolve_canonical_icon:
             a1 := r_s4
             addr.near @t0, _hstr_6523
             a2 := t0
-            a3 = 12
+            a3 = 13
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
@@ -8595,7 +8595,7 @@ resolve_canonical_icon:
             a1 := r_s2
             addr.near @t0, _hstr_6529
             a2 := t0
-            a3 = 3
+            a3 = 8
             invoke streq_ci
             t0 := r0
             if t0 == 0 then
@@ -8613,7 +8613,7 @@ resolve_canonical_icon:
             a1 = 40
             addr.near @t0, _hstr_6543
             a2 := t0
-            a3 = 11
+            a3 = 15
             invoke copy_str
             t0 := r0
             t0:32 := t0:32
@@ -8625,7 +8625,7 @@ resolve_canonical_icon:
             a1 := r_s4
             addr.near @t0, _hstr_6550
             a2 := t0
-            a3 = 9
+            a3 = 12
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
@@ -8635,7 +8635,7 @@ resolve_canonical_icon:
             a1 := r_s2
             addr.near @t0, _hstr_6556
             a2 := t0
-            a3 = 4
+            a3 = 3
             invoke streq_ci
             t0 := r0
             if t0 == 0 then
@@ -8653,7 +8653,7 @@ resolve_canonical_icon:
             a1 = 40
             addr.near @t0, _hstr_6570
             a2 := t0
-            a3 = 13
+            a3 = 11
             invoke copy_str
             t0 := r0
             t0:32 := t0:32
@@ -8661,21 +8661,27 @@ resolve_canonical_icon:
             goto .L226
             .L224:
         // @loc session_core.hydro:1257
-            t0 := r_s0
-            t0 += 160
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            t0 = mem32[r_s0 + 20]
-            a1 := t0
-            addr.near @t0, _hstr_6584
+            a0 := r_s3
+            a1 := r_s4
+            addr.near @t0, _hstr_6577
             a2 := t0
-            a3 = 11
+            a3 = 9
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
+                goto .L228
+            end
+            a0 := r_s1
+            a1 := r_s2
+            addr.near @t0, _hstr_6583
+            a2 := t0
+            a3 = 4
+            invoke streq_ci
+            t0 := r0
+            if t0 == 0 then
+                goto .L227
+            end
+            .L228:
         // @loc session_core.hydro:1258
             t0 := r_s0
             t0 += 184
@@ -8687,12 +8693,13 @@ resolve_canonical_icon:
             a1 = 40
             addr.near @t0, _hstr_6597
             a2 := t0
-            a3 = 24
+            a3 = 13
             invoke copy_str
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
-            else
+            goto .L229
+            .L227:
         // @loc session_core.hydro:1259
             t0 := r_s0
             t0 += 160
@@ -8705,7 +8712,7 @@ resolve_canonical_icon:
             a1 := t0
             addr.near @t0, _hstr_6611
             a2 := t0
-            a3 = 6
+            a3 = 11
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
@@ -8720,12 +8727,28 @@ resolve_canonical_icon:
             a1 = 40
             addr.near @t0, _hstr_6624
             a2 := t0
-            a3 = 19
+            a3 = 24
             invoke copy_str
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
             else
+        // @loc session_core.hydro:1261
+            t0 := r_s0
+            t0 += 160
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            t0 = mem32[r_s0 + 20]
+            a1 := t0
+            addr.near @t0, _hstr_6638
+            a2 := t0
+            a3 = 6
+            invoke streq_ci
+            t0 := r0
+            if t0 ~= 0 then
         // @loc session_core.hydro:1262
             t0 := r_s0
             t0 += 184
@@ -8735,7 +8758,24 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6638
+            addr.near @t0, _hstr_6651
+            a2 := t0
+            a3 = 19
+            invoke copy_str
+            t0 := r0
+            t0:32 := t0:32
+            mem32[r_s0 + 24] = t0
+            else
+        // @loc session_core.hydro:1264
+            t0 := r_s0
+            t0 += 184
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 = 40
+            addr.near @t0, _hstr_6665
             a2 := t0
             a3 = 24
             invoke copy_str
@@ -8744,6 +8784,7 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             end
             end
+            .L229:
             .L226:
             .L223:
             .L220:
@@ -8761,24 +8802,24 @@ resolve_canonical_icon:
         ret
     end
 
-// @hydro-local parse_app_manifest src const*u8 session_core.hydro 1266 1 3 0 8 7
-// @hydro-local parse_app_manifest len u64 session_core.hydro 1266 1 4 0 8 7
-// @hydro-local parse_app_manifest out *AppManifest session_core.hydro 1266 1 2 0 8 7
-// @hydro-local parse_app_manifest p toml.TomlParser session_core.hydro 1285 0 0 0 32 2
-// @hydro-local parse_app_manifest ev toml.TomlEvent session_core.hydro 1286 0 0 32 56 2
-// @hydro-local parse_app_manifest in_perms_arr u32 session_core.hydro 1287 0 0 88 4 2
-// @hydro-local parse_app_manifest scan u64 session_core.hydro 1291 1 0 0 8 6
-// @hydro-local parse_app_manifest c u8 session_core.hydro 1293 1 1 0 1 6
-// @hydro-local parse_app_manifest line_start u64 session_core.hydro 1302 0 0 96 8 2
-// @hydro-local parse_app_manifest kind i64 session_core.hydro 1304 0 0 104 8 2
-// @hydro-local parse_app_manifest mask u32 session_core.hydro 1311 0 0 112 4 2
-// @hydro-local parse_app_manifest kp const*u8 session_core.hydro 1318 0 0 120 8 2
-// @hydro-local parse_app_manifest kl u64 session_core.hydro 1319 0 0 128 8 2
-// @hydro-local parse_app_manifest kp const*u8 session_core.hydro 1326 0 0 136 8 2
-// @hydro-local parse_app_manifest kl u64 session_core.hydro 1327 0 0 144 8 2
-// @hydro-local parse_app_manifest vp const*u8 session_core.hydro 1328 0 0 152 8 2
-// @hydro-local parse_app_manifest vl u64 session_core.hydro 1329 0 0 160 8 2
-// @loc session_core.hydro:1266
+// @hydro-local parse_app_manifest src const*u8 session_core.hydro 1268 1 3 0 8 7
+// @hydro-local parse_app_manifest len u64 session_core.hydro 1268 1 4 0 8 7
+// @hydro-local parse_app_manifest out *AppManifest session_core.hydro 1268 1 2 0 8 7
+// @hydro-local parse_app_manifest p toml.TomlParser session_core.hydro 1287 0 0 0 32 2
+// @hydro-local parse_app_manifest ev toml.TomlEvent session_core.hydro 1288 0 0 32 56 2
+// @hydro-local parse_app_manifest in_perms_arr u32 session_core.hydro 1289 0 0 88 4 2
+// @hydro-local parse_app_manifest scan u64 session_core.hydro 1293 1 0 0 8 6
+// @hydro-local parse_app_manifest c u8 session_core.hydro 1295 1 1 0 1 6
+// @hydro-local parse_app_manifest line_start u64 session_core.hydro 1304 0 0 96 8 2
+// @hydro-local parse_app_manifest kind i64 session_core.hydro 1306 0 0 104 8 2
+// @hydro-local parse_app_manifest mask u32 session_core.hydro 1313 0 0 112 4 2
+// @hydro-local parse_app_manifest kp const*u8 session_core.hydro 1320 0 0 120 8 2
+// @hydro-local parse_app_manifest kl u64 session_core.hydro 1321 0 0 128 8 2
+// @hydro-local parse_app_manifest kp const*u8 session_core.hydro 1328 0 0 136 8 2
+// @hydro-local parse_app_manifest kl u64 session_core.hydro 1329 0 0 144 8 2
+// @hydro-local parse_app_manifest vp const*u8 session_core.hydro 1330 0 0 152 8 2
+// @hydro-local parse_app_manifest vl u64 session_core.hydro 1331 0 0 160 8 2
+// @loc session_core.hydro:1268
 align 4
 parse_app_manifest:
     do
@@ -8790,31 +8831,31 @@ parse_app_manifest:
             r_s3 := a0
             r_s4 := a1
             r_s2 := a2
-        // @loc session_core.hydro:1267
-            t0 = 0
-            mem32[r_s2] = t0
-        // @loc session_core.hydro:1268
-            t0 = 0
-            mem32[r_s2 + 4] = t0
         // @loc session_core.hydro:1269
             t0 = 0
-            mem32[r_s2 + 8] = t0
+            mem32[r_s2] = t0
         // @loc session_core.hydro:1270
             t0 = 0
-            mem32[r_s2 + 12] = t0
+            mem32[r_s2 + 4] = t0
         // @loc session_core.hydro:1271
             t0 = 0
-            mem32[r_s2 + 16] = t0
+            mem32[r_s2 + 8] = t0
         // @loc session_core.hydro:1272
             t0 = 0
-            mem32[r_s2 + 20] = t0
+            mem32[r_s2 + 12] = t0
         // @loc session_core.hydro:1273
             t0 = 0
-            mem32[r_s2 + 24] = t0
+            mem32[r_s2 + 16] = t0
         // @loc session_core.hydro:1274
             t0 = 0
-            mem32[r_s2 + 28] = t0
+            mem32[r_s2 + 20] = t0
         // @loc session_core.hydro:1275
+            t0 = 0
+            mem32[r_s2 + 24] = t0
+        // @loc session_core.hydro:1276
+            t0 = 0
+            mem32[r_s2 + 28] = t0
+        // @loc session_core.hydro:1277
             t0 := r_s2
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -8825,7 +8866,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc session_core.hydro:1276
+        // @loc session_core.hydro:1278
             t0 := r_s2
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -8836,7 +8877,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc session_core.hydro:1277
+        // @loc session_core.hydro:1279
             t0 := r_s2
             t0 += 112
             mem64[stack + frame.e0] = t0
@@ -8847,7 +8888,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc session_core.hydro:1278
+        // @loc session_core.hydro:1280
             t0 := r_s2
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -8858,7 +8899,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc session_core.hydro:1279
+        // @loc session_core.hydro:1281
             t0 := r_s2
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8869,67 +8910,67 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc session_core.hydro:1281
+        // @loc session_core.hydro:1283
             t0 := r_s3
             if t0 == 0 then
-                goto .L228
+                goto .L231
             end
             if r_s4 ~= 0 then
-                goto .L227
+                goto .L230
             end
-            .L228:
-        // @loc session_core.hydro:1282
+            .L231:
+        // @loc session_core.hydro:1284
             t0 = 0
             r0 := t0
             goto .ret
-            .L227:
-        // @loc session_core.hydro:1285
-        // @loc session_core.hydro:1286
+            .L230:
         // @loc session_core.hydro:1287
+        // @loc session_core.hydro:1288
+        // @loc session_core.hydro:1289
             t0 = 0
             mem64[stack + frame.l5] = t0
-        // @loc session_core.hydro:1288
+        // @loc session_core.hydro:1290
             addr_stack @t0, frame.l3
             a0 := t0
             a1 := r_s3
             t0 := r_s4
             a2 := t0
             invoke toml.init
-        // @loc session_core.hydro:1290
-            .L229:
-        // @loc session_core.hydro:1291
+        // @loc session_core.hydro:1292
+            .L232:
+        // @loc session_core.hydro:1293
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
             r_s0 := t0
-        // @loc session_core.hydro:1292
-            .L231:
+        // @loc session_core.hydro:1294
+            .L234:
             if r_s0 >=u r_s4 then
-                goto .L232
+                goto .L235
             end
-        // @loc session_core.hydro:1293
+        // @loc session_core.hydro:1295
             t0 = mem8[r_s3 + r_s0]
             r_s1 := t0
-        // @loc session_core.hydro:1294
+        // @loc session_core.hydro:1296
             if r_s1 == 32 then
-                goto .L234
+                goto .L237
             end
             if r_s1 == 9 then
-                goto .L234
+                goto .L237
             end
             if r_s1 == 10 then
-                goto .L234
+                goto .L237
             end
             if r_s1 ~= 13 then
-                goto .L233
+                goto .L236
             end
-            .L234:
-        // @loc session_core.hydro:1295
-            r_s0 += 1
-            goto .L235
-            .L233:
-        // @loc session_core.hydro:1296
-            if r_s1 == 35 then
+            .L237:
         // @loc session_core.hydro:1297
+            r_s0 += 1
+            goto .L238
+            .L236:
+        // @loc session_core.hydro:1298
+            if r_s1 == 35 then
+        // @loc session_core.hydro:1299
             a0 := r_s3
             a1 := r_s4
             a2 := r_s0
@@ -8937,16 +8978,16 @@ parse_app_manifest:
             t0 := r0
             r_s0 := t0
             else
-        // @loc session_core.hydro:1299
-            goto .L232
+        // @loc session_core.hydro:1301
+            goto .L235
             end
+            .L238:
+            goto .L234
             .L235:
-            goto .L231
-            .L232:
-        // @loc session_core.hydro:1302
+        // @loc session_core.hydro:1304
             t0 := r_s0
             mem64[stack + frame.l8] = t0
-        // @loc session_core.hydro:1304
+        // @loc session_core.hydro:1306
             addr_stack @t0, frame.l3
             a0 := t0
             addr_stack @t0, frame.l4
@@ -8954,35 +8995,35 @@ parse_app_manifest:
             invoke toml.next
             t0 := r0
             mem64[stack + frame.l9] = t0
-        // @loc session_core.hydro:1305
+        // @loc session_core.hydro:1307
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.e0]
             t1 = 0
             if t0 ~= t1 then
-                goto .L237
+                goto .L240
             end
-        // @loc session_core.hydro:1307
-            goto .L230
-            goto .L236
-            .L237:
+        // @loc session_core.hydro:1309
+            goto .L233
+            goto .L239
+            .L240:
             t0 = mem64[stack + frame.e0]
             movi @t1, 18446744073709551615
             if t0 ~= t1 then
-                goto .L238
+                goto .L241
             end
-        // @loc session_core.hydro:1309
+        // @loc session_core.hydro:1311
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
             if t0 >=u r_s4 then
-            goto .L230
+            goto .L233
             end
-        // @loc session_core.hydro:1310
+        // @loc session_core.hydro:1312
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
             t0 = mem8[r_s3 + t0]
             if t0 ~= 91 then
-                goto .L239
+                goto .L242
             end
             a0 := r_s3
             a1 := r_s4
@@ -8990,12 +9031,12 @@ parse_app_manifest:
             invoke line_is_permissions_key
             t0 := r0
             if t0 == 0 then
-                goto .L239
+                goto .L242
             end
-        // @loc session_core.hydro:1311
+        // @loc session_core.hydro:1313
             t0 = mem32[r_s2 + 4]
             mem64[stack + frame.l10] = t0
-        // @loc session_core.hydro:1312
+        // @loc session_core.hydro:1314
             addr_stack @t0, frame.l3
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -9010,12 +9051,12 @@ parse_app_manifest:
             t0 := r0
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc session_core.hydro:1313
+        // @loc session_core.hydro:1315
             t0 = mem64[stack + frame.l10]
             mem32[r_s2 + 4] = t0
-            goto .L240
-            .L239:
-        // @loc session_core.hydro:1315
+            goto .L243
+            .L242:
+        // @loc session_core.hydro:1317
             addr_stack @t0, frame.l3
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -9028,78 +9069,78 @@ parse_app_manifest:
             t0 := r0
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-            .L240:
-            goto .L236
-            .L238:
+            .L243:
+            goto .L239
+            .L241:
             t0 = mem64[stack + frame.e0]
             t1 = 6
             if t0 ~= t1 then
-                goto .L241
+                goto .L244
             end
-        // @loc session_core.hydro:1318
+        // @loc session_core.hydro:1320
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l11] = t0
-        // @loc session_core.hydro:1319
+        // @loc session_core.hydro:1321
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l12] = t0
-        // @loc session_core.hydro:1320
+        // @loc session_core.hydro:1322
             a0 = mem64[stack + frame.l11]
             a1 = mem64[stack + frame.l12]
-            addr.near @t0, _hstr_6901
+            addr.near @t0, _hstr_6929
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1321
+        // @loc session_core.hydro:1323
             t0 = 1
             mem64[stack + frame.l5] = t0
             end
-            goto .L236
-            .L241:
+            goto .L239
+            .L244:
             t0 = mem64[stack + frame.e0]
             t1 = 7
             if t0 ~= t1 then
-                goto .L242
+                goto .L245
             end
-        // @loc session_core.hydro:1324
+        // @loc session_core.hydro:1326
             t0 = 0
             mem64[stack + frame.l5] = t0
-            goto .L236
-            .L242:
+            goto .L239
+            .L245:
             t0 = mem64[stack + frame.e0]
             t1 = 2
             if t0 ~= t1 then
-                goto .L243
+                goto .L246
             end
-        // @loc session_core.hydro:1326
+        // @loc session_core.hydro:1328
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l13] = t0
-        // @loc session_core.hydro:1327
+        // @loc session_core.hydro:1329
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l14] = t0
-        // @loc session_core.hydro:1328
+        // @loc session_core.hydro:1330
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 32]
             mem64[stack + frame.l15] = t0
-        // @loc session_core.hydro:1329
+        // @loc session_core.hydro:1331
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 40]
             mem64[stack + frame.l16] = t0
-        // @loc session_core.hydro:1331
+        // @loc session_core.hydro:1333
             t0 = mem64[stack + frame.l5]
             if t0 == 0 then
-                goto .L244
+                goto .L247
             end
             t0 = mem64[stack + frame.l14]
             if t0 ~= 0 then
-                goto .L244
+                goto .L247
             end
-        // @loc session_core.hydro:1332
+        // @loc session_core.hydro:1334
             t0 := r_s2
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -9115,18 +9156,18 @@ parse_app_manifest:
             t0 |= t1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-            goto .L245
-            .L244:
-        // @loc session_core.hydro:1333
+            goto .L248
+            .L247:
+        // @loc session_core.hydro:1335
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_6962
+            addr.near @t0, _hstr_6990
             a2 := t0
             a3 = 4
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1334
+        // @loc session_core.hydro:1336
             t0 := r_s2
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -9142,16 +9183,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 8] = t0
             else
-        // @loc session_core.hydro:1335
+        // @loc session_core.hydro:1337
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_6982
+            addr.near @t0, _hstr_7010
             a2 := t0
             a3 = 10
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1336
+        // @loc session_core.hydro:1338
             t0 := r_s2
             t0 += 112
             mem64[stack + frame.e0] = t0
@@ -9167,16 +9208,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 16] = t0
             else
-        // @loc session_core.hydro:1337
+        // @loc session_core.hydro:1339
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7002
+            addr.near @t0, _hstr_7030
             a2 := t0
             a3 = 5
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1338
+        // @loc session_core.hydro:1340
             t0 := r_s2
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -9192,16 +9233,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 12] = t0
             else
-        // @loc session_core.hydro:1339
+        // @loc session_core.hydro:1341
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7022
+            addr.near @t0, _hstr_7050
             a2 := t0
             a3 = 8
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1340
+        // @loc session_core.hydro:1342
             t0 := r_s2
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -9217,16 +9258,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 20] = t0
             else
-        // @loc session_core.hydro:1341
+        // @loc session_core.hydro:1343
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7042
+            addr.near @t0, _hstr_7070
             a2 := t0
             a3 = 4
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1342
+        // @loc session_core.hydro:1344
             t0 := r_s2
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -9242,53 +9283,53 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 24] = t0
             else
-        // @loc session_core.hydro:1343
+        // @loc session_core.hydro:1345
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7062
+            addr.near @t0, _hstr_7090
             a2 := t0
             a3 = 7
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1344
+        // @loc session_core.hydro:1346
             a0 = mem64[stack + frame.l15]
             a1 = mem64[stack + frame.l16]
-            addr.near @t0, _hstr_7069
+            addr.near @t0, _hstr_7097
             a2 := t0
             a3 = 3
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1345
+        // @loc session_core.hydro:1347
             t0 = 1
             mem32[r_s2] = t0
             else
-        // @loc session_core.hydro:1346
+        // @loc session_core.hydro:1348
             a0 = mem64[stack + frame.l15]
             a1 = mem64[stack + frame.l16]
-            addr.near @t0, _hstr_7080
+            addr.near @t0, _hstr_7108
             a2 := t0
             a3 = 6
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1347
+        // @loc session_core.hydro:1349
             t0 = 2
             mem32[r_s2] = t0
             end
             end
             else
-        // @loc session_core.hydro:1349
+        // @loc session_core.hydro:1351
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7093
+            addr.near @t0, _hstr_7121
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1350
+        // @loc session_core.hydro:1352
             t0 := r_s2
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -9311,43 +9352,26 @@ parse_app_manifest:
             end
             end
             end
-            .L245:
-            goto .L236
-            .L243:
-            .L236:
-            goto .L229
-            .L230:
-        // @loc session_core.hydro:1355
+            .L248:
+            goto .L239
+            .L246:
+            .L239:
+            goto .L232
+            .L233:
+        // @loc session_core.hydro:1357
             t0 = mem32[r_s2]
             if t0 == 0 then
-        // @loc session_core.hydro:1356
+        // @loc session_core.hydro:1358
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1358
+        // @loc session_core.hydro:1360
             t0 = mem32[r_s2 + 12]
             if t0 == 0 then
-        // @loc session_core.hydro:1359
+        // @loc session_core.hydro:1361
             t0 = mem32[r_s2]
             if t0 == 1 then
-        // @loc session_core.hydro:1360
-            t0 := r_s2
-            t0 += 80
-            mem64[stack + frame.e0] = t0
-            t0 = 0
-            t1 = mem64[stack + frame.e0]
-            t0 += t1
-            a0 := t0
-            a1 = 32
-            addr.near @t0, _hstr_7142
-            a2 := t0
-            a3 = 8
-            invoke copy_str
-            t0 := r0
-            t0:32 := t0:32
-            mem32[r_s2 + 12] = t0
-            else
         // @loc session_core.hydro:1362
             t0 := r_s2
             t0 += 80
@@ -9357,7 +9381,24 @@ parse_app_manifest:
             t0 += t1
             a0 := t0
             a1 = 32
-            addr.near @t0, _hstr_7156
+            addr.near @t0, _hstr_7170
+            a2 := t0
+            a3 = 8
+            invoke copy_str
+            t0 := r0
+            t0:32 := t0:32
+            mem32[r_s2 + 12] = t0
+            else
+        // @loc session_core.hydro:1364
+            t0 := r_s2
+            t0 += 80
+            mem64[stack + frame.e0] = t0
+            t0 = 0
+            t1 = mem64[stack + frame.e0]
+            t0 += t1
+            a0 := t0
+            a1 = 32
+            addr.near @t0, _hstr_7184
             a2 := t0
             a3 = 8
             invoke copy_str
@@ -9366,10 +9407,10 @@ parse_app_manifest:
             mem32[r_s2 + 12] = t0
             end
             end
-        // @loc session_core.hydro:1365
+        // @loc session_core.hydro:1367
             t0 = mem32[r_s2 + 20]
             if t0 == 0 then
-        // @loc session_core.hydro:1366
+        // @loc session_core.hydro:1368
             t0 := r_s2
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -9378,7 +9419,7 @@ parse_app_manifest:
             t0 += t1
             a0 := t0
             a1 = 24
-            addr.near @t0, _hstr_7176
+            addr.near @t0, _hstr_7204
             a2 := t0
             a3 = 11
             invoke copy_str
@@ -9386,10 +9427,10 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 20] = t0
             end
-        // @loc session_core.hydro:1368
+        // @loc session_core.hydro:1370
             a0 := r_s2
             invoke resolve_canonical_icon
-        // @loc session_core.hydro:1369
+        // @loc session_core.hydro:1371
             t0 = 1
             r0 := t0
         .ret:
@@ -9397,9 +9438,9 @@ parse_app_manifest:
         ret
     end
 
-// @hydro-local is_app_bundle_name name const*u8 session_core.hydro 1372 1 1 0 8 7
-// @hydro-local is_app_bundle_name len u64 session_core.hydro 1372 1 0 0 8 7
-// @loc session_core.hydro:1372
+// @hydro-local is_app_bundle_name name const*u8 session_core.hydro 1374 1 1 0 8 7
+// @hydro-local is_app_bundle_name len u64 session_core.hydro 1374 1 0 0 8 7
+// @loc session_core.hydro:1374
 align 4
 is_app_bundle_name:
     do
@@ -9410,27 +9451,27 @@ is_app_bundle_name:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc session_core.hydro:1373
+        // @loc session_core.hydro:1375
             if r_s0 <=u 4 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1374
+        // @loc session_core.hydro:1376
             a0 := r_s1
             a1 := r_s0
-            addr.near @t0, _hstr_7205
+            addr.near @t0, _hstr_7233
             a2 := t0
             a3 = 4
             invoke ends_with_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1375
+        // @loc session_core.hydro:1377
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1377
+        // @loc session_core.hydro:1379
             t0 = 0
             r0 := t0
         .ret:
@@ -9438,9 +9479,9 @@ is_app_bundle_name:
         ret
     end
 
-// @hydro-local is_onboarding_app_name name const*u8 session_core.hydro 1380 1 0 0 8 7
-// @hydro-local is_onboarding_app_name len u64 session_core.hydro 1380 1 1 0 8 7
-// @loc session_core.hydro:1380
+// @hydro-local is_onboarding_app_name name const*u8 session_core.hydro 1382 1 0 0 8 7
+// @hydro-local is_onboarding_app_name len u64 session_core.hydro 1382 1 1 0 8 7
+// @loc session_core.hydro:1382
 align 4
 is_onboarding_app_name:
     do
@@ -9451,21 +9492,21 @@ is_onboarding_app_name:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc session_core.hydro:1381
+        // @loc session_core.hydro:1383
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_7225
+            addr.near @t0, _hstr_7253
             a2 := t0
             a3 = 14
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc session_core.hydro:1382
+        // @loc session_core.hydro:1384
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1384
+        // @loc session_core.hydro:1386
             t0 = 0
             r0 := t0
         .ret:
@@ -9473,13 +9514,13 @@ is_onboarding_app_name:
         ret
     end
 
-// @hydro-local fill_catalog_entry ent *proto.AppCatalogEntry session_core.hydro 1387 1 0 0 8 7
-// @hydro-local fill_catalog_entry man const*AppManifest session_core.hydro 1387 1 1 0 8 7
-// @hydro-local fill_catalog_entry path_ptr const*u8 session_core.hydro 1387 1 3 0 8 7
-// @hydro-local fill_catalog_entry path_len u64 session_core.hydro 1387 1 4 0 8 7
-// @hydro-local fill_catalog_entry cfg const*DesktopConfig session_core.hydro 1387 0 0 0 8 3
-// @hydro-local fill_catalog_entry rank u32 session_core.hydro 1394 1 2 0 4 6
-// @loc session_core.hydro:1387
+// @hydro-local fill_catalog_entry ent *proto.AppCatalogEntry session_core.hydro 1389 1 0 0 8 7
+// @hydro-local fill_catalog_entry man const*AppManifest session_core.hydro 1389 1 1 0 8 7
+// @hydro-local fill_catalog_entry path_ptr const*u8 session_core.hydro 1389 1 3 0 8 7
+// @hydro-local fill_catalog_entry path_len u64 session_core.hydro 1389 1 4 0 8 7
+// @hydro-local fill_catalog_entry cfg const*DesktopConfig session_core.hydro 1389 0 0 0 8 3
+// @hydro-local fill_catalog_entry rank u32 session_core.hydro 1396 1 2 0 4 6
+// @loc session_core.hydro:1389
 align 4
 fill_catalog_entry:
     do
@@ -9500,7 +9541,7 @@ fill_catalog_entry:
             r_s1 := a1
             r_s3 := a2
             r_s4 := a3
-        // @loc session_core.hydro:1388
+        // @loc session_core.hydro:1390
             t0 := r_s0
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -9523,7 +9564,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0] = t0
-        // @loc session_core.hydro:1389
+        // @loc session_core.hydro:1391
             t0 := r_s0
             t0 += 40
             mem64[stack + frame.e0] = t0
@@ -9546,7 +9587,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 2] = t0
-        // @loc session_core.hydro:1390
+        // @loc session_core.hydro:1392
             t0 := r_s0
             t0 += 64
             mem64[stack + frame.e0] = t0
@@ -9562,7 +9603,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 4] = t0
-        // @loc session_core.hydro:1391
+        // @loc session_core.hydro:1393
             t0 := r_s0
             t0 += 112
             mem64[stack + frame.e0] = t0
@@ -9585,7 +9626,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 6] = t0
-        // @loc session_core.hydro:1392
+        // @loc session_core.hydro:1394
             t0 := r_s0
             t0 += 156
             mem64[stack + frame.e0] = t0
@@ -9608,10 +9649,10 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 152] = t0
-        // @loc session_core.hydro:1393
+        // @loc session_core.hydro:1395
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
-        // @loc session_core.hydro:1394
+        // @loc session_core.hydro:1396
             a0 = mem64[stack + frame.l4]
             a1 := r_s3
             a2 := r_s4
@@ -9619,14 +9660,14 @@ fill_catalog_entry:
             t0 := r0
             t0:32 := t0:32
             r_s2 := t0
-        // @loc session_core.hydro:1395
+        // @loc session_core.hydro:1397
             if r_s2 ~= 0 then
-        // @loc session_core.hydro:1396
+        // @loc session_core.hydro:1398
             t0 = 32767
             if r_s2 >u t0 then
             r_s2 = 32767
             end
-        // @loc session_core.hydro:1397
+        // @loc session_core.hydro:1399
             t0 := r_s2
             t0 <<= 1
             t0:32 := t0:32
@@ -9639,12 +9680,12 @@ fill_catalog_entry:
             t0 = zext16(t0)
             mem16[r_s0 + 154] = t0
             else
-        // @loc session_core.hydro:1399
+        // @loc session_core.hydro:1401
             t0 = 0
             mem16[r_s0 + 154] = t0
             end
             else
-        // @loc session_core.hydro:1402
+        // @loc session_core.hydro:1404
             t0 = 0
             mem16[r_s0 + 154] = t0
             end
@@ -9653,25 +9694,25 @@ fill_catalog_entry:
         ret
     end
 
-// @hydro-local normalize_app_path in_ptr const*u8 session_core.hydro 1414 1 2 0 8 7
-// @hydro-local normalize_app_path in_len u64 session_core.hydro 1414 0 0 0 8 3
-// @hydro-local normalize_app_path out_rel *u8 session_core.hydro 1414 0 0 8 8 3
-// @hydro-local normalize_app_path rel_cap u64 session_core.hydro 1414 0 0 16 8 3
-// @hydro-local normalize_app_path out_base *u8 session_core.hydro 1414 0 0 24 8 3
-// @hydro-local normalize_app_path base_cap u64 session_core.hydro 1414 0 0 32 8 3
-// @hydro-local normalize_app_path start u64 session_core.hydro 1418 1 1 0 8 6
-// @hydro-local normalize_app_path end_p u64 session_core.hydro 1422 1 0 0 8 6
-// @hydro-local normalize_app_path rlen u64 session_core.hydro 1429 0 0 40 8 2
-// @hydro-local normalize_app_path last_slash u64 session_core.hydro 1432 0 0 48 8 2
-// @hydro-local normalize_app_path has_slash bool session_core.hydro 1433 0 0 56 1 2
-// @hydro-local normalize_app_path i u64 session_core.hydro 1434 1 3 0 8 4
-// @hydro-local normalize_app_path c u8 session_core.hydro 1435 1 4 0 1 6
-// @hydro-local normalize_app_path rel_n u32 session_core.hydro 1448 0 0 64 4 2
-// @hydro-local normalize_app_path bstart u64 session_core.hydro 1449 0 0 72 8 2
-// @hydro-local normalize_app_path p u64 session_core.hydro 1460 0 0 80 8 2
-// @hydro-local normalize_app_path blen u64 session_core.hydro 1469 0 0 88 8 2
-// @hydro-local normalize_app_path base_n u32 session_core.hydro 1473 0 0 96 4 2
-// @loc session_core.hydro:1414
+// @hydro-local normalize_app_path in_ptr const*u8 session_core.hydro 1416 1 2 0 8 7
+// @hydro-local normalize_app_path in_len u64 session_core.hydro 1416 0 0 0 8 3
+// @hydro-local normalize_app_path out_rel *u8 session_core.hydro 1416 0 0 8 8 3
+// @hydro-local normalize_app_path rel_cap u64 session_core.hydro 1416 0 0 16 8 3
+// @hydro-local normalize_app_path out_base *u8 session_core.hydro 1416 0 0 24 8 3
+// @hydro-local normalize_app_path base_cap u64 session_core.hydro 1416 0 0 32 8 3
+// @hydro-local normalize_app_path start u64 session_core.hydro 1420 1 1 0 8 6
+// @hydro-local normalize_app_path end_p u64 session_core.hydro 1424 1 0 0 8 6
+// @hydro-local normalize_app_path rlen u64 session_core.hydro 1431 0 0 40 8 2
+// @hydro-local normalize_app_path last_slash u64 session_core.hydro 1434 0 0 48 8 2
+// @hydro-local normalize_app_path has_slash bool session_core.hydro 1435 0 0 56 1 2
+// @hydro-local normalize_app_path i u64 session_core.hydro 1436 1 3 0 8 4
+// @hydro-local normalize_app_path c u8 session_core.hydro 1437 1 4 0 1 6
+// @hydro-local normalize_app_path rel_n u32 session_core.hydro 1450 0 0 64 4 2
+// @hydro-local normalize_app_path bstart u64 session_core.hydro 1451 0 0 72 8 2
+// @hydro-local normalize_app_path p u64 session_core.hydro 1462 0 0 80 8 2
+// @hydro-local normalize_app_path blen u64 session_core.hydro 1471 0 0 88 8 2
+// @hydro-local normalize_app_path base_n u32 session_core.hydro 1475 0 0 96 4 2
+// @loc session_core.hydro:1416
 align 4
 normalize_app_path:
     do
@@ -9697,165 +9738,165 @@ normalize_app_path:
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc session_core.hydro:1415
+        // @loc session_core.hydro:1417
             t0 := r_s2
             if t0 == 0 then
-                goto .L247
+                goto .L250
             end
             t0 = mem64[stack + frame.l1]
             if t0 == 0 then
-                goto .L247
+                goto .L250
             end
             t0 = mem64[stack + frame.l3]
             if t0 <u 2 then
-                goto .L247
+                goto .L250
             end
             t0 = mem64[stack + frame.l5]
             if t0 >=u 2 then
-                goto .L246
+                goto .L249
             end
-            .L247:
-        // @loc session_core.hydro:1416
+            .L250:
+        // @loc session_core.hydro:1418
             t0 = 0
             r0 := t0
             goto .ret
-            .L246:
-        // @loc session_core.hydro:1418
+            .L249:
+        // @loc session_core.hydro:1420
             r_s1 = 0
-        // @loc session_core.hydro:1419
-            .L248:
+        // @loc session_core.hydro:1421
+            .L251:
             t0 = mem64[stack + frame.l1]
             if r_s1 >=u t0 then
-                goto .L249
+                goto .L252
             end
             t0 = mem8[r_s2 + r_s1]
             if t0 ~= 47 then
-                goto .L249
+                goto .L252
             end
-        // @loc session_core.hydro:1420
-            r_s1 += 1
-            goto .L248
-            .L249:
         // @loc session_core.hydro:1422
+            r_s1 += 1
+            goto .L251
+            .L252:
+        // @loc session_core.hydro:1424
             r_s0 = mem64[stack + frame.l1]
-        // @loc session_core.hydro:1423
-            .L250:
+        // @loc session_core.hydro:1425
+            .L253:
             if r_s0 <=u r_s1 then
-                goto .L251
+                goto .L254
             end
             t0 := r_s0
             t0 -= 1
             t0 = mem8[r_s2 + t0]
             if t0 == 0 then
-                goto .L252
+                goto .L255
             end
             t0 := r_s0
             t0 -= 1
             t0 = mem8[r_s2 + t0]
             if t0 ~= 47 then
-                goto .L251
+                goto .L254
             end
-            .L252:
-        // @loc session_core.hydro:1424
-            r_s0 -= 1
-            goto .L250
-            .L251:
+            .L255:
         // @loc session_core.hydro:1426
+            r_s0 -= 1
+            goto .L253
+            .L254:
+        // @loc session_core.hydro:1428
             if r_s0 <=u r_s1 then
-        // @loc session_core.hydro:1427
+        // @loc session_core.hydro:1429
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1429
+        // @loc session_core.hydro:1431
             t0 := r_s0
             t0 -= r_s1
             mem64[stack + frame.l8] = t0
-        // @loc session_core.hydro:1432
+        // @loc session_core.hydro:1434
             t0 := r_s1
             mem64[stack + frame.l9] = t0
-        // @loc session_core.hydro:1433
+        // @loc session_core.hydro:1435
             t0 = 0
             mem64[stack + frame.l10] = t0
-        // @loc session_core.hydro:1434
+        // @loc session_core.hydro:1436
             t0 := r_s1
             r_s3 := t0
             t0 := r_s0
             mem64[stack + frame.e0] = t0
-            .L253:
+            .L256:
             t1 = mem64[stack + frame.e0]
             if r_s3 >=u t1 then
-                goto .L255
+                goto .L258
             end
-        // @loc session_core.hydro:1435
+        // @loc session_core.hydro:1437
             t0 = mem8[r_s2 + r_s3]
             r_s4 := t0
-        // @loc session_core.hydro:1436
+        // @loc session_core.hydro:1438
             if r_s4 == 92 then
-                goto .L257
+                goto .L260
             end
             if r_s4 >=u 32 then
-                goto .L256
+                goto .L259
             end
-            .L257:
-        // @loc session_core.hydro:1437
+            .L260:
+        // @loc session_core.hydro:1439
             t0 = 0
             r0 := t0
             goto .ret
-            .L256:
-        // @loc session_core.hydro:1439
+            .L259:
+        // @loc session_core.hydro:1441
             if r_s4 ~= 46 then
-                goto .L258
+                goto .L261
             end
             t0 := r_s3
             t0 += 1
             if t0 >=u r_s0 then
-                goto .L258
+                goto .L261
             end
             t0 := r_s3
             t0 += 1
             t0 = mem8[r_s2 + t0]
             if t0 ~= 46 then
-                goto .L258
+                goto .L261
             end
-        // @loc session_core.hydro:1440
+        // @loc session_core.hydro:1442
             t0 = 0
             r0 := t0
             goto .ret
-            .L258:
-        // @loc session_core.hydro:1442
+            .L261:
+        // @loc session_core.hydro:1444
             if r_s4 == 47 then
-        // @loc session_core.hydro:1443
+        // @loc session_core.hydro:1445
             t0 := r_s3
             t0 += 1
             mem64[stack + frame.l9] = t0
-        // @loc session_core.hydro:1444
+        // @loc session_core.hydro:1446
             t0 = 1
             mem64[stack + frame.l10] = t0
             end
-            .L254:
+            .L257:
             r_s3 += 1
-            goto .L253
-            .L255:
-        // @loc session_core.hydro:1448
+            goto .L256
+            .L258:
+        // @loc session_core.hydro:1450
             t0 = 0
             mem64[stack + frame.l13] = t0
-        // @loc session_core.hydro:1449
+        // @loc session_core.hydro:1451
             t0 := r_s1
             mem64[stack + frame.l14] = t0
-        // @loc session_core.hydro:1450
+        // @loc session_core.hydro:1452
             t0 = mem64[stack + frame.l10]
             if t0 ~= 0 then
-        // @loc session_core.hydro:1451
+        // @loc session_core.hydro:1453
             t0 = mem64[stack + frame.l8]
             t1 = mem64[stack + frame.l3]
             if t0 >=u t1 then
-        // @loc session_core.hydro:1452
+        // @loc session_core.hydro:1454
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1454
+        // @loc session_core.hydro:1456
             a0 = mem64[stack + frame.l2]
             a1 = mem64[stack + frame.l3]
             t0 := r_s2
@@ -9869,28 +9910,28 @@ normalize_app_path:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-        // @loc session_core.hydro:1455
+        // @loc session_core.hydro:1457
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.l14] = t0
             else
-        // @loc session_core.hydro:1457
+        // @loc session_core.hydro:1459
             t0 = 13
             t1 = mem64[stack + frame.l8]
             t0 += t1
             t1 = mem64[stack + frame.l3]
             if t0 >=u t1 then
-        // @loc session_core.hydro:1458
+        // @loc session_core.hydro:1460
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1460
+        // @loc session_core.hydro:1462
             a0 = mem64[stack + frame.l2]
             t0 = mem64[stack + frame.l3]
             t0 -= 1
             a1 := t0
             a2 = 0
-            addr.near @t0, _hstr_7605
+            addr.near @t0, _hstr_7633
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -9903,7 +9944,7 @@ normalize_app_path:
             invoke append_str
             t0 := r0
             mem64[stack + frame.l15] = t0
-        // @loc session_core.hydro:1461
+        // @loc session_core.hydro:1463
             a0 = mem64[stack + frame.l2]
             t0 = mem64[stack + frame.l3]
             t0 -= 1
@@ -9926,7 +9967,7 @@ normalize_app_path:
             invoke append_str
             t0 := r0
             mem64[stack + frame.l15] = t0
-        // @loc session_core.hydro:1462
+        // @loc session_core.hydro:1464
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l15]
@@ -9936,34 +9977,34 @@ normalize_app_path:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc session_core.hydro:1463
+        // @loc session_core.hydro:1465
             t0 = mem64[stack + frame.l15]
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-        // @loc session_core.hydro:1466
+        // @loc session_core.hydro:1468
             t0 = mem64[stack + frame.l14]
             if t0 >=u r_s0 then
-        // @loc session_core.hydro:1467
+        // @loc session_core.hydro:1469
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1469
+        // @loc session_core.hydro:1471
             t0 := r_s0
             t1 = mem64[stack + frame.l14]
             t0 -= t1
             mem64[stack + frame.l16] = t0
-        // @loc session_core.hydro:1470
+        // @loc session_core.hydro:1472
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.l5]
             if t0 >=u t1 then
-        // @loc session_core.hydro:1471
+        // @loc session_core.hydro:1473
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc session_core.hydro:1473
+        // @loc session_core.hydro:1475
             a0 = mem64[stack + frame.l4]
             a1 = mem64[stack + frame.l5]
             t0 := r_s2
@@ -9977,22 +10018,22 @@ normalize_app_path:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l17] = t0
-        // @loc session_core.hydro:1474
+        // @loc session_core.hydro:1476
             t0 = mem64[stack + frame.l13]
             if t0 == 0 then
-                goto .L260
+                goto .L263
             end
             t0 = mem64[stack + frame.l17]
             if t0 ~= 0 then
-                goto .L259
+                goto .L262
             end
-            .L260:
-        // @loc session_core.hydro:1475
+            .L263:
+        // @loc session_core.hydro:1477
             t0 = 0
             r0 := t0
             goto .ret
-            .L259:
-        // @loc session_core.hydro:1477
+            .L262:
+        // @loc session_core.hydro:1479
             t0 = mem64[stack + frame.l17]
             t0 <<= 32
             mem64[stack + frame.e0] = t0
@@ -10408,77 +10449,83 @@ _hstr_6441:
 _hstr_6455:
     byte "multimedia-photo-viewer", 0
 _hstr_6462:
-    byte "ruby.onboarding", 0
+    byte "ruby.music", 0
 _hstr_6468:
-    byte "Onboarding", 0
-_hstr_6475:
-    byte "Welcome", 0
+    byte "Music", 0
+_hstr_6482:
+    byte "audio-x-generic", 0
 _hstr_6489:
-    byte "preferences-desktop", 0
-_hstr_6496:
-    byte "ruby.calendar", 0
+    byte "ruby.onboarding", 0
+_hstr_6495:
+    byte "Onboarding", 0
 _hstr_6502:
-    byte "Calendar", 0
+    byte "Welcome", 0
 _hstr_6516:
-    byte "office-calendar", 0
+    byte "preferences-desktop", 0
 _hstr_6523:
-    byte "ruby.browser", 0
+    byte "ruby.calendar", 0
 _hstr_6529:
-    byte "Web", 0
+    byte "Calendar", 0
 _hstr_6543:
-    byte "web-browser", 0
+    byte "office-calendar", 0
 _hstr_6550:
-    byte "ruby.mail", 0
+    byte "ruby.browser", 0
 _hstr_6556:
-    byte "Mail", 0
+    byte "Web", 0
 _hstr_6570:
-    byte "internet-mail", 0
-_hstr_6584:
-    byte "Development", 0
+    byte "web-browser", 0
+_hstr_6577:
+    byte "ruby.mail", 0
+_hstr_6583:
+    byte "Mail", 0
 _hstr_6597:
-    byte "applications-development", 0
+    byte "internet-mail", 0
 _hstr_6611:
-    byte "System", 0
+    byte "Development", 0
 _hstr_6624:
-    byte "applications-system", 0
+    byte "applications-development", 0
 _hstr_6638:
+    byte "System", 0
+_hstr_6651:
+    byte "applications-system", 0
+_hstr_6665:
     byte "application-default-icon", 0
-_hstr_6901:
+_hstr_6929:
     byte "permissions", 0
-_hstr_6962:
+_hstr_6990:
     byte "name", 0
-_hstr_6982:
+_hstr_7010:
     byte "identifier", 0
-_hstr_7002:
+_hstr_7030:
     byte "entry", 0
-_hstr_7022:
+_hstr_7050:
     byte "category", 0
-_hstr_7042:
+_hstr_7070:
     byte "icon", 0
-_hstr_7062:
+_hstr_7090:
     byte "runtime", 0
-_hstr_7069:
+_hstr_7097:
     byte "exe", 0
-_hstr_7080:
+_hstr_7108:
     byte "kahlua", 0
-_hstr_7093:
+_hstr_7121:
     byte "permissions", 0
-_hstr_7142:
+_hstr_7170:
     byte "main.exe", 0
-_hstr_7156:
+_hstr_7184:
     byte "main.lua", 0
-_hstr_7176:
+_hstr_7204:
     byte "Accessories", 0
-_hstr_7205:
+_hstr_7233:
     byte ".app", 0
-_hstr_7225:
+_hstr_7253:
     byte "Onboarding.app", 0
-_hstr_7605:
+_hstr_7633:
     byte "Applications/", 0
 end
 // @hydro-provenance v1
 // @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
-// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=5402344ed086afb38b852000adbbd8c0004b7c99f6b85695c4da78c8c6df9f78
+// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=9c0b5a726c35b52f37e65a7899128d0399a35cd50bba9bdf297ca0ed6032390a
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=8c1c1cbb85c101ab73bfa0b87293391f40f955ebdae12cf69acdd7c8d3857be6
