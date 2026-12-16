@@ -14,6 +14,7 @@ PERM_SYSTEM_SETTINGS = 8
 PERM_SYSTEM_TELEMETRY = 16
 PERM_NETWORK_CLIENT = 32
 PERM_NETWORK_LAN = 64
+PERM_AUDIO_STREAM = 128
 struct AppManifest, layout=c
     runtime: u32
     permissions: u32
@@ -756,8 +757,8 @@ contract normalize_app_path
 end
 end
 region text
-// @hydro-local to_lower c u8 user/emerald/session/session_core.hydro 83 1 0 0 1 7
-// @loc user/emerald/session/session_core.hydro:83
+// @hydro-local to_lower c u8 session_core.hydro 84 1 0 0 1 7
+// @loc session_core.hydro:84
 align 4
 to_lower:
     do
@@ -768,21 +769,21 @@ to_lower:
         frame save abi.s0, align 16
             r_s0 := a0
             r_s0 = zext8(r_s0)
-        // @loc user/emerald/session/session_core.hydro:84
+        // @loc session_core.hydro:85
             if r_s0 <u 65 then
                 goto .L0
             end
             if r_s0 >u 90 then
                 goto .L0
             end
-        // @loc user/emerald/session/session_core.hydro:85
+        // @loc session_core.hydro:86
             t0 := r_s0
             t0 += 32
             t0 = zext8(t0)
             r0 := t0
             goto .ret
             .L0:
-        // @loc user/emerald/session/session_core.hydro:87
+        // @loc session_core.hydro:88
             t0 := r_s0
             r0 := t0
         .ret:
@@ -790,12 +791,12 @@ to_lower:
         ret
     end
 
-// @hydro-local streq a const*u8 user/emerald/session/session_core.hydro 90 1 1 0 8 7
-// @hydro-local streq alen u64 user/emerald/session/session_core.hydro 90 1 3 0 8 7
-// @hydro-local streq b const*u8 user/emerald/session/session_core.hydro 90 1 2 0 8 7
-// @hydro-local streq blen u64 user/emerald/session/session_core.hydro 90 1 4 0 8 7
-// @hydro-local streq i u64 user/emerald/session/session_core.hydro 94 1 0 0 8 4
-// @loc user/emerald/session/session_core.hydro:90
+// @hydro-local streq a const*u8 session_core.hydro 91 1 1 0 8 7
+// @hydro-local streq alen u64 session_core.hydro 91 1 3 0 8 7
+// @hydro-local streq b const*u8 session_core.hydro 91 1 2 0 8 7
+// @hydro-local streq blen u64 session_core.hydro 91 1 4 0 8 7
+// @hydro-local streq i u64 session_core.hydro 95 1 0 0 8 4
+// @loc session_core.hydro:91
 align 4
 streq:
     do
@@ -808,14 +809,14 @@ streq:
             r_s3 := a1
             r_s2 := a2
             r_s4 := a3
-        // @loc user/emerald/session/session_core.hydro:91
+        // @loc session_core.hydro:92
             if r_s3 ~= r_s4 then
-        // @loc user/emerald/session/session_core.hydro:92
+        // @loc session_core.hydro:93
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:94
+        // @loc session_core.hydro:95
             t0 = 0
             r_s0 := t0
             t0 := r_s3
@@ -825,14 +826,14 @@ streq:
             if r_s0 >=u t1 then
                 goto .L3
             end
-        // @loc user/emerald/session/session_core.hydro:95
+        // @loc session_core.hydro:96
             t0 = mem8[r_s1 + r_s0]
             mem64[stack + frame.e1] = t0
             t0 = mem8[r_s2 + r_s0]
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:96
+        // @loc session_core.hydro:97
             t0 = 0
             r0 := t0
             goto .ret
@@ -841,7 +842,7 @@ streq:
             r_s0 += 1
             goto .L1
             .L3:
-        // @loc user/emerald/session/session_core.hydro:99
+        // @loc session_core.hydro:100
             t0 = 1
             r0 := t0
         .ret:
@@ -849,12 +850,12 @@ streq:
         ret
     end
 
-// @hydro-local streq_ci a const*u8 user/emerald/session/session_core.hydro 102 1 1 0 8 7
-// @hydro-local streq_ci alen u64 user/emerald/session/session_core.hydro 102 1 3 0 8 7
-// @hydro-local streq_ci b const*u8 user/emerald/session/session_core.hydro 102 1 2 0 8 7
-// @hydro-local streq_ci blen u64 user/emerald/session/session_core.hydro 102 1 4 0 8 7
-// @hydro-local streq_ci i u64 user/emerald/session/session_core.hydro 106 1 0 0 8 4
-// @loc user/emerald/session/session_core.hydro:102
+// @hydro-local streq_ci a const*u8 session_core.hydro 103 1 1 0 8 7
+// @hydro-local streq_ci alen u64 session_core.hydro 103 1 3 0 8 7
+// @hydro-local streq_ci b const*u8 session_core.hydro 103 1 2 0 8 7
+// @hydro-local streq_ci blen u64 session_core.hydro 103 1 4 0 8 7
+// @hydro-local streq_ci i u64 session_core.hydro 107 1 0 0 8 4
+// @loc session_core.hydro:103
 align 4
 streq_ci:
     do
@@ -867,14 +868,14 @@ streq_ci:
             r_s3 := a1
             r_s2 := a2
             r_s4 := a3
-        // @loc user/emerald/session/session_core.hydro:103
+        // @loc session_core.hydro:104
             if r_s3 ~= r_s4 then
-        // @loc user/emerald/session/session_core.hydro:104
+        // @loc session_core.hydro:105
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:106
+        // @loc session_core.hydro:107
             t0 = 0
             r_s0 := t0
             t0 := r_s3
@@ -884,7 +885,7 @@ streq_ci:
             if r_s0 >=u t1 then
                 goto .L6
             end
-        // @loc user/emerald/session/session_core.hydro:107
+        // @loc session_core.hydro:108
             t0 = mem8[r_s1 + r_s0]
             a0 := t0
             invoke to_lower
@@ -899,7 +900,7 @@ streq_ci:
             t1 := t0
             t0 = mem64[stack + frame.e1]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:108
+        // @loc session_core.hydro:109
             t0 = 0
             r0 := t0
             goto .ret
@@ -908,7 +909,7 @@ streq_ci:
             r_s0 += 1
             goto .L4
             .L6:
-        // @loc user/emerald/session/session_core.hydro:111
+        // @loc session_core.hydro:112
             t0 = 1
             r0 := t0
         .ret:
@@ -916,13 +917,13 @@ streq_ci:
         ret
     end
 
-// @hydro-local copy_str dst *u8 user/emerald/session/session_core.hydro 114 1 1 0 8 7
-// @hydro-local copy_str cap u64 user/emerald/session/session_core.hydro 114 1 4 0 8 7
-// @hydro-local copy_str src const*u8 user/emerald/session/session_core.hydro 114 1 3 0 8 7
-// @hydro-local copy_str len u64 user/emerald/session/session_core.hydro 114 0 0 0 8 3
-// @hydro-local copy_str n u64 user/emerald/session/session_core.hydro 116 1 2 0 8 6
-// @hydro-local copy_str i u64 user/emerald/session/session_core.hydro 118 1 0 0 8 4
-// @loc user/emerald/session/session_core.hydro:114
+// @hydro-local copy_str dst *u8 session_core.hydro 115 1 1 0 8 7
+// @hydro-local copy_str cap u64 session_core.hydro 115 1 4 0 8 7
+// @hydro-local copy_str src const*u8 session_core.hydro 115 1 3 0 8 7
+// @hydro-local copy_str len u64 session_core.hydro 115 0 0 0 8 3
+// @hydro-local copy_str n u64 session_core.hydro 117 1 2 0 8 6
+// @hydro-local copy_str i u64 session_core.hydro 119 1 0 0 8 4
+// @loc session_core.hydro:115
 align 4
 copy_str:
     do
@@ -935,21 +936,21 @@ copy_str:
             r_s4 := a1
             r_s3 := a2
             mem64[stack + frame.l3] = a3
-        // @loc user/emerald/session/session_core.hydro:115
+        // @loc session_core.hydro:116
             if r_s4 == 0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:116
+        // @loc session_core.hydro:117
             r_s2 = mem64[stack + frame.l3]
-        // @loc user/emerald/session/session_core.hydro:117
+        // @loc session_core.hydro:118
             if r_s2 >=u r_s4 then
             t0 := r_s4
             t0 -= 1
             r_s2 := t0
             end
-        // @loc user/emerald/session/session_core.hydro:118
+        // @loc session_core.hydro:119
             t0 = 0
             r_s0 := t0
             t0 := r_s2
@@ -959,17 +960,17 @@ copy_str:
             if r_s0 >=u t1 then
                 goto .L9
             end
-        // @loc user/emerald/session/session_core.hydro:119
+        // @loc session_core.hydro:120
             t0 = mem8[r_s3 + r_s0]
             mem8[r_s1 + r_s0] = t0
             .L8:
             r_s0 += 1
             goto .L7
             .L9:
-        // @loc user/emerald/session/session_core.hydro:121
+        // @loc session_core.hydro:122
             t0 = 0
             mem8[r_s1 + r_s2] = t0
-        // @loc user/emerald/session/session_core.hydro:122
+        // @loc session_core.hydro:123
             t0 := r_s2
             t0:32 := t0:32
             r0 := t0
@@ -978,13 +979,13 @@ copy_str:
         ret
     end
 
-// @hydro-local append_str dst *u8 user/emerald/session/session_core.hydro 125 1 2 0 8 7
-// @hydro-local append_str cap u64 user/emerald/session/session_core.hydro 125 1 3 0 8 7
-// @hydro-local append_str pos u64 user/emerald/session/session_core.hydro 125 1 0 0 8 7
-// @hydro-local append_str src const*u8 user/emerald/session/session_core.hydro 125 1 4 0 8 7
-// @hydro-local append_str len u64 user/emerald/session/session_core.hydro 125 0 0 0 8 3
-// @hydro-local append_str i u64 user/emerald/session/session_core.hydro 126 1 1 0 8 6
-// @loc user/emerald/session/session_core.hydro:125
+// @hydro-local append_str dst *u8 session_core.hydro 126 1 2 0 8 7
+// @hydro-local append_str cap u64 session_core.hydro 126 1 3 0 8 7
+// @hydro-local append_str pos u64 session_core.hydro 126 1 0 0 8 7
+// @hydro-local append_str src const*u8 session_core.hydro 126 1 4 0 8 7
+// @hydro-local append_str len u64 session_core.hydro 126 0 0 0 8 3
+// @hydro-local append_str i u64 session_core.hydro 127 1 1 0 8 6
+// @loc session_core.hydro:126
 align 4
 append_str:
     do
@@ -1005,9 +1006,9 @@ append_str:
             r_s3 := a1
             r_s0 := a2
             r_s4 := a3
-        // @loc user/emerald/session/session_core.hydro:126
+        // @loc session_core.hydro:127
             r_s1 = 0
-        // @loc user/emerald/session/session_core.hydro:127
+        // @loc session_core.hydro:128
             .L10:
             t0 = mem64[stack + frame.l4]
             if r_s1 >=u t0 then
@@ -1016,16 +1017,16 @@ append_str:
             if r_s0 >=u r_s3 then
                 goto .L11
             end
-        // @loc user/emerald/session/session_core.hydro:128
+        // @loc session_core.hydro:129
             t0 = mem8[r_s4 + r_s1]
             mem8[r_s2 + r_s0] = t0
-        // @loc user/emerald/session/session_core.hydro:129
+        // @loc session_core.hydro:130
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:130
+        // @loc session_core.hydro:131
             r_s1 += 1
             goto .L10
             .L11:
-        // @loc user/emerald/session/session_core.hydro:132
+        // @loc session_core.hydro:133
             t0 := r_s0
             r0 := t0
         .ret:
@@ -1033,16 +1034,16 @@ append_str:
         ret
     end
 
-// @hydro-local append_u32 dst *u8 user/emerald/session/session_core.hydro 135 0 0 0 8 3
-// @hydro-local append_u32 cap u64 user/emerald/session/session_core.hydro 135 0 0 8 8 3
-// @hydro-local append_u32 pos u64 user/emerald/session/session_core.hydro 135 1 1 0 8 7
-// @hydro-local append_u32 val u32 user/emerald/session/session_core.hydro 135 0 0 16 4 3
-// @hydro-local append_u32 tmp [12]u8 user/emerald/session/session_core.hydro 136 0 0 24 12 2
-// @hydro-local append_u32 n u64 user/emerald/session/session_core.hydro 137 1 0 0 8 6
-// @hydro-local append_u32 v u64 user/emerald/session/session_core.hydro 138 1 2 0 8 6
-// @hydro-local append_u32 q u64 user/emerald/session/session_core.hydro 144 1 3 0 8 6
-// @hydro-local append_u32 rem u64 user/emerald/session/session_core.hydro 145 1 4 0 8 6
-// @loc user/emerald/session/session_core.hydro:135
+// @hydro-local append_u32 dst *u8 session_core.hydro 136 0 0 0 8 3
+// @hydro-local append_u32 cap u64 session_core.hydro 136 0 0 8 8 3
+// @hydro-local append_u32 pos u64 session_core.hydro 136 1 1 0 8 7
+// @hydro-local append_u32 val u32 session_core.hydro 136 0 0 16 4 3
+// @hydro-local append_u32 tmp [12]u8 session_core.hydro 137 0 0 24 12 2
+// @hydro-local append_u32 n u64 session_core.hydro 138 1 0 0 8 6
+// @hydro-local append_u32 v u64 session_core.hydro 139 1 2 0 8 6
+// @hydro-local append_u32 q u64 session_core.hydro 145 1 3 0 8 6
+// @hydro-local append_u32 rem u64 session_core.hydro 146 1 4 0 8 6
+// @loc session_core.hydro:136
 align 4
 append_u32:
     do
@@ -1057,15 +1058,15 @@ append_u32:
             t0 := a3
             t0:32 := t0:32
             mem64[stack + frame.l3] = t0
-        // @loc user/emerald/session/session_core.hydro:136
-        // @loc user/emerald/session/session_core.hydro:137
+        // @loc session_core.hydro:137
+        // @loc session_core.hydro:138
             r_s0 = 0
-        // @loc user/emerald/session/session_core.hydro:138
+        // @loc session_core.hydro:139
             t0 = mem64[stack + frame.l3]
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:139
+        // @loc session_core.hydro:140
             if r_s2 == 0 then
-        // @loc user/emerald/session/session_core.hydro:140
+        // @loc session_core.hydro:141
             addr_stack @t0, frame.l4
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1075,10 +1076,10 @@ append_u32:
             t0 = 48
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:141
+        // @loc session_core.hydro:142
             r_s0 = 1
             else
-        // @loc user/emerald/session/session_core.hydro:143
+        // @loc session_core.hydro:144
             .L12:
             if r_s2 <=u 0 then
                 goto .L13
@@ -1086,13 +1087,13 @@ append_u32:
             if r_s0 >=u 12 then
                 goto .L13
             end
-        // @loc user/emerald/session/session_core.hydro:144
+        // @loc session_core.hydro:145
             a0 := r_s2
             a1 = 10
             invoke math.divide_unsigned_64
             t0 := r0
             r_s3 := t0
-        // @loc user/emerald/session/session_core.hydro:145
+        // @loc session_core.hydro:146
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -1102,20 +1103,20 @@ append_u32:
             t0 = mem64[stack + frame.e0]
             t0 -= t1
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:146
+        // @loc session_core.hydro:147
             t0 = 48
             t0 += r_s4
             t0 = zext8(t0)
             addr_stack @t1, frame.l4
             mem8[t1 + r_s0] = t0
-        // @loc user/emerald/session/session_core.hydro:147
+        // @loc session_core.hydro:148
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:148
+        // @loc session_core.hydro:149
             r_s2 := r_s3
             goto .L12
             .L13:
             end
-        // @loc user/emerald/session/session_core.hydro:151
+        // @loc session_core.hydro:152
             .L14:
             if r_s0 <=u 0 then
                 goto .L15
@@ -1124,18 +1125,18 @@ append_u32:
             if r_s1 >=u t0 then
                 goto .L15
             end
-        // @loc user/emerald/session/session_core.hydro:152
+        // @loc session_core.hydro:153
             r_s0 -= 1
-        // @loc user/emerald/session/session_core.hydro:153
+        // @loc session_core.hydro:154
             addr_stack @t1, frame.l4
             t0 = mem8[t1 + r_s0]
             t1 = mem64[stack + frame.l0]
             mem8[t1 + r_s1] = t0
-        // @loc user/emerald/session/session_core.hydro:154
+        // @loc session_core.hydro:155
             r_s1 += 1
             goto .L14
             .L15:
-        // @loc user/emerald/session/session_core.hydro:156
+        // @loc session_core.hydro:157
             t0 := r_s1
             r0 := t0
         .ret:
@@ -1143,11 +1144,11 @@ append_u32:
         ret
     end
 
-// @hydro-local append_bool dst *u8 user/emerald/session/session_core.hydro 159 1 0 0 8 7
-// @hydro-local append_bool cap u64 user/emerald/session/session_core.hydro 159 1 1 0 8 7
-// @hydro-local append_bool pos u64 user/emerald/session/session_core.hydro 159 1 2 0 8 7
-// @hydro-local append_bool v u32 user/emerald/session/session_core.hydro 159 1 3 0 4 7
-// @loc user/emerald/session/session_core.hydro:159
+// @hydro-local append_bool dst *u8 session_core.hydro 160 1 0 0 8 7
+// @hydro-local append_bool cap u64 session_core.hydro 160 1 1 0 8 7
+// @hydro-local append_bool pos u64 session_core.hydro 160 1 2 0 8 7
+// @hydro-local append_bool v u32 session_core.hydro 160 1 3 0 4 7
+// @loc session_core.hydro:160
 align 4
 append_bool:
     do
@@ -1161,13 +1162,13 @@ append_bool:
             r_s2 := a2
             r_s3 := a3
             r_s3:32 := r_s3:32
-        // @loc user/emerald/session/session_core.hydro:160
+        // @loc session_core.hydro:161
             if r_s3 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:161
+        // @loc session_core.hydro:162
             a0 := r_s0
             a1 := r_s1
             a2 := r_s2
-            addr.near @t0, _hstr_470
+            addr.near @t0, _hstr_475
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -1180,11 +1181,11 @@ append_bool:
             invoke append_str
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:163
+        // @loc session_core.hydro:164
             a0 := r_s0
             a1 := r_s1
             a2 := r_s2
-            addr.near @t0, _hstr_479
+            addr.near @t0, _hstr_484
             a3 := t0
             t0 = 5
             if_abi win64_x64
@@ -1200,12 +1201,12 @@ append_bool:
         ret
     end
 
-// @hydro-local skip_to_eol src const*u8 user/emerald/session/session_core.hydro 166 1 2 0 8 7
-// @hydro-local skip_to_eol len u64 user/emerald/session/session_core.hydro 166 1 3 0 8 7
-// @hydro-local skip_to_eol pos u64 user/emerald/session/session_core.hydro 166 1 4 0 8 7
-// @hydro-local skip_to_eol cur u64 user/emerald/session/session_core.hydro 167 1 0 0 8 6
-// @hydro-local skip_to_eol c u8 user/emerald/session/session_core.hydro 169 1 1 0 1 6
-// @loc user/emerald/session/session_core.hydro:166
+// @hydro-local skip_to_eol src const*u8 session_core.hydro 167 1 2 0 8 7
+// @hydro-local skip_to_eol len u64 session_core.hydro 167 1 3 0 8 7
+// @hydro-local skip_to_eol pos u64 session_core.hydro 167 1 4 0 8 7
+// @hydro-local skip_to_eol cur u64 session_core.hydro 168 1 0 0 8 6
+// @hydro-local skip_to_eol c u8 session_core.hydro 170 1 1 0 1 6
+// @loc session_core.hydro:167
 align 4
 skip_to_eol:
     do
@@ -1217,26 +1218,26 @@ skip_to_eol:
             r_s2 := a0
             r_s3 := a1
             r_s4 := a2
-        // @loc user/emerald/session/session_core.hydro:167
+        // @loc session_core.hydro:168
             r_s0 := r_s4
-        // @loc user/emerald/session/session_core.hydro:168
+        // @loc session_core.hydro:169
             .L16:
             if r_s0 >=u r_s3 then
                 goto .L17
             end
-        // @loc user/emerald/session/session_core.hydro:169
+        // @loc session_core.hydro:170
             t0 = mem8[r_s2 + r_s0]
             r_s1 := t0
-        // @loc user/emerald/session/session_core.hydro:170
+        // @loc session_core.hydro:171
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:171
+        // @loc session_core.hydro:172
             if r_s1 == 10 then
-        // @loc user/emerald/session/session_core.hydro:172
+        // @loc session_core.hydro:173
             goto .L17
             end
             goto .L16
             .L17:
-        // @loc user/emerald/session/session_core.hydro:175
+        // @loc session_core.hydro:176
             t0 := r_s0
             r0 := t0
         .ret:
@@ -1244,11 +1245,11 @@ skip_to_eol:
         ret
     end
 
-// @hydro-local line_is_permissions_key src const*u8 user/emerald/session/session_core.hydro 178 1 1 0 8 7
-// @hydro-local line_is_permissions_key len u64 user/emerald/session/session_core.hydro 178 1 2 0 8 7
-// @hydro-local line_is_permissions_key line_start u64 user/emerald/session/session_core.hydro 178 1 3 0 8 7
-// @hydro-local line_is_permissions_key p u64 user/emerald/session/session_core.hydro 179 1 0 0 8 6
-// @loc user/emerald/session/session_core.hydro:178
+// @hydro-local line_is_permissions_key src const*u8 session_core.hydro 179 1 1 0 8 7
+// @hydro-local line_is_permissions_key len u64 session_core.hydro 179 1 2 0 8 7
+// @hydro-local line_is_permissions_key line_start u64 session_core.hydro 179 1 3 0 8 7
+// @hydro-local line_is_permissions_key p u64 session_core.hydro 180 1 0 0 8 6
+// @loc session_core.hydro:179
 align 4
 line_is_permissions_key:
     do
@@ -1260,9 +1261,9 @@ line_is_permissions_key:
             r_s1 := a0
             r_s2 := a1
             r_s3 := a2
-        // @loc user/emerald/session/session_core.hydro:179
+        // @loc session_core.hydro:180
             r_s0 := r_s3
-        // @loc user/emerald/session/session_core.hydro:180
+        // @loc session_core.hydro:181
             .L18:
             if r_s0 >=u r_s2 then
                 goto .L19
@@ -1276,20 +1277,20 @@ line_is_permissions_key:
                 goto .L19
             end
             .L20:
-        // @loc user/emerald/session/session_core.hydro:181
+        // @loc session_core.hydro:182
             r_s0 += 1
             goto .L18
             .L19:
-        // @loc user/emerald/session/session_core.hydro:183
+        // @loc session_core.hydro:184
             t0 := r_s0
             t0 += 11
             if t0 >u r_s2 then
-        // @loc user/emerald/session/session_core.hydro:184
+        // @loc session_core.hydro:185
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:186
+        // @loc session_core.hydro:187
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -1297,7 +1298,7 @@ line_is_permissions_key:
             t0 += t1
             a0 := t0
             a1 = 11
-            addr.near @t0, _hstr_565
+            addr.near @t0, _hstr_570
             a2 := t0
             a3 = 11
             invoke streq
@@ -1305,14 +1306,14 @@ line_is_permissions_key:
             if t0 ~= 0 then
                 goto .L21
             end
-        // @loc user/emerald/session/session_core.hydro:187
+        // @loc session_core.hydro:188
             t0 = 0
             r0 := t0
             goto .ret
             .L21:
-        // @loc user/emerald/session/session_core.hydro:189
+        // @loc session_core.hydro:190
             r_s0 += 11
-        // @loc user/emerald/session/session_core.hydro:190
+        // @loc session_core.hydro:191
             .L22:
             if r_s0 >=u r_s2 then
                 goto .L23
@@ -1326,11 +1327,11 @@ line_is_permissions_key:
                 goto .L23
             end
             .L24:
-        // @loc user/emerald/session/session_core.hydro:191
+        // @loc session_core.hydro:192
             r_s0 += 1
             goto .L22
             .L23:
-        // @loc user/emerald/session/session_core.hydro:193
+        // @loc session_core.hydro:194
             t0 := r_s0
             t1 := r_s2
             if t0 <u t1 then
@@ -1355,9 +1356,9 @@ line_is_permissions_key:
         ret
     end
 
-// @hydro-local match_permission_token tok const*u8 user/emerald/session/session_core.hydro 196 1 0 0 8 7
-// @hydro-local match_permission_token tlen u64 user/emerald/session/session_core.hydro 196 1 1 0 8 7
-// @loc user/emerald/session/session_core.hydro:196
+// @hydro-local match_permission_token tok const*u8 session_core.hydro 197 1 0 0 8 7
+// @hydro-local match_permission_token tlen u64 session_core.hydro 197 1 1 0 8 7
+// @loc session_core.hydro:197
 align 4
 match_permission_token:
     do
@@ -1368,10 +1369,10 @@ match_permission_token:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc user/emerald/session/session_core.hydro:197
+        // @loc session_core.hydro:198
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_617
+            addr.near @t0, _hstr_622
             a2 := t0
             a3 = 14
             invoke streq
@@ -1381,10 +1382,10 @@ match_permission_token:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:198
+        // @loc session_core.hydro:199
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_627
+            addr.near @t0, _hstr_632
             a2 := t0
             a3 = 14
             invoke streq
@@ -1394,10 +1395,10 @@ match_permission_token:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:199
+        // @loc session_core.hydro:200
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_637
+            addr.near @t0, _hstr_642
             a2 := t0
             a3 = 13
             invoke streq
@@ -1407,10 +1408,10 @@ match_permission_token:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:200
+        // @loc session_core.hydro:201
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_647
+            addr.near @t0, _hstr_652
             a2 := t0
             a3 = 15
             invoke streq
@@ -1420,10 +1421,10 @@ match_permission_token:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:201
+        // @loc session_core.hydro:202
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_657
+            addr.near @t0, _hstr_662
             a2 := t0
             a3 = 16
             invoke streq
@@ -1433,10 +1434,10 @@ match_permission_token:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:202
+        // @loc session_core.hydro:203
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_667
+            addr.near @t0, _hstr_672
             a2 := t0
             a3 = 14
             invoke streq
@@ -1446,10 +1447,10 @@ match_permission_token:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:203
+        // @loc session_core.hydro:204
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_677
+            addr.near @t0, _hstr_682
             a2 := t0
             a3 = 11
             invoke streq
@@ -1459,7 +1460,20 @@ match_permission_token:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:204
+        // @loc session_core.hydro:205
+            a0 := r_s0
+            a1 := r_s1
+            addr.near @t0, _hstr_692
+            a2 := t0
+            a3 = 12
+            invoke streq
+            t0 := r0
+            if t0 ~= 0 then
+            t0 = 128
+            r0 := t0
+            goto .ret
+            end
+        // @loc session_core.hydro:206
             t0 = 0
             r0 := t0
         .ret:
@@ -1467,16 +1481,16 @@ match_permission_token:
         ret
     end
 
-// @hydro-local parse_perm_array src const*u8 user/emerald/session/session_core.hydro 208 1 1 0 8 7
-// @hydro-local parse_perm_array len u64 user/emerald/session/session_core.hydro 208 1 2 0 8 7
-// @hydro-local parse_perm_array start_pos u64 user/emerald/session/session_core.hydro 208 0 0 0 8 3
-// @hydro-local parse_perm_array out_mask *u32 user/emerald/session/session_core.hydro 208 0 0 8 8 3
-// @hydro-local parse_perm_array p u64 user/emerald/session/session_core.hydro 209 1 0 0 8 6
-// @hydro-local parse_perm_array c u8 user/emerald/session/session_core.hydro 215 1 4 0 1 6
-// @hydro-local parse_perm_array q u8 user/emerald/session/session_core.hydro 220 1 3 0 1 6
-// @hydro-local parse_perm_array s0 u64 user/emerald/session/session_core.hydro 222 0 0 16 8 2
-// @hydro-local parse_perm_array slen u64 user/emerald/session/session_core.hydro 226 0 0 24 8 2
-// @loc user/emerald/session/session_core.hydro:208
+// @hydro-local parse_perm_array src const*u8 session_core.hydro 210 1 1 0 8 7
+// @hydro-local parse_perm_array len u64 session_core.hydro 210 1 2 0 8 7
+// @hydro-local parse_perm_array start_pos u64 session_core.hydro 210 0 0 0 8 3
+// @hydro-local parse_perm_array out_mask *u32 session_core.hydro 210 0 0 8 8 3
+// @hydro-local parse_perm_array p u64 session_core.hydro 211 1 0 0 8 6
+// @hydro-local parse_perm_array c u8 session_core.hydro 217 1 4 0 1 6
+// @hydro-local parse_perm_array q u8 session_core.hydro 222 1 3 0 1 6
+// @hydro-local parse_perm_array s0 u64 session_core.hydro 224 0 0 16 8 2
+// @hydro-local parse_perm_array slen u64 session_core.hydro 228 0 0 24 8 2
+// @loc session_core.hydro:210
 align 4
 parse_perm_array:
     do
@@ -1489,9 +1503,9 @@ parse_perm_array:
             r_s2 := a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc user/emerald/session/session_core.hydro:209
+        // @loc session_core.hydro:211
             r_s0 = mem64[stack + frame.l2]
-        // @loc user/emerald/session/session_core.hydro:210
+        // @loc session_core.hydro:212
             if r_s0 >=u r_s2 then
                 goto .L27
             end
@@ -1500,35 +1514,35 @@ parse_perm_array:
                 goto .L26
             end
             .L27:
-        // @loc user/emerald/session/session_core.hydro:211
+        // @loc session_core.hydro:213
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
             invoke skip_to_eol
             goto .ret
             .L26:
-        // @loc user/emerald/session/session_core.hydro:213
+        // @loc session_core.hydro:215
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:214
+        // @loc session_core.hydro:216
             .L28:
             if r_s0 >=u r_s2 then
                 goto .L29
             end
-        // @loc user/emerald/session/session_core.hydro:215
+        // @loc session_core.hydro:217
             t0 = mem8[r_s1 + r_s0]
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:216
+        // @loc session_core.hydro:218
             if r_s4 == 93 then
-        // @loc user/emerald/session/session_core.hydro:217
+        // @loc session_core.hydro:219
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:218
+        // @loc session_core.hydro:220
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
             invoke skip_to_eol
             goto .ret
             else
-        // @loc user/emerald/session/session_core.hydro:219
+        // @loc session_core.hydro:221
             if r_s4 == 34 then
                 goto .L31
             end
@@ -1536,14 +1550,14 @@ parse_perm_array:
                 goto .L30
             end
             .L31:
-        // @loc user/emerald/session/session_core.hydro:220
+        // @loc session_core.hydro:222
             r_s3 := r_s4
-        // @loc user/emerald/session/session_core.hydro:221
+        // @loc session_core.hydro:223
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:222
+        // @loc session_core.hydro:224
             t0 := r_s0
             mem64[stack + frame.l7] = t0
-        // @loc user/emerald/session/session_core.hydro:223
+        // @loc session_core.hydro:225
             .L32:
             if r_s0 >=u r_s2 then
                 goto .L33
@@ -1556,16 +1570,16 @@ parse_perm_array:
             if t0 == 10 then
                 goto .L33
             end
-        // @loc user/emerald/session/session_core.hydro:224
+        // @loc session_core.hydro:226
             r_s0 += 1
             goto .L32
             .L33:
-        // @loc user/emerald/session/session_core.hydro:226
+        // @loc session_core.hydro:228
             t0 := r_s0
             t1 = mem64[stack + frame.l7]
             t0 -= t1
             mem64[stack + frame.l8] = t0
-        // @loc user/emerald/session/session_core.hydro:227
+        // @loc session_core.hydro:229
             if r_s0 >=u r_s2 then
                 goto .L34
             end
@@ -1573,13 +1587,13 @@ parse_perm_array:
             if t0 ~= r_s3 then
                 goto .L34
             end
-        // @loc user/emerald/session/session_core.hydro:228
+        // @loc session_core.hydro:230
             r_s0 += 1
             .L34:
-        // @loc user/emerald/session/session_core.hydro:230
+        // @loc session_core.hydro:232
             t0 = mem64[stack + frame.l8]
             if t0 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:231
+        // @loc session_core.hydro:233
             t0 = mem64[stack + frame.l3]
             mem64[stack + frame.e0] = t0
             t0 = 0
@@ -1607,13 +1621,13 @@ parse_perm_array:
             end
             goto .L35
             .L30:
-        // @loc user/emerald/session/session_core.hydro:234
+        // @loc session_core.hydro:236
             r_s0 += 1
             .L35:
             end
             goto .L28
             .L29:
-        // @loc user/emerald/session/session_core.hydro:237
+        // @loc session_core.hydro:239
             t0 := r_s0
             r0 := t0
         .ret:
@@ -1621,8 +1635,8 @@ parse_perm_array:
         ret
     end
 
-// @hydro-local init_desktop_config cfg *DesktopConfig user/emerald/session/session_core.hydro 244 1 0 0 8 7
-// @loc user/emerald/session/session_core.hydro:244
+// @hydro-local init_desktop_config cfg *DesktopConfig session_core.hydro 246 1 0 0 8 7
+// @loc session_core.hydro:246
 align 4
 init_desktop_config:
     do
@@ -1632,70 +1646,70 @@ init_desktop_config:
         let r_s0 @ abi.s0
         frame save abi.lr, abi.s0, locals(e0: u64, e1: u64), align 16
             r_s0 := a0
-        // @loc user/emerald/session/session_core.hydro:245
+        // @loc session_core.hydro:247
             t0 = 0
             t0:32 := t0:32
             mem32[r_s0] = t0
-        // @loc user/emerald/session/session_core.hydro:246
+        // @loc session_core.hydro:248
             t0 = 0
             t0:32 := t0:32
             mem32[r_s0 + 4] = t0
-        // @loc user/emerald/session/session_core.hydro:247
+        // @loc session_core.hydro:249
             movi @t0, 65536
             t0:32 := t0:32
             mem32[r_s0 + 8] = t0
-        // @loc user/emerald/session/session_core.hydro:248
+        // @loc session_core.hydro:250
             t0 = 0
             mem32[r_s0 + 12] = t0
-        // @loc user/emerald/session/session_core.hydro:249
+        // @loc session_core.hydro:251
             movi @t0, 65536
             mem32[r_s0 + 16] = t0
-        // @loc user/emerald/session/session_core.hydro:250
+        // @loc session_core.hydro:252
             t0 = 1
             mem32[r_s0 + 20] = t0
-        // @loc user/emerald/session/session_core.hydro:251
+        // @loc session_core.hydro:253
             t0 = 0
             mem32[r_s0 + 24] = t0
-        // @loc user/emerald/session/session_core.hydro:252
+        // @loc session_core.hydro:254
             t0 = 1
             mem32[r_s0 + 28] = t0
-        // @loc user/emerald/session/session_core.hydro:253
+        // @loc session_core.hydro:255
             t0 = 0
             mem32[r_s0 + 32] = t0
-        // @loc user/emerald/session/session_core.hydro:254
+        // @loc session_core.hydro:256
             t0 = 48
             mem32[r_s0 + 36] = t0
-        // @loc user/emerald/session/session_core.hydro:255
+        // @loc session_core.hydro:257
             t0 = 0
             mem32[r_s0 + 40] = t0
-        // @loc user/emerald/session/session_core.hydro:256
+        // @loc session_core.hydro:258
             t0 = 0
             mem32[r_s0 + 44] = t0
-        // @loc user/emerald/session/session_core.hydro:257
+        // @loc session_core.hydro:259
             t0 = 0
             mem32[r_s0 + 48] = t0
-        // @loc user/emerald/session/session_core.hydro:258
+        // @loc session_core.hydro:260
             t0 = 0
             mem32[r_s0 + 52] = t0
-        // @loc user/emerald/session/session_core.hydro:259
+        // @loc session_core.hydro:261
             t0 = 0
             mem32[r_s0 + 56] = t0
-        // @loc user/emerald/session/session_core.hydro:260
+        // @loc session_core.hydro:262
             t0 = 255
             mem32[r_s0 + 60] = t0
-        // @loc user/emerald/session/session_core.hydro:261
+        // @loc session_core.hydro:263
             t0 = 0
             mem32[r_s0 + 64] = t0
-        // @loc user/emerald/session/session_core.hydro:262
+        // @loc session_core.hydro:264
             t0 = 0
             mem32[r_s0 + 68] = t0
-        // @loc user/emerald/session/session_core.hydro:263
+        // @loc session_core.hydro:265
             t0 = 7070
             mem32[r_s0 + 72] = t0
-        // @loc user/emerald/session/session_core.hydro:264
+        // @loc session_core.hydro:266
             t0 = 0
             mem32[r_s0 + 76] = t0
-        // @loc user/emerald/session/session_core.hydro:265
+        // @loc session_core.hydro:267
             t0 := r_s0
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -1706,7 +1720,7 @@ init_desktop_config:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:266
+        // @loc session_core.hydro:268
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -1715,33 +1729,33 @@ init_desktop_config:
             t0 += t1
             a0 := t0
             a1 = 128
-            addr.near @t0, _hstr_934
+            addr.near @t0, _hstr_949
             a2 := t0
             a3 = 12
             invoke copy_str
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 208] = t0
-        // @loc user/emerald/session/session_core.hydro:267
+        // @loc session_core.hydro:269
             t0 = 0
             t0 = zext8(t0)
             mem8[r_s0 + 212] = t0
-        // @loc user/emerald/session/session_core.hydro:268
+        // @loc session_core.hydro:270
             t0 = 0
             mem8[r_s0 + 213] = t0
-        // @loc user/emerald/session/session_core.hydro:269
+        // @loc session_core.hydro:271
             t0 = 0
             mem8[r_s0 + 214] = t0
-        // @loc user/emerald/session/session_core.hydro:270
+        // @loc session_core.hydro:272
             t0 = 0
             mem8[r_s0 + 215] = t0
-        // @loc user/emerald/session/session_core.hydro:271
+        // @loc session_core.hydro:273
             t0 = 0
             mem32[r_s0 + 344] = t0
-        // @loc user/emerald/session/session_core.hydro:272
+        // @loc session_core.hydro:274
             t0 = 0
             mem32[r_s0 + 348] = t0
-        // @loc user/emerald/session/session_core.hydro:273
+        // @loc session_core.hydro:275
             t0 := r_s0
             t0 += 352
             mem64[stack + frame.e0] = t0
@@ -1757,10 +1771,10 @@ init_desktop_config:
         ret
     end
 
-// @hydro-local find_line_start src const*u8 user/emerald/session/session_core.hydro 276 1 1 0 8 7
-// @hydro-local find_line_start pos u64 user/emerald/session/session_core.hydro 276 1 2 0 8 7
-// @hydro-local find_line_start p u64 user/emerald/session/session_core.hydro 277 1 0 0 8 6
-// @loc user/emerald/session/session_core.hydro:276
+// @hydro-local find_line_start src const*u8 session_core.hydro 278 1 1 0 8 7
+// @hydro-local find_line_start pos u64 session_core.hydro 278 1 2 0 8 7
+// @hydro-local find_line_start p u64 session_core.hydro 279 1 0 0 8 6
+// @loc session_core.hydro:278
 align 4
 find_line_start:
     do
@@ -1771,9 +1785,9 @@ find_line_start:
         frame save abi.s0, abi.s1, abi.s2, align 16
             r_s1 := a0
             r_s2 := a1
-        // @loc user/emerald/session/session_core.hydro:277
+        // @loc session_core.hydro:279
             r_s0 := r_s2
-        // @loc user/emerald/session/session_core.hydro:278
+        // @loc session_core.hydro:280
             .L36:
             if r_s0 <=u 0 then
                 goto .L37
@@ -1784,11 +1798,11 @@ find_line_start:
             if t0 == 10 then
                 goto .L37
             end
-        // @loc user/emerald/session/session_core.hydro:279
+        // @loc session_core.hydro:281
             r_s0 -= 1
             goto .L36
             .L37:
-        // @loc user/emerald/session/session_core.hydro:281
+        // @loc session_core.hydro:283
             t0 := r_s0
             r0 := t0
         .ret:
@@ -1796,11 +1810,11 @@ find_line_start:
         ret
     end
 
-// @hydro-local line_is_dock_pins_key src const*u8 user/emerald/session/session_core.hydro 284 1 1 0 8 7
-// @hydro-local line_is_dock_pins_key len u64 user/emerald/session/session_core.hydro 284 1 2 0 8 7
-// @hydro-local line_is_dock_pins_key line_start u64 user/emerald/session/session_core.hydro 284 1 3 0 8 7
-// @hydro-local line_is_dock_pins_key p u64 user/emerald/session/session_core.hydro 285 1 0 0 8 6
-// @loc user/emerald/session/session_core.hydro:284
+// @hydro-local line_is_dock_pins_key src const*u8 session_core.hydro 286 1 1 0 8 7
+// @hydro-local line_is_dock_pins_key len u64 session_core.hydro 286 1 2 0 8 7
+// @hydro-local line_is_dock_pins_key line_start u64 session_core.hydro 286 1 3 0 8 7
+// @hydro-local line_is_dock_pins_key p u64 session_core.hydro 287 1 0 0 8 6
+// @loc session_core.hydro:286
 align 4
 line_is_dock_pins_key:
     do
@@ -1812,9 +1826,9 @@ line_is_dock_pins_key:
             r_s1 := a0
             r_s2 := a1
             r_s3 := a2
-        // @loc user/emerald/session/session_core.hydro:285
+        // @loc session_core.hydro:287
             r_s0 := r_s3
-        // @loc user/emerald/session/session_core.hydro:286
+        // @loc session_core.hydro:288
             .L38:
             if r_s0 >=u r_s2 then
                 goto .L39
@@ -1828,20 +1842,20 @@ line_is_dock_pins_key:
                 goto .L39
             end
             .L40:
-        // @loc user/emerald/session/session_core.hydro:287
+        // @loc session_core.hydro:289
             r_s0 += 1
             goto .L38
             .L39:
-        // @loc user/emerald/session/session_core.hydro:289
+        // @loc session_core.hydro:291
             t0 := r_s0
             t0 += 9
             if t0 >u r_s2 then
-        // @loc user/emerald/session/session_core.hydro:290
+        // @loc session_core.hydro:292
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:292
+        // @loc session_core.hydro:294
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -1849,7 +1863,7 @@ line_is_dock_pins_key:
             t0 += t1
             a0 := t0
             a1 = 9
-            addr.near @t0, _hstr_1048
+            addr.near @t0, _hstr_1063
             a2 := t0
             a3 = 9
             invoke streq
@@ -1857,14 +1871,14 @@ line_is_dock_pins_key:
             if t0 ~= 0 then
                 goto .L41
             end
-        // @loc user/emerald/session/session_core.hydro:293
+        // @loc session_core.hydro:295
             t0 = 0
             r0 := t0
             goto .ret
             .L41:
-        // @loc user/emerald/session/session_core.hydro:295
+        // @loc session_core.hydro:297
             r_s0 += 9
-        // @loc user/emerald/session/session_core.hydro:296
+        // @loc session_core.hydro:298
             .L42:
             if r_s0 >=u r_s2 then
                 goto .L43
@@ -1878,11 +1892,11 @@ line_is_dock_pins_key:
                 goto .L43
             end
             .L44:
-        // @loc user/emerald/session/session_core.hydro:297
+        // @loc session_core.hydro:299
             r_s0 += 1
             goto .L42
             .L43:
-        // @loc user/emerald/session/session_core.hydro:299
+        // @loc session_core.hydro:301
             t0 := r_s0
             t1 := r_s2
             if t0 <u t1 then
@@ -1907,19 +1921,19 @@ line_is_dock_pins_key:
         ret
     end
 
-// @hydro-local append_dock_pin_norm cfg *DesktopConfig user/emerald/session/session_core.hydro 302 1 1 0 8 7
-// @hydro-local append_dock_pin_norm raw_ptr const*u8 user/emerald/session/session_core.hydro 302 0 0 0 8 3
-// @hydro-local append_dock_pin_norm raw_len u64 user/emerald/session/session_core.hydro 302 0 0 8 8 3
-// @hydro-local append_dock_pin_norm rel [64]u8 user/emerald/session/session_core.hydro 303 0 0 16 64 2
-// @hydro-local append_dock_pin_norm base [48]u8 user/emerald/session/session_core.hydro 304 0 0 80 48 2
-// @hydro-local append_dock_pin_norm r u64 user/emerald/session/session_core.hydro 305 0 0 128 8 2
-// @hydro-local append_dock_pin_norm rlen u64 user/emerald/session/session_core.hydro 306 0 0 136 8 2
-// @hydro-local append_dock_pin_norm pos u64 user/emerald/session/session_core.hydro 311 1 0 0 8 6
-// @hydro-local append_dock_pin_norm tot u64 user/emerald/session/session_core.hydro 312 1 2 0 8 6
-// @hydro-local append_dock_pin_norm s0 u64 user/emerald/session/session_core.hydro 314 1 4 0 8 6
-// @hydro-local append_dock_pin_norm slen u64 user/emerald/session/session_core.hydro 318 0 0 144 8 2
-// @hydro-local append_dock_pin_norm i u64 user/emerald/session/session_core.hydro 329 1 3 0 8 4
-// @loc user/emerald/session/session_core.hydro:302
+// @hydro-local append_dock_pin_norm cfg *DesktopConfig session_core.hydro 304 1 1 0 8 7
+// @hydro-local append_dock_pin_norm raw_ptr const*u8 session_core.hydro 304 0 0 0 8 3
+// @hydro-local append_dock_pin_norm raw_len u64 session_core.hydro 304 0 0 8 8 3
+// @hydro-local append_dock_pin_norm rel [64]u8 session_core.hydro 305 0 0 16 64 2
+// @hydro-local append_dock_pin_norm base [48]u8 session_core.hydro 306 0 0 80 48 2
+// @hydro-local append_dock_pin_norm r u64 session_core.hydro 307 0 0 128 8 2
+// @hydro-local append_dock_pin_norm rlen u64 session_core.hydro 308 0 0 136 8 2
+// @hydro-local append_dock_pin_norm pos u64 session_core.hydro 313 1 0 0 8 6
+// @hydro-local append_dock_pin_norm tot u64 session_core.hydro 314 1 2 0 8 6
+// @hydro-local append_dock_pin_norm s0 u64 session_core.hydro 316 1 4 0 8 6
+// @hydro-local append_dock_pin_norm slen u64 session_core.hydro 320 0 0 144 8 2
+// @hydro-local append_dock_pin_norm i u64 session_core.hydro 331 1 3 0 8 4
+// @loc session_core.hydro:304
 align 4
 append_dock_pin_norm:
     do
@@ -1931,9 +1945,9 @@ append_dock_pin_norm:
             r_s1 := a0
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
-        // @loc user/emerald/session/session_core.hydro:303
-        // @loc user/emerald/session/session_core.hydro:304
-        // @loc user/emerald/session/session_core.hydro:305
+        // @loc session_core.hydro:305
+        // @loc session_core.hydro:306
+        // @loc session_core.hydro:307
             a0 = mem64[stack + frame.l1]
             a1 = mem64[stack + frame.l2]
             addr_stack @t0, frame.l3
@@ -1966,12 +1980,12 @@ append_dock_pin_norm:
             invoke normalize_app_path
             t0 := r0
             mem64[stack + frame.l5] = t0
-        // @loc user/emerald/session/session_core.hydro:306
+        // @loc session_core.hydro:308
             t0 = mem64[stack + frame.l5]
             movi @t1, 4294967295
             t0 &= t1
             mem64[stack + frame.l6] = t0
-        // @loc user/emerald/session/session_core.hydro:307
+        // @loc session_core.hydro:309
             t0 = mem64[stack + frame.l6]
             if t0 == 0 then
                 goto .L47
@@ -1981,22 +1995,22 @@ append_dock_pin_norm:
                 goto .L46
             end
             .L47:
-        // @loc user/emerald/session/session_core.hydro:308
+        // @loc session_core.hydro:310
             goto .ret
             .L46:
-        // @loc user/emerald/session/session_core.hydro:311
+        // @loc session_core.hydro:313
             r_s0 = 0
-        // @loc user/emerald/session/session_core.hydro:312
+        // @loc session_core.hydro:314
             t0 = mem32[r_s1 + 348]
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:313
+        // @loc session_core.hydro:315
             .L48:
             if r_s0 >=u r_s2 then
                 goto .L49
             end
-        // @loc user/emerald/session/session_core.hydro:314
+        // @loc session_core.hydro:316
             r_s4 := r_s0
-        // @loc user/emerald/session/session_core.hydro:315
+        // @loc session_core.hydro:317
             .L50:
             if r_s0 >=u r_s2 then
                 goto .L51
@@ -2011,15 +2025,15 @@ append_dock_pin_norm:
             if t0 == 0 then
                 goto .L51
             end
-        // @loc user/emerald/session/session_core.hydro:316
+        // @loc session_core.hydro:318
             r_s0 += 1
             goto .L50
             .L51:
-        // @loc user/emerald/session/session_core.hydro:318
+        // @loc session_core.hydro:320
             t0 := r_s0
             t0 -= r_s4
             mem64[stack + frame.l10] = t0
-        // @loc user/emerald/session/session_core.hydro:319
+        // @loc session_core.hydro:321
             if r_s0 >=u r_s2 then
                 goto .L52
             end
@@ -2033,10 +2047,10 @@ append_dock_pin_norm:
             if t0 ~= 0 then
                 goto .L52
             end
-        // @loc user/emerald/session/session_core.hydro:320
+        // @loc session_core.hydro:322
             r_s0 += 1
             .L52:
-        // @loc user/emerald/session/session_core.hydro:322
+        // @loc session_core.hydro:324
             t0 = mem64[stack + frame.l10]
             if t0 <=u 0 then
                 goto .L53
@@ -2061,21 +2075,21 @@ append_dock_pin_norm:
             if t0 == 0 then
                 goto .L53
             end
-        // @loc user/emerald/session/session_core.hydro:323
+        // @loc session_core.hydro:325
             goto .ret
             .L53:
             goto .L48
             .L49:
-        // @loc user/emerald/session/session_core.hydro:326
+        // @loc session_core.hydro:328
             t0 := r_s2
             t1 = mem64[stack + frame.l6]
             t0 += t1
             t0 += 1
             if t0 >u 2048 then
-        // @loc user/emerald/session/session_core.hydro:327
+        // @loc session_core.hydro:329
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:329
+        // @loc session_core.hydro:331
             t0 = 0
             r_s3 := t0
             t0 = mem64[stack + frame.l6]
@@ -2085,7 +2099,7 @@ append_dock_pin_norm:
             if r_s3 >=u t1 then
                 goto .L56
             end
-        // @loc user/emerald/session/session_core.hydro:330
+        // @loc session_core.hydro:332
             t0 := r_s1
             t0 += 352
             mem64[stack + frame.e1] = t0
@@ -2102,7 +2116,7 @@ append_dock_pin_norm:
             r_s3 += 1
             goto .L54
             .L56:
-        // @loc user/emerald/session/session_core.hydro:332
+        // @loc session_core.hydro:334
             t0 := r_s1
             t0 += 352
             mem64[stack + frame.e0] = t0
@@ -2115,7 +2129,7 @@ append_dock_pin_norm:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:333
+        // @loc session_core.hydro:335
             t0 := r_s2
             t1 = mem64[stack + frame.l6]
             t0 += t1
@@ -2127,16 +2141,16 @@ append_dock_pin_norm:
         ret
     end
 
-// @hydro-local parse_dock_pins_array src const*u8 user/emerald/session/session_core.hydro 336 1 1 0 8 7
-// @hydro-local parse_dock_pins_array len u64 user/emerald/session/session_core.hydro 336 1 2 0 8 7
-// @hydro-local parse_dock_pins_array start_pos u64 user/emerald/session/session_core.hydro 336 0 0 0 8 3
-// @hydro-local parse_dock_pins_array cfg *DesktopConfig user/emerald/session/session_core.hydro 336 0 0 8 8 3
-// @hydro-local parse_dock_pins_array p u64 user/emerald/session/session_core.hydro 337 1 0 0 8 6
-// @hydro-local parse_dock_pins_array c u8 user/emerald/session/session_core.hydro 346 1 4 0 1 6
-// @hydro-local parse_dock_pins_array q u8 user/emerald/session/session_core.hydro 351 1 3 0 1 6
-// @hydro-local parse_dock_pins_array s0 u64 user/emerald/session/session_core.hydro 353 0 0 16 8 2
-// @hydro-local parse_dock_pins_array slen u64 user/emerald/session/session_core.hydro 357 0 0 24 8 2
-// @loc user/emerald/session/session_core.hydro:336
+// @hydro-local parse_dock_pins_array src const*u8 session_core.hydro 338 1 1 0 8 7
+// @hydro-local parse_dock_pins_array len u64 session_core.hydro 338 1 2 0 8 7
+// @hydro-local parse_dock_pins_array start_pos u64 session_core.hydro 338 0 0 0 8 3
+// @hydro-local parse_dock_pins_array cfg *DesktopConfig session_core.hydro 338 0 0 8 8 3
+// @hydro-local parse_dock_pins_array p u64 session_core.hydro 339 1 0 0 8 6
+// @hydro-local parse_dock_pins_array c u8 session_core.hydro 348 1 4 0 1 6
+// @hydro-local parse_dock_pins_array q u8 session_core.hydro 353 1 3 0 1 6
+// @hydro-local parse_dock_pins_array s0 u64 session_core.hydro 355 0 0 16 8 2
+// @hydro-local parse_dock_pins_array slen u64 session_core.hydro 359 0 0 24 8 2
+// @loc session_core.hydro:338
 align 4
 parse_dock_pins_array:
     do
@@ -2149,9 +2163,9 @@ parse_dock_pins_array:
             r_s2 := a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc user/emerald/session/session_core.hydro:337
+        // @loc session_core.hydro:339
             r_s0 = mem64[stack + frame.l2]
-        // @loc user/emerald/session/session_core.hydro:338
+        // @loc session_core.hydro:340
             if r_s0 >=u r_s2 then
                 goto .L58
             end
@@ -2160,28 +2174,28 @@ parse_dock_pins_array:
                 goto .L57
             end
             .L58:
-        // @loc user/emerald/session/session_core.hydro:339
+        // @loc session_core.hydro:341
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
             invoke skip_to_eol
             goto .ret
             .L57:
-        // @loc user/emerald/session/session_core.hydro:341
+        // @loc session_core.hydro:343
             t0 = mem64[stack + frame.l3]
             t0 += 344
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:342
+        // @loc session_core.hydro:344
             t0 = mem64[stack + frame.l3]
             t0 += 348
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:343
+        // @loc session_core.hydro:345
             t0 = mem64[stack + frame.l3]
             t0 += 352
             mem64[stack + frame.e0] = t0
@@ -2192,28 +2206,28 @@ parse_dock_pins_array:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:344
+        // @loc session_core.hydro:346
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:345
+        // @loc session_core.hydro:347
             .L59:
             if r_s0 >=u r_s2 then
                 goto .L60
             end
-        // @loc user/emerald/session/session_core.hydro:346
+        // @loc session_core.hydro:348
             t0 = mem8[r_s1 + r_s0]
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:347
+        // @loc session_core.hydro:349
             if r_s4 == 93 then
-        // @loc user/emerald/session/session_core.hydro:348
+        // @loc session_core.hydro:350
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:349
+        // @loc session_core.hydro:351
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
             invoke skip_to_eol
             goto .ret
             else
-        // @loc user/emerald/session/session_core.hydro:350
+        // @loc session_core.hydro:352
             if r_s4 == 34 then
                 goto .L62
             end
@@ -2221,14 +2235,14 @@ parse_dock_pins_array:
                 goto .L61
             end
             .L62:
-        // @loc user/emerald/session/session_core.hydro:351
+        // @loc session_core.hydro:353
             r_s3 := r_s4
-        // @loc user/emerald/session/session_core.hydro:352
+        // @loc session_core.hydro:354
             r_s0 += 1
-        // @loc user/emerald/session/session_core.hydro:353
+        // @loc session_core.hydro:355
             t0 := r_s0
             mem64[stack + frame.l7] = t0
-        // @loc user/emerald/session/session_core.hydro:354
+        // @loc session_core.hydro:356
             .L63:
             if r_s0 >=u r_s2 then
                 goto .L64
@@ -2241,16 +2255,16 @@ parse_dock_pins_array:
             if t0 == 10 then
                 goto .L64
             end
-        // @loc user/emerald/session/session_core.hydro:355
+        // @loc session_core.hydro:357
             r_s0 += 1
             goto .L63
             .L64:
-        // @loc user/emerald/session/session_core.hydro:357
+        // @loc session_core.hydro:359
             t0 := r_s0
             t1 = mem64[stack + frame.l7]
             t0 -= t1
             mem64[stack + frame.l8] = t0
-        // @loc user/emerald/session/session_core.hydro:358
+        // @loc session_core.hydro:360
             if r_s0 >=u r_s2 then
                 goto .L65
             end
@@ -2258,13 +2272,13 @@ parse_dock_pins_array:
             if t0 ~= r_s3 then
                 goto .L65
             end
-        // @loc user/emerald/session/session_core.hydro:359
+        // @loc session_core.hydro:361
             r_s0 += 1
             .L65:
-        // @loc user/emerald/session/session_core.hydro:361
+        // @loc session_core.hydro:363
             t0 = mem64[stack + frame.l8]
             if t0 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:362
+        // @loc session_core.hydro:364
             a0 = mem64[stack + frame.l3]
             t0 := r_s1
             mem64[stack + frame.e0] = t0
@@ -2277,13 +2291,13 @@ parse_dock_pins_array:
             end
             goto .L66
             .L61:
-        // @loc user/emerald/session/session_core.hydro:365
+        // @loc session_core.hydro:367
             r_s0 += 1
             .L66:
             end
             goto .L59
             .L60:
-        // @loc user/emerald/session/session_core.hydro:368
+        // @loc session_core.hydro:370
             t0 := r_s0
             r0 := t0
         .ret:
@@ -2291,14 +2305,14 @@ parse_dock_pins_array:
         ret
     end
 
-// @hydro-local set_dock_pins_from_wire cfg *DesktopConfig user/emerald/session/session_core.hydro 371 0 0 0 8 3
-// @hydro-local set_dock_pins_from_wire payload_ptr const*u8 user/emerald/session/session_core.hydro 371 1 1 0 8 7
-// @hydro-local set_dock_pins_from_wire payload_len u64 user/emerald/session/session_core.hydro 371 1 2 0 8 7
-// @hydro-local set_dock_pins_from_wire pos u64 user/emerald/session/session_core.hydro 378 1 0 0 8 6
-// @hydro-local set_dock_pins_from_wire cnt u32 user/emerald/session/session_core.hydro 379 0 0 8 4 2
-// @hydro-local set_dock_pins_from_wire s0 u64 user/emerald/session/session_core.hydro 381 1 3 0 8 6
-// @hydro-local set_dock_pins_from_wire slen u64 user/emerald/session/session_core.hydro 385 1 4 0 8 6
-// @loc user/emerald/session/session_core.hydro:371
+// @hydro-local set_dock_pins_from_wire cfg *DesktopConfig session_core.hydro 373 0 0 0 8 3
+// @hydro-local set_dock_pins_from_wire payload_ptr const*u8 session_core.hydro 373 1 1 0 8 7
+// @hydro-local set_dock_pins_from_wire payload_len u64 session_core.hydro 373 1 2 0 8 7
+// @hydro-local set_dock_pins_from_wire pos u64 session_core.hydro 380 1 0 0 8 6
+// @hydro-local set_dock_pins_from_wire cnt u32 session_core.hydro 381 0 0 8 4 2
+// @hydro-local set_dock_pins_from_wire s0 u64 session_core.hydro 383 1 3 0 8 6
+// @hydro-local set_dock_pins_from_wire slen u64 session_core.hydro 387 1 4 0 8 6
+// @loc session_core.hydro:373
 align 4
 set_dock_pins_from_wire:
     do
@@ -2310,21 +2324,21 @@ set_dock_pins_from_wire:
             mem64[stack + frame.l0] = a0
             r_s1 := a1
             r_s2 := a2
-        // @loc user/emerald/session/session_core.hydro:372
+        // @loc session_core.hydro:374
             t0 = mem64[stack + frame.l0]
             t0 += 344
             mem64[stack + frame.e0] = t0
             t0 = 1
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:373
+        // @loc session_core.hydro:375
             t0 = mem64[stack + frame.l0]
             t0 += 348
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:374
+        // @loc session_core.hydro:376
             t0 = mem64[stack + frame.l0]
             t0 += 352
             mem64[stack + frame.e0] = t0
@@ -2335,7 +2349,7 @@ set_dock_pins_from_wire:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:375
+        // @loc session_core.hydro:377
             t0 := r_s1
             if t0 == 0 then
                 goto .L68
@@ -2344,24 +2358,24 @@ set_dock_pins_from_wire:
                 goto .L67
             end
             .L68:
-        // @loc user/emerald/session/session_core.hydro:376
+        // @loc session_core.hydro:378
             t0 = 0
             r0 := t0
             goto .ret
             .L67:
-        // @loc user/emerald/session/session_core.hydro:378
+        // @loc session_core.hydro:380
             r_s0 = 0
-        // @loc user/emerald/session/session_core.hydro:379
+        // @loc session_core.hydro:381
             t0 = 0
             mem64[stack + frame.l4] = t0
-        // @loc user/emerald/session/session_core.hydro:380
+        // @loc session_core.hydro:382
             .L69:
             if r_s0 >=u r_s2 then
                 goto .L70
             end
-        // @loc user/emerald/session/session_core.hydro:381
+        // @loc session_core.hydro:383
             r_s3 := r_s0
-        // @loc user/emerald/session/session_core.hydro:382
+        // @loc session_core.hydro:384
             .L71:
             if r_s0 >=u r_s2 then
                 goto .L72
@@ -2370,15 +2384,15 @@ set_dock_pins_from_wire:
             if t0 == 0 then
                 goto .L72
             end
-        // @loc user/emerald/session/session_core.hydro:383
+        // @loc session_core.hydro:385
             r_s0 += 1
             goto .L71
             .L72:
-        // @loc user/emerald/session/session_core.hydro:385
+        // @loc session_core.hydro:387
             t0 := r_s0
             t0 -= r_s3
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:386
+        // @loc session_core.hydro:388
             if r_s0 >=u r_s2 then
                 goto .L73
             end
@@ -2386,12 +2400,12 @@ set_dock_pins_from_wire:
             if t0 ~= 0 then
                 goto .L73
             end
-        // @loc user/emerald/session/session_core.hydro:387
+        // @loc session_core.hydro:389
             r_s0 += 1
             .L73:
-        // @loc user/emerald/session/session_core.hydro:389
+        // @loc session_core.hydro:391
             if r_s4 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:390
+        // @loc session_core.hydro:392
             a0 = mem64[stack + frame.l0]
             t0 := r_s1
             mem64[stack + frame.e0] = t0
@@ -2401,7 +2415,7 @@ set_dock_pins_from_wire:
             a1 := t0
             a2 := r_s4
             invoke append_dock_pin_norm
-        // @loc user/emerald/session/session_core.hydro:391
+        // @loc session_core.hydro:393
             t0 = mem64[stack + frame.l4]
             t0 += 1
             t0:32 := t0:32
@@ -2409,7 +2423,7 @@ set_dock_pins_from_wire:
             end
             goto .L69
             .L70:
-        // @loc user/emerald/session/session_core.hydro:394
+        // @loc session_core.hydro:396
             t0 = mem64[stack + frame.l4]
             r0 := t0
         .ret:
@@ -2417,17 +2431,17 @@ set_dock_pins_from_wire:
         ret
     end
 
-// @hydro-local is_path_pinned cfg const*DesktopConfig user/emerald/session/session_core.hydro 400 1 1 0 8 7
-// @hydro-local is_path_pinned path_ptr const*u8 user/emerald/session/session_core.hydro 400 1 4 0 8 7
-// @hydro-local is_path_pinned path_len u64 user/emerald/session/session_core.hydro 400 0 0 0 8 3
-// @hydro-local is_path_pinned s u64 user/emerald/session/session_core.hydro 404 1 2 0 8 6
-// @hydro-local is_path_pinned plen u64 user/emerald/session/session_core.hydro 408 0 0 8 8 2
-// @hydro-local is_path_pinned pos u64 user/emerald/session/session_core.hydro 413 1 0 0 8 6
-// @hydro-local is_path_pinned tot u64 user/emerald/session/session_core.hydro 414 1 3 0 8 6
-// @hydro-local is_path_pinned rank u32 user/emerald/session/session_core.hydro 415 0 0 16 4 2
-// @hydro-local is_path_pinned s0 u64 user/emerald/session/session_core.hydro 417 0 0 24 8 2
-// @hydro-local is_path_pinned slen u64 user/emerald/session/session_core.hydro 421 0 0 32 8 2
-// @loc user/emerald/session/session_core.hydro:400
+// @hydro-local is_path_pinned cfg const*DesktopConfig session_core.hydro 402 1 1 0 8 7
+// @hydro-local is_path_pinned path_ptr const*u8 session_core.hydro 402 1 4 0 8 7
+// @hydro-local is_path_pinned path_len u64 session_core.hydro 402 0 0 0 8 3
+// @hydro-local is_path_pinned s u64 session_core.hydro 406 1 2 0 8 6
+// @hydro-local is_path_pinned plen u64 session_core.hydro 410 0 0 8 8 2
+// @hydro-local is_path_pinned pos u64 session_core.hydro 415 1 0 0 8 6
+// @hydro-local is_path_pinned tot u64 session_core.hydro 416 1 3 0 8 6
+// @hydro-local is_path_pinned rank u32 session_core.hydro 417 0 0 16 4 2
+// @hydro-local is_path_pinned s0 u64 session_core.hydro 419 0 0 24 8 2
+// @hydro-local is_path_pinned slen u64 session_core.hydro 423 0 0 32 8 2
+// @loc session_core.hydro:402
 align 4
 is_path_pinned:
     do
@@ -2439,7 +2453,7 @@ is_path_pinned:
             r_s1 := a0
             r_s4 := a1
             mem64[stack + frame.l2] = a2
-        // @loc user/emerald/session/session_core.hydro:401
+        // @loc session_core.hydro:403
             t0 := r_s4
             if t0 == 0 then
                 goto .L75
@@ -2449,14 +2463,14 @@ is_path_pinned:
                 goto .L74
             end
             .L75:
-        // @loc user/emerald/session/session_core.hydro:402
+        // @loc session_core.hydro:404
             t0 = 0
             r0 := t0
             goto .ret
             .L74:
-        // @loc user/emerald/session/session_core.hydro:404
+        // @loc session_core.hydro:406
             r_s2 = 0
-        // @loc user/emerald/session/session_core.hydro:405
+        // @loc session_core.hydro:407
             .L76:
             t0 = mem64[stack + frame.l2]
             if r_s2 >=u t0 then
@@ -2466,42 +2480,42 @@ is_path_pinned:
             if t0 ~= 47 then
                 goto .L77
             end
-        // @loc user/emerald/session/session_core.hydro:406
+        // @loc session_core.hydro:408
             r_s2 += 1
             goto .L76
             .L77:
-        // @loc user/emerald/session/session_core.hydro:408
+        // @loc session_core.hydro:410
             t0 = mem64[stack + frame.l2]
             t0 -= r_s2
             mem64[stack + frame.l4] = t0
-        // @loc user/emerald/session/session_core.hydro:409
+        // @loc session_core.hydro:411
             t0 = mem64[stack + frame.l4]
             if t0 == 0 then
-        // @loc user/emerald/session/session_core.hydro:410
+        // @loc session_core.hydro:412
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:412
+        // @loc session_core.hydro:414
             t0 = mem32[r_s1 + 344]
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:413
+        // @loc session_core.hydro:415
             r_s0 = 0
-        // @loc user/emerald/session/session_core.hydro:414
+        // @loc session_core.hydro:416
             t0 = mem32[r_s1 + 348]
             r_s3 := t0
-        // @loc user/emerald/session/session_core.hydro:415
+        // @loc session_core.hydro:417
             t0 = 1
             mem64[stack + frame.l7] = t0
-        // @loc user/emerald/session/session_core.hydro:416
+        // @loc session_core.hydro:418
             .L78:
             if r_s0 >=u r_s3 then
                 goto .L79
             end
-        // @loc user/emerald/session/session_core.hydro:417
+        // @loc session_core.hydro:419
             t0 := r_s0
             mem64[stack + frame.l8] = t0
-        // @loc user/emerald/session/session_core.hydro:418
+        // @loc session_core.hydro:420
             .L80:
             if r_s0 >=u r_s3 then
                 goto .L81
@@ -2516,16 +2530,16 @@ is_path_pinned:
             if t0 == 0 then
                 goto .L81
             end
-        // @loc user/emerald/session/session_core.hydro:419
+        // @loc session_core.hydro:421
             r_s0 += 1
             goto .L80
             .L81:
-        // @loc user/emerald/session/session_core.hydro:421
+        // @loc session_core.hydro:423
             t0 := r_s0
             t1 = mem64[stack + frame.l8]
             t0 -= t1
             mem64[stack + frame.l9] = t0
-        // @loc user/emerald/session/session_core.hydro:422
+        // @loc session_core.hydro:424
             if r_s0 >=u r_s3 then
                 goto .L82
             end
@@ -2539,13 +2553,13 @@ is_path_pinned:
             if t0 ~= 0 then
                 goto .L82
             end
-        // @loc user/emerald/session/session_core.hydro:423
+        // @loc session_core.hydro:425
             r_s0 += 1
             .L82:
-        // @loc user/emerald/session/session_core.hydro:425
+        // @loc session_core.hydro:427
             t0 = mem64[stack + frame.l9]
             if t0 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:426
+        // @loc session_core.hydro:428
             t0 := r_s1
             t0 += 352
             mem64[stack + frame.e0] = t0
@@ -2564,12 +2578,12 @@ is_path_pinned:
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:427
+        // @loc session_core.hydro:429
             t0 = mem64[stack + frame.l7]
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:429
+        // @loc session_core.hydro:431
             t0 = mem64[stack + frame.l7]
             t0 += 1
             t0:32 := t0:32
@@ -2577,12 +2591,12 @@ is_path_pinned:
             end
             goto .L78
             .L79:
-        // @loc user/emerald/session/session_core.hydro:432
+        // @loc session_core.hydro:434
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:435
+        // @loc session_core.hydro:437
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2590,7 +2604,7 @@ is_path_pinned:
             t0 += t1
             a0 := t0
             a1 = mem64[stack + frame.l4]
-            addr.near @t0, _hstr_1654
+            addr.near @t0, _hstr_1669
             a2 := t0
             a3 = 25
             invoke streq_ci
@@ -2600,7 +2614,7 @@ is_path_pinned:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:436
+        // @loc session_core.hydro:438
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2608,7 +2622,7 @@ is_path_pinned:
             t0 += t1
             a0 := t0
             a1 = mem64[stack + frame.l4]
-            addr.near @t0, _hstr_1667
+            addr.near @t0, _hstr_1682
             a2 := t0
             a3 = 22
             invoke streq_ci
@@ -2618,7 +2632,7 @@ is_path_pinned:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:437
+        // @loc session_core.hydro:439
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2626,7 +2640,7 @@ is_path_pinned:
             t0 += t1
             a0 := t0
             a1 = mem64[stack + frame.l4]
-            addr.near @t0, _hstr_1680
+            addr.near @t0, _hstr_1695
             a2 := t0
             a3 = 25
             invoke streq_ci
@@ -2636,7 +2650,7 @@ is_path_pinned:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:438
+        // @loc session_core.hydro:440
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2644,7 +2658,7 @@ is_path_pinned:
             t0 += t1
             a0 := t0
             a1 = mem64[stack + frame.l4]
-            addr.near @t0, _hstr_1693
+            addr.near @t0, _hstr_1708
             a2 := t0
             a3 = 21
             invoke streq_ci
@@ -2654,7 +2668,7 @@ is_path_pinned:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:439
+        // @loc session_core.hydro:441
             t0 := r_s4
             mem64[stack + frame.e0] = t0
             t0 := r_s2
@@ -2662,7 +2676,7 @@ is_path_pinned:
             t0 += t1
             a0 := t0
             a1 = mem64[stack + frame.l4]
-            addr.near @t0, _hstr_1706
+            addr.near @t0, _hstr_1721
             a2 := t0
             a3 = 25
             invoke streq_ci
@@ -2672,7 +2686,7 @@ is_path_pinned:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:440
+        // @loc session_core.hydro:442
             t0 = 0
             r0 := t0
         .ret:
@@ -2680,8 +2694,8 @@ is_path_pinned:
         ret
     end
 
-// @hydro-local hex_nibble c u8 user/emerald/session/session_core.hydro 443 1 0 0 1 7
-// @loc user/emerald/session/session_core.hydro:443
+// @hydro-local hex_nibble c u8 session_core.hydro 445 1 0 0 1 7
+// @loc session_core.hydro:445
 align 4
 hex_nibble:
     do
@@ -2692,7 +2706,7 @@ hex_nibble:
         frame save abi.s0, align 16
             r_s0 := a0
             r_s0 = zext8(r_s0)
-        // @loc user/emerald/session/session_core.hydro:444
+        // @loc session_core.hydro:446
             if r_s0 <u 48 then
                 goto .L83
             end
@@ -2706,7 +2720,7 @@ hex_nibble:
             r0 := t0
             goto .ret
             .L83:
-        // @loc user/emerald/session/session_core.hydro:445
+        // @loc session_core.hydro:447
             if r_s0 <u 65 then
                 goto .L84
             end
@@ -2720,7 +2734,7 @@ hex_nibble:
             r0 := t0
             goto .ret
             .L84:
-        // @loc user/emerald/session/session_core.hydro:446
+        // @loc session_core.hydro:448
             if r_s0 <u 97 then
                 goto .L85
             end
@@ -2734,7 +2748,7 @@ hex_nibble:
             r0 := t0
             goto .ret
             .L85:
-        // @loc user/emerald/session/session_core.hydro:447
+        // @loc session_core.hydro:449
             movi @t0, 4294967295
             r0 := t0
         .ret:
@@ -2742,9 +2756,9 @@ hex_nibble:
         ret
     end
 
-// @hydro-local hex_char n u32 user/emerald/session/session_core.hydro 450 1 1 0 4 7
-// @hydro-local hex_char d u32 user/emerald/session/session_core.hydro 451 1 0 0 4 6
-// @loc user/emerald/session/session_core.hydro:450
+// @hydro-local hex_char n u32 session_core.hydro 452 1 1 0 4 7
+// @hydro-local hex_char d u32 session_core.hydro 453 1 0 0 4 6
+// @loc session_core.hydro:452
 align 4
 hex_char:
     do
@@ -2755,12 +2769,12 @@ hex_char:
         frame save abi.s0, abi.s1, align 16
             r_s1 := a0
             r_s1:32 := r_s1:32
-        // @loc user/emerald/session/session_core.hydro:451
+        // @loc session_core.hydro:453
             t0 := r_s1
             t1 = 15
             t0 &= t1
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:452
+        // @loc session_core.hydro:454
             if r_s0 <u 10 then
             t0 = 48
             t0 += r_s0
@@ -2769,7 +2783,7 @@ hex_char:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:453
+        // @loc session_core.hydro:455
             t0 = 55
             t0 += r_s0
             t0:32 := t0:32
@@ -2780,12 +2794,12 @@ hex_char:
         ret
     end
 
-// @hydro-local parse_solid_hex spec_ptr const*u8 user/emerald/session/session_core.hydro 457 1 3 0 8 7
-// @hydro-local parse_solid_hex spec_len u64 user/emerald/session/session_core.hydro 457 1 4 0 8 7
-// @hydro-local parse_solid_hex rgb u32 user/emerald/session/session_core.hydro 464 1 2 0 4 6
-// @hydro-local parse_solid_hex i u64 user/emerald/session/session_core.hydro 465 1 0 0 8 4
-// @hydro-local parse_solid_hex nib u32 user/emerald/session/session_core.hydro 466 1 1 0 4 6
-// @loc user/emerald/session/session_core.hydro:457
+// @hydro-local parse_solid_hex spec_ptr const*u8 session_core.hydro 459 1 3 0 8 7
+// @hydro-local parse_solid_hex spec_len u64 session_core.hydro 459 1 4 0 8 7
+// @hydro-local parse_solid_hex rgb u32 session_core.hydro 466 1 2 0 4 6
+// @hydro-local parse_solid_hex i u64 session_core.hydro 467 1 0 0 8 4
+// @hydro-local parse_solid_hex nib u32 session_core.hydro 468 1 1 0 4 6
+// @loc session_core.hydro:459
 align 4
 parse_solid_hex:
     do
@@ -2796,7 +2810,7 @@ parse_solid_hex:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s3 := a0
             r_s4 := a1
-        // @loc user/emerald/session/session_core.hydro:458
+        // @loc session_core.hydro:460
             t0 := r_s3
             if t0 == 0 then
                 goto .L87
@@ -2805,15 +2819,15 @@ parse_solid_hex:
                 goto .L86
             end
             .L87:
-        // @loc user/emerald/session/session_core.hydro:459
+        // @loc session_core.hydro:461
             t0 = 0
             r0 := t0
             goto .ret
             .L86:
-        // @loc user/emerald/session/session_core.hydro:461
+        // @loc session_core.hydro:463
             a0 := r_s3
             a1 = 7
-            addr.near @t0, _hstr_1818
+            addr.near @t0, _hstr_1833
             a2 := t0
             a3 = 7
             invoke streq_ci
@@ -2821,14 +2835,14 @@ parse_solid_hex:
             if t0 ~= 0 then
                 goto .L88
             end
-        // @loc user/emerald/session/session_core.hydro:462
+        // @loc session_core.hydro:464
             t0 = 0
             r0 := t0
             goto .ret
             .L88:
-        // @loc user/emerald/session/session_core.hydro:464
+        // @loc session_core.hydro:466
             r_s2 = 0
-        // @loc user/emerald/session/session_core.hydro:465
+        // @loc session_core.hydro:467
             t0 = 7
             r_s0 := t0
             t0 = 13
@@ -2838,22 +2852,22 @@ parse_solid_hex:
             if r_s0 >=u t1 then
                 goto .L91
             end
-        // @loc user/emerald/session/session_core.hydro:466
+        // @loc session_core.hydro:468
             t0 = mem8[r_s3 + r_s0]
             a0 := t0
             invoke hex_nibble
             t0 := r0
             t0:32 := t0:32
             r_s1 := t0
-        // @loc user/emerald/session/session_core.hydro:467
+        // @loc session_core.hydro:469
             movi @t0, 4294967295
             if r_s1 == t0 then
-        // @loc user/emerald/session/session_core.hydro:468
+        // @loc session_core.hydro:470
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:470
+        // @loc session_core.hydro:472
             t0 := r_s2
             t0 <<= 4
             t0:32 := t0:32
@@ -2863,7 +2877,7 @@ parse_solid_hex:
             r_s0 += 1
             goto .L89
             .L91:
-        // @loc user/emerald/session/session_core.hydro:472
+        // @loc session_core.hydro:474
             movi @t0, 4278190080
             t0 |= r_s2
             r0 := t0
@@ -2872,14 +2886,14 @@ parse_solid_hex:
         ret
     end
 
-// @hydro-local sanitize_wallpaper_spec in_ptr const*u8 user/emerald/session/session_core.hydro 475 1 3 0 8 7
-// @hydro-local sanitize_wallpaper_spec in_len u64 user/emerald/session/session_core.hydro 475 0 0 0 8 3
-// @hydro-local sanitize_wallpaper_spec out_buf *u8 user/emerald/session/session_core.hydro 475 0 0 8 8 3
-// @hydro-local sanitize_wallpaper_spec out_cap u64 user/emerald/session/session_core.hydro 475 1 4 0 8 7
-// @hydro-local sanitize_wallpaper_spec end_p u64 user/emerald/session/session_core.hydro 479 1 0 0 8 6
-// @hydro-local sanitize_wallpaper_spec i u64 user/emerald/session/session_core.hydro 486 1 2 0 8 4
-// @hydro-local sanitize_wallpaper_spec c u8 user/emerald/session/session_core.hydro 487 1 1 0 1 6
-// @loc user/emerald/session/session_core.hydro:475
+// @hydro-local sanitize_wallpaper_spec in_ptr const*u8 session_core.hydro 477 1 3 0 8 7
+// @hydro-local sanitize_wallpaper_spec in_len u64 session_core.hydro 477 0 0 0 8 3
+// @hydro-local sanitize_wallpaper_spec out_buf *u8 session_core.hydro 477 0 0 8 8 3
+// @hydro-local sanitize_wallpaper_spec out_cap u64 session_core.hydro 477 1 4 0 8 7
+// @hydro-local sanitize_wallpaper_spec end_p u64 session_core.hydro 481 1 0 0 8 6
+// @hydro-local sanitize_wallpaper_spec i u64 session_core.hydro 488 1 2 0 8 4
+// @hydro-local sanitize_wallpaper_spec c u8 session_core.hydro 489 1 1 0 1 6
+// @loc session_core.hydro:477
 align 4
 sanitize_wallpaper_spec:
     do
@@ -2892,7 +2906,7 @@ sanitize_wallpaper_spec:
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             r_s4 := a3
-        // @loc user/emerald/session/session_core.hydro:476
+        // @loc session_core.hydro:478
             t0 := r_s3
             if t0 == 0 then
                 goto .L93
@@ -2909,14 +2923,14 @@ sanitize_wallpaper_spec:
                 goto .L92
             end
             .L93:
-        // @loc user/emerald/session/session_core.hydro:477
+        // @loc session_core.hydro:479
             t0 = 0
             r0 := t0
             goto .ret
             .L92:
-        // @loc user/emerald/session/session_core.hydro:479
+        // @loc session_core.hydro:481
             r_s0 = mem64[stack + frame.l1]
-        // @loc user/emerald/session/session_core.hydro:480
+        // @loc session_core.hydro:482
             .L94:
             if r_s0 <=u 0 then
                 goto .L95
@@ -2927,11 +2941,11 @@ sanitize_wallpaper_spec:
             if t0 ~= 0 then
                 goto .L95
             end
-        // @loc user/emerald/session/session_core.hydro:481
+        // @loc session_core.hydro:483
             r_s0 -= 1
             goto .L94
             .L95:
-        // @loc user/emerald/session/session_core.hydro:483
+        // @loc session_core.hydro:485
             if r_s0 == 0 then
                 goto .L97
             end
@@ -2942,12 +2956,12 @@ sanitize_wallpaper_spec:
                 goto .L96
             end
             .L97:
-        // @loc user/emerald/session/session_core.hydro:484
+        // @loc session_core.hydro:486
             t0 = 0
             r0 := t0
             goto .ret
             .L96:
-        // @loc user/emerald/session/session_core.hydro:486
+        // @loc session_core.hydro:488
             t0 = 0
             r_s2 := t0
             t0 := r_s0
@@ -2957,10 +2971,10 @@ sanitize_wallpaper_spec:
             if r_s2 >=u t1 then
                 goto .L100
             end
-        // @loc user/emerald/session/session_core.hydro:487
+        // @loc session_core.hydro:489
             t0 = mem8[r_s3 + r_s2]
             r_s1 := t0
-        // @loc user/emerald/session/session_core.hydro:488
+        // @loc session_core.hydro:490
             if r_s1 <u 32 then
                 goto .L102
             end
@@ -2974,12 +2988,12 @@ sanitize_wallpaper_spec:
                 goto .L101
             end
             .L102:
-        // @loc user/emerald/session/session_core.hydro:489
+        // @loc session_core.hydro:491
             t0 = 0
             r0 := t0
             goto .ret
             .L101:
-        // @loc user/emerald/session/session_core.hydro:491
+        // @loc session_core.hydro:493
             if r_s1 ~= 46 then
                 goto .L103
             end
@@ -2994,7 +3008,7 @@ sanitize_wallpaper_spec:
             if t0 ~= 46 then
                 goto .L103
             end
-        // @loc user/emerald/session/session_core.hydro:492
+        // @loc session_core.hydro:494
             t0 = 0
             r0 := t0
             goto .ret
@@ -3003,7 +3017,7 @@ sanitize_wallpaper_spec:
             r_s2 += 1
             goto .L98
             .L100:
-        // @loc user/emerald/session/session_core.hydro:495
+        // @loc session_core.hydro:497
             a0 = mem64[stack + frame.l2]
             a1 := r_s4
             a2 := r_s3
@@ -3014,12 +3028,12 @@ sanitize_wallpaper_spec:
         ret
     end
 
-// @hydro-local set_wallpaper_spec cfg *DesktopConfig user/emerald/session/session_core.hydro 498 1 0 0 8 7
-// @hydro-local set_wallpaper_spec spec_ptr const*u8 user/emerald/session/session_core.hydro 498 1 1 0 8 7
-// @hydro-local set_wallpaper_spec spec_len u64 user/emerald/session/session_core.hydro 498 1 2 0 8 7
-// @hydro-local set_wallpaper_spec fit_u8 u32 user/emerald/session/session_core.hydro 498 1 3 0 4 7
-// @hydro-local set_wallpaper_spec slen u32 user/emerald/session/session_core.hydro 503 1 4 0 4 6
-// @loc user/emerald/session/session_core.hydro:498
+// @hydro-local set_wallpaper_spec cfg *DesktopConfig session_core.hydro 500 1 0 0 8 7
+// @hydro-local set_wallpaper_spec spec_ptr const*u8 session_core.hydro 500 1 1 0 8 7
+// @hydro-local set_wallpaper_spec spec_len u64 session_core.hydro 500 1 2 0 8 7
+// @hydro-local set_wallpaper_spec fit_u8 u32 session_core.hydro 500 1 3 0 4 7
+// @hydro-local set_wallpaper_spec slen u32 session_core.hydro 505 1 4 0 4 6
+// @loc session_core.hydro:500
 align 4
 set_wallpaper_spec:
     do
@@ -3033,14 +3047,14 @@ set_wallpaper_spec:
             r_s2 := a2
             r_s3 := a3
             r_s3:32 := r_s3:32
-        // @loc user/emerald/session/session_core.hydro:499
+        // @loc session_core.hydro:501
             if r_s3 <=u 2 then
-        // @loc user/emerald/session/session_core.hydro:500
+        // @loc session_core.hydro:502
             t0 := r_s3
             t0 = zext8(t0)
             mem8[r_s0 + 212] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:502
+        // @loc session_core.hydro:504
             t0 := r_s1
             if t0 == 0 then
                 goto .L104
@@ -3048,7 +3062,7 @@ set_wallpaper_spec:
             if r_s2 <=u 0 then
                 goto .L104
             end
-        // @loc user/emerald/session/session_core.hydro:503
+        // @loc session_core.hydro:505
             a0 := r_s1
             a1 := r_s2
             t0 := r_s0
@@ -3063,9 +3077,9 @@ set_wallpaper_spec:
             t0 := r0
             t0:32 := t0:32
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:504
+        // @loc session_core.hydro:506
             if r_s4 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:505
+        // @loc session_core.hydro:507
             t0 := r_s4
             mem32[r_s0 + 208] = t0
             end
@@ -3075,10 +3089,10 @@ set_wallpaper_spec:
         ret
     end
 
-// @hydro-local set_wallpaper_spec_from_aux cfg *DesktopConfig user/emerald/session/session_core.hydro 510 1 0 0 8 7
-// @hydro-local set_wallpaper_spec_from_aux aux u32 user/emerald/session/session_core.hydro 510 1 1 0 4 7
-// @hydro-local set_wallpaper_spec_from_aux fit_u8 u32 user/emerald/session/session_core.hydro 510 1 2 0 4 7
-// @loc user/emerald/session/session_core.hydro:510
+// @hydro-local set_wallpaper_spec_from_aux cfg *DesktopConfig session_core.hydro 512 1 0 0 8 7
+// @hydro-local set_wallpaper_spec_from_aux aux u32 session_core.hydro 512 1 1 0 4 7
+// @hydro-local set_wallpaper_spec_from_aux fit_u8 u32 session_core.hydro 512 1 2 0 4 7
+// @loc session_core.hydro:512
 align 4
 set_wallpaper_spec_from_aux:
     do
@@ -3092,21 +3106,21 @@ set_wallpaper_spec_from_aux:
             r_s1:32 := r_s1:32
             r_s2 := a2
             r_s2:32 := r_s2:32
-        // @loc user/emerald/session/session_core.hydro:511
+        // @loc session_core.hydro:513
             if r_s2 <=u 2 then
-        // @loc user/emerald/session/session_core.hydro:512
+        // @loc session_core.hydro:514
             t0 := r_s2
             t0 = zext8(t0)
             mem8[r_s0 + 212] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:514
+        // @loc session_core.hydro:516
             movi @t0, 4261412864
             t0:32 := t0:32
             if r_s1 == t0 then
-        // @loc user/emerald/session/session_core.hydro:515
+        // @loc session_core.hydro:517
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:517
+        // @loc session_core.hydro:519
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             movi @t0, 4278190080
@@ -3120,7 +3134,7 @@ set_wallpaper_spec_from_aux:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:518
+        // @loc session_core.hydro:520
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3131,7 +3145,7 @@ set_wallpaper_spec_from_aux:
             t0 = 115
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:519
+        // @loc session_core.hydro:521
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3142,7 +3156,7 @@ set_wallpaper_spec_from_aux:
             t0 = 111
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:520
+        // @loc session_core.hydro:522
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3153,7 +3167,7 @@ set_wallpaper_spec_from_aux:
             t0 = 108
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:521
+        // @loc session_core.hydro:523
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3164,7 +3178,7 @@ set_wallpaper_spec_from_aux:
             t0 = 105
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:522
+        // @loc session_core.hydro:524
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3175,7 +3189,7 @@ set_wallpaper_spec_from_aux:
             t0 = 100
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:523
+        // @loc session_core.hydro:525
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3186,7 +3200,7 @@ set_wallpaper_spec_from_aux:
             t0 = 58
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:524
+        // @loc session_core.hydro:526
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3197,7 +3211,7 @@ set_wallpaper_spec_from_aux:
             t0 = 35
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:525
+        // @loc session_core.hydro:527
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3215,7 +3229,7 @@ set_wallpaper_spec_from_aux:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:526
+        // @loc session_core.hydro:528
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3233,7 +3247,7 @@ set_wallpaper_spec_from_aux:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:527
+        // @loc session_core.hydro:529
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3251,7 +3265,7 @@ set_wallpaper_spec_from_aux:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:528
+        // @loc session_core.hydro:530
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3269,7 +3283,7 @@ set_wallpaper_spec_from_aux:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:529
+        // @loc session_core.hydro:531
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3287,7 +3301,7 @@ set_wallpaper_spec_from_aux:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:530
+        // @loc session_core.hydro:532
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3304,7 +3318,7 @@ set_wallpaper_spec_from_aux:
             t0 = zext8(t0)
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:531
+        // @loc session_core.hydro:533
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3315,15 +3329,15 @@ set_wallpaper_spec_from_aux:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:532
+        // @loc session_core.hydro:534
             t0 = 13
             mem32[r_s0 + 208] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:533
+        // @loc session_core.hydro:535
             t0 = 1
             t0:32 := t0:32
             if r_s1 == t0 then
-        // @loc user/emerald/session/session_core.hydro:534
+        // @loc session_core.hydro:536
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3332,7 +3346,7 @@ set_wallpaper_spec_from_aux:
             t0 += t1
             a0 := t0
             a1 = 128
-            addr.near @t0, _hstr_2218
+            addr.near @t0, _hstr_2233
             a2 := t0
             a3 = 11
             invoke copy_str
@@ -3340,11 +3354,11 @@ set_wallpaper_spec_from_aux:
             t0:32 := t0:32
             mem32[r_s0 + 208] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:535
+        // @loc session_core.hydro:537
             t0 = 2
             t0:32 := t0:32
             if r_s1 == t0 then
-        // @loc user/emerald/session/session_core.hydro:536
+        // @loc session_core.hydro:538
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3353,7 +3367,7 @@ set_wallpaper_spec_from_aux:
             t0 += t1
             a0 := t0
             a1 = 128
-            addr.near @t0, _hstr_2238
+            addr.near @t0, _hstr_2253
             a2 := t0
             a3 = 13
             invoke copy_str
@@ -3361,11 +3375,11 @@ set_wallpaper_spec_from_aux:
             t0:32 := t0:32
             mem32[r_s0 + 208] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:537
+        // @loc session_core.hydro:539
             t0 = 3
             t0:32 := t0:32
             if r_s1 == t0 then
-        // @loc user/emerald/session/session_core.hydro:538
+        // @loc session_core.hydro:540
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3374,7 +3388,7 @@ set_wallpaper_spec_from_aux:
             t0 += t1
             a0 := t0
             a1 = 128
-            addr.near @t0, _hstr_2258
+            addr.near @t0, _hstr_2273
             a2 := t0
             a3 = 13
             invoke copy_str
@@ -3382,7 +3396,7 @@ set_wallpaper_spec_from_aux:
             t0:32 := t0:32
             mem32[r_s0 + 208] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:540
+        // @loc session_core.hydro:542
             t0 := r_s0
             t0 += 216
             mem64[stack + frame.e0] = t0
@@ -3391,7 +3405,7 @@ set_wallpaper_spec_from_aux:
             t0 += t1
             a0 := t0
             a1 = 128
-            addr.near @t0, _hstr_2272
+            addr.near @t0, _hstr_2287
             a2 := t0
             a3 = 12
             invoke copy_str
@@ -3407,10 +3421,10 @@ set_wallpaper_spec_from_aux:
         ret
     end
 
-// @hydro-local classify_wallpaper_spec spec_ptr const*u8 user/emerald/session/session_core.hydro 548 1 0 0 8 7
-// @hydro-local classify_wallpaper_spec spec_len u64 user/emerald/session/session_core.hydro 548 1 1 0 8 7
-// @hydro-local classify_wallpaper_spec argb u32 user/emerald/session/session_core.hydro 564 1 2 0 4 6
-// @loc user/emerald/session/session_core.hydro:548
+// @hydro-local classify_wallpaper_spec spec_ptr const*u8 session_core.hydro 550 1 0 0 8 7
+// @hydro-local classify_wallpaper_spec spec_len u64 session_core.hydro 550 1 1 0 8 7
+// @hydro-local classify_wallpaper_spec argb u32 session_core.hydro 566 1 2 0 4 6
+// @loc session_core.hydro:550
 align 4
 classify_wallpaper_spec:
     do
@@ -3421,7 +3435,7 @@ classify_wallpaper_spec:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc user/emerald/session/session_core.hydro:549
+        // @loc session_core.hydro:551
             t0 := r_s0
             if t0 == 0 then
                 goto .L106
@@ -3430,87 +3444,87 @@ classify_wallpaper_spec:
                 goto .L105
             end
             .L106:
-        // @loc user/emerald/session/session_core.hydro:550
+        // @loc session_core.hydro:552
             t0 = 0
             t0:32 := t0:32
             r0 := t0
             goto .ret
             .L105:
-        // @loc user/emerald/session/session_core.hydro:552
+        // @loc session_core.hydro:554
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2307
+            addr.near @t0, _hstr_2322
             a2 := t0
             a3 = 12
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:553
+        // @loc session_core.hydro:555
             t0 = 0
             t0:32 := t0:32
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:555
+        // @loc session_core.hydro:557
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2320
+            addr.near @t0, _hstr_2335
             a2 := t0
             a3 = 11
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:556
+        // @loc session_core.hydro:558
             t0 = 1
             t0:32 := t0:32
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:558
+        // @loc session_core.hydro:560
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2333
+            addr.near @t0, _hstr_2348
             a2 := t0
             a3 = 13
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:559
+        // @loc session_core.hydro:561
             t0 = 2
             t0:32 := t0:32
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:561
+        // @loc session_core.hydro:563
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2346
+            addr.near @t0, _hstr_2361
             a2 := t0
             a3 = 13
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:562
+        // @loc session_core.hydro:564
             t0 = 3
             t0:32 := t0:32
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:564
+        // @loc session_core.hydro:566
             a0 := r_s0
             a1 := r_s1
             invoke parse_solid_hex
             t0 := r0
             t0:32 := t0:32
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:565
+        // @loc session_core.hydro:567
             if r_s2 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:566
+        // @loc session_core.hydro:568
             t0 := r_s2
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:568
+        // @loc session_core.hydro:570
             movi @t0, 4244635648
             r0 := t0
         .ret:
@@ -3518,16 +3532,16 @@ classify_wallpaper_spec:
         ret
     end
 
-// @hydro-local sanitize_font_path in_ptr const*u8 user/emerald/session/session_core.hydro 574 1 3 0 8 7
-// @hydro-local sanitize_font_path in_len u64 user/emerald/session/session_core.hydro 574 0 0 0 8 3
-// @hydro-local sanitize_font_path out_buf *u8 user/emerald/session/session_core.hydro 574 0 0 8 8 3
-// @hydro-local sanitize_font_path out_cap u64 user/emerald/session/session_core.hydro 574 0 0 16 8 3
-// @hydro-local sanitize_font_path start u64 user/emerald/session/session_core.hydro 578 1 1 0 8 6
-// @hydro-local sanitize_font_path end_p u64 user/emerald/session/session_core.hydro 582 1 0 0 8 6
-// @hydro-local sanitize_font_path slen u64 user/emerald/session/session_core.hydro 589 0 0 24 8 2
-// @hydro-local sanitize_font_path i u64 user/emerald/session/session_core.hydro 593 1 4 0 8 4
-// @hydro-local sanitize_font_path c u8 user/emerald/session/session_core.hydro 594 1 2 0 1 6
-// @loc user/emerald/session/session_core.hydro:574
+// @hydro-local sanitize_font_path in_ptr const*u8 session_core.hydro 576 1 3 0 8 7
+// @hydro-local sanitize_font_path in_len u64 session_core.hydro 576 0 0 0 8 3
+// @hydro-local sanitize_font_path out_buf *u8 session_core.hydro 576 0 0 8 8 3
+// @hydro-local sanitize_font_path out_cap u64 session_core.hydro 576 0 0 16 8 3
+// @hydro-local sanitize_font_path start u64 session_core.hydro 580 1 1 0 8 6
+// @hydro-local sanitize_font_path end_p u64 session_core.hydro 584 1 0 0 8 6
+// @hydro-local sanitize_font_path slen u64 session_core.hydro 591 0 0 24 8 2
+// @hydro-local sanitize_font_path i u64 session_core.hydro 595 1 4 0 8 4
+// @hydro-local sanitize_font_path c u8 session_core.hydro 596 1 2 0 1 6
+// @loc session_core.hydro:576
 align 4
 sanitize_font_path:
     do
@@ -3540,7 +3554,7 @@ sanitize_font_path:
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc user/emerald/session/session_core.hydro:575
+        // @loc session_core.hydro:577
             t0 := r_s3
             if t0 == 0 then
                 goto .L108
@@ -3554,14 +3568,14 @@ sanitize_font_path:
                 goto .L107
             end
             .L108:
-        // @loc user/emerald/session/session_core.hydro:576
+        // @loc session_core.hydro:578
             t0 = 0
             r0 := t0
             goto .ret
             .L107:
-        // @loc user/emerald/session/session_core.hydro:578
+        // @loc session_core.hydro:580
             r_s1 = 0
-        // @loc user/emerald/session/session_core.hydro:579
+        // @loc session_core.hydro:581
             .L109:
             t0 = mem64[stack + frame.l1]
             if r_s1 >=u t0 then
@@ -3571,13 +3585,13 @@ sanitize_font_path:
             if t0 ~= 47 then
                 goto .L110
             end
-        // @loc user/emerald/session/session_core.hydro:580
+        // @loc session_core.hydro:582
             r_s1 += 1
             goto .L109
             .L110:
-        // @loc user/emerald/session/session_core.hydro:582
+        // @loc session_core.hydro:584
             r_s0 = mem64[stack + frame.l1]
-        // @loc user/emerald/session/session_core.hydro:583
+        // @loc session_core.hydro:585
             .L111:
             if r_s0 <=u r_s1 then
                 goto .L112
@@ -3595,22 +3609,22 @@ sanitize_font_path:
                 goto .L112
             end
             .L113:
-        // @loc user/emerald/session/session_core.hydro:584
+        // @loc session_core.hydro:586
             r_s0 -= 1
             goto .L111
             .L112:
-        // @loc user/emerald/session/session_core.hydro:586
+        // @loc session_core.hydro:588
             if r_s0 <=u r_s1 then
-        // @loc user/emerald/session/session_core.hydro:587
+        // @loc session_core.hydro:589
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:589
+        // @loc session_core.hydro:591
             t0 := r_s0
             t0 -= r_s1
             mem64[stack + frame.l6] = t0
-        // @loc user/emerald/session/session_core.hydro:590
+        // @loc session_core.hydro:592
             t0 = mem64[stack + frame.l6]
             t1 = mem64[stack + frame.l3]
             if t0 >=u t1 then
@@ -3621,12 +3635,12 @@ sanitize_font_path:
                 goto .L114
             end
             .L115:
-        // @loc user/emerald/session/session_core.hydro:591
+        // @loc session_core.hydro:593
             t0 = 0
             r0 := t0
             goto .ret
             .L114:
-        // @loc user/emerald/session/session_core.hydro:593
+        // @loc session_core.hydro:595
             t0 := r_s1
             r_s4 := t0
             t0 := r_s0
@@ -3636,10 +3650,10 @@ sanitize_font_path:
             if r_s4 >=u t1 then
                 goto .L118
             end
-        // @loc user/emerald/session/session_core.hydro:594
+        // @loc session_core.hydro:596
             t0 = mem8[r_s3 + r_s4]
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:595
+        // @loc session_core.hydro:597
             if r_s2 <u 32 then
                 goto .L120
             end
@@ -3653,12 +3667,12 @@ sanitize_font_path:
                 goto .L119
             end
             .L120:
-        // @loc user/emerald/session/session_core.hydro:596
+        // @loc session_core.hydro:598
             t0 = 0
             r0 := t0
             goto .ret
             .L119:
-        // @loc user/emerald/session/session_core.hydro:598
+        // @loc session_core.hydro:600
             if r_s2 ~= 46 then
                 goto .L121
             end
@@ -3673,7 +3687,7 @@ sanitize_font_path:
             if t0 ~= 46 then
                 goto .L121
             end
-        // @loc user/emerald/session/session_core.hydro:599
+        // @loc session_core.hydro:601
             t0 = 0
             r0 := t0
             goto .ret
@@ -3682,7 +3696,7 @@ sanitize_font_path:
             r_s4 += 1
             goto .L116
             .L118:
-        // @loc user/emerald/session/session_core.hydro:602
+        // @loc session_core.hydro:604
             a0 = mem64[stack + frame.l2]
             a1 = mem64[stack + frame.l3]
             t0 := r_s3
@@ -3698,12 +3712,12 @@ sanitize_font_path:
         ret
     end
 
-// @hydro-local is_default_font_path in_ptr const*u8 user/emerald/session/session_core.hydro 607 1 1 0 8 7
-// @hydro-local is_default_font_path in_len u64 user/emerald/session/session_core.hydro 607 1 3 0 8 7
-// @hydro-local is_default_font_path i u64 user/emerald/session/session_core.hydro 611 1 2 0 8 4
-// @hydro-local is_default_font_path start u64 user/emerald/session/session_core.hydro 616 1 0 0 8 6
-// @hydro-local is_default_font_path slen u64 user/emerald/session/session_core.hydro 623 1 4 0 8 6
-// @loc user/emerald/session/session_core.hydro:607
+// @hydro-local is_default_font_path in_ptr const*u8 session_core.hydro 609 1 1 0 8 7
+// @hydro-local is_default_font_path in_len u64 session_core.hydro 609 1 3 0 8 7
+// @hydro-local is_default_font_path i u64 session_core.hydro 613 1 2 0 8 4
+// @hydro-local is_default_font_path start u64 session_core.hydro 618 1 0 0 8 6
+// @hydro-local is_default_font_path slen u64 session_core.hydro 625 1 4 0 8 6
+// @loc session_core.hydro:609
 align 4
 is_default_font_path:
     do
@@ -3714,7 +3728,7 @@ is_default_font_path:
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64), align 16
             r_s1 := a0
             r_s3 := a1
-        // @loc user/emerald/session/session_core.hydro:608
+        // @loc session_core.hydro:610
             t0 := r_s1
             if t0 == 0 then
                 goto .L123
@@ -3723,12 +3737,12 @@ is_default_font_path:
                 goto .L122
             end
             .L123:
-        // @loc user/emerald/session/session_core.hydro:609
+        // @loc session_core.hydro:611
             t0 = 1
             r0 := t0
             goto .ret
             .L122:
-        // @loc user/emerald/session/session_core.hydro:611
+        // @loc session_core.hydro:613
             t0 = 0
             r_s2 := t0
             t0 := r_s3
@@ -3738,10 +3752,10 @@ is_default_font_path:
             if r_s2 >=u t1 then
                 goto .L126
             end
-        // @loc user/emerald/session/session_core.hydro:612
+        // @loc session_core.hydro:614
             t0 = mem8[r_s1 + r_s2]
             if t0 == 0 then
-        // @loc user/emerald/session/session_core.hydro:613
+        // @loc session_core.hydro:615
             t0 = 0
             r0 := t0
             goto .ret
@@ -3750,9 +3764,9 @@ is_default_font_path:
             r_s2 += 1
             goto .L124
             .L126:
-        // @loc user/emerald/session/session_core.hydro:616
+        // @loc session_core.hydro:618
             r_s0 = 0
-        // @loc user/emerald/session/session_core.hydro:617
+        // @loc session_core.hydro:619
             .L127:
             if r_s0 >=u r_s3 then
                 goto .L128
@@ -3761,22 +3775,22 @@ is_default_font_path:
             if t0 ~= 47 then
                 goto .L128
             end
-        // @loc user/emerald/session/session_core.hydro:618
+        // @loc session_core.hydro:620
             r_s0 += 1
             goto .L127
             .L128:
-        // @loc user/emerald/session/session_core.hydro:620
+        // @loc session_core.hydro:622
             if r_s0 >=u r_s3 then
-        // @loc user/emerald/session/session_core.hydro:621
+        // @loc session_core.hydro:623
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:623
+        // @loc session_core.hydro:625
             t0 := r_s3
             t0 -= r_s0
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:624
+        // @loc session_core.hydro:626
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -3784,18 +3798,18 @@ is_default_font_path:
             t0 += t1
             a0 := t0
             a1 := r_s4
-            addr.near @t0, _hstr_2598
+            addr.near @t0, _hstr_2613
             a2 := t0
             a3 = 7
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:625
+        // @loc session_core.hydro:627
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:627
+        // @loc session_core.hydro:629
             t0 := r_s1
             mem64[stack + frame.e0] = t0
             t0 := r_s0
@@ -3803,18 +3817,18 @@ is_default_font_path:
             t0 += t1
             a0 := t0
             a1 := r_s4
-            addr.near @t0, _hstr_2611
+            addr.near @t0, _hstr_2626
             a2 := t0
             a3 = 25
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:628
+        // @loc session_core.hydro:630
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:630
+        // @loc session_core.hydro:632
             t0 = 0
             r0 := t0
         .ret:
@@ -3822,8 +3836,8 @@ is_default_font_path:
         ret
     end
 
-// @hydro-local normalize_font_role role u32 user/emerald/session/session_core.hydro 633 1 0 0 4 7
-// @loc user/emerald/session/session_core.hydro:633
+// @hydro-local normalize_font_role role u32 session_core.hydro 635 1 0 0 4 7
+// @loc session_core.hydro:635
 align 4
 normalize_font_role:
     do
@@ -3834,7 +3848,7 @@ normalize_font_role:
         frame save abi.s0, align 16
             r_s0 := a0
             r_s0:32 := r_s0:32
-        // @loc user/emerald/session/session_core.hydro:634
+        // @loc session_core.hydro:636
             if r_s0 == 0 then
                 goto .L130
             end
@@ -3845,12 +3859,12 @@ normalize_font_role:
                 goto .L129
             end
             .L130:
-        // @loc user/emerald/session/session_core.hydro:635
+        // @loc session_core.hydro:637
             t0 := r_s0
             r0 := t0
             goto .ret
             .L129:
-        // @loc user/emerald/session/session_core.hydro:637
+        // @loc session_core.hydro:639
             t0 = 255
             r0 := t0
         .ret:
@@ -3858,12 +3872,12 @@ normalize_font_role:
         ret
     end
 
-// @hydro-local set_desktop_system_font cfg *DesktopConfig user/emerald/session/session_core.hydro 640 1 0 0 8 7
-// @hydro-local set_desktop_system_font path_ptr const*u8 user/emerald/session/session_core.hydro 640 1 1 0 8 7
-// @hydro-local set_desktop_system_font path_len u64 user/emerald/session/session_core.hydro 640 1 2 0 8 7
-// @hydro-local set_desktop_system_font role_hint u32 user/emerald/session/session_core.hydro 640 1 4 0 4 7
-// @hydro-local set_desktop_system_font slen u32 user/emerald/session/session_core.hydro 647 1 3 0 4 6
-// @loc user/emerald/session/session_core.hydro:640
+// @hydro-local set_desktop_system_font cfg *DesktopConfig session_core.hydro 642 1 0 0 8 7
+// @hydro-local set_desktop_system_font path_ptr const*u8 session_core.hydro 642 1 1 0 8 7
+// @hydro-local set_desktop_system_font path_len u64 session_core.hydro 642 1 2 0 8 7
+// @hydro-local set_desktop_system_font role_hint u32 session_core.hydro 642 1 4 0 4 7
+// @hydro-local set_desktop_system_font slen u32 session_core.hydro 649 1 3 0 4 6
+// @loc session_core.hydro:642
 align 4
 set_desktop_system_font:
     do
@@ -3877,20 +3891,20 @@ set_desktop_system_font:
             r_s2 := a2
             r_s4 := a3
             r_s4:32 := r_s4:32
-        // @loc user/emerald/session/session_core.hydro:641
+        // @loc session_core.hydro:643
             a0 := r_s1
             a1 := r_s2
             invoke is_default_font_path
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:642
+        // @loc session_core.hydro:644
             t0 = 0
             mem32[r_s0 + 56] = t0
-        // @loc user/emerald/session/session_core.hydro:643
+        // @loc session_core.hydro:645
             t0 = 255
             mem32[r_s0 + 60] = t0
-        // @loc user/emerald/session/session_core.hydro:644
+        // @loc session_core.hydro:646
             t0 := r_s0
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -3901,10 +3915,10 @@ set_desktop_system_font:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:645
+        // @loc session_core.hydro:647
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:647
+        // @loc session_core.hydro:649
             a0 := r_s1
             a1 := r_s2
             t0 := r_s0
@@ -3919,25 +3933,25 @@ set_desktop_system_font:
             t0 := r0
             t0:32 := t0:32
             r_s3 := t0
-        // @loc user/emerald/session/session_core.hydro:648
+        // @loc session_core.hydro:650
             if r_s3 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:649
+        // @loc session_core.hydro:651
             t0 := r_s3
             mem32[r_s0 + 56] = t0
-        // @loc user/emerald/session/session_core.hydro:650
+        // @loc session_core.hydro:652
             a0 := r_s4
             invoke normalize_font_role
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 60] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:652
+        // @loc session_core.hydro:654
             t0 = 0
             mem32[r_s0 + 56] = t0
-        // @loc user/emerald/session/session_core.hydro:653
+        // @loc session_core.hydro:655
             t0 = 255
             mem32[r_s0 + 60] = t0
-        // @loc user/emerald/session/session_core.hydro:654
+        // @loc session_core.hydro:656
             t0 := r_s0
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -3954,9 +3968,9 @@ set_desktop_system_font:
         ret
     end
 
-// @hydro-local parse_accent_name val const*u8 user/emerald/session/session_core.hydro 658 1 0 0 8 7
-// @hydro-local parse_accent_name vlen u64 user/emerald/session/session_core.hydro 658 1 1 0 8 7
-// @loc user/emerald/session/session_core.hydro:658
+// @hydro-local parse_accent_name val const*u8 session_core.hydro 660 1 0 0 8 7
+// @hydro-local parse_accent_name vlen u64 session_core.hydro 660 1 1 0 8 7
+// @loc session_core.hydro:660
 align 4
 parse_accent_name:
     do
@@ -3967,10 +3981,10 @@ parse_accent_name:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc user/emerald/session/session_core.hydro:659
+        // @loc session_core.hydro:661
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2730
+            addr.near @t0, _hstr_2745
             a2 := t0
             a3 = 4
             invoke streq_ci
@@ -3981,10 +3995,10 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:660
+        // @loc session_core.hydro:662
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2743
+            addr.near @t0, _hstr_2758
             a2 := t0
             a3 = 6
             invoke streq_ci
@@ -3995,10 +4009,10 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:661
+        // @loc session_core.hydro:663
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2756
+            addr.near @t0, _hstr_2771
             a2 := t0
             a3 = 4
             invoke streq_ci
@@ -4009,10 +4023,10 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:662
+        // @loc session_core.hydro:664
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2769
+            addr.near @t0, _hstr_2784
             a2 := t0
             a3 = 3
             invoke streq_ci
@@ -4023,10 +4037,10 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:663
+        // @loc session_core.hydro:665
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2782
+            addr.near @t0, _hstr_2797
             a2 := t0
             a3 = 6
             invoke streq_ci
@@ -4037,10 +4051,10 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:664
+        // @loc session_core.hydro:666
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2795
+            addr.near @t0, _hstr_2810
             a2 := t0
             a3 = 6
             invoke streq_ci
@@ -4051,10 +4065,10 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:665
+        // @loc session_core.hydro:667
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2808
+            addr.near @t0, _hstr_2823
             a2 := t0
             a3 = 5
             invoke streq_ci
@@ -4065,10 +4079,10 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:666
+        // @loc session_core.hydro:668
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_2821
+            addr.near @t0, _hstr_2836
             a2 := t0
             a3 = 8
             invoke streq_ci
@@ -4079,7 +4093,7 @@ parse_accent_name:
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:667
+        // @loc session_core.hydro:669
             movi @t0, 4294967295
             r0 := t0
         .ret:
@@ -4087,8 +4101,8 @@ parse_accent_name:
         ret
     end
 
-// @hydro-local scale_percent_to_q16 pct i64 user/emerald/session/session_core.hydro 670 1 0 0 8 7
-// @loc user/emerald/session/session_core.hydro:670
+// @hydro-local scale_percent_to_q16 pct i64 session_core.hydro 672 1 0 0 8 7
+// @loc session_core.hydro:672
 align 4
 scale_percent_to_q16:
     do
@@ -4098,31 +4112,31 @@ scale_percent_to_q16:
         let r_s0 @ abi.s0
         frame save abi.s0, align 16
             r_s0 := a0
-        // @loc user/emerald/session/session_core.hydro:671
+        // @loc session_core.hydro:673
             if r_s0 <=s 112 then
             movi @t0, 65536
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:672
+        // @loc session_core.hydro:674
             if r_s0 <=s 137 then
             movi @t0, 81920
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:673
+        // @loc session_core.hydro:675
             if r_s0 <=s 175 then
             movi @t0, 98304
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:674
+        // @loc session_core.hydro:676
             if r_s0 <=s 250 then
             movi @t0, 131072
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:675
+        // @loc session_core.hydro:677
             movi @t0, 196608
             r0 := t0
         .ret:
@@ -4130,37 +4144,37 @@ scale_percent_to_q16:
         ret
     end
 
-// @hydro-local parse_desktop_toml src const*u8 user/emerald/session/session_core.hydro 678 0 0 0 8 3
-// @hydro-local parse_desktop_toml len u64 user/emerald/session/session_core.hydro 678 0 0 8 8 3
-// @hydro-local parse_desktop_toml cfg *DesktopConfig user/emerald/session/session_core.hydro 678 1 0 0 8 7
-// @hydro-local parse_desktop_toml p toml.TomlParser user/emerald/session/session_core.hydro 682 0 0 16 32 2
-// @hydro-local parse_desktop_toml ev toml.TomlEvent user/emerald/session/session_core.hydro 683 0 0 48 56 2
-// @hydro-local parse_desktop_toml in_remote_sec u32 user/emerald/session/session_core.hydro 684 0 0 104 4 2
-// @hydro-local parse_desktop_toml kind i64 user/emerald/session/session_core.hydro 688 0 0 112 8 2
-// @hydro-local parse_desktop_toml ls u64 user/emerald/session/session_core.hydro 694 0 0 120 8 2
-// @hydro-local parse_desktop_toml tp const*u8 user/emerald/session/session_core.hydro 701 0 0 128 8 2
-// @hydro-local parse_desktop_toml tl u64 user/emerald/session/session_core.hydro 702 0 0 136 8 2
-// @hydro-local parse_desktop_toml kp const*u8 user/emerald/session/session_core.hydro 709 0 0 144 8 2
-// @hydro-local parse_desktop_toml kl u64 user/emerald/session/session_core.hydro 710 0 0 152 8 2
-// @hydro-local parse_desktop_toml vp const*u8 user/emerald/session/session_core.hydro 711 1 1 0 8 6
-// @hydro-local parse_desktop_toml vl u64 user/emerald/session/session_core.hydro 712 1 2 0 8 6
-// @hydro-local parse_desktop_toml ac u32 user/emerald/session/session_core.hydro 721 0 0 160 4 2
-// @hydro-local parse_desktop_toml slen u32 user/emerald/session/session_core.hydro 730 0 0 168 4 2
-// @hydro-local parse_desktop_toml wlen u32 user/emerald/session/session_core.hydro 763 0 0 176 4 2
-// @hydro-local parse_desktop_toml kp const*u8 user/emerald/session/session_core.hydro 797 0 0 184 8 2
-// @hydro-local parse_desktop_toml kl u64 user/emerald/session/session_core.hydro 798 0 0 192 8 2
-// @hydro-local parse_desktop_toml bv u32 user/emerald/session/session_core.hydro 799 0 0 200 4 2
-// @hydro-local parse_desktop_toml kp const*u8 user/emerald/session/session_core.hydro 821 1 3 0 8 6
-// @hydro-local parse_desktop_toml kl u64 user/emerald/session/session_core.hydro 822 1 4 0 8 6
-// @hydro-local parse_desktop_toml raw_hc u32 user/emerald/session/session_core.hydro 849 0 0 208 4 2
-// @hydro-local parse_desktop_toml clean_hc u32 user/emerald/session/session_core.hydro 850 0 0 216 4 2
-// @hydro-local parse_desktop_toml b0 u32 user/emerald/session/session_core.hydro 851 0 0 224 4 2
-// @hydro-local parse_desktop_toml b1 u32 user/emerald/session/session_core.hydro 852 0 0 232 4 2
-// @hydro-local parse_desktop_toml b2 u32 user/emerald/session/session_core.hydro 853 0 0 240 4 2
-// @hydro-local parse_desktop_toml b3 u32 user/emerald/session/session_core.hydro 854 0 0 248 4 2
-// @hydro-local parse_desktop_toml sz i64 user/emerald/session/session_core.hydro 869 0 0 256 8 2
-// @hydro-local parse_desktop_toml ts i64 user/emerald/session/session_core.hydro 874 0 0 264 8 2
-// @loc user/emerald/session/session_core.hydro:678
+// @hydro-local parse_desktop_toml src const*u8 session_core.hydro 680 0 0 0 8 3
+// @hydro-local parse_desktop_toml len u64 session_core.hydro 680 0 0 8 8 3
+// @hydro-local parse_desktop_toml cfg *DesktopConfig session_core.hydro 680 1 0 0 8 7
+// @hydro-local parse_desktop_toml p toml.TomlParser session_core.hydro 684 0 0 16 32 2
+// @hydro-local parse_desktop_toml ev toml.TomlEvent session_core.hydro 685 0 0 48 56 2
+// @hydro-local parse_desktop_toml in_remote_sec u32 session_core.hydro 686 0 0 104 4 2
+// @hydro-local parse_desktop_toml kind i64 session_core.hydro 690 0 0 112 8 2
+// @hydro-local parse_desktop_toml ls u64 session_core.hydro 696 0 0 120 8 2
+// @hydro-local parse_desktop_toml tp const*u8 session_core.hydro 703 0 0 128 8 2
+// @hydro-local parse_desktop_toml tl u64 session_core.hydro 704 0 0 136 8 2
+// @hydro-local parse_desktop_toml kp const*u8 session_core.hydro 711 0 0 144 8 2
+// @hydro-local parse_desktop_toml kl u64 session_core.hydro 712 0 0 152 8 2
+// @hydro-local parse_desktop_toml vp const*u8 session_core.hydro 713 1 1 0 8 6
+// @hydro-local parse_desktop_toml vl u64 session_core.hydro 714 1 2 0 8 6
+// @hydro-local parse_desktop_toml ac u32 session_core.hydro 723 0 0 160 4 2
+// @hydro-local parse_desktop_toml slen u32 session_core.hydro 732 0 0 168 4 2
+// @hydro-local parse_desktop_toml wlen u32 session_core.hydro 765 0 0 176 4 2
+// @hydro-local parse_desktop_toml kp const*u8 session_core.hydro 799 0 0 184 8 2
+// @hydro-local parse_desktop_toml kl u64 session_core.hydro 800 0 0 192 8 2
+// @hydro-local parse_desktop_toml bv u32 session_core.hydro 801 0 0 200 4 2
+// @hydro-local parse_desktop_toml kp const*u8 session_core.hydro 823 1 3 0 8 6
+// @hydro-local parse_desktop_toml kl u64 session_core.hydro 824 1 4 0 8 6
+// @hydro-local parse_desktop_toml raw_hc u32 session_core.hydro 851 0 0 208 4 2
+// @hydro-local parse_desktop_toml clean_hc u32 session_core.hydro 852 0 0 216 4 2
+// @hydro-local parse_desktop_toml b0 u32 session_core.hydro 853 0 0 224 4 2
+// @hydro-local parse_desktop_toml b1 u32 session_core.hydro 854 0 0 232 4 2
+// @hydro-local parse_desktop_toml b2 u32 session_core.hydro 855 0 0 240 4 2
+// @hydro-local parse_desktop_toml b3 u32 session_core.hydro 856 0 0 248 4 2
+// @hydro-local parse_desktop_toml sz i64 session_core.hydro 871 0 0 256 8 2
+// @hydro-local parse_desktop_toml ts i64 session_core.hydro 876 0 0 264 8 2
+// @loc session_core.hydro:680
 align 4
 parse_desktop_toml:
     do
@@ -4172,7 +4186,7 @@ parse_desktop_toml:
             mem64[stack + frame.l0] = a0
             mem64[stack + frame.l1] = a1
             r_s0 := a2
-        // @loc user/emerald/session/session_core.hydro:679
+        // @loc session_core.hydro:681
             t0 = mem64[stack + frame.l0]
             if t0 == 0 then
                 goto .L132
@@ -4182,26 +4196,26 @@ parse_desktop_toml:
                 goto .L131
             end
             .L132:
-        // @loc user/emerald/session/session_core.hydro:680
+        // @loc session_core.hydro:682
             t0 = 0
             r0 := t0
             goto .ret
             .L131:
-        // @loc user/emerald/session/session_core.hydro:682
-        // @loc user/emerald/session/session_core.hydro:683
-        // @loc user/emerald/session/session_core.hydro:684
+        // @loc session_core.hydro:684
+        // @loc session_core.hydro:685
+        // @loc session_core.hydro:686
             t0 = 0
             mem64[stack + frame.l5] = t0
-        // @loc user/emerald/session/session_core.hydro:685
+        // @loc session_core.hydro:687
             addr_stack @t0, frame.l3
             a0 := t0
             a1 = mem64[stack + frame.l0]
             t0 = mem64[stack + frame.l1]
             a2 := t0
             invoke toml.init
-        // @loc user/emerald/session/session_core.hydro:687
+        // @loc session_core.hydro:689
             .L133:
-        // @loc user/emerald/session/session_core.hydro:688
+        // @loc session_core.hydro:690
             addr_stack @t0, frame.l3
             a0 := t0
             addr_stack @t0, frame.l4
@@ -4209,7 +4223,7 @@ parse_desktop_toml:
             invoke toml.next
             t0 := r0
             mem64[stack + frame.l6] = t0
-        // @loc user/emerald/session/session_core.hydro:689
+        // @loc session_core.hydro:691
             t0 = mem64[stack + frame.l6]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.e0]
@@ -4217,7 +4231,7 @@ parse_desktop_toml:
             if t0 ~= t1 then
                 goto .L136
             end
-        // @loc user/emerald/session/session_core.hydro:691
+        // @loc session_core.hydro:693
             goto .L134
             goto .L135
             .L136:
@@ -4226,14 +4240,14 @@ parse_desktop_toml:
             if t0 ~= t1 then
                 goto .L137
             end
-        // @loc user/emerald/session/session_core.hydro:693
+        // @loc session_core.hydro:695
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
             t1 = mem64[stack + frame.l1]
             if t0 >=u t1 then
             goto .L134
             end
-        // @loc user/emerald/session/session_core.hydro:694
+        // @loc session_core.hydro:696
             a0 = mem64[stack + frame.l0]
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
@@ -4241,14 +4255,14 @@ parse_desktop_toml:
             invoke find_line_start
             t0 := r0
             mem64[stack + frame.l7] = t0
-        // @loc user/emerald/session/session_core.hydro:695
+        // @loc session_core.hydro:697
             a0 = mem64[stack + frame.l0]
             a1 = mem64[stack + frame.l1]
             a2 = mem64[stack + frame.l7]
             invoke line_is_dock_pins_key
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:696
+        // @loc session_core.hydro:698
             addr_stack @t0, frame.l3
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -4263,7 +4277,7 @@ parse_desktop_toml:
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:698
+        // @loc session_core.hydro:700
             addr_stack @t0, frame.l3
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -4284,28 +4298,28 @@ parse_desktop_toml:
             if t0 ~= t1 then
                 goto .L138
             end
-        // @loc user/emerald/session/session_core.hydro:701
+        // @loc session_core.hydro:703
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l8] = t0
-        // @loc user/emerald/session/session_core.hydro:702
+        // @loc session_core.hydro:704
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l9] = t0
-        // @loc user/emerald/session/session_core.hydro:703
+        // @loc session_core.hydro:705
             a0 = mem64[stack + frame.l8]
             a1 = mem64[stack + frame.l9]
-            addr.near @t0, _hstr_2991
+            addr.near @t0, _hstr_3006
             a2 := t0
             a3 = 6
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:704
+        // @loc session_core.hydro:706
             t0 = 1
             mem64[stack + frame.l5] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:706
+        // @loc session_core.hydro:708
             t0 = 0
             mem64[stack + frame.l5] = t0
             end
@@ -4316,78 +4330,78 @@ parse_desktop_toml:
             if t0 ~= t1 then
                 goto .L139
             end
-        // @loc user/emerald/session/session_core.hydro:709
+        // @loc session_core.hydro:711
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l10] = t0
-        // @loc user/emerald/session/session_core.hydro:710
+        // @loc session_core.hydro:712
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l11] = t0
-        // @loc user/emerald/session/session_core.hydro:711
+        // @loc session_core.hydro:713
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 32]
             r_s1 := t0
-        // @loc user/emerald/session/session_core.hydro:712
+        // @loc session_core.hydro:714
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 40]
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:714
+        // @loc session_core.hydro:716
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3034
+            addr.near @t0, _hstr_3049
             a2 := t0
             a3 = 5
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:715
+        // @loc session_core.hydro:717
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3041
+            addr.near @t0, _hstr_3056
             a2 := t0
             a3 = 4
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:716
+        // @loc session_core.hydro:718
             t0 = 1
             t0:32 := t0:32
             mem32[r_s0] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:717
+        // @loc session_core.hydro:719
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3055
+            addr.near @t0, _hstr_3070
             a2 := t0
             a3 = 5
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:718
+        // @loc session_core.hydro:720
             t0 = 0
             t0:32 := t0:32
             mem32[r_s0] = t0
             end
             end
             else
-        // @loc user/emerald/session/session_core.hydro:720
+        // @loc session_core.hydro:722
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3071
+            addr.near @t0, _hstr_3086
             a2 := t0
             a3 = 6
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:721
+        // @loc session_core.hydro:723
             a0 := r_s1
             a1 := r_s2
             invoke parse_accent_name
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l14] = t0
-        // @loc user/emerald/session/session_core.hydro:722
+        // @loc session_core.hydro:724
             t0 = mem64[stack + frame.l14]
             mem64[stack + frame.e0] = t0
             t0 = 8
@@ -4395,31 +4409,31 @@ parse_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 <u t1 then
-        // @loc user/emerald/session/session_core.hydro:723
+        // @loc session_core.hydro:725
             t0 = mem64[stack + frame.l14]
             mem32[r_s0 + 4] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:725
+        // @loc session_core.hydro:727
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3096
+            addr.near @t0, _hstr_3111
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:726
+        // @loc session_core.hydro:728
             a0 := r_s1
             a1 := r_s2
             invoke is_default_font_path
             t0 := r0
             t0:32 := t0:32
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:727
+        // @loc session_core.hydro:729
             t0 = 0
             mem32[r_s0 + 56] = t0
-        // @loc user/emerald/session/session_core.hydro:728
+        // @loc session_core.hydro:730
             t0 := r_s0
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -4431,7 +4445,7 @@ parse_desktop_toml:
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:730
+        // @loc session_core.hydro:732
             a0 := r_s1
             a1 := r_s2
             t0 := r_s0
@@ -4446,17 +4460,17 @@ parse_desktop_toml:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l15] = t0
-        // @loc user/emerald/session/session_core.hydro:731
+        // @loc session_core.hydro:733
             t0 = mem64[stack + frame.l15]
             if t0 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:732
+        // @loc session_core.hydro:734
             t0 = mem64[stack + frame.l15]
             mem32[r_s0 + 56] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:734
+        // @loc session_core.hydro:736
             t0 = 0
             mem32[r_s0 + 56] = t0
-        // @loc user/emerald/session/session_core.hydro:735
+        // @loc session_core.hydro:737
             t0 := r_s0
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -4470,140 +4484,140 @@ parse_desktop_toml:
             end
             end
             else
-        // @loc user/emerald/session/session_core.hydro:738
+        // @loc session_core.hydro:740
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3154
+            addr.near @t0, _hstr_3169
             a2 := t0
             a3 = 16
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:739
+        // @loc session_core.hydro:741
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3161
+            addr.near @t0, _hstr_3176
             a2 := t0
             a3 = 4
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:740
+        // @loc session_core.hydro:742
             t0 = 0
             mem32[r_s0 + 60] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:741
+        // @loc session_core.hydro:743
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3172
+            addr.near @t0, _hstr_3187
             a2 := t0
             a3 = 4
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:742
+        // @loc session_core.hydro:744
             t0 = 2
             mem32[r_s0 + 60] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:743
+        // @loc session_core.hydro:745
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3183
+            addr.near @t0, _hstr_3198
             a2 := t0
             a3 = 4
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:744
+        // @loc session_core.hydro:746
             t0 = 255
             mem32[r_s0 + 60] = t0
             end
             end
             end
             else
-        // @loc user/emerald/session/session_core.hydro:746
+        // @loc session_core.hydro:748
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3197
+            addr.near @t0, _hstr_3212
             a2 := t0
             a3 = 6
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:747
+        // @loc session_core.hydro:749
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3204
+            addr.near @t0, _hstr_3219
             a2 := t0
             a3 = 2
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:748
+        // @loc session_core.hydro:750
             t0 = 0
             t0:32 := t0:32
             mem32[r_s0 + 52] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:749
+        // @loc session_core.hydro:751
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3218
+            addr.near @t0, _hstr_3233
             a2 := t0
             a3 = 2
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:750
+        // @loc session_core.hydro:752
             t0 = 1
             t0:32 := t0:32
             mem32[r_s0 + 52] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:751
+        // @loc session_core.hydro:753
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3232
+            addr.near @t0, _hstr_3247
             a2 := t0
             a3 = 2
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:752
+        // @loc session_core.hydro:754
             t0 = 2
             t0:32 := t0:32
             mem32[r_s0 + 52] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:753
+        // @loc session_core.hydro:755
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3246
+            addr.near @t0, _hstr_3261
             a2 := t0
             a3 = 2
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:754
+        // @loc session_core.hydro:756
             t0 = 3
             t0:32 := t0:32
             mem32[r_s0 + 52] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:755
+        // @loc session_core.hydro:757
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3260
+            addr.near @t0, _hstr_3275
             a2 := t0
             a3 = 2
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:756
+        // @loc session_core.hydro:758
             t0 = 4
             t0:32 := t0:32
             mem32[r_s0 + 52] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:757
+        // @loc session_core.hydro:759
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3274
+            addr.near @t0, _hstr_3289
             a2 := t0
             a3 = 6
             invoke streq_ci
@@ -4613,7 +4627,7 @@ parse_desktop_toml:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3280
+            addr.near @t0, _hstr_3295
             a2 := t0
             a3 = 2
             invoke streq_ci
@@ -4622,16 +4636,16 @@ parse_desktop_toml:
                 goto .L140
             end
             .L141:
-        // @loc user/emerald/session/session_core.hydro:758
+        // @loc session_core.hydro:760
             t0 = 5
             t0:32 := t0:32
             mem32[r_s0 + 52] = t0
             goto .L142
             .L140:
-        // @loc user/emerald/session/session_core.hydro:759
+        // @loc session_core.hydro:761
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3295
+            addr.near @t0, _hstr_3310
             a2 := t0
             a3 = 7
             invoke streq_ci
@@ -4641,7 +4655,7 @@ parse_desktop_toml:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3301
+            addr.near @t0, _hstr_3316
             a2 := t0
             a3 = 2
             invoke streq_ci
@@ -4650,7 +4664,7 @@ parse_desktop_toml:
                 goto .L143
             end
             .L144:
-        // @loc user/emerald/session/session_core.hydro:760
+        // @loc session_core.hydro:762
             t0 = 6
             t0:32 := t0:32
             mem32[r_s0 + 52] = t0
@@ -4662,16 +4676,16 @@ parse_desktop_toml:
             end
             end
             else
-        // @loc user/emerald/session/session_core.hydro:762
+        // @loc session_core.hydro:764
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3323
+            addr.near @t0, _hstr_3338
             a2 := t0
             a3 = 9
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:763
+        // @loc session_core.hydro:765
             a0 := r_s1
             a1 := r_s2
             t0 := r_s0
@@ -4686,61 +4700,61 @@ parse_desktop_toml:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l16] = t0
-        // @loc user/emerald/session/session_core.hydro:764
+        // @loc session_core.hydro:766
             t0 = mem64[stack + frame.l16]
             if t0 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:765
+        // @loc session_core.hydro:767
             t0 = mem64[stack + frame.l16]
             mem32[r_s0 + 208] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:767
+        // @loc session_core.hydro:769
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3351
+            addr.near @t0, _hstr_3366
             a2 := t0
             a3 = 13
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:768
+        // @loc session_core.hydro:770
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3358
+            addr.near @t0, _hstr_3373
             a2 := t0
             a3 = 8
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:769
+        // @loc session_core.hydro:771
             t0 = 1
             t0 = zext8(t0)
             mem8[r_s0 + 212] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:770
+        // @loc session_core.hydro:772
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3372
+            addr.near @t0, _hstr_3387
             a2 := t0
             a3 = 7
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:771
+        // @loc session_core.hydro:773
             t0 = 2
             t0 = zext8(t0)
             mem8[r_s0 + 212] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:772
+        // @loc session_core.hydro:774
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3386
+            addr.near @t0, _hstr_3401
             a2 := t0
             a3 = 4
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:773
+        // @loc session_core.hydro:775
             t0 = 0
             t0 = zext8(t0)
             mem8[r_s0 + 212] = t0
@@ -4748,132 +4762,132 @@ parse_desktop_toml:
             end
             end
             else
-        // @loc user/emerald/session/session_core.hydro:775
+        // @loc session_core.hydro:777
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3403
+            addr.near @t0, _hstr_3418
             a2 := t0
             a3 = 19
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:776
+        // @loc session_core.hydro:778
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3410
+            addr.near @t0, _hstr_3425
             a2 := t0
             a3 = 5
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:777
+        // @loc session_core.hydro:779
             t0 = 1
             mem8[r_s0 + 214] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:778
+        // @loc session_core.hydro:780
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3421
+            addr.near @t0, _hstr_3436
             a2 := t0
             a3 = 4
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:779
+        // @loc session_core.hydro:781
             t0 = 0
             mem8[r_s0 + 214] = t0
             end
             end
             else
-        // @loc user/emerald/session/session_core.hydro:781
+        // @loc session_core.hydro:783
             a0 = mem64[stack + frame.l10]
             a1 = mem64[stack + frame.l11]
-            addr.near @t0, _hstr_3434
+            addr.near @t0, _hstr_3449
             a2 := t0
             a3 = 20
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:782
+        // @loc session_core.hydro:784
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3441
+            addr.near @t0, _hstr_3456
             a2 := t0
             a3 = 23
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:783
+        // @loc session_core.hydro:785
             t0 = 0
             t0 = zext8(t0)
             mem8[r_s0 + 215] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:784
+        // @loc session_core.hydro:786
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3455
+            addr.near @t0, _hstr_3470
             a2 := t0
             a3 = 23
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:785
+        // @loc session_core.hydro:787
             t0 = 1
             t0 = zext8(t0)
             mem8[r_s0 + 215] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:786
+        // @loc session_core.hydro:788
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3469
+            addr.near @t0, _hstr_3484
             a2 := t0
             a3 = 23
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:787
+        // @loc session_core.hydro:789
             t0 = 2
             t0 = zext8(t0)
             mem8[r_s0 + 215] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:788
+        // @loc session_core.hydro:790
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3483
+            addr.near @t0, _hstr_3498
             a2 := t0
             a3 = 23
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:789
+        // @loc session_core.hydro:791
             t0 = 3
             t0 = zext8(t0)
             mem8[r_s0 + 215] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:790
+        // @loc session_core.hydro:792
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3497
+            addr.near @t0, _hstr_3512
             a2 := t0
             a3 = 23
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:791
+        // @loc session_core.hydro:793
             t0 = 4
             t0 = zext8(t0)
             mem8[r_s0 + 215] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:792
+        // @loc session_core.hydro:794
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_3511
+            addr.near @t0, _hstr_3526
             a2 := t0
             a3 = 23
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:793
+        // @loc session_core.hydro:795
             t0 = 5
             t0 = zext8(t0)
             mem8[r_s0 + 215] = t0
@@ -4899,126 +4913,126 @@ parse_desktop_toml:
             if t0 ~= t1 then
                 goto .L145
             end
-        // @loc user/emerald/session/session_core.hydro:797
+        // @loc session_core.hydro:799
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l17] = t0
-        // @loc user/emerald/session/session_core.hydro:798
+        // @loc session_core.hydro:800
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l18] = t0
-        // @loc user/emerald/session/session_core.hydro:799
+        // @loc session_core.hydro:801
             t0 = 0
             mem64[stack + frame.l19] = t0
-        // @loc user/emerald/session/session_core.hydro:800
+        // @loc session_core.hydro:802
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l19] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:801
+        // @loc session_core.hydro:803
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3568
+            addr.near @t0, _hstr_3583
             a2 := t0
             a3 = 16
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:802
+        // @loc session_core.hydro:804
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 20] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:803
+        // @loc session_core.hydro:805
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3579
+            addr.near @t0, _hstr_3594
             a2 := t0
             a3 = 19
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:804
+        // @loc session_core.hydro:806
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 24] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:805
+        // @loc session_core.hydro:807
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3590
+            addr.near @t0, _hstr_3605
             a2 := t0
             a3 = 9
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:806
+        // @loc session_core.hydro:808
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 28] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:807
+        // @loc session_core.hydro:809
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3601
+            addr.near @t0, _hstr_3616
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:808
+        // @loc session_core.hydro:810
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 32] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:809
+        // @loc session_core.hydro:811
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3612
+            addr.near @t0, _hstr_3627
             a2 := t0
             a3 = 14
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:810
+        // @loc session_core.hydro:812
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 44] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:811
+        // @loc session_core.hydro:813
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3623
+            addr.near @t0, _hstr_3638
             a2 := t0
             a3 = 13
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:812
+        // @loc session_core.hydro:814
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 48] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:813
+        // @loc session_core.hydro:815
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3634
+            addr.near @t0, _hstr_3649
             a2 := t0
             a3 = 13
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:814
+        // @loc session_core.hydro:816
             t0 = mem64[stack + frame.l19]
             t0 = zext8(t0)
             mem8[r_s0 + 213] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:815
+        // @loc session_core.hydro:817
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3647
+            addr.near @t0, _hstr_3662
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:816
+        // @loc session_core.hydro:818
             t0 = mem64[stack + frame.l19]
             if t0 ~= 0 then
             t0 = 50
@@ -5028,10 +5042,10 @@ parse_desktop_toml:
             mem32[r_s0 + 12] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:817
+        // @loc session_core.hydro:819
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3668
+            addr.near @t0, _hstr_3683
             a2 := t0
             a3 = 14
             invoke streq
@@ -5045,7 +5059,7 @@ parse_desktop_toml:
             end
             a0 = mem64[stack + frame.l17]
             a1 = mem64[stack + frame.l18]
-            addr.near @t0, _hstr_3677
+            addr.near @t0, _hstr_3692
             a2 := t0
             a3 = 7
             invoke streq
@@ -5054,7 +5068,7 @@ parse_desktop_toml:
                 goto .L146
             end
             .L147:
-        // @loc user/emerald/session/session_core.hydro:818
+        // @loc session_core.hydro:820
             t0 = mem64[stack + frame.l19]
             mem32[r_s0 + 68] = t0
             .L146:
@@ -5073,24 +5087,24 @@ parse_desktop_toml:
             if t0 ~= t1 then
                 goto .L148
             end
-        // @loc user/emerald/session/session_core.hydro:821
+        // @loc session_core.hydro:823
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             r_s3 := t0
-        // @loc user/emerald/session/session_core.hydro:822
+        // @loc session_core.hydro:824
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:823
+        // @loc session_core.hydro:825
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3715
+            addr.near @t0, _hstr_3730
             a2 := t0
             a3 = 5
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:824
+        // @loc session_core.hydro:826
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 == 0 then
@@ -5102,23 +5116,23 @@ parse_desktop_toml:
                 goto .L149
             end
             .L150:
-        // @loc user/emerald/session/session_core.hydro:825
+        // @loc session_core.hydro:827
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
             mem32[r_s0] = t0
             .L149:
             else
-        // @loc user/emerald/session/session_core.hydro:827
+        // @loc session_core.hydro:829
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3740
+            addr.near @t0, _hstr_3755
             a2 := t0
             a3 = 6
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:828
+        // @loc session_core.hydro:830
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 <s 0 then
@@ -5133,23 +5147,23 @@ parse_desktop_toml:
             if t0 >=s t1 then
                 goto .L151
             end
-        // @loc user/emerald/session/session_core.hydro:829
+        // @loc session_core.hydro:831
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
             mem32[r_s0 + 4] = t0
             .L151:
             else
-        // @loc user/emerald/session/session_core.hydro:831
+        // @loc session_core.hydro:833
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3768
+            addr.near @t0, _hstr_3783
             a2 := t0
             a3 = 5
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:832
+        // @loc session_core.hydro:834
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 <s 50 then
@@ -5160,7 +5174,7 @@ parse_desktop_toml:
             if t0 >s 400 then
                 goto .L152
             end
-        // @loc user/emerald/session/session_core.hydro:833
+        // @loc session_core.hydro:835
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             a0 := t0
@@ -5168,12 +5182,12 @@ parse_desktop_toml:
             t0 := r0
             t0:32 := t0:32
             mem32[r_s0 + 8] = t0
-        // @loc user/emerald/session/session_core.hydro:834
+        // @loc session_core.hydro:836
             t0 = 1
             mem32[r_s0 + 64] = t0
             goto .L153
             .L152:
-        // @loc user/emerald/session/session_core.hydro:835
+        // @loc session_core.hydro:837
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t1 = 32768
@@ -5186,27 +5200,27 @@ parse_desktop_toml:
             if t0 >s t1 then
                 goto .L154
             end
-        // @loc user/emerald/session/session_core.hydro:836
+        // @loc session_core.hydro:838
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
             mem32[r_s0 + 8] = t0
-        // @loc user/emerald/session/session_core.hydro:837
+        // @loc session_core.hydro:839
             t0 = 1
             mem32[r_s0 + 64] = t0
             .L154:
             .L153:
             else
-        // @loc user/emerald/session/session_core.hydro:839
+        // @loc session_core.hydro:841
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3819
+            addr.near @t0, _hstr_3834
             a2 := t0
             a3 = 9
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:840
+        // @loc session_core.hydro:842
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t1 = 32768
@@ -5219,26 +5233,26 @@ parse_desktop_toml:
             if t0 >s t1 then
                 goto .L155
             end
-        // @loc user/emerald/session/session_core.hydro:841
+        // @loc session_core.hydro:843
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
             mem32[r_s0 + 8] = t0
-        // @loc user/emerald/session/session_core.hydro:842
+        // @loc session_core.hydro:844
             t0 = 1
             mem32[r_s0 + 64] = t0
             .L155:
             else
-        // @loc user/emerald/session/session_core.hydro:844
+        // @loc session_core.hydro:846
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3848
+            addr.near @t0, _hstr_3863
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:845
+        // @loc session_core.hydro:847
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 <s 0 then
@@ -5249,54 +5263,54 @@ parse_desktop_toml:
             if t0 >s 100 then
                 goto .L156
             end
-        // @loc user/emerald/session/session_core.hydro:846
+        // @loc session_core.hydro:848
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
             mem32[r_s0 + 12] = t0
             .L156:
             else
-        // @loc user/emerald/session/session_core.hydro:848
+        // @loc session_core.hydro:850
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3873
+            addr.near @t0, _hstr_3888
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:849
+        // @loc session_core.hydro:851
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
             mem64[stack + frame.l22] = t0
-        // @loc user/emerald/session/session_core.hydro:850
+        // @loc session_core.hydro:852
             t0 = 0
             mem64[stack + frame.l23] = t0
-        // @loc user/emerald/session/session_core.hydro:851
+        // @loc session_core.hydro:853
             t0 = mem64[stack + frame.l22]
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l24] = t0
-        // @loc user/emerald/session/session_core.hydro:852
+        // @loc session_core.hydro:854
             t0 = mem64[stack + frame.l22]
             t0 >>= 8
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l25] = t0
-        // @loc user/emerald/session/session_core.hydro:853
+        // @loc session_core.hydro:855
             t0 = mem64[stack + frame.l22]
             t0 >>= 16
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l26] = t0
-        // @loc user/emerald/session/session_core.hydro:854
+        // @loc session_core.hydro:856
             t0 = mem64[stack + frame.l22]
             t0 >>= 24
             t1 = 255
             t0 &= t1
             mem64[stack + frame.l27] = t0
-        // @loc user/emerald/session/session_core.hydro:855
+        // @loc session_core.hydro:857
             t0 = mem64[stack + frame.l24]
             if t0 <=u 3 then
             t0 = mem64[stack + frame.l23]
@@ -5304,7 +5318,7 @@ parse_desktop_toml:
             t0 |= t1
             mem64[stack + frame.l23] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:856
+        // @loc session_core.hydro:858
             t0 = mem64[stack + frame.l25]
             if t0 <=u 3 then
             t0 = mem64[stack + frame.l23]
@@ -5317,7 +5331,7 @@ parse_desktop_toml:
             t0 |= t1
             mem64[stack + frame.l23] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:857
+        // @loc session_core.hydro:859
             t0 = mem64[stack + frame.l26]
             if t0 <=u 3 then
             t0 = mem64[stack + frame.l23]
@@ -5330,7 +5344,7 @@ parse_desktop_toml:
             t0 |= t1
             mem64[stack + frame.l23] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:858
+        // @loc session_core.hydro:860
             t0 = mem64[stack + frame.l27]
             if t0 <=u 3 then
             t0 = mem64[stack + frame.l23]
@@ -5343,20 +5357,20 @@ parse_desktop_toml:
             t0 |= t1
             mem64[stack + frame.l23] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:859
+        // @loc session_core.hydro:861
             t0 = mem64[stack + frame.l23]
             mem32[r_s0 + 16] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:860
+        // @loc session_core.hydro:862
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3967
+            addr.near @t0, _hstr_3982
             a2 := t0
             a3 = 16
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:861
+        // @loc session_core.hydro:863
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5367,16 +5381,16 @@ parse_desktop_toml:
             mem32[r_s0 + 20] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:862
+        // @loc session_core.hydro:864
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_3989
+            addr.near @t0, _hstr_4004
             a2 := t0
             a3 = 19
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:863
+        // @loc session_core.hydro:865
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5387,16 +5401,16 @@ parse_desktop_toml:
             mem32[r_s0 + 24] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:864
+        // @loc session_core.hydro:866
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4011
+            addr.near @t0, _hstr_4026
             a2 := t0
             a3 = 9
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:865
+        // @loc session_core.hydro:867
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5407,16 +5421,16 @@ parse_desktop_toml:
             mem32[r_s0 + 28] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:866
+        // @loc session_core.hydro:868
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4033
+            addr.near @t0, _hstr_4048
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:867
+        // @loc session_core.hydro:869
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5427,76 +5441,76 @@ parse_desktop_toml:
             mem32[r_s0 + 32] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:868
+        // @loc session_core.hydro:870
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4055
+            addr.near @t0, _hstr_4070
             a2 := t0
             a3 = 14
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:869
+        // @loc session_core.hydro:871
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             mem64[stack + frame.l28] = t0
-        // @loc user/emerald/session/session_core.hydro:870
+        // @loc session_core.hydro:872
             t0 = mem64[stack + frame.l28]
             if t0 <s 36 then
             t0 = 36
             mem64[stack + frame.l28] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:871
+        // @loc session_core.hydro:873
             t0 = mem64[stack + frame.l28]
             if t0 >s 64 then
             t0 = 64
             mem64[stack + frame.l28] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:872
+        // @loc session_core.hydro:874
             t0 = mem64[stack + frame.l28]
             t0:32 := t0:32
             mem32[r_s0 + 36] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:873
+        // @loc session_core.hydro:875
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4088
+            addr.near @t0, _hstr_4103
             a2 := t0
             a3 = 10
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:874
+        // @loc session_core.hydro:876
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             mem64[stack + frame.l29] = t0
-        // @loc user/emerald/session/session_core.hydro:875
+        // @loc session_core.hydro:877
             t0 = mem64[stack + frame.l29]
             if t0 <s 0 then
             t0 = 0
             mem64[stack + frame.l29] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:876
+        // @loc session_core.hydro:878
             t0 = mem64[stack + frame.l29]
             if t0 >s 2 then
             t0 = 2
             mem64[stack + frame.l29] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:877
+        // @loc session_core.hydro:879
             t0 = mem64[stack + frame.l29]
             t0:32 := t0:32
             mem32[r_s0 + 40] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:878
+        // @loc session_core.hydro:880
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4121
+            addr.near @t0, _hstr_4136
             a2 := t0
             a3 = 14
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:879
+        // @loc session_core.hydro:881
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5507,16 +5521,16 @@ parse_desktop_toml:
             mem32[r_s0 + 44] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:880
+        // @loc session_core.hydro:882
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4143
+            addr.near @t0, _hstr_4158
             a2 := t0
             a3 = 13
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:881
+        // @loc session_core.hydro:883
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5527,16 +5541,16 @@ parse_desktop_toml:
             mem32[r_s0 + 48] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:882
+        // @loc session_core.hydro:884
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4165
+            addr.near @t0, _hstr_4180
             a2 := t0
             a3 = 16
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:883
+        // @loc session_core.hydro:885
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 == 0 then
@@ -5553,17 +5567,17 @@ parse_desktop_toml:
                 goto .L157
             end
             .L158:
-        // @loc user/emerald/session/session_core.hydro:884
+        // @loc session_core.hydro:886
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
             mem32[r_s0 + 60] = t0
             .L157:
             else
-        // @loc user/emerald/session/session_core.hydro:886
+        // @loc session_core.hydro:888
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4195
+            addr.near @t0, _hstr_4210
             a2 := t0
             a3 = 14
             invoke streq
@@ -5577,7 +5591,7 @@ parse_desktop_toml:
             end
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4204
+            addr.near @t0, _hstr_4219
             a2 := t0
             a3 = 7
             invoke streq
@@ -5586,7 +5600,7 @@ parse_desktop_toml:
                 goto .L159
             end
             .L160:
-        // @loc user/emerald/session/session_core.hydro:887
+        // @loc session_core.hydro:889
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5598,10 +5612,10 @@ parse_desktop_toml:
             end
             goto .L161
             .L159:
-        // @loc user/emerald/session/session_core.hydro:888
+        // @loc session_core.hydro:890
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4228
+            addr.near @t0, _hstr_4243
             a2 := t0
             a3 = 11
             invoke streq
@@ -5615,7 +5629,7 @@ parse_desktop_toml:
             end
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4237
+            addr.near @t0, _hstr_4252
             a2 := t0
             a3 = 4
             invoke streq
@@ -5624,7 +5638,7 @@ parse_desktop_toml:
                 goto .L162
             end
             .L163:
-        // @loc user/emerald/session/session_core.hydro:889
+        // @loc session_core.hydro:891
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 <s 1024 then
@@ -5636,7 +5650,7 @@ parse_desktop_toml:
             if t0 >s t1 then
                 goto .L164
             end
-        // @loc user/emerald/session/session_core.hydro:890
+        // @loc session_core.hydro:892
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0:32 := t0:32
@@ -5644,16 +5658,16 @@ parse_desktop_toml:
             .L164:
             goto .L165
             .L162:
-        // @loc user/emerald/session/session_core.hydro:892
+        // @loc session_core.hydro:894
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4264
+            addr.near @t0, _hstr_4279
             a2 := t0
             a3 = 13
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:893
+        // @loc session_core.hydro:895
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 <s 0 then
@@ -5664,23 +5678,23 @@ parse_desktop_toml:
             if t0 >s 2 then
                 goto .L166
             end
-        // @loc user/emerald/session/session_core.hydro:894
+        // @loc session_core.hydro:896
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             t0 = zext8(t0)
             mem8[r_s0 + 212] = t0
             .L166:
             else
-        // @loc user/emerald/session/session_core.hydro:896
+        // @loc session_core.hydro:898
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_4289
+            addr.near @t0, _hstr_4304
             a2 := t0
             a3 = 13
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:897
+        // @loc session_core.hydro:899
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 48]
             if t0 ~= 0 then
@@ -5714,7 +5728,7 @@ parse_desktop_toml:
             .L135:
             goto .L133
             .L134:
-        // @loc user/emerald/session/session_core.hydro:901
+        // @loc session_core.hydro:903
             t0 = 1
             r0 := t0
         .ret:
@@ -5722,10 +5736,10 @@ parse_desktop_toml:
         ret
     end
 
-// @hydro-local apply_appearance_req cfg *DesktopConfig user/emerald/session/session_core.hydro 904 1 1 0 8 7
-// @hydro-local apply_appearance_req req const*proto.AppearanceRequest user/emerald/session/session_core.hydro 904 1 0 0 8 7
-// @hydro-local apply_appearance_req changed u32 user/emerald/session/session_core.hydro 905 1 2 0 4 6
-// @loc user/emerald/session/session_core.hydro:904
+// @hydro-local apply_appearance_req cfg *DesktopConfig session_core.hydro 906 1 1 0 8 7
+// @hydro-local apply_appearance_req req const*proto.AppearanceRequest session_core.hydro 906 1 0 0 8 7
+// @hydro-local apply_appearance_req changed u32 session_core.hydro 907 1 2 0 4 6
+// @loc session_core.hydro:906
 align 4
 apply_appearance_req:
     do
@@ -5736,9 +5750,9 @@ apply_appearance_req:
         frame save abi.s0, abi.s1, abi.s2, locals(e0: u64), align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc user/emerald/session/session_core.hydro:905
+        // @loc session_core.hydro:907
             r_s2 = 0
-        // @loc user/emerald/session/session_core.hydro:906
+        // @loc session_core.hydro:908
             t0 = mem32[r_s0 + 16]
             movi @t1, 4294967295
             if t0 == t1 then
@@ -5753,21 +5767,21 @@ apply_appearance_req:
             if t0 >u t1 then
                 goto .L167
             end
-        // @loc user/emerald/session/session_core.hydro:907
+        // @loc session_core.hydro:909
             t0 = mem32[r_s1]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 16]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:908
+        // @loc session_core.hydro:910
             t0 = mem32[r_s0 + 16]
             mem32[r_s1] = t0
-        // @loc user/emerald/session/session_core.hydro:909
+        // @loc session_core.hydro:911
             r_s2 = 1
             end
             .L167:
-        // @loc user/emerald/session/session_core.hydro:912
+        // @loc session_core.hydro:914
             t0 = mem32[r_s0 + 20]
             movi @t1, 4294967295
             if t0 == t1 then
@@ -5782,21 +5796,21 @@ apply_appearance_req:
             if t0 >=u t1 then
                 goto .L168
             end
-        // @loc user/emerald/session/session_core.hydro:913
+        // @loc session_core.hydro:915
             t0 = mem32[r_s1 + 4]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 20]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:914
+        // @loc session_core.hydro:916
             t0 = mem32[r_s0 + 20]
             mem32[r_s1 + 4] = t0
-        // @loc user/emerald/session/session_core.hydro:915
+        // @loc session_core.hydro:917
             r_s2 = 1
             end
             .L168:
-        // @loc user/emerald/session/session_core.hydro:918
+        // @loc session_core.hydro:920
             t0 = mem32[r_s0 + 24]
             t1 = 32768
             if t0 <u t1 then
@@ -5807,24 +5821,24 @@ apply_appearance_req:
             if t0 >u t1 then
                 goto .L169
             end
-        // @loc user/emerald/session/session_core.hydro:919
+        // @loc session_core.hydro:921
             t0 = 1
             mem32[r_s1 + 64] = t0
-        // @loc user/emerald/session/session_core.hydro:920
+        // @loc session_core.hydro:922
             t0 = mem32[r_s1 + 8]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 24]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:921
+        // @loc session_core.hydro:923
             t0 = mem32[r_s0 + 24]
             mem32[r_s1 + 8] = t0
-        // @loc user/emerald/session/session_core.hydro:922
+        // @loc session_core.hydro:924
             r_s2 = 1
             end
             .L169:
-        // @loc user/emerald/session/session_core.hydro:925
+        // @loc session_core.hydro:927
             t0 := r_s2
             r0 := t0
         .ret:
@@ -5832,22 +5846,22 @@ apply_appearance_req:
         ret
     end
 
-// @hydro-local apply_prefs_req cfg *DesktopConfig user/emerald/session/session_core.hydro 928 1 1 0 8 7
-// @hydro-local apply_prefs_req req const*proto.PrefsRequest user/emerald/session/session_core.hydro 928 1 0 0 8 7
-// @hydro-local apply_prefs_req changed u32 user/emerald/session/session_core.hydro 929 1 2 0 4 6
-// @hydro-local apply_prefs_req v u32 user/emerald/session/session_core.hydro 943 0 0 0 4 2
-// @hydro-local apply_prefs_req v u32 user/emerald/session/session_core.hydro 951 0 0 8 4 2
-// @hydro-local apply_prefs_req v u32 user/emerald/session/session_core.hydro 959 0 0 16 4 2
-// @hydro-local apply_prefs_req v u32 user/emerald/session/session_core.hydro 967 0 0 24 4 2
-// @hydro-local apply_prefs_req sz u32 user/emerald/session/session_core.hydro 975 1 3 0 4 6
-// @hydro-local apply_prefs_req ts u32 user/emerald/session/session_core.hydro 984 1 4 0 4 6
-// @hydro-local apply_prefs_req v u32 user/emerald/session/session_core.hydro 992 0 0 32 4 2
-// @hydro-local apply_prefs_req v u32 user/emerald/session/session_core.hydro 1000 0 0 40 4 2
-// @hydro-local apply_prefs_req dv u8 user/emerald/session/session_core.hydro 1008 0 0 48 1 2
-// @hydro-local apply_prefs_req wflags u32 user/emerald/session/session_core.hydro 1015 0 0 56 4 2
-// @hydro-local apply_prefs_req side u8 user/emerald/session/session_core.hydro 1016 0 0 64 1 2
-// @hydro-local apply_prefs_req order u32 user/emerald/session/session_core.hydro 1020 0 0 72 4 2
-// @loc user/emerald/session/session_core.hydro:928
+// @hydro-local apply_prefs_req cfg *DesktopConfig session_core.hydro 930 1 1 0 8 7
+// @hydro-local apply_prefs_req req const*proto.PrefsRequest session_core.hydro 930 1 0 0 8 7
+// @hydro-local apply_prefs_req changed u32 session_core.hydro 931 1 2 0 4 6
+// @hydro-local apply_prefs_req v u32 session_core.hydro 945 0 0 0 4 2
+// @hydro-local apply_prefs_req v u32 session_core.hydro 953 0 0 8 4 2
+// @hydro-local apply_prefs_req v u32 session_core.hydro 961 0 0 16 4 2
+// @hydro-local apply_prefs_req v u32 session_core.hydro 969 0 0 24 4 2
+// @hydro-local apply_prefs_req sz u32 session_core.hydro 977 1 3 0 4 6
+// @hydro-local apply_prefs_req ts u32 session_core.hydro 986 1 4 0 4 6
+// @hydro-local apply_prefs_req v u32 session_core.hydro 994 0 0 32 4 2
+// @hydro-local apply_prefs_req v u32 session_core.hydro 1002 0 0 40 4 2
+// @hydro-local apply_prefs_req dv u8 session_core.hydro 1010 0 0 48 1 2
+// @hydro-local apply_prefs_req wflags u32 session_core.hydro 1017 0 0 56 4 2
+// @hydro-local apply_prefs_req side u8 session_core.hydro 1018 0 0 64 1 2
+// @hydro-local apply_prefs_req order u32 session_core.hydro 1022 0 0 72 4 2
+// @loc session_core.hydro:930
 align 4
 apply_prefs_req:
     do
@@ -5858,9 +5872,9 @@ apply_prefs_req:
         frame save abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l3: u64, l4: u64, l5: u64, l6: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, e0: u64), align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc user/emerald/session/session_core.hydro:929
+        // @loc session_core.hydro:931
             r_s2 = 0
-        // @loc user/emerald/session/session_core.hydro:930
+        // @loc session_core.hydro:932
             t0 = mem32[r_s0 + 16]
             movi @t1, 4294967295
             if t0 == t1 then
@@ -5870,229 +5884,229 @@ apply_prefs_req:
             if t0 >u 100 then
                 goto .L170
             end
-        // @loc user/emerald/session/session_core.hydro:931
+        // @loc session_core.hydro:933
             t0 = mem32[r_s1 + 12]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 16]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:932
+        // @loc session_core.hydro:934
             t0 = mem32[r_s0 + 16]
             mem32[r_s1 + 12] = t0
-        // @loc user/emerald/session/session_core.hydro:933
+        // @loc session_core.hydro:935
             r_s2 = 1
             end
             .L170:
-        // @loc user/emerald/session/session_core.hydro:936
+        // @loc session_core.hydro:938
             t0 = mem32[r_s0 + 20]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:937
+        // @loc session_core.hydro:939
             t0 = mem32[r_s1 + 16]
             mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 20]
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:938
+        // @loc session_core.hydro:940
             t0 = mem32[r_s0 + 20]
             mem32[r_s1 + 16] = t0
-        // @loc user/emerald/session/session_core.hydro:939
+        // @loc session_core.hydro:941
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:942
+        // @loc session_core.hydro:944
             t0 = mem32[r_s0 + 24]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:943
+        // @loc session_core.hydro:945
             t0 = 0
             mem64[stack + frame.l3] = t0
-        // @loc user/emerald/session/session_core.hydro:944
+        // @loc session_core.hydro:946
             t0 = mem32[r_s0 + 24]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l3] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:945
+        // @loc session_core.hydro:947
             t0 = mem32[r_s1 + 20]
             t1 = mem64[stack + frame.l3]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:946
+        // @loc session_core.hydro:948
             t0 = mem64[stack + frame.l3]
             mem32[r_s1 + 20] = t0
-        // @loc user/emerald/session/session_core.hydro:947
+        // @loc session_core.hydro:949
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:950
+        // @loc session_core.hydro:952
             t0 = mem32[r_s0 + 28]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:951
+        // @loc session_core.hydro:953
             t0 = 0
             mem64[stack + frame.l4] = t0
-        // @loc user/emerald/session/session_core.hydro:952
+        // @loc session_core.hydro:954
             t0 = mem32[r_s0 + 28]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l4] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:953
+        // @loc session_core.hydro:955
             t0 = mem32[r_s1 + 24]
             t1 = mem64[stack + frame.l4]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:954
+        // @loc session_core.hydro:956
             t0 = mem64[stack + frame.l4]
             mem32[r_s1 + 24] = t0
-        // @loc user/emerald/session/session_core.hydro:955
+        // @loc session_core.hydro:957
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:958
+        // @loc session_core.hydro:960
             t0 = mem32[r_s0 + 32]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:959
+        // @loc session_core.hydro:961
             t0 = 0
             mem64[stack + frame.l5] = t0
-        // @loc user/emerald/session/session_core.hydro:960
+        // @loc session_core.hydro:962
             t0 = mem32[r_s0 + 32]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l5] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:961
+        // @loc session_core.hydro:963
             t0 = mem32[r_s1 + 28]
             t1 = mem64[stack + frame.l5]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:962
+        // @loc session_core.hydro:964
             t0 = mem64[stack + frame.l5]
             mem32[r_s1 + 28] = t0
-        // @loc user/emerald/session/session_core.hydro:963
+        // @loc session_core.hydro:965
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:966
+        // @loc session_core.hydro:968
             t0 = mem32[r_s0 + 36]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:967
+        // @loc session_core.hydro:969
             t0 = 0
             mem64[stack + frame.l6] = t0
-        // @loc user/emerald/session/session_core.hydro:968
+        // @loc session_core.hydro:970
             t0 = mem32[r_s0 + 36]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l6] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:969
+        // @loc session_core.hydro:971
             t0 = mem32[r_s1 + 32]
             t1 = mem64[stack + frame.l6]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:970
+        // @loc session_core.hydro:972
             t0 = mem64[stack + frame.l6]
             mem32[r_s1 + 32] = t0
-        // @loc user/emerald/session/session_core.hydro:971
+        // @loc session_core.hydro:973
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:974
+        // @loc session_core.hydro:976
             t0 = mem32[r_s0 + 40]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:975
+        // @loc session_core.hydro:977
             t0 = mem32[r_s0 + 40]
             r_s3 := t0
-        // @loc user/emerald/session/session_core.hydro:976
+        // @loc session_core.hydro:978
             if r_s3 <u 36 then
             r_s3 = 36
             end
-        // @loc user/emerald/session/session_core.hydro:977
+        // @loc session_core.hydro:979
             if r_s3 >u 64 then
             r_s3 = 64
             end
-        // @loc user/emerald/session/session_core.hydro:978
+        // @loc session_core.hydro:980
             t0 = mem32[r_s1 + 36]
             if t0 ~= r_s3 then
-        // @loc user/emerald/session/session_core.hydro:979
+        // @loc session_core.hydro:981
             t0 := r_s3
             mem32[r_s1 + 36] = t0
-        // @loc user/emerald/session/session_core.hydro:980
+        // @loc session_core.hydro:982
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:983
+        // @loc session_core.hydro:985
             t0 = mem32[r_s0 + 44]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:984
+        // @loc session_core.hydro:986
             t0 = mem32[r_s0 + 44]
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:985
+        // @loc session_core.hydro:987
             if r_s4 >u 2 then
             r_s4 = 2
             end
-        // @loc user/emerald/session/session_core.hydro:986
+        // @loc session_core.hydro:988
             t0 = mem32[r_s1 + 40]
             if t0 ~= r_s4 then
-        // @loc user/emerald/session/session_core.hydro:987
+        // @loc session_core.hydro:989
             t0 := r_s4
             mem32[r_s1 + 40] = t0
-        // @loc user/emerald/session/session_core.hydro:988
+        // @loc session_core.hydro:990
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:991
+        // @loc session_core.hydro:993
             t0 = mem32[r_s0 + 48]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:992
+        // @loc session_core.hydro:994
             t0 = 0
             mem64[stack + frame.l9] = t0
-        // @loc user/emerald/session/session_core.hydro:993
+        // @loc session_core.hydro:995
             t0 = mem32[r_s0 + 48]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l9] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:994
+        // @loc session_core.hydro:996
             t0 = mem32[r_s1 + 44]
             t1 = mem64[stack + frame.l9]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:995
+        // @loc session_core.hydro:997
             t0 = mem64[stack + frame.l9]
             mem32[r_s1 + 44] = t0
-        // @loc user/emerald/session/session_core.hydro:996
+        // @loc session_core.hydro:998
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:999
+        // @loc session_core.hydro:1001
             t0 = mem32[r_s0 + 52]
             movi @t1, 4294967295
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:1000
+        // @loc session_core.hydro:1002
             t0 = 0
             mem64[stack + frame.l10] = t0
-        // @loc user/emerald/session/session_core.hydro:1001
+        // @loc session_core.hydro:1003
             t0 = mem32[r_s0 + 52]
             if t0 ~= 0 then
             t0 = 1
             mem64[stack + frame.l10] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:1002
+        // @loc session_core.hydro:1004
             t0 = mem32[r_s1 + 48]
             t1 = mem64[stack + frame.l10]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:1003
+        // @loc session_core.hydro:1005
             t0 = mem64[stack + frame.l10]
             mem32[r_s1 + 48] = t0
-        // @loc user/emerald/session/session_core.hydro:1004
+        // @loc session_core.hydro:1006
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:1007
+        // @loc session_core.hydro:1009
             t0 := r_s0
             t0 = mem16[t0 + 2]
             mem64[stack + frame.e0] = t0
@@ -6102,7 +6116,7 @@ apply_prefs_req:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1008
+        // @loc session_core.hydro:1010
             t0 := r_s0
             t0 = mem16[t0 + 2]
             mem64[stack + frame.e0] = t0
@@ -6113,18 +6127,18 @@ apply_prefs_req:
             t0 &= t1
             t0 = zext8(t0)
             mem64[stack + frame.l11] = t0
-        // @loc user/emerald/session/session_core.hydro:1009
+        // @loc session_core.hydro:1011
             t0 = mem8[r_s1 + 213]
             t1 = mem64[stack + frame.l11]
             if t0 ~= t1 then
-        // @loc user/emerald/session/session_core.hydro:1010
+        // @loc session_core.hydro:1012
             t0 = mem64[stack + frame.l11]
             mem8[r_s1 + 213] = t0
-        // @loc user/emerald/session/session_core.hydro:1011
+        // @loc session_core.hydro:1013
             r_s2 = 1
             end
             end
-        // @loc user/emerald/session/session_core.hydro:1014
+        // @loc session_core.hydro:1016
             t0 := r_s0
             t0 = mem16[t0 + 2]
             mem64[stack + frame.e0] = t0
@@ -6134,15 +6148,15 @@ apply_prefs_req:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1015
+        // @loc session_core.hydro:1017
             t0 := r_s0
             t0 = mem16[t0 + 2]
             t0:32 := t0:32
             mem64[stack + frame.l12] = t0
-        // @loc user/emerald/session/session_core.hydro:1016
+        // @loc session_core.hydro:1018
             t0 = 0
             mem64[stack + frame.l13] = t0
-        // @loc user/emerald/session/session_core.hydro:1017
+        // @loc session_core.hydro:1019
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 8
@@ -6151,11 +6165,11 @@ apply_prefs_req:
             t0 = mem64[stack + frame.e0]
             t0 &= t1
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1018
+        // @loc session_core.hydro:1020
             t0 = 1
             mem64[stack + frame.l13] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:1020
+        // @loc session_core.hydro:1022
             t0 = mem64[stack + frame.l12]
             mem64[stack + frame.e0] = t0
             t0 = 112
@@ -6165,14 +6179,14 @@ apply_prefs_req:
             t0 &= t1
             t0 >>= 4
             mem64[stack + frame.l14] = t0
-        // @loc user/emerald/session/session_core.hydro:1021
+        // @loc session_core.hydro:1023
             t0 = mem64[stack + frame.l14]
             if t0 >u 5 then
-        // @loc user/emerald/session/session_core.hydro:1022
+        // @loc session_core.hydro:1024
             t0 = 0
             mem64[stack + frame.l14] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:1024
+        // @loc session_core.hydro:1026
             t0 = mem8[r_s1 + 214]
             t1 = mem64[stack + frame.l13]
             if t0 ~= t1 then
@@ -6188,18 +6202,18 @@ apply_prefs_req:
                 goto .L171
             end
             .L172:
-        // @loc user/emerald/session/session_core.hydro:1025
+        // @loc session_core.hydro:1027
             t0 = mem64[stack + frame.l13]
             mem8[r_s1 + 214] = t0
-        // @loc user/emerald/session/session_core.hydro:1026
+        // @loc session_core.hydro:1028
             t0 = mem64[stack + frame.l14]
             t0 = zext8(t0)
             mem8[r_s1 + 215] = t0
-        // @loc user/emerald/session/session_core.hydro:1027
+        // @loc session_core.hydro:1029
             r_s2 = 1
             .L171:
             end
-        // @loc user/emerald/session/session_core.hydro:1030
+        // @loc session_core.hydro:1032
             t0 := r_s2
             r0 := t0
         .ret:
@@ -6207,11 +6221,11 @@ apply_prefs_req:
         ret
     end
 
-// @hydro-local fill_prefs_req cfg const*DesktopConfig user/emerald/session/session_core.hydro 1033 1 1 0 8 7
-// @hydro-local fill_prefs_req req *proto.PrefsRequest user/emerald/session/session_core.hydro 1033 1 0 0 8 7
-// @hydro-local fill_prefs_req pflags u32 user/emerald/session/session_core.hydro 1035 1 2 0 4 6
-// @hydro-local fill_prefs_req worder u32 user/emerald/session/session_core.hydro 1040 1 3 0 4 6
-// @loc user/emerald/session/session_core.hydro:1033
+// @hydro-local fill_prefs_req cfg const*DesktopConfig session_core.hydro 1035 1 1 0 8 7
+// @hydro-local fill_prefs_req req *proto.PrefsRequest session_core.hydro 1035 1 0 0 8 7
+// @hydro-local fill_prefs_req pflags u32 session_core.hydro 1037 1 2 0 4 6
+// @hydro-local fill_prefs_req worder u32 session_core.hydro 1042 1 3 0 4 6
+// @loc session_core.hydro:1035
 align 4
 fill_prefs_req:
     do
@@ -6222,14 +6236,14 @@ fill_prefs_req:
         frame save abi.s0, abi.s1, abi.s2, abi.s3, locals(e0: u64, e1: u64), align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc user/emerald/session/session_core.hydro:1034
+        // @loc session_core.hydro:1036
             t0 := r_s0
             mem64[stack + frame.e0] = t0
             t0 = 214
             t0 = zext16(t0)
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1035
+        // @loc session_core.hydro:1037
             t0 = 2
             t0:32 := t0:32
             mem64[stack + frame.e0] = t0
@@ -6245,7 +6259,7 @@ fill_prefs_req:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:1036
+        // @loc session_core.hydro:1038
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -6254,12 +6268,12 @@ fill_prefs_req:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:1037
+        // @loc session_core.hydro:1039
             t0 = mem8[r_s1 + 214]
             t1 = 1
             t0 &= t1
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1038
+        // @loc session_core.hydro:1040
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 = 8
@@ -6269,16 +6283,16 @@ fill_prefs_req:
             t0 |= t1
             r_s2 := t0
             end
-        // @loc user/emerald/session/session_core.hydro:1040
+        // @loc session_core.hydro:1042
             t0 = mem8[r_s1 + 215]
             t0:32 := t0:32
             r_s3 := t0
-        // @loc user/emerald/session/session_core.hydro:1041
+        // @loc session_core.hydro:1043
             if r_s3 >u 5 then
-        // @loc user/emerald/session/session_core.hydro:1042
+        // @loc session_core.hydro:1044
             r_s3 = 0
             end
-        // @loc user/emerald/session/session_core.hydro:1044
+        // @loc session_core.hydro:1046
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 := r_s3
@@ -6288,7 +6302,7 @@ fill_prefs_req:
             t0 = mem64[stack + frame.e0]
             t0 |= t1
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:1045
+        // @loc session_core.hydro:1047
             t0 := r_s0
             t0 += 2
             mem64[stack + frame.e0] = t0
@@ -6296,7 +6310,7 @@ fill_prefs_req:
             t0 = zext16(t0)
             t1 = mem64[stack + frame.e0]
             mem16[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1046
+        // @loc session_core.hydro:1048
             t0 := r_s0
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -6304,48 +6318,48 @@ fill_prefs_req:
             t0:32 := t0:32
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1047
+        // @loc session_core.hydro:1049
             t0 := r_s0
             t0 += 8
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1048
+        // @loc session_core.hydro:1050
             t0 := r_s0
             t0 += 12
             mem64[stack + frame.e0] = t0
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem32[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1049
+        // @loc session_core.hydro:1051
             t0 = mem32[r_s1 + 12]
             mem32[r_s0 + 16] = t0
-        // @loc user/emerald/session/session_core.hydro:1050
+        // @loc session_core.hydro:1052
             t0 = mem32[r_s1 + 16]
             mem32[r_s0 + 20] = t0
-        // @loc user/emerald/session/session_core.hydro:1051
+        // @loc session_core.hydro:1053
             t0 = mem32[r_s1 + 20]
             mem32[r_s0 + 24] = t0
-        // @loc user/emerald/session/session_core.hydro:1052
+        // @loc session_core.hydro:1054
             t0 = mem32[r_s1 + 24]
             mem32[r_s0 + 28] = t0
-        // @loc user/emerald/session/session_core.hydro:1053
+        // @loc session_core.hydro:1055
             t0 = mem32[r_s1 + 28]
             mem32[r_s0 + 32] = t0
-        // @loc user/emerald/session/session_core.hydro:1054
+        // @loc session_core.hydro:1056
             t0 = mem32[r_s1 + 32]
             mem32[r_s0 + 36] = t0
-        // @loc user/emerald/session/session_core.hydro:1055
+        // @loc session_core.hydro:1057
             t0 = mem32[r_s1 + 36]
             mem32[r_s0 + 40] = t0
-        // @loc user/emerald/session/session_core.hydro:1056
+        // @loc session_core.hydro:1058
             t0 = mem32[r_s1 + 40]
             mem32[r_s0 + 44] = t0
-        // @loc user/emerald/session/session_core.hydro:1057
+        // @loc session_core.hydro:1059
             t0 = mem32[r_s1 + 44]
             mem32[r_s0 + 48] = t0
-        // @loc user/emerald/session/session_core.hydro:1058
+        // @loc session_core.hydro:1060
             t0 = mem32[r_s1 + 48]
             mem32[r_s0 + 52] = t0
         .ret:
@@ -6353,16 +6367,16 @@ fill_prefs_req:
         ret
     end
 
-// @hydro-local format_desktop_toml cfg const*DesktopConfig user/emerald/session/session_core.hydro 1061 1 4 0 8 7
-// @hydro-local format_desktop_toml dst *u8 user/emerald/session/session_core.hydro 1061 1 1 0 8 7
-// @hydro-local format_desktop_toml cap u64 user/emerald/session/session_core.hydro 1061 1 2 0 8 7
-// @hydro-local format_desktop_toml pos u64 user/emerald/session/session_core.hydro 1062 1 0 0 8 6
-// @hydro-local format_desktop_toml dp u64 user/emerald/session/session_core.hydro 1181 1 3 0 8 6
-// @hydro-local format_desktop_toml tot u64 user/emerald/session/session_core.hydro 1182 0 0 0 8 2
-// @hydro-local format_desktop_toml first u32 user/emerald/session/session_core.hydro 1183 0 0 8 4 2
-// @hydro-local format_desktop_toml s0 u64 user/emerald/session/session_core.hydro 1185 0 0 16 8 2
-// @hydro-local format_desktop_toml slen u64 user/emerald/session/session_core.hydro 1189 0 0 24 8 2
-// @loc user/emerald/session/session_core.hydro:1061
+// @hydro-local format_desktop_toml cfg const*DesktopConfig session_core.hydro 1063 1 4 0 8 7
+// @hydro-local format_desktop_toml dst *u8 session_core.hydro 1063 1 1 0 8 7
+// @hydro-local format_desktop_toml cap u64 session_core.hydro 1063 1 2 0 8 7
+// @hydro-local format_desktop_toml pos u64 session_core.hydro 1064 1 0 0 8 6
+// @hydro-local format_desktop_toml dp u64 session_core.hydro 1183 1 3 0 8 6
+// @hydro-local format_desktop_toml tot u64 session_core.hydro 1184 0 0 0 8 2
+// @hydro-local format_desktop_toml first u32 session_core.hydro 1185 0 0 8 4 2
+// @hydro-local format_desktop_toml s0 u64 session_core.hydro 1187 0 0 16 8 2
+// @hydro-local format_desktop_toml slen u64 session_core.hydro 1191 0 0 24 8 2
+// @loc session_core.hydro:1063
 align 4
 format_desktop_toml:
     do
@@ -6374,13 +6388,13 @@ format_desktop_toml:
             r_s4 := a0
             r_s1 := a1
             r_s2 := a2
-        // @loc user/emerald/session/session_core.hydro:1062
+        // @loc session_core.hydro:1064
             r_s0 = 0
-        // @loc user/emerald/session/session_core.hydro:1063
+        // @loc session_core.hydro:1065
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5044
+            addr.near @t0, _hstr_5059
             a3 := t0
             t0 = 34
             if_abi win64_x64
@@ -6393,7 +6407,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1064
+        // @loc session_core.hydro:1066
             t0 = mem32[r_s4]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -6401,11 +6415,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1065
+        // @loc session_core.hydro:1067
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5061
+            addr.near @t0, _hstr_5076
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6419,11 +6433,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1067
+        // @loc session_core.hydro:1069
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5071
+            addr.near @t0, _hstr_5086
             a3 := t0
             t0 = 5
             if_abi win64_x64
@@ -6437,11 +6451,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             end
-        // @loc user/emerald/session/session_core.hydro:1069
+        // @loc session_core.hydro:1071
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5081
+            addr.near @t0, _hstr_5096
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -6454,7 +6468,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1071
+        // @loc session_core.hydro:1073
             t0 = mem32[r_s4 + 4]
             match t0
             when 1 goto .L173
@@ -6467,11 +6481,11 @@ format_desktop_toml:
             else goto .L181
             end
             .L173:
-        // @loc user/emerald/session/session_core.hydro:1072
+        // @loc session_core.hydro:1074
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5095
+            addr.near @t0, _hstr_5110
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -6486,11 +6500,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L180
             .L174:
-        // @loc user/emerald/session/session_core.hydro:1073
+        // @loc session_core.hydro:1075
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5108
+            addr.near @t0, _hstr_5123
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6505,11 +6519,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L180
             .L175:
-        // @loc user/emerald/session/session_core.hydro:1074
+        // @loc session_core.hydro:1076
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5121
+            addr.near @t0, _hstr_5136
             a3 := t0
             t0 = 3
             if_abi win64_x64
@@ -6524,11 +6538,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L180
             .L176:
-        // @loc user/emerald/session/session_core.hydro:1075
+        // @loc session_core.hydro:1077
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5134
+            addr.near @t0, _hstr_5149
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -6543,11 +6557,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L180
             .L177:
-        // @loc user/emerald/session/session_core.hydro:1076
+        // @loc session_core.hydro:1078
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5147
+            addr.near @t0, _hstr_5162
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -6562,11 +6576,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L180
             .L178:
-        // @loc user/emerald/session/session_core.hydro:1077
+        // @loc session_core.hydro:1079
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5160
+            addr.near @t0, _hstr_5175
             a3 := t0
             t0 = 5
             if_abi win64_x64
@@ -6581,11 +6595,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L180
             .L179:
-        // @loc user/emerald/session/session_core.hydro:1078
+        // @loc session_core.hydro:1080
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5173
+            addr.near @t0, _hstr_5188
             a3 := t0
             t0 = 8
             if_abi win64_x64
@@ -6600,11 +6614,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L180
             .L181:
-        // @loc user/emerald/session/session_core.hydro:1079
+        // @loc session_core.hydro:1081
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5184
+            addr.near @t0, _hstr_5199
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6618,11 +6632,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             .L180:
-        // @loc user/emerald/session/session_core.hydro:1082
+        // @loc session_core.hydro:1084
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5194
+            addr.near @t0, _hstr_5209
             a3 := t0
             t0 = 10
             if_abi win64_x64
@@ -6635,15 +6649,15 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1083
+        // @loc session_core.hydro:1085
             t0 = mem32[r_s4 + 8]
             movi @t1, 73728
             if t0 <=u t1 then
-        // @loc user/emerald/session/session_core.hydro:1084
+        // @loc session_core.hydro:1086
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5208
+            addr.near @t0, _hstr_5223
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6657,15 +6671,15 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1085
+        // @loc session_core.hydro:1087
             t0 = mem32[r_s4 + 8]
             movi @t1, 90112
             if t0 <=u t1 then
-        // @loc user/emerald/session/session_core.hydro:1086
+        // @loc session_core.hydro:1088
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5222
+            addr.near @t0, _hstr_5237
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6679,15 +6693,15 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1087
+        // @loc session_core.hydro:1089
             t0 = mem32[r_s4 + 8]
             movi @t1, 114688
             if t0 <=u t1 then
-        // @loc user/emerald/session/session_core.hydro:1088
+        // @loc session_core.hydro:1090
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5236
+            addr.near @t0, _hstr_5251
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6701,15 +6715,15 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1089
+        // @loc session_core.hydro:1091
             t0 = mem32[r_s4 + 8]
             movi @t1, 163840
             if t0 <=u t1 then
-        // @loc user/emerald/session/session_core.hydro:1090
+        // @loc session_core.hydro:1092
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5250
+            addr.near @t0, _hstr_5265
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6723,11 +6737,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1092
+        // @loc session_core.hydro:1094
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5260
+            addr.near @t0, _hstr_5275
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -6744,11 +6758,11 @@ format_desktop_toml:
             end
             end
             end
-        // @loc user/emerald/session/session_core.hydro:1095
+        // @loc session_core.hydro:1097
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5273
+            addr.near @t0, _hstr_5288
             a3 := t0
             t0 = 14
             if_abi win64_x64
@@ -6761,7 +6775,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1096
+        // @loc session_core.hydro:1098
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6770,11 +6784,11 @@ format_desktop_toml:
             invoke append_u32
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1097
+        // @loc session_core.hydro:1099
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5291
+            addr.near @t0, _hstr_5306
             a3 := t0
             t0 = 20
             if_abi win64_x64
@@ -6787,7 +6801,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1098
+        // @loc session_core.hydro:1100
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6796,11 +6810,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1099
+        // @loc session_core.hydro:1101
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5309
+            addr.near @t0, _hstr_5324
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -6813,7 +6827,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1100
+        // @loc session_core.hydro:1102
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6822,11 +6836,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1101
+        // @loc session_core.hydro:1103
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5327
+            addr.near @t0, _hstr_5342
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -6839,7 +6853,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1102
+        // @loc session_core.hydro:1104
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6848,11 +6862,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1103
+        // @loc session_core.hydro:1105
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5345
+            addr.near @t0, _hstr_5360
             a3 := t0
             t0 = 15
             if_abi win64_x64
@@ -6865,7 +6879,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1104
+        // @loc session_core.hydro:1106
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6874,11 +6888,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1105
+        // @loc session_core.hydro:1107
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5363
+            addr.near @t0, _hstr_5378
             a3 := t0
             t0 = 15
             if_abi win64_x64
@@ -6891,7 +6905,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1106
+        // @loc session_core.hydro:1108
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6900,11 +6914,11 @@ format_desktop_toml:
             invoke append_u32
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1107
+        // @loc session_core.hydro:1109
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5381
+            addr.near @t0, _hstr_5396
             a3 := t0
             t0 = 18
             if_abi win64_x64
@@ -6917,7 +6931,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1108
+        // @loc session_core.hydro:1110
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6926,11 +6940,11 @@ format_desktop_toml:
             invoke append_u32
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1109
+        // @loc session_core.hydro:1111
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5399
+            addr.near @t0, _hstr_5414
             a3 := t0
             t0 = 14
             if_abi win64_x64
@@ -6943,7 +6957,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1110
+        // @loc session_core.hydro:1112
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6952,11 +6966,11 @@ format_desktop_toml:
             invoke append_u32
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1111
+        // @loc session_core.hydro:1113
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5417
+            addr.near @t0, _hstr_5432
             a3 := t0
             t0 = 18
             if_abi win64_x64
@@ -6969,7 +6983,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1112
+        // @loc session_core.hydro:1114
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -6978,11 +6992,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1113
+        // @loc session_core.hydro:1115
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5435
+            addr.near @t0, _hstr_5450
             a3 := t0
             t0 = 17
             if_abi win64_x64
@@ -6995,7 +7009,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1114
+        // @loc session_core.hydro:1116
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7004,11 +7018,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1115
+        // @loc session_core.hydro:1117
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5453
+            addr.near @t0, _hstr_5468
             a3 := t0
             t0 = 11
             if_abi win64_x64
@@ -7021,7 +7035,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1116
+        // @loc session_core.hydro:1118
             t0 = mem32[r_s4 + 52]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -7029,11 +7043,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1117
+        // @loc session_core.hydro:1119
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5470
+            addr.near @t0, _hstr_5485
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7047,7 +7061,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1118
+        // @loc session_core.hydro:1120
             t0 = mem32[r_s4 + 52]
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -7055,11 +7069,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1119
+        // @loc session_core.hydro:1121
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5487
+            addr.near @t0, _hstr_5502
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7073,7 +7087,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1120
+        // @loc session_core.hydro:1122
             t0 = mem32[r_s4 + 52]
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -7081,11 +7095,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1121
+        // @loc session_core.hydro:1123
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5504
+            addr.near @t0, _hstr_5519
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7099,7 +7113,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1122
+        // @loc session_core.hydro:1124
             t0 = mem32[r_s4 + 52]
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -7107,11 +7121,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1123
+        // @loc session_core.hydro:1125
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5521
+            addr.near @t0, _hstr_5536
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7125,7 +7139,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1124
+        // @loc session_core.hydro:1126
             t0 = mem32[r_s4 + 52]
             mem64[stack + frame.e0] = t0
             t0 = 5
@@ -7133,11 +7147,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1125
+        // @loc session_core.hydro:1127
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5538
+            addr.near @t0, _hstr_5553
             a3 := t0
             t0 = 6
             if_abi win64_x64
@@ -7151,7 +7165,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1126
+        // @loc session_core.hydro:1128
             t0 = mem32[r_s4 + 52]
             mem64[stack + frame.e0] = t0
             t0 = 6
@@ -7159,11 +7173,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1127
+        // @loc session_core.hydro:1129
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5555
+            addr.near @t0, _hstr_5570
             a3 := t0
             t0 = 7
             if_abi win64_x64
@@ -7177,30 +7191,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1129
-            a0 := r_s1
-            a1 := r_s2
-            a2 := r_s0
-            addr.near @t0, _hstr_5565
-            a3 := t0
-            t0 = 2
-            if_abi win64_x64
-                mov [rsp + 32], @t0
-            elseif_arch x86_64
-                mov r8, @t0
-            elseif_arch aarch64
-                mov x4, @t0
-            end
-            invoke append_str
-            t0 := r0
-            r_s0 := t0
-            end
-            end
-            end
-            end
-            end
-            end
-        // @loc user/emerald/session/session_core.hydro:1131
+        // @loc session_core.hydro:1131
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7217,7 +7208,30 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1132
+            end
+            end
+            end
+            end
+            end
+            end
+        // @loc session_core.hydro:1133
+            a0 := r_s1
+            a1 := r_s2
+            a2 := r_s0
+            addr.near @t0, _hstr_5595
+            a3 := t0
+            t0 = 2
+            if_abi win64_x64
+                mov [rsp + 32], @t0
+            elseif_arch x86_64
+                mov r8, @t0
+            elseif_arch aarch64
+                mov x4, @t0
+            end
+            invoke append_str
+            t0 := r0
+            r_s0 := t0
+        // @loc session_core.hydro:1134
             t0 = mem32[r_s4 + 56]
             if t0 <=u 0 then
                 goto .L182
@@ -7226,11 +7240,11 @@ format_desktop_toml:
             if t0 >=u 128 then
                 goto .L182
             end
-        // @loc user/emerald/session/session_core.hydro:1133
+        // @loc session_core.hydro:1135
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5599
+            addr.near @t0, _hstr_5614
             a3 := t0
             t0 = 15
             if_abi win64_x64
@@ -7243,7 +7257,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1134
+        // @loc session_core.hydro:1136
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7265,11 +7279,11 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1135
+        // @loc session_core.hydro:1137
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5624
+            addr.near @t0, _hstr_5639
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7282,14 +7296,14 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1136
+        // @loc session_core.hydro:1138
             t0 = mem32[r_s4 + 60]
             if t0 == 0 then
-        // @loc user/emerald/session/session_core.hydro:1137
+        // @loc session_core.hydro:1139
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5638
+            addr.near @t0, _hstr_5653
             a3 := t0
             t0 = 26
             if_abi win64_x64
@@ -7303,14 +7317,14 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1138
+        // @loc session_core.hydro:1140
             t0 = mem32[r_s4 + 60]
             if t0 == 2 then
-        // @loc user/emerald/session/session_core.hydro:1139
+        // @loc session_core.hydro:1141
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5652
+            addr.near @t0, _hstr_5667
             a3 := t0
             t0 = 26
             if_abi win64_x64
@@ -7326,11 +7340,11 @@ format_desktop_toml:
             end
             end
             .L182:
-        // @loc user/emerald/session/session_core.hydro:1142
+        // @loc session_core.hydro:1144
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5664
+            addr.near @t0, _hstr_5679
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -7343,7 +7357,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1143
+        // @loc session_core.hydro:1145
             t0 = mem32[r_s4 + 208]
             if t0 <=u 0 then
                 goto .L183
@@ -7352,7 +7366,7 @@ format_desktop_toml:
             if t0 >=u 128 then
                 goto .L183
             end
-        // @loc user/emerald/session/session_core.hydro:1144
+        // @loc session_core.hydro:1146
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7376,11 +7390,11 @@ format_desktop_toml:
             r_s0 := t0
             goto .L184
             .L183:
-        // @loc user/emerald/session/session_core.hydro:1146
+        // @loc session_core.hydro:1148
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5700
+            addr.near @t0, _hstr_5715
             a3 := t0
             t0 = 12
             if_abi win64_x64
@@ -7394,11 +7408,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             .L184:
-        // @loc user/emerald/session/session_core.hydro:1148
+        // @loc session_core.hydro:1150
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5710
+            addr.near @t0, _hstr_5725
             a3 := t0
             t0 = 19
             if_abi win64_x64
@@ -7411,7 +7425,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1149
+        // @loc session_core.hydro:1151
             t0 = mem8[r_s4 + 212]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -7419,11 +7433,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1150
+        // @loc session_core.hydro:1152
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5727
+            addr.near @t0, _hstr_5742
             a3 := t0
             t0 = 8
             if_abi win64_x64
@@ -7437,7 +7451,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1151
+        // @loc session_core.hydro:1153
             t0 = mem8[r_s4 + 212]
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -7445,11 +7459,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1152
+        // @loc session_core.hydro:1154
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5744
+            addr.near @t0, _hstr_5759
             a3 := t0
             t0 = 7
             if_abi win64_x64
@@ -7463,11 +7477,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1154
+        // @loc session_core.hydro:1156
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5754
+            addr.near @t0, _hstr_5769
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -7482,11 +7496,11 @@ format_desktop_toml:
             r_s0 := t0
             end
             end
-        // @loc user/emerald/session/session_core.hydro:1156
+        // @loc session_core.hydro:1158
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5765
+            addr.near @t0, _hstr_5780
             a3 := t0
             t0 = 18
             if_abi win64_x64
@@ -7499,7 +7513,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1157
+        // @loc session_core.hydro:1159
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7509,11 +7523,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1158
+        // @loc session_core.hydro:1160
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5785
+            addr.near @t0, _hstr_5800
             a3 := t0
             t0 = 24
             if_abi win64_x64
@@ -7526,16 +7540,16 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1159
+        // @loc session_core.hydro:1161
             t0 = mem8[r_s4 + 214]
             t1 = 1
             t0 &= t1
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1160
+        // @loc session_core.hydro:1162
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5801
+            addr.near @t0, _hstr_5816
             a3 := t0
             t0 = 5
             if_abi win64_x64
@@ -7549,11 +7563,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1162
+        // @loc session_core.hydro:1164
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5811
+            addr.near @t0, _hstr_5826
             a3 := t0
             t0 = 4
             if_abi win64_x64
@@ -7567,11 +7581,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             end
-        // @loc user/emerald/session/session_core.hydro:1164
+        // @loc session_core.hydro:1166
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5821
+            addr.near @t0, _hstr_5836
             a3 := t0
             t0 = 26
             if_abi win64_x64
@@ -7584,7 +7598,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1165
+        // @loc session_core.hydro:1167
             t0 = mem8[r_s4 + 215]
             mem64[stack + frame.e0] = t0
             t0 = 1
@@ -7592,11 +7606,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1166
+        // @loc session_core.hydro:1168
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5838
+            addr.near @t0, _hstr_5853
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -7610,7 +7624,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1167
+        // @loc session_core.hydro:1169
             t0 = mem8[r_s4 + 215]
             mem64[stack + frame.e0] = t0
             t0 = 2
@@ -7618,11 +7632,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1168
+        // @loc session_core.hydro:1170
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5855
+            addr.near @t0, _hstr_5870
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -7636,7 +7650,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1169
+        // @loc session_core.hydro:1171
             t0 = mem8[r_s4 + 215]
             mem64[stack + frame.e0] = t0
             t0 = 3
@@ -7644,11 +7658,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1170
+        // @loc session_core.hydro:1172
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5872
+            addr.near @t0, _hstr_5887
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -7662,7 +7676,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1171
+        // @loc session_core.hydro:1173
             t0 = mem8[r_s4 + 215]
             mem64[stack + frame.e0] = t0
             t0 = 4
@@ -7670,11 +7684,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1172
+        // @loc session_core.hydro:1174
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5889
+            addr.near @t0, _hstr_5904
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -7688,7 +7702,7 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1173
+        // @loc session_core.hydro:1175
             t0 = mem8[r_s4 + 215]
             mem64[stack + frame.e0] = t0
             t0 = 5
@@ -7696,11 +7710,11 @@ format_desktop_toml:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             if t0 == t1 then
-        // @loc user/emerald/session/session_core.hydro:1174
+        // @loc session_core.hydro:1176
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5906
+            addr.near @t0, _hstr_5921
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -7714,11 +7728,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1176
+        // @loc session_core.hydro:1178
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5916
+            addr.near @t0, _hstr_5931
             a3 := t0
             t0 = 23
             if_abi win64_x64
@@ -7736,11 +7750,11 @@ format_desktop_toml:
             end
             end
             end
-        // @loc user/emerald/session/session_core.hydro:1178
+        // @loc session_core.hydro:1180
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5930
+            addr.near @t0, _hstr_5945
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7753,14 +7767,14 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1179
+        // @loc session_core.hydro:1181
             t0 = mem32[r_s4 + 344]
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1180
+        // @loc session_core.hydro:1182
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_5944
+            addr.near @t0, _hstr_5959
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -7773,24 +7787,24 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1181
+        // @loc session_core.hydro:1183
             r_s3 = 0
-        // @loc user/emerald/session/session_core.hydro:1182
+        // @loc session_core.hydro:1184
             t0 = mem32[r_s4 + 348]
             mem64[stack + frame.l5] = t0
-        // @loc user/emerald/session/session_core.hydro:1183
+        // @loc session_core.hydro:1185
             t0 = 1
             mem64[stack + frame.l6] = t0
-        // @loc user/emerald/session/session_core.hydro:1184
+        // @loc session_core.hydro:1186
             .L185:
             t0 = mem64[stack + frame.l5]
             if r_s3 >=u t0 then
                 goto .L186
             end
-        // @loc user/emerald/session/session_core.hydro:1185
+        // @loc session_core.hydro:1187
             t0 := r_s3
             mem64[stack + frame.l7] = t0
-        // @loc user/emerald/session/session_core.hydro:1186
+        // @loc session_core.hydro:1188
             .L187:
             t0 = mem64[stack + frame.l5]
             if r_s3 >=u t0 then
@@ -7806,16 +7820,16 @@ format_desktop_toml:
             if t0 == 0 then
                 goto .L188
             end
-        // @loc user/emerald/session/session_core.hydro:1187
+        // @loc session_core.hydro:1189
             r_s3 += 1
             goto .L187
             .L188:
-        // @loc user/emerald/session/session_core.hydro:1189
+        // @loc session_core.hydro:1191
             t0 := r_s3
             t1 = mem64[stack + frame.l7]
             t0 -= t1
             mem64[stack + frame.l8] = t0
-        // @loc user/emerald/session/session_core.hydro:1190
+        // @loc session_core.hydro:1192
             t0 = mem64[stack + frame.l5]
             if r_s3 >=u t0 then
                 goto .L189
@@ -7830,20 +7844,20 @@ format_desktop_toml:
             if t0 ~= 0 then
                 goto .L189
             end
-        // @loc user/emerald/session/session_core.hydro:1191
+        // @loc session_core.hydro:1193
             r_s3 += 1
             .L189:
-        // @loc user/emerald/session/session_core.hydro:1193
+        // @loc session_core.hydro:1195
             t0 = mem64[stack + frame.l8]
             if t0 >u 0 then
-        // @loc user/emerald/session/session_core.hydro:1194
+        // @loc session_core.hydro:1196
             t0 = mem64[stack + frame.l6]
             if t0 == 0 then
-        // @loc user/emerald/session/session_core.hydro:1195
+        // @loc session_core.hydro:1197
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_6015
+            addr.near @t0, _hstr_6030
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7857,14 +7871,14 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             end
-        // @loc user/emerald/session/session_core.hydro:1197
+        // @loc session_core.hydro:1199
             t0 = 0
             mem64[stack + frame.l6] = t0
-        // @loc user/emerald/session/session_core.hydro:1198
+        // @loc session_core.hydro:1200
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_6028
+            addr.near @t0, _hstr_6043
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -7877,7 +7891,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1199
+        // @loc session_core.hydro:1201
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7899,11 +7913,11 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1200
+        // @loc session_core.hydro:1202
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_6050
+            addr.near @t0, _hstr_6065
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -7919,11 +7933,11 @@ format_desktop_toml:
             end
             goto .L185
             .L186:
-        // @loc user/emerald/session/session_core.hydro:1203
+        // @loc session_core.hydro:1205
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_6061
+            addr.near @t0, _hstr_6076
             a3 := t0
             t0 = 2
             if_abi win64_x64
@@ -7937,11 +7951,11 @@ format_desktop_toml:
             t0 := r0
             r_s0 := t0
             end
-        // @loc user/emerald/session/session_core.hydro:1205
+        // @loc session_core.hydro:1207
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_6071
+            addr.near @t0, _hstr_6086
             a3 := t0
             t0 = 27
             if_abi win64_x64
@@ -7954,7 +7968,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1206
+        // @loc session_core.hydro:1208
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7963,11 +7977,11 @@ format_desktop_toml:
             invoke append_bool
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1207
+        // @loc session_core.hydro:1209
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_6089
+            addr.near @t0, _hstr_6104
             a3 := t0
             t0 = 15
             if_abi win64_x64
@@ -7980,7 +7994,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1208
+        // @loc session_core.hydro:1210
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
@@ -7989,11 +8003,11 @@ format_desktop_toml:
             invoke append_u32
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1209
+        // @loc session_core.hydro:1211
             a0 := r_s1
             a1 := r_s2
             a2 := r_s0
-            addr.near @t0, _hstr_6107
+            addr.near @t0, _hstr_6122
             a3 := t0
             t0 = 1
             if_abi win64_x64
@@ -8006,7 +8020,7 @@ format_desktop_toml:
             invoke append_str
             t0 := r0
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1210
+        // @loc session_core.hydro:1212
             t0 := r_s0
             r0 := t0
         .ret:
@@ -8014,11 +8028,11 @@ format_desktop_toml:
         ret
     end
 
-// @hydro-local ends_with_ci s const*u8 user/emerald/session/session_core.hydro 1217 1 2 0 8 7
-// @hydro-local ends_with_ci slen u64 user/emerald/session/session_core.hydro 1217 1 1 0 8 7
-// @hydro-local ends_with_ci suf const*u8 user/emerald/session/session_core.hydro 1217 1 3 0 8 7
-// @hydro-local ends_with_ci suflen u64 user/emerald/session/session_core.hydro 1217 1 0 0 8 7
-// @loc user/emerald/session/session_core.hydro:1217
+// @hydro-local ends_with_ci s const*u8 session_core.hydro 1219 1 2 0 8 7
+// @hydro-local ends_with_ci slen u64 session_core.hydro 1219 1 1 0 8 7
+// @hydro-local ends_with_ci suf const*u8 session_core.hydro 1219 1 3 0 8 7
+// @hydro-local ends_with_ci suflen u64 session_core.hydro 1219 1 0 0 8 7
+// @loc session_core.hydro:1219
 align 4
 ends_with_ci:
     do
@@ -8031,13 +8045,13 @@ ends_with_ci:
             r_s1 := a1
             r_s3 := a2
             r_s0 := a3
-        // @loc user/emerald/session/session_core.hydro:1218
+        // @loc session_core.hydro:1220
             if r_s1 <u r_s0 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1219
+        // @loc session_core.hydro:1221
             t0 := r_s2
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -8054,12 +8068,12 @@ ends_with_ci:
         ret
     end
 
-// @hydro-local resolve_canonical_icon out *AppManifest user/emerald/session/session_core.hydro 1222 1 0 0 8 7
-// @hydro-local resolve_canonical_icon idp const*u8 user/emerald/session/session_core.hydro 1226 1 3 0 8 6
-// @hydro-local resolve_canonical_icon idl u64 user/emerald/session/session_core.hydro 1227 1 4 0 8 6
-// @hydro-local resolve_canonical_icon np const*u8 user/emerald/session/session_core.hydro 1228 1 1 0 8 6
-// @hydro-local resolve_canonical_icon nl u64 user/emerald/session/session_core.hydro 1229 1 2 0 8 6
-// @loc user/emerald/session/session_core.hydro:1222
+// @hydro-local resolve_canonical_icon out *AppManifest session_core.hydro 1224 1 0 0 8 7
+// @hydro-local resolve_canonical_icon idp const*u8 session_core.hydro 1228 1 3 0 8 6
+// @hydro-local resolve_canonical_icon idl u64 session_core.hydro 1229 1 4 0 8 6
+// @hydro-local resolve_canonical_icon np const*u8 session_core.hydro 1230 1 1 0 8 6
+// @hydro-local resolve_canonical_icon nl u64 session_core.hydro 1231 1 2 0 8 6
+// @loc session_core.hydro:1224
 align 4
 resolve_canonical_icon:
     do
@@ -8069,7 +8083,7 @@ resolve_canonical_icon:
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
         frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(e0: u64, e1: u64), align 16
             r_s0 := a0
-        // @loc user/emerald/session/session_core.hydro:1223
+        // @loc session_core.hydro:1225
             t0 = mem32[r_s0 + 24]
             if t0 <=u 0 then
                 goto .L190
@@ -8083,7 +8097,7 @@ resolve_canonical_icon:
             a0 := t0
             t0 = mem32[r_s0 + 24]
             a1 := t0
-            addr.near @t0, _hstr_6164
+            addr.near @t0, _hstr_6179
             a2 := t0
             a3 = 4
             invoke ends_with_ci
@@ -8091,10 +8105,10 @@ resolve_canonical_icon:
             if t0 ~= 0 then
                 goto .L190
             end
-        // @loc user/emerald/session/session_core.hydro:1224
+        // @loc session_core.hydro:1226
             goto .ret
             .L190:
-        // @loc user/emerald/session/session_core.hydro:1226
+        // @loc session_core.hydro:1228
             t0 := r_s0
             t0 += 112
             mem64[stack + frame.e0] = t0
@@ -8102,10 +8116,10 @@ resolve_canonical_icon:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s3 := t0
-        // @loc user/emerald/session/session_core.hydro:1227
+        // @loc session_core.hydro:1229
             t0 = mem32[r_s0 + 16]
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:1228
+        // @loc session_core.hydro:1230
             t0 := r_s0
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -8113,13 +8127,13 @@ resolve_canonical_icon:
             t1 = mem64[stack + frame.e0]
             t0 += t1
             r_s1 := t0
-        // @loc user/emerald/session/session_core.hydro:1229
+        // @loc session_core.hydro:1231
             t0 = mem32[r_s0 + 8]
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:1231
+        // @loc session_core.hydro:1233
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6203
+            addr.near @t0, _hstr_6218
             a2 := t0
             a3 = 13
             invoke streq_ci
@@ -8129,7 +8143,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6209
+            addr.near @t0, _hstr_6224
             a2 := t0
             a3 = 8
             invoke streq_ci
@@ -8138,7 +8152,7 @@ resolve_canonical_icon:
                 goto .L191
             end
             .L192:
-        // @loc user/emerald/session/session_core.hydro:1232
+        // @loc session_core.hydro:1234
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8147,7 +8161,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6223
+            addr.near @t0, _hstr_6238
             a2 := t0
             a3 = 18
             invoke copy_str
@@ -8156,10 +8170,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L193
             .L191:
-        // @loc user/emerald/session/session_core.hydro:1233
+        // @loc session_core.hydro:1235
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6230
+            addr.near @t0, _hstr_6245
             a2 := t0
             a3 = 10
             invoke streq_ci
@@ -8169,7 +8183,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6236
+            addr.near @t0, _hstr_6251
             a2 := t0
             a3 = 5
             invoke streq_ci
@@ -8178,7 +8192,7 @@ resolve_canonical_icon:
                 goto .L194
             end
             .L195:
-        // @loc user/emerald/session/session_core.hydro:1234
+        // @loc session_core.hydro:1236
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8187,7 +8201,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6250
+            addr.near @t0, _hstr_6265
             a2 := t0
             a3 = 19
             invoke copy_str
@@ -8196,10 +8210,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L196
             .L194:
-        // @loc user/emerald/session/session_core.hydro:1235
+        // @loc session_core.hydro:1237
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6257
+            addr.near @t0, _hstr_6272
             a2 := t0
             a3 = 13
             invoke streq_ci
@@ -8209,7 +8223,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6263
+            addr.near @t0, _hstr_6278
             a2 := t0
             a3 = 8
             invoke streq_ci
@@ -8219,7 +8233,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6270
+            addr.near @t0, _hstr_6285
             a2 := t0
             a3 = 15
             invoke streq_ci
@@ -8228,7 +8242,7 @@ resolve_canonical_icon:
                 goto .L197
             end
             .L198:
-        // @loc user/emerald/session/session_core.hydro:1236
+        // @loc session_core.hydro:1238
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8237,7 +8251,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6284
+            addr.near @t0, _hstr_6299
             a2 := t0
             a3 = 18
             invoke copy_str
@@ -8246,10 +8260,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L199
             .L197:
-        // @loc user/emerald/session/session_core.hydro:1237
+        // @loc session_core.hydro:1239
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6291
+            addr.near @t0, _hstr_6306
             a2 := t0
             a3 = 9
             invoke streq_ci
@@ -8259,7 +8273,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6297
+            addr.near @t0, _hstr_6312
             a2 := t0
             a3 = 4
             invoke streq_ci
@@ -8268,7 +8282,7 @@ resolve_canonical_icon:
                 goto .L200
             end
             .L201:
-        // @loc user/emerald/session/session_core.hydro:1238
+        // @loc session_core.hydro:1240
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8277,7 +8291,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6311
+            addr.near @t0, _hstr_6326
             a2 := t0
             a3 = 23
             invoke copy_str
@@ -8286,10 +8300,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L202
             .L200:
-        // @loc user/emerald/session/session_core.hydro:1239
+        // @loc session_core.hydro:1241
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6318
+            addr.near @t0, _hstr_6333
             a2 := t0
             a3 = 13
             invoke streq_ci
@@ -8299,7 +8313,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6324
+            addr.near @t0, _hstr_6339
             a2 := t0
             a3 = 8
             invoke streq_ci
@@ -8308,7 +8322,7 @@ resolve_canonical_icon:
                 goto .L203
             end
             .L204:
-        // @loc user/emerald/session/session_core.hydro:1240
+        // @loc session_core.hydro:1242
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8317,7 +8331,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6338
+            addr.near @t0, _hstr_6353
             a2 := t0
             a3 = 24
             invoke copy_str
@@ -8326,10 +8340,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L205
             .L203:
-        // @loc user/emerald/session/session_core.hydro:1241
+        // @loc session_core.hydro:1243
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6345
+            addr.near @t0, _hstr_6360
             a2 := t0
             a3 = 15
             invoke streq_ci
@@ -8339,7 +8353,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6351
+            addr.near @t0, _hstr_6366
             a2 := t0
             a3 = 10
             invoke streq_ci
@@ -8348,7 +8362,7 @@ resolve_canonical_icon:
                 goto .L206
             end
             .L207:
-        // @loc user/emerald/session/session_core.hydro:1242
+        // @loc session_core.hydro:1244
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8357,7 +8371,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6365
+            addr.near @t0, _hstr_6380
             a2 := t0
             a3 = 22
             invoke copy_str
@@ -8366,10 +8380,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L208
             .L206:
-        // @loc user/emerald/session/session_core.hydro:1243
+        // @loc session_core.hydro:1245
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6372
+            addr.near @t0, _hstr_6387
             a2 := t0
             a3 = 12
             invoke streq_ci
@@ -8379,7 +8393,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6378
+            addr.near @t0, _hstr_6393
             a2 := t0
             a3 = 14
             invoke streq_ci
@@ -8389,7 +8403,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6385
+            addr.near @t0, _hstr_6400
             a2 := t0
             a3 = 7
             invoke streq_ci
@@ -8398,7 +8412,7 @@ resolve_canonical_icon:
                 goto .L209
             end
             .L210:
-        // @loc user/emerald/session/session_core.hydro:1244
+        // @loc session_core.hydro:1246
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8407,7 +8421,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6399
+            addr.near @t0, _hstr_6414
             a2 := t0
             a3 = 24
             invoke copy_str
@@ -8416,10 +8430,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L211
             .L209:
-        // @loc user/emerald/session/session_core.hydro:1245
+        // @loc session_core.hydro:1247
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6406
+            addr.near @t0, _hstr_6421
             a2 := t0
             a3 = 11
             invoke streq_ci
@@ -8429,7 +8443,7 @@ resolve_canonical_icon:
             end
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6412
+            addr.near @t0, _hstr_6427
             a2 := t0
             a3 = 11
             invoke streq_ci
@@ -8439,7 +8453,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6419
+            addr.near @t0, _hstr_6434
             a2 := t0
             a3 = 6
             invoke streq_ci
@@ -8449,7 +8463,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6426
+            addr.near @t0, _hstr_6441
             a2 := t0
             a3 = 12
             invoke streq_ci
@@ -8458,7 +8472,7 @@ resolve_canonical_icon:
                 goto .L212
             end
             .L213:
-        // @loc user/emerald/session/session_core.hydro:1246
+        // @loc session_core.hydro:1248
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8467,7 +8481,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6440
+            addr.near @t0, _hstr_6455
             a2 := t0
             a3 = 23
             invoke copy_str
@@ -8476,10 +8490,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L214
             .L212:
-        // @loc user/emerald/session/session_core.hydro:1247
+        // @loc session_core.hydro:1249
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6447
+            addr.near @t0, _hstr_6462
             a2 := t0
             a3 = 15
             invoke streq_ci
@@ -8489,7 +8503,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6453
+            addr.near @t0, _hstr_6468
             a2 := t0
             a3 = 10
             invoke streq_ci
@@ -8499,7 +8513,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6460
+            addr.near @t0, _hstr_6475
             a2 := t0
             a3 = 7
             invoke streq_ci
@@ -8508,7 +8522,7 @@ resolve_canonical_icon:
                 goto .L215
             end
             .L216:
-        // @loc user/emerald/session/session_core.hydro:1248
+        // @loc session_core.hydro:1250
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8517,7 +8531,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6474
+            addr.near @t0, _hstr_6489
             a2 := t0
             a3 = 19
             invoke copy_str
@@ -8526,10 +8540,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L217
             .L215:
-        // @loc user/emerald/session/session_core.hydro:1249
+        // @loc session_core.hydro:1251
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6481
+            addr.near @t0, _hstr_6496
             a2 := t0
             a3 = 13
             invoke streq_ci
@@ -8539,7 +8553,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6487
+            addr.near @t0, _hstr_6502
             a2 := t0
             a3 = 8
             invoke streq_ci
@@ -8548,7 +8562,7 @@ resolve_canonical_icon:
                 goto .L218
             end
             .L219:
-        // @loc user/emerald/session/session_core.hydro:1250
+        // @loc session_core.hydro:1252
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8557,7 +8571,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6501
+            addr.near @t0, _hstr_6516
             a2 := t0
             a3 = 15
             invoke copy_str
@@ -8566,10 +8580,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L220
             .L218:
-        // @loc user/emerald/session/session_core.hydro:1251
+        // @loc session_core.hydro:1253
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6508
+            addr.near @t0, _hstr_6523
             a2 := t0
             a3 = 12
             invoke streq_ci
@@ -8579,7 +8593,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6514
+            addr.near @t0, _hstr_6529
             a2 := t0
             a3 = 3
             invoke streq_ci
@@ -8588,7 +8602,7 @@ resolve_canonical_icon:
                 goto .L221
             end
             .L222:
-        // @loc user/emerald/session/session_core.hydro:1252
+        // @loc session_core.hydro:1254
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8597,7 +8611,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6528
+            addr.near @t0, _hstr_6543
             a2 := t0
             a3 = 11
             invoke copy_str
@@ -8606,10 +8620,10 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L223
             .L221:
-        // @loc user/emerald/session/session_core.hydro:1253
+        // @loc session_core.hydro:1255
             a0 := r_s3
             a1 := r_s4
-            addr.near @t0, _hstr_6535
+            addr.near @t0, _hstr_6550
             a2 := t0
             a3 = 9
             invoke streq_ci
@@ -8619,7 +8633,7 @@ resolve_canonical_icon:
             end
             a0 := r_s1
             a1 := r_s2
-            addr.near @t0, _hstr_6541
+            addr.near @t0, _hstr_6556
             a2 := t0
             a3 = 4
             invoke streq_ci
@@ -8628,7 +8642,7 @@ resolve_canonical_icon:
                 goto .L224
             end
             .L225:
-        // @loc user/emerald/session/session_core.hydro:1254
+        // @loc session_core.hydro:1256
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8637,7 +8651,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6555
+            addr.near @t0, _hstr_6570
             a2 := t0
             a3 = 13
             invoke copy_str
@@ -8646,7 +8660,7 @@ resolve_canonical_icon:
             mem32[r_s0 + 24] = t0
             goto .L226
             .L224:
-        // @loc user/emerald/session/session_core.hydro:1255
+        // @loc session_core.hydro:1257
             t0 := r_s0
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -8656,13 +8670,13 @@ resolve_canonical_icon:
             a0 := t0
             t0 = mem32[r_s0 + 20]
             a1 := t0
-            addr.near @t0, _hstr_6569
+            addr.near @t0, _hstr_6584
             a2 := t0
             a3 = 11
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1256
+        // @loc session_core.hydro:1258
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8671,7 +8685,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6582
+            addr.near @t0, _hstr_6597
             a2 := t0
             a3 = 24
             invoke copy_str
@@ -8679,7 +8693,7 @@ resolve_canonical_icon:
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1257
+        // @loc session_core.hydro:1259
             t0 := r_s0
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -8689,13 +8703,13 @@ resolve_canonical_icon:
             a0 := t0
             t0 = mem32[r_s0 + 20]
             a1 := t0
-            addr.near @t0, _hstr_6596
+            addr.near @t0, _hstr_6611
             a2 := t0
             a3 = 6
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1258
+        // @loc session_core.hydro:1260
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8704,7 +8718,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6609
+            addr.near @t0, _hstr_6624
             a2 := t0
             a3 = 19
             invoke copy_str
@@ -8712,7 +8726,7 @@ resolve_canonical_icon:
             t0:32 := t0:32
             mem32[r_s0 + 24] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1260
+        // @loc session_core.hydro:1262
             t0 := r_s0
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8721,7 +8735,7 @@ resolve_canonical_icon:
             t0 += t1
             a0 := t0
             a1 = 40
-            addr.near @t0, _hstr_6623
+            addr.near @t0, _hstr_6638
             a2 := t0
             a3 = 24
             invoke copy_str
@@ -8747,24 +8761,24 @@ resolve_canonical_icon:
         ret
     end
 
-// @hydro-local parse_app_manifest src const*u8 user/emerald/session/session_core.hydro 1264 1 3 0 8 7
-// @hydro-local parse_app_manifest len u64 user/emerald/session/session_core.hydro 1264 1 4 0 8 7
-// @hydro-local parse_app_manifest out *AppManifest user/emerald/session/session_core.hydro 1264 1 2 0 8 7
-// @hydro-local parse_app_manifest p toml.TomlParser user/emerald/session/session_core.hydro 1283 0 0 0 32 2
-// @hydro-local parse_app_manifest ev toml.TomlEvent user/emerald/session/session_core.hydro 1284 0 0 32 56 2
-// @hydro-local parse_app_manifest in_perms_arr u32 user/emerald/session/session_core.hydro 1285 0 0 88 4 2
-// @hydro-local parse_app_manifest scan u64 user/emerald/session/session_core.hydro 1289 1 0 0 8 6
-// @hydro-local parse_app_manifest c u8 user/emerald/session/session_core.hydro 1291 1 1 0 1 6
-// @hydro-local parse_app_manifest line_start u64 user/emerald/session/session_core.hydro 1300 0 0 96 8 2
-// @hydro-local parse_app_manifest kind i64 user/emerald/session/session_core.hydro 1302 0 0 104 8 2
-// @hydro-local parse_app_manifest mask u32 user/emerald/session/session_core.hydro 1309 0 0 112 4 2
-// @hydro-local parse_app_manifest kp const*u8 user/emerald/session/session_core.hydro 1316 0 0 120 8 2
-// @hydro-local parse_app_manifest kl u64 user/emerald/session/session_core.hydro 1317 0 0 128 8 2
-// @hydro-local parse_app_manifest kp const*u8 user/emerald/session/session_core.hydro 1324 0 0 136 8 2
-// @hydro-local parse_app_manifest kl u64 user/emerald/session/session_core.hydro 1325 0 0 144 8 2
-// @hydro-local parse_app_manifest vp const*u8 user/emerald/session/session_core.hydro 1326 0 0 152 8 2
-// @hydro-local parse_app_manifest vl u64 user/emerald/session/session_core.hydro 1327 0 0 160 8 2
-// @loc user/emerald/session/session_core.hydro:1264
+// @hydro-local parse_app_manifest src const*u8 session_core.hydro 1266 1 3 0 8 7
+// @hydro-local parse_app_manifest len u64 session_core.hydro 1266 1 4 0 8 7
+// @hydro-local parse_app_manifest out *AppManifest session_core.hydro 1266 1 2 0 8 7
+// @hydro-local parse_app_manifest p toml.TomlParser session_core.hydro 1285 0 0 0 32 2
+// @hydro-local parse_app_manifest ev toml.TomlEvent session_core.hydro 1286 0 0 32 56 2
+// @hydro-local parse_app_manifest in_perms_arr u32 session_core.hydro 1287 0 0 88 4 2
+// @hydro-local parse_app_manifest scan u64 session_core.hydro 1291 1 0 0 8 6
+// @hydro-local parse_app_manifest c u8 session_core.hydro 1293 1 1 0 1 6
+// @hydro-local parse_app_manifest line_start u64 session_core.hydro 1302 0 0 96 8 2
+// @hydro-local parse_app_manifest kind i64 session_core.hydro 1304 0 0 104 8 2
+// @hydro-local parse_app_manifest mask u32 session_core.hydro 1311 0 0 112 4 2
+// @hydro-local parse_app_manifest kp const*u8 session_core.hydro 1318 0 0 120 8 2
+// @hydro-local parse_app_manifest kl u64 session_core.hydro 1319 0 0 128 8 2
+// @hydro-local parse_app_manifest kp const*u8 session_core.hydro 1326 0 0 136 8 2
+// @hydro-local parse_app_manifest kl u64 session_core.hydro 1327 0 0 144 8 2
+// @hydro-local parse_app_manifest vp const*u8 session_core.hydro 1328 0 0 152 8 2
+// @hydro-local parse_app_manifest vl u64 session_core.hydro 1329 0 0 160 8 2
+// @loc session_core.hydro:1266
 align 4
 parse_app_manifest:
     do
@@ -8776,31 +8790,31 @@ parse_app_manifest:
             r_s3 := a0
             r_s4 := a1
             r_s2 := a2
-        // @loc user/emerald/session/session_core.hydro:1265
+        // @loc session_core.hydro:1267
             t0 = 0
             mem32[r_s2] = t0
-        // @loc user/emerald/session/session_core.hydro:1266
+        // @loc session_core.hydro:1268
             t0 = 0
             mem32[r_s2 + 4] = t0
-        // @loc user/emerald/session/session_core.hydro:1267
+        // @loc session_core.hydro:1269
             t0 = 0
             mem32[r_s2 + 8] = t0
-        // @loc user/emerald/session/session_core.hydro:1268
+        // @loc session_core.hydro:1270
             t0 = 0
             mem32[r_s2 + 12] = t0
-        // @loc user/emerald/session/session_core.hydro:1269
+        // @loc session_core.hydro:1271
             t0 = 0
             mem32[r_s2 + 16] = t0
-        // @loc user/emerald/session/session_core.hydro:1270
+        // @loc session_core.hydro:1272
             t0 = 0
             mem32[r_s2 + 20] = t0
-        // @loc user/emerald/session/session_core.hydro:1271
+        // @loc session_core.hydro:1273
             t0 = 0
             mem32[r_s2 + 24] = t0
-        // @loc user/emerald/session/session_core.hydro:1272
+        // @loc session_core.hydro:1274
             t0 = 0
             mem32[r_s2 + 28] = t0
-        // @loc user/emerald/session/session_core.hydro:1273
+        // @loc session_core.hydro:1275
             t0 := r_s2
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -8811,7 +8825,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1274
+        // @loc session_core.hydro:1276
             t0 := r_s2
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -8822,7 +8836,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1275
+        // @loc session_core.hydro:1277
             t0 := r_s2
             t0 += 112
             mem64[stack + frame.e0] = t0
@@ -8833,7 +8847,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1276
+        // @loc session_core.hydro:1278
             t0 := r_s2
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -8844,7 +8858,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1277
+        // @loc session_core.hydro:1279
             t0 := r_s2
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -8855,7 +8869,7 @@ parse_app_manifest:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1279
+        // @loc session_core.hydro:1281
             t0 := r_s3
             if t0 == 0 then
                 goto .L228
@@ -8864,38 +8878,38 @@ parse_app_manifest:
                 goto .L227
             end
             .L228:
-        // @loc user/emerald/session/session_core.hydro:1280
+        // @loc session_core.hydro:1282
             t0 = 0
             r0 := t0
             goto .ret
             .L227:
-        // @loc user/emerald/session/session_core.hydro:1283
-        // @loc user/emerald/session/session_core.hydro:1284
-        // @loc user/emerald/session/session_core.hydro:1285
+        // @loc session_core.hydro:1285
+        // @loc session_core.hydro:1286
+        // @loc session_core.hydro:1287
             t0 = 0
             mem64[stack + frame.l5] = t0
-        // @loc user/emerald/session/session_core.hydro:1286
+        // @loc session_core.hydro:1288
             addr_stack @t0, frame.l3
             a0 := t0
             a1 := r_s3
             t0 := r_s4
             a2 := t0
             invoke toml.init
-        // @loc user/emerald/session/session_core.hydro:1288
+        // @loc session_core.hydro:1290
             .L229:
-        // @loc user/emerald/session/session_core.hydro:1289
+        // @loc session_core.hydro:1291
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
             r_s0 := t0
-        // @loc user/emerald/session/session_core.hydro:1290
+        // @loc session_core.hydro:1292
             .L231:
             if r_s0 >=u r_s4 then
                 goto .L232
             end
-        // @loc user/emerald/session/session_core.hydro:1291
+        // @loc session_core.hydro:1293
             t0 = mem8[r_s3 + r_s0]
             r_s1 := t0
-        // @loc user/emerald/session/session_core.hydro:1292
+        // @loc session_core.hydro:1294
             if r_s1 == 32 then
                 goto .L234
             end
@@ -8909,13 +8923,13 @@ parse_app_manifest:
                 goto .L233
             end
             .L234:
-        // @loc user/emerald/session/session_core.hydro:1293
+        // @loc session_core.hydro:1295
             r_s0 += 1
             goto .L235
             .L233:
-        // @loc user/emerald/session/session_core.hydro:1294
+        // @loc session_core.hydro:1296
             if r_s1 == 35 then
-        // @loc user/emerald/session/session_core.hydro:1295
+        // @loc session_core.hydro:1297
             a0 := r_s3
             a1 := r_s4
             a2 := r_s0
@@ -8923,16 +8937,16 @@ parse_app_manifest:
             t0 := r0
             r_s0 := t0
             else
-        // @loc user/emerald/session/session_core.hydro:1297
+        // @loc session_core.hydro:1299
             goto .L232
             end
             .L235:
             goto .L231
             .L232:
-        // @loc user/emerald/session/session_core.hydro:1300
+        // @loc session_core.hydro:1302
             t0 := r_s0
             mem64[stack + frame.l8] = t0
-        // @loc user/emerald/session/session_core.hydro:1302
+        // @loc session_core.hydro:1304
             addr_stack @t0, frame.l3
             a0 := t0
             addr_stack @t0, frame.l4
@@ -8940,7 +8954,7 @@ parse_app_manifest:
             invoke toml.next
             t0 := r0
             mem64[stack + frame.l9] = t0
-        // @loc user/emerald/session/session_core.hydro:1303
+        // @loc session_core.hydro:1305
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.e0]
@@ -8948,7 +8962,7 @@ parse_app_manifest:
             if t0 ~= t1 then
                 goto .L237
             end
-        // @loc user/emerald/session/session_core.hydro:1305
+        // @loc session_core.hydro:1307
             goto .L230
             goto .L236
             .L237:
@@ -8957,13 +8971,13 @@ parse_app_manifest:
             if t0 ~= t1 then
                 goto .L238
             end
-        // @loc user/emerald/session/session_core.hydro:1307
+        // @loc session_core.hydro:1309
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
             if t0 >=u r_s4 then
             goto .L230
             end
-        // @loc user/emerald/session/session_core.hydro:1308
+        // @loc session_core.hydro:1310
             addr_stack @t0, frame.l3
             t0 = mem64[t0 + 16]
             t0 = mem8[r_s3 + t0]
@@ -8978,10 +8992,10 @@ parse_app_manifest:
             if t0 == 0 then
                 goto .L239
             end
-        // @loc user/emerald/session/session_core.hydro:1309
+        // @loc session_core.hydro:1311
             t0 = mem32[r_s2 + 4]
             mem64[stack + frame.l10] = t0
-        // @loc user/emerald/session/session_core.hydro:1310
+        // @loc session_core.hydro:1312
             addr_stack @t0, frame.l3
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -8996,12 +9010,12 @@ parse_app_manifest:
             t0 := r0
             t1 = mem64[stack + frame.e0]
             mem64[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1311
+        // @loc session_core.hydro:1313
             t0 = mem64[stack + frame.l10]
             mem32[r_s2 + 4] = t0
             goto .L240
             .L239:
-        // @loc user/emerald/session/session_core.hydro:1313
+        // @loc session_core.hydro:1315
             addr_stack @t0, frame.l3
             t0 += 16
             mem64[stack + frame.e0] = t0
@@ -9022,24 +9036,24 @@ parse_app_manifest:
             if t0 ~= t1 then
                 goto .L241
             end
-        // @loc user/emerald/session/session_core.hydro:1316
+        // @loc session_core.hydro:1318
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l11] = t0
-        // @loc user/emerald/session/session_core.hydro:1317
+        // @loc session_core.hydro:1319
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l12] = t0
-        // @loc user/emerald/session/session_core.hydro:1318
+        // @loc session_core.hydro:1320
             a0 = mem64[stack + frame.l11]
             a1 = mem64[stack + frame.l12]
-            addr.near @t0, _hstr_6886
+            addr.near @t0, _hstr_6901
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1319
+        // @loc session_core.hydro:1321
             t0 = 1
             mem64[stack + frame.l5] = t0
             end
@@ -9050,7 +9064,7 @@ parse_app_manifest:
             if t0 ~= t1 then
                 goto .L242
             end
-        // @loc user/emerald/session/session_core.hydro:1322
+        // @loc session_core.hydro:1324
             t0 = 0
             mem64[stack + frame.l5] = t0
             goto .L236
@@ -9060,23 +9074,23 @@ parse_app_manifest:
             if t0 ~= t1 then
                 goto .L243
             end
-        // @loc user/emerald/session/session_core.hydro:1324
+        // @loc session_core.hydro:1326
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 16]
             mem64[stack + frame.l13] = t0
-        // @loc user/emerald/session/session_core.hydro:1325
+        // @loc session_core.hydro:1327
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 24]
             mem64[stack + frame.l14] = t0
-        // @loc user/emerald/session/session_core.hydro:1326
+        // @loc session_core.hydro:1328
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 32]
             mem64[stack + frame.l15] = t0
-        // @loc user/emerald/session/session_core.hydro:1327
+        // @loc session_core.hydro:1329
             addr_stack @t0, frame.l4
             t0 = mem64[t0 + 40]
             mem64[stack + frame.l16] = t0
-        // @loc user/emerald/session/session_core.hydro:1329
+        // @loc session_core.hydro:1331
             t0 = mem64[stack + frame.l5]
             if t0 == 0 then
                 goto .L244
@@ -9085,7 +9099,7 @@ parse_app_manifest:
             if t0 ~= 0 then
                 goto .L244
             end
-        // @loc user/emerald/session/session_core.hydro:1330
+        // @loc session_core.hydro:1332
             t0 := r_s2
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -9103,16 +9117,16 @@ parse_app_manifest:
             mem32[t1] = t0
             goto .L245
             .L244:
-        // @loc user/emerald/session/session_core.hydro:1331
+        // @loc session_core.hydro:1333
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_6947
+            addr.near @t0, _hstr_6962
             a2 := t0
             a3 = 4
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1332
+        // @loc session_core.hydro:1334
             t0 := r_s2
             t0 += 32
             mem64[stack + frame.e0] = t0
@@ -9128,16 +9142,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 8] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1333
+        // @loc session_core.hydro:1335
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_6967
+            addr.near @t0, _hstr_6982
             a2 := t0
             a3 = 10
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1334
+        // @loc session_core.hydro:1336
             t0 := r_s2
             t0 += 112
             mem64[stack + frame.e0] = t0
@@ -9153,16 +9167,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 16] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1335
+        // @loc session_core.hydro:1337
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_6987
+            addr.near @t0, _hstr_7002
             a2 := t0
             a3 = 5
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1336
+        // @loc session_core.hydro:1338
             t0 := r_s2
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -9178,16 +9192,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 12] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1337
+        // @loc session_core.hydro:1339
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7007
+            addr.near @t0, _hstr_7022
             a2 := t0
             a3 = 8
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1338
+        // @loc session_core.hydro:1340
             t0 := r_s2
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -9203,16 +9217,16 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 20] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1339
+        // @loc session_core.hydro:1341
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7027
+            addr.near @t0, _hstr_7042
             a2 := t0
             a3 = 4
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1340
+        // @loc session_core.hydro:1342
             t0 := r_s2
             t0 += 184
             mem64[stack + frame.e0] = t0
@@ -9228,53 +9242,53 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 24] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1341
+        // @loc session_core.hydro:1343
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7047
+            addr.near @t0, _hstr_7062
             a2 := t0
             a3 = 7
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1342
+        // @loc session_core.hydro:1344
             a0 = mem64[stack + frame.l15]
             a1 = mem64[stack + frame.l16]
-            addr.near @t0, _hstr_7054
+            addr.near @t0, _hstr_7069
             a2 := t0
             a3 = 3
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1343
+        // @loc session_core.hydro:1345
             t0 = 1
             mem32[r_s2] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1344
+        // @loc session_core.hydro:1346
             a0 = mem64[stack + frame.l15]
             a1 = mem64[stack + frame.l16]
-            addr.near @t0, _hstr_7065
+            addr.near @t0, _hstr_7080
             a2 := t0
             a3 = 6
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1345
+        // @loc session_core.hydro:1347
             t0 = 2
             mem32[r_s2] = t0
             end
             end
             else
-        // @loc user/emerald/session/session_core.hydro:1347
+        // @loc session_core.hydro:1349
             a0 = mem64[stack + frame.l13]
             a1 = mem64[stack + frame.l14]
-            addr.near @t0, _hstr_7078
+            addr.near @t0, _hstr_7093
             a2 := t0
             a3 = 11
             invoke streq
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1348
+        // @loc session_core.hydro:1350
             t0 := r_s2
             t0 += 4
             mem64[stack + frame.e0] = t0
@@ -9303,21 +9317,21 @@ parse_app_manifest:
             .L236:
             goto .L229
             .L230:
-        // @loc user/emerald/session/session_core.hydro:1353
+        // @loc session_core.hydro:1355
             t0 = mem32[r_s2]
             if t0 == 0 then
-        // @loc user/emerald/session/session_core.hydro:1354
+        // @loc session_core.hydro:1356
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1356
+        // @loc session_core.hydro:1358
             t0 = mem32[r_s2 + 12]
             if t0 == 0 then
-        // @loc user/emerald/session/session_core.hydro:1357
+        // @loc session_core.hydro:1359
             t0 = mem32[r_s2]
             if t0 == 1 then
-        // @loc user/emerald/session/session_core.hydro:1358
+        // @loc session_core.hydro:1360
             t0 := r_s2
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -9326,7 +9340,7 @@ parse_app_manifest:
             t0 += t1
             a0 := t0
             a1 = 32
-            addr.near @t0, _hstr_7127
+            addr.near @t0, _hstr_7142
             a2 := t0
             a3 = 8
             invoke copy_str
@@ -9334,7 +9348,7 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 12] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1360
+        // @loc session_core.hydro:1362
             t0 := r_s2
             t0 += 80
             mem64[stack + frame.e0] = t0
@@ -9343,7 +9357,7 @@ parse_app_manifest:
             t0 += t1
             a0 := t0
             a1 = 32
-            addr.near @t0, _hstr_7141
+            addr.near @t0, _hstr_7156
             a2 := t0
             a3 = 8
             invoke copy_str
@@ -9352,10 +9366,10 @@ parse_app_manifest:
             mem32[r_s2 + 12] = t0
             end
             end
-        // @loc user/emerald/session/session_core.hydro:1363
+        // @loc session_core.hydro:1365
             t0 = mem32[r_s2 + 20]
             if t0 == 0 then
-        // @loc user/emerald/session/session_core.hydro:1364
+        // @loc session_core.hydro:1366
             t0 := r_s2
             t0 += 160
             mem64[stack + frame.e0] = t0
@@ -9364,7 +9378,7 @@ parse_app_manifest:
             t0 += t1
             a0 := t0
             a1 = 24
-            addr.near @t0, _hstr_7161
+            addr.near @t0, _hstr_7176
             a2 := t0
             a3 = 11
             invoke copy_str
@@ -9372,10 +9386,10 @@ parse_app_manifest:
             t0:32 := t0:32
             mem32[r_s2 + 20] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:1366
+        // @loc session_core.hydro:1368
             a0 := r_s2
             invoke resolve_canonical_icon
-        // @loc user/emerald/session/session_core.hydro:1367
+        // @loc session_core.hydro:1369
             t0 = 1
             r0 := t0
         .ret:
@@ -9383,9 +9397,9 @@ parse_app_manifest:
         ret
     end
 
-// @hydro-local is_app_bundle_name name const*u8 user/emerald/session/session_core.hydro 1370 1 1 0 8 7
-// @hydro-local is_app_bundle_name len u64 user/emerald/session/session_core.hydro 1370 1 0 0 8 7
-// @loc user/emerald/session/session_core.hydro:1370
+// @hydro-local is_app_bundle_name name const*u8 session_core.hydro 1372 1 1 0 8 7
+// @hydro-local is_app_bundle_name len u64 session_core.hydro 1372 1 0 0 8 7
+// @loc session_core.hydro:1372
 align 4
 is_app_bundle_name:
     do
@@ -9396,27 +9410,27 @@ is_app_bundle_name:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s1 := a0
             r_s0 := a1
-        // @loc user/emerald/session/session_core.hydro:1371
+        // @loc session_core.hydro:1373
             if r_s0 <=u 4 then
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1372
+        // @loc session_core.hydro:1374
             a0 := r_s1
             a1 := r_s0
-            addr.near @t0, _hstr_7190
+            addr.near @t0, _hstr_7205
             a2 := t0
             a3 = 4
             invoke ends_with_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1373
+        // @loc session_core.hydro:1375
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1375
+        // @loc session_core.hydro:1377
             t0 = 0
             r0 := t0
         .ret:
@@ -9424,9 +9438,9 @@ is_app_bundle_name:
         ret
     end
 
-// @hydro-local is_onboarding_app_name name const*u8 user/emerald/session/session_core.hydro 1378 1 0 0 8 7
-// @hydro-local is_onboarding_app_name len u64 user/emerald/session/session_core.hydro 1378 1 1 0 8 7
-// @loc user/emerald/session/session_core.hydro:1378
+// @hydro-local is_onboarding_app_name name const*u8 session_core.hydro 1380 1 0 0 8 7
+// @hydro-local is_onboarding_app_name len u64 session_core.hydro 1380 1 1 0 8 7
+// @loc session_core.hydro:1380
 align 4
 is_onboarding_app_name:
     do
@@ -9437,21 +9451,21 @@ is_onboarding_app_name:
         frame save abi.lr, abi.s0, abi.s1, align 16
             r_s0 := a0
             r_s1 := a1
-        // @loc user/emerald/session/session_core.hydro:1379
+        // @loc session_core.hydro:1381
             a0 := r_s0
             a1 := r_s1
-            addr.near @t0, _hstr_7210
+            addr.near @t0, _hstr_7225
             a2 := t0
             a3 = 14
             invoke streq_ci
             t0 := r0
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1380
+        // @loc session_core.hydro:1382
             t0 = 1
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1382
+        // @loc session_core.hydro:1384
             t0 = 0
             r0 := t0
         .ret:
@@ -9459,13 +9473,13 @@ is_onboarding_app_name:
         ret
     end
 
-// @hydro-local fill_catalog_entry ent *proto.AppCatalogEntry user/emerald/session/session_core.hydro 1385 1 0 0 8 7
-// @hydro-local fill_catalog_entry man const*AppManifest user/emerald/session/session_core.hydro 1385 1 1 0 8 7
-// @hydro-local fill_catalog_entry path_ptr const*u8 user/emerald/session/session_core.hydro 1385 1 3 0 8 7
-// @hydro-local fill_catalog_entry path_len u64 user/emerald/session/session_core.hydro 1385 1 4 0 8 7
-// @hydro-local fill_catalog_entry cfg const*DesktopConfig user/emerald/session/session_core.hydro 1385 0 0 0 8 3
-// @hydro-local fill_catalog_entry rank u32 user/emerald/session/session_core.hydro 1392 1 2 0 4 6
-// @loc user/emerald/session/session_core.hydro:1385
+// @hydro-local fill_catalog_entry ent *proto.AppCatalogEntry session_core.hydro 1387 1 0 0 8 7
+// @hydro-local fill_catalog_entry man const*AppManifest session_core.hydro 1387 1 1 0 8 7
+// @hydro-local fill_catalog_entry path_ptr const*u8 session_core.hydro 1387 1 3 0 8 7
+// @hydro-local fill_catalog_entry path_len u64 session_core.hydro 1387 1 4 0 8 7
+// @hydro-local fill_catalog_entry cfg const*DesktopConfig session_core.hydro 1387 0 0 0 8 3
+// @hydro-local fill_catalog_entry rank u32 session_core.hydro 1394 1 2 0 4 6
+// @loc session_core.hydro:1387
 align 4
 fill_catalog_entry:
     do
@@ -9486,7 +9500,7 @@ fill_catalog_entry:
             r_s1 := a1
             r_s3 := a2
             r_s4 := a3
-        // @loc user/emerald/session/session_core.hydro:1386
+        // @loc session_core.hydro:1388
             t0 := r_s0
             t0 += 8
             mem64[stack + frame.e0] = t0
@@ -9509,7 +9523,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0] = t0
-        // @loc user/emerald/session/session_core.hydro:1387
+        // @loc session_core.hydro:1389
             t0 := r_s0
             t0 += 40
             mem64[stack + frame.e0] = t0
@@ -9532,7 +9546,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 2] = t0
-        // @loc user/emerald/session/session_core.hydro:1388
+        // @loc session_core.hydro:1390
             t0 := r_s0
             t0 += 64
             mem64[stack + frame.e0] = t0
@@ -9548,7 +9562,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 4] = t0
-        // @loc user/emerald/session/session_core.hydro:1389
+        // @loc session_core.hydro:1391
             t0 := r_s0
             t0 += 112
             mem64[stack + frame.e0] = t0
@@ -9571,7 +9585,7 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 6] = t0
-        // @loc user/emerald/session/session_core.hydro:1390
+        // @loc session_core.hydro:1392
             t0 := r_s0
             t0 += 156
             mem64[stack + frame.e0] = t0
@@ -9594,10 +9608,10 @@ fill_catalog_entry:
             t0:32 := t0:32
             t0 = zext16(t0)
             mem16[r_s0 + 152] = t0
-        // @loc user/emerald/session/session_core.hydro:1391
+        // @loc session_core.hydro:1393
             t0 = mem64[stack + frame.l4]
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1392
+        // @loc session_core.hydro:1394
             a0 = mem64[stack + frame.l4]
             a1 := r_s3
             a2 := r_s4
@@ -9605,14 +9619,14 @@ fill_catalog_entry:
             t0 := r0
             t0:32 := t0:32
             r_s2 := t0
-        // @loc user/emerald/session/session_core.hydro:1393
+        // @loc session_core.hydro:1395
             if r_s2 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1394
+        // @loc session_core.hydro:1396
             t0 = 32767
             if r_s2 >u t0 then
             r_s2 = 32767
             end
-        // @loc user/emerald/session/session_core.hydro:1395
+        // @loc session_core.hydro:1397
             t0 := r_s2
             t0 <<= 1
             t0:32 := t0:32
@@ -9625,12 +9639,12 @@ fill_catalog_entry:
             t0 = zext16(t0)
             mem16[r_s0 + 154] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1397
+        // @loc session_core.hydro:1399
             t0 = 0
             mem16[r_s0 + 154] = t0
             end
             else
-        // @loc user/emerald/session/session_core.hydro:1400
+        // @loc session_core.hydro:1402
             t0 = 0
             mem16[r_s0 + 154] = t0
             end
@@ -9639,25 +9653,25 @@ fill_catalog_entry:
         ret
     end
 
-// @hydro-local normalize_app_path in_ptr const*u8 user/emerald/session/session_core.hydro 1412 1 2 0 8 7
-// @hydro-local normalize_app_path in_len u64 user/emerald/session/session_core.hydro 1412 0 0 0 8 3
-// @hydro-local normalize_app_path out_rel *u8 user/emerald/session/session_core.hydro 1412 0 0 8 8 3
-// @hydro-local normalize_app_path rel_cap u64 user/emerald/session/session_core.hydro 1412 0 0 16 8 3
-// @hydro-local normalize_app_path out_base *u8 user/emerald/session/session_core.hydro 1412 0 0 24 8 3
-// @hydro-local normalize_app_path base_cap u64 user/emerald/session/session_core.hydro 1412 0 0 32 8 3
-// @hydro-local normalize_app_path start u64 user/emerald/session/session_core.hydro 1416 1 1 0 8 6
-// @hydro-local normalize_app_path end_p u64 user/emerald/session/session_core.hydro 1420 1 0 0 8 6
-// @hydro-local normalize_app_path rlen u64 user/emerald/session/session_core.hydro 1427 0 0 40 8 2
-// @hydro-local normalize_app_path last_slash u64 user/emerald/session/session_core.hydro 1430 0 0 48 8 2
-// @hydro-local normalize_app_path has_slash bool user/emerald/session/session_core.hydro 1431 0 0 56 1 2
-// @hydro-local normalize_app_path i u64 user/emerald/session/session_core.hydro 1432 1 3 0 8 4
-// @hydro-local normalize_app_path c u8 user/emerald/session/session_core.hydro 1433 1 4 0 1 6
-// @hydro-local normalize_app_path rel_n u32 user/emerald/session/session_core.hydro 1446 0 0 64 4 2
-// @hydro-local normalize_app_path bstart u64 user/emerald/session/session_core.hydro 1447 0 0 72 8 2
-// @hydro-local normalize_app_path p u64 user/emerald/session/session_core.hydro 1458 0 0 80 8 2
-// @hydro-local normalize_app_path blen u64 user/emerald/session/session_core.hydro 1467 0 0 88 8 2
-// @hydro-local normalize_app_path base_n u32 user/emerald/session/session_core.hydro 1471 0 0 96 4 2
-// @loc user/emerald/session/session_core.hydro:1412
+// @hydro-local normalize_app_path in_ptr const*u8 session_core.hydro 1414 1 2 0 8 7
+// @hydro-local normalize_app_path in_len u64 session_core.hydro 1414 0 0 0 8 3
+// @hydro-local normalize_app_path out_rel *u8 session_core.hydro 1414 0 0 8 8 3
+// @hydro-local normalize_app_path rel_cap u64 session_core.hydro 1414 0 0 16 8 3
+// @hydro-local normalize_app_path out_base *u8 session_core.hydro 1414 0 0 24 8 3
+// @hydro-local normalize_app_path base_cap u64 session_core.hydro 1414 0 0 32 8 3
+// @hydro-local normalize_app_path start u64 session_core.hydro 1418 1 1 0 8 6
+// @hydro-local normalize_app_path end_p u64 session_core.hydro 1422 1 0 0 8 6
+// @hydro-local normalize_app_path rlen u64 session_core.hydro 1429 0 0 40 8 2
+// @hydro-local normalize_app_path last_slash u64 session_core.hydro 1432 0 0 48 8 2
+// @hydro-local normalize_app_path has_slash bool session_core.hydro 1433 0 0 56 1 2
+// @hydro-local normalize_app_path i u64 session_core.hydro 1434 1 3 0 8 4
+// @hydro-local normalize_app_path c u8 session_core.hydro 1435 1 4 0 1 6
+// @hydro-local normalize_app_path rel_n u32 session_core.hydro 1448 0 0 64 4 2
+// @hydro-local normalize_app_path bstart u64 session_core.hydro 1449 0 0 72 8 2
+// @hydro-local normalize_app_path p u64 session_core.hydro 1460 0 0 80 8 2
+// @hydro-local normalize_app_path blen u64 session_core.hydro 1469 0 0 88 8 2
+// @hydro-local normalize_app_path base_n u32 session_core.hydro 1473 0 0 96 4 2
+// @loc session_core.hydro:1414
 align 4
 normalize_app_path:
     do
@@ -9683,7 +9697,7 @@ normalize_app_path:
             mem64[stack + frame.l1] = a1
             mem64[stack + frame.l2] = a2
             mem64[stack + frame.l3] = a3
-        // @loc user/emerald/session/session_core.hydro:1413
+        // @loc session_core.hydro:1415
             t0 := r_s2
             if t0 == 0 then
                 goto .L247
@@ -9701,14 +9715,14 @@ normalize_app_path:
                 goto .L246
             end
             .L247:
-        // @loc user/emerald/session/session_core.hydro:1414
+        // @loc session_core.hydro:1416
             t0 = 0
             r0 := t0
             goto .ret
             .L246:
-        // @loc user/emerald/session/session_core.hydro:1416
+        // @loc session_core.hydro:1418
             r_s1 = 0
-        // @loc user/emerald/session/session_core.hydro:1417
+        // @loc session_core.hydro:1419
             .L248:
             t0 = mem64[stack + frame.l1]
             if r_s1 >=u t0 then
@@ -9718,13 +9732,13 @@ normalize_app_path:
             if t0 ~= 47 then
                 goto .L249
             end
-        // @loc user/emerald/session/session_core.hydro:1418
+        // @loc session_core.hydro:1420
             r_s1 += 1
             goto .L248
             .L249:
-        // @loc user/emerald/session/session_core.hydro:1420
+        // @loc session_core.hydro:1422
             r_s0 = mem64[stack + frame.l1]
-        // @loc user/emerald/session/session_core.hydro:1421
+        // @loc session_core.hydro:1423
             .L250:
             if r_s0 <=u r_s1 then
                 goto .L251
@@ -9742,28 +9756,28 @@ normalize_app_path:
                 goto .L251
             end
             .L252:
-        // @loc user/emerald/session/session_core.hydro:1422
+        // @loc session_core.hydro:1424
             r_s0 -= 1
             goto .L250
             .L251:
-        // @loc user/emerald/session/session_core.hydro:1424
+        // @loc session_core.hydro:1426
             if r_s0 <=u r_s1 then
-        // @loc user/emerald/session/session_core.hydro:1425
+        // @loc session_core.hydro:1427
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1427
+        // @loc session_core.hydro:1429
             t0 := r_s0
             t0 -= r_s1
             mem64[stack + frame.l8] = t0
-        // @loc user/emerald/session/session_core.hydro:1430
+        // @loc session_core.hydro:1432
             t0 := r_s1
             mem64[stack + frame.l9] = t0
-        // @loc user/emerald/session/session_core.hydro:1431
+        // @loc session_core.hydro:1433
             t0 = 0
             mem64[stack + frame.l10] = t0
-        // @loc user/emerald/session/session_core.hydro:1432
+        // @loc session_core.hydro:1434
             t0 := r_s1
             r_s3 := t0
             t0 := r_s0
@@ -9773,10 +9787,10 @@ normalize_app_path:
             if r_s3 >=u t1 then
                 goto .L255
             end
-        // @loc user/emerald/session/session_core.hydro:1433
+        // @loc session_core.hydro:1435
             t0 = mem8[r_s2 + r_s3]
             r_s4 := t0
-        // @loc user/emerald/session/session_core.hydro:1434
+        // @loc session_core.hydro:1436
             if r_s4 == 92 then
                 goto .L257
             end
@@ -9784,12 +9798,12 @@ normalize_app_path:
                 goto .L256
             end
             .L257:
-        // @loc user/emerald/session/session_core.hydro:1435
+        // @loc session_core.hydro:1437
             t0 = 0
             r0 := t0
             goto .ret
             .L256:
-        // @loc user/emerald/session/session_core.hydro:1437
+        // @loc session_core.hydro:1439
             if r_s4 ~= 46 then
                 goto .L258
             end
@@ -9804,18 +9818,18 @@ normalize_app_path:
             if t0 ~= 46 then
                 goto .L258
             end
-        // @loc user/emerald/session/session_core.hydro:1438
+        // @loc session_core.hydro:1440
             t0 = 0
             r0 := t0
             goto .ret
             .L258:
-        // @loc user/emerald/session/session_core.hydro:1440
+        // @loc session_core.hydro:1442
             if r_s4 == 47 then
-        // @loc user/emerald/session/session_core.hydro:1441
+        // @loc session_core.hydro:1443
             t0 := r_s3
             t0 += 1
             mem64[stack + frame.l9] = t0
-        // @loc user/emerald/session/session_core.hydro:1442
+        // @loc session_core.hydro:1444
             t0 = 1
             mem64[stack + frame.l10] = t0
             end
@@ -9823,25 +9837,25 @@ normalize_app_path:
             r_s3 += 1
             goto .L253
             .L255:
-        // @loc user/emerald/session/session_core.hydro:1446
+        // @loc session_core.hydro:1448
             t0 = 0
             mem64[stack + frame.l13] = t0
-        // @loc user/emerald/session/session_core.hydro:1447
+        // @loc session_core.hydro:1449
             t0 := r_s1
             mem64[stack + frame.l14] = t0
-        // @loc user/emerald/session/session_core.hydro:1448
+        // @loc session_core.hydro:1450
             t0 = mem64[stack + frame.l10]
             if t0 ~= 0 then
-        // @loc user/emerald/session/session_core.hydro:1449
+        // @loc session_core.hydro:1451
             t0 = mem64[stack + frame.l8]
             t1 = mem64[stack + frame.l3]
             if t0 >=u t1 then
-        // @loc user/emerald/session/session_core.hydro:1450
+        // @loc session_core.hydro:1452
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1452
+        // @loc session_core.hydro:1454
             a0 = mem64[stack + frame.l2]
             a1 = mem64[stack + frame.l3]
             t0 := r_s2
@@ -9855,28 +9869,28 @@ normalize_app_path:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
-        // @loc user/emerald/session/session_core.hydro:1453
+        // @loc session_core.hydro:1455
             t0 = mem64[stack + frame.l9]
             mem64[stack + frame.l14] = t0
             else
-        // @loc user/emerald/session/session_core.hydro:1455
+        // @loc session_core.hydro:1457
             t0 = 13
             t1 = mem64[stack + frame.l8]
             t0 += t1
             t1 = mem64[stack + frame.l3]
             if t0 >=u t1 then
-        // @loc user/emerald/session/session_core.hydro:1456
+        // @loc session_core.hydro:1458
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1458
+        // @loc session_core.hydro:1460
             a0 = mem64[stack + frame.l2]
             t0 = mem64[stack + frame.l3]
             t0 -= 1
             a1 := t0
             a2 = 0
-            addr.near @t0, _hstr_7590
+            addr.near @t0, _hstr_7605
             a3 := t0
             t0 = 13
             if_abi win64_x64
@@ -9889,7 +9903,7 @@ normalize_app_path:
             invoke append_str
             t0 := r0
             mem64[stack + frame.l15] = t0
-        // @loc user/emerald/session/session_core.hydro:1459
+        // @loc session_core.hydro:1461
             a0 = mem64[stack + frame.l2]
             t0 = mem64[stack + frame.l3]
             t0 -= 1
@@ -9912,7 +9926,7 @@ normalize_app_path:
             invoke append_str
             t0 := r0
             mem64[stack + frame.l15] = t0
-        // @loc user/emerald/session/session_core.hydro:1460
+        // @loc session_core.hydro:1462
             t0 = mem64[stack + frame.l2]
             mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l15]
@@ -9922,34 +9936,34 @@ normalize_app_path:
             t0 = 0
             t1 = mem64[stack + frame.e0]
             mem8[t1] = t0
-        // @loc user/emerald/session/session_core.hydro:1461
+        // @loc session_core.hydro:1463
             t0 = mem64[stack + frame.l15]
             t0:32 := t0:32
             mem64[stack + frame.l13] = t0
             end
-        // @loc user/emerald/session/session_core.hydro:1464
+        // @loc session_core.hydro:1466
             t0 = mem64[stack + frame.l14]
             if t0 >=u r_s0 then
-        // @loc user/emerald/session/session_core.hydro:1465
+        // @loc session_core.hydro:1467
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1467
+        // @loc session_core.hydro:1469
             t0 := r_s0
             t1 = mem64[stack + frame.l14]
             t0 -= t1
             mem64[stack + frame.l16] = t0
-        // @loc user/emerald/session/session_core.hydro:1468
+        // @loc session_core.hydro:1470
             t0 = mem64[stack + frame.l16]
             t1 = mem64[stack + frame.l5]
             if t0 >=u t1 then
-        // @loc user/emerald/session/session_core.hydro:1469
+        // @loc session_core.hydro:1471
             t0 = 0
             r0 := t0
             goto .ret
             end
-        // @loc user/emerald/session/session_core.hydro:1471
+        // @loc session_core.hydro:1473
             a0 = mem64[stack + frame.l4]
             a1 = mem64[stack + frame.l5]
             t0 := r_s2
@@ -9963,7 +9977,7 @@ normalize_app_path:
             t0 := r0
             t0:32 := t0:32
             mem64[stack + frame.l17] = t0
-        // @loc user/emerald/session/session_core.hydro:1472
+        // @loc session_core.hydro:1474
             t0 = mem64[stack + frame.l13]
             if t0 == 0 then
                 goto .L260
@@ -9973,12 +9987,12 @@ normalize_app_path:
                 goto .L259
             end
             .L260:
-        // @loc user/emerald/session/session_core.hydro:1473
+        // @loc session_core.hydro:1475
             t0 = 0
             r0 := t0
             goto .ret
             .L259:
-        // @loc user/emerald/session/session_core.hydro:1475
+        // @loc session_core.hydro:1477
             t0 = mem64[stack + frame.l17]
             t0 <<= 32
             mem64[stack + frame.e0] = t0
@@ -9995,476 +10009,478 @@ normalize_app_path:
 end
 
 region rodata
-_hstr_470:
+_hstr_475:
     byte "true", 0
-_hstr_479:
+_hstr_484:
     byte "false", 0
-_hstr_565:
+_hstr_570:
     byte "permissions", 0
-_hstr_617:
+_hstr_622:
     byte "console_stream", 0
-_hstr_627:
+_hstr_632:
     byte "storage_folder", 0
-_hstr_637:
+_hstr_642:
     byte "shell_control", 0
-_hstr_647:
+_hstr_652:
     byte "system_settings", 0
-_hstr_657:
+_hstr_662:
     byte "system_telemetry", 0
-_hstr_667:
+_hstr_672:
     byte "network_client", 0
-_hstr_677:
+_hstr_682:
     byte "network_lan", 0
-_hstr_934:
+_hstr_692:
+    byte "audio_stream", 0
+_hstr_949:
     byte "default:auto", 0
-_hstr_1048:
+_hstr_1063:
     byte "dock_pins", 0
-_hstr_1654:
+_hstr_1669:
     byte "Applications/Terminal.app", 0
-_hstr_1667:
+_hstr_1682:
     byte "Applications/Files.app", 0
-_hstr_1680:
+_hstr_1695:
     byte "Applications/Settings.app", 0
-_hstr_1693:
+_hstr_1708:
     byte "Applications/Code.app", 0
-_hstr_1706:
+_hstr_1721:
     byte "Applications/Showcase.app", 0
-_hstr_1818:
+_hstr_1833:
     byte "solid:#", 0
-_hstr_2218:
+_hstr_2233:
     byte "default:day", 0
-_hstr_2238:
+_hstr_2253:
     byte "default:night", 0
-_hstr_2258:
+_hstr_2273:
     byte "default:solid", 0
-_hstr_2272:
+_hstr_2287:
     byte "default:auto", 0
-_hstr_2307:
+_hstr_2322:
     byte "default:auto", 0
-_hstr_2320:
+_hstr_2335:
     byte "default:day", 0
-_hstr_2333:
+_hstr_2348:
     byte "default:night", 0
-_hstr_2346:
+_hstr_2361:
     byte "default:solid", 0
-_hstr_2598:
+_hstr_2613:
     byte "default", 0
-_hstr_2611:
+_hstr_2626:
     byte "System/Fonts/default.glyf", 0
-_hstr_2730:
+_hstr_2745:
     byte "blue", 0
-_hstr_2743:
+_hstr_2758:
     byte "purple", 0
-_hstr_2756:
+_hstr_2771:
     byte "pink", 0
-_hstr_2769:
+_hstr_2784:
     byte "red", 0
-_hstr_2782:
+_hstr_2797:
     byte "orange", 0
-_hstr_2795:
+_hstr_2810:
     byte "yellow", 0
-_hstr_2808:
+_hstr_2823:
     byte "green", 0
-_hstr_2821:
+_hstr_2836:
     byte "graphite", 0
-_hstr_2991:
+_hstr_3006:
     byte "remote", 0
-_hstr_3034:
+_hstr_3049:
     byte "theme", 0
-_hstr_3041:
+_hstr_3056:
     byte "dark", 0
-_hstr_3055:
+_hstr_3070:
     byte "light", 0
-_hstr_3071:
+_hstr_3086:
     byte "accent", 0
-_hstr_3096:
+_hstr_3111:
     byte "system_font", 0
-_hstr_3154:
+_hstr_3169:
     byte "system_font_role", 0
-_hstr_3161:
+_hstr_3176:
     byte "sans", 0
-_hstr_3172:
+_hstr_3187:
     byte "mono", 0
-_hstr_3183:
+_hstr_3198:
     byte "auto", 0
-_hstr_3197:
+_hstr_3212:
     byte "keymap", 0
-_hstr_3204:
+_hstr_3219:
     byte "us", 0
-_hstr_3218:
+_hstr_3233:
     byte "uk", 0
-_hstr_3232:
+_hstr_3247:
     byte "de", 0
-_hstr_3246:
+_hstr_3261:
     byte "fr", 0
-_hstr_3260:
+_hstr_3275:
     byte "es", 0
-_hstr_3274:
+_hstr_3289:
     byte "dvorak", 0
-_hstr_3280:
-    byte "dv", 0
 _hstr_3295:
+    byte "dv", 0
+_hstr_3310:
     byte "colemak", 0
-_hstr_3301:
+_hstr_3316:
     byte "cm", 0
-_hstr_3323:
+_hstr_3338:
     byte "wallpaper", 0
-_hstr_3351:
+_hstr_3366:
     byte "wallpaper_fit", 0
-_hstr_3358:
+_hstr_3373:
     byte "centered", 0
-_hstr_3372:
+_hstr_3387:
     byte "spanned", 0
-_hstr_3386:
+_hstr_3401:
     byte "zoom", 0
-_hstr_3403:
+_hstr_3418:
     byte "window_buttons_side", 0
-_hstr_3410:
+_hstr_3425:
     byte "right", 0
-_hstr_3421:
+_hstr_3436:
     byte "left", 0
-_hstr_3434:
+_hstr_3449:
     byte "window_buttons_order", 0
-_hstr_3441:
+_hstr_3456:
     byte "close,minimize,maximize", 0
-_hstr_3455:
+_hstr_3470:
     byte "minimize,maximize,close", 0
-_hstr_3469:
+_hstr_3484:
     byte "close,maximize,minimize", 0
-_hstr_3483:
+_hstr_3498:
     byte "maximize,minimize,close", 0
-_hstr_3497:
+_hstr_3512:
     byte "minimize,close,maximize", 0
-_hstr_3511:
+_hstr_3526:
     byte "maximize,close,minimize", 0
-_hstr_3568:
+_hstr_3583:
     byte "dock_intellihide", 0
-_hstr_3579:
+_hstr_3594:
     byte "onboarding_complete", 0
-_hstr_3590:
+_hstr_3605:
     byte "clock_24h", 0
-_hstr_3601:
+_hstr_3616:
     byte "dnd_enabled", 0
-_hstr_3612:
+_hstr_3627:
     byte "natural_scroll", 0
-_hstr_3623:
+_hstr_3638:
     byte "reduce_motion", 0
-_hstr_3634:
+_hstr_3649:
     byte "dim_wallpaper", 0
-_hstr_3647:
+_hstr_3662:
     byte "night_light", 0
-_hstr_3668:
+_hstr_3683:
     byte "remote_enabled", 0
-_hstr_3677:
+_hstr_3692:
     byte "enabled", 0
-_hstr_3715:
+_hstr_3730:
     byte "theme", 0
-_hstr_3740:
+_hstr_3755:
     byte "accent", 0
-_hstr_3768:
+_hstr_3783:
     byte "scale", 0
-_hstr_3819:
+_hstr_3834:
     byte "scale_q16", 0
-_hstr_3848:
+_hstr_3863:
     byte "night_light", 0
-_hstr_3873:
+_hstr_3888:
     byte "hot_corners", 0
-_hstr_3967:
+_hstr_3982:
     byte "dock_intellihide", 0
-_hstr_3989:
+_hstr_4004:
     byte "onboarding_complete", 0
-_hstr_4011:
+_hstr_4026:
     byte "clock_24h", 0
-_hstr_4033:
+_hstr_4048:
     byte "dnd_enabled", 0
-_hstr_4055:
+_hstr_4070:
     byte "dock_icon_size", 0
-_hstr_4088:
+_hstr_4103:
     byte "text_scale", 0
-_hstr_4121:
+_hstr_4136:
     byte "natural_scroll", 0
-_hstr_4143:
+_hstr_4158:
     byte "reduce_motion", 0
-_hstr_4165:
+_hstr_4180:
     byte "system_font_role", 0
-_hstr_4195:
+_hstr_4210:
     byte "remote_enabled", 0
-_hstr_4204:
+_hstr_4219:
     byte "enabled", 0
-_hstr_4228:
+_hstr_4243:
     byte "remote_port", 0
-_hstr_4237:
+_hstr_4252:
     byte "port", 0
-_hstr_4264:
+_hstr_4279:
     byte "wallpaper_fit", 0
-_hstr_4289:
+_hstr_4304:
     byte "dim_wallpaper", 0
-_hstr_5044:
+_hstr_5059:
     byte "# /Settings/desktop.toml", 10, "theme = ", 34, 0
-_hstr_5061:
+_hstr_5076:
     byte "dark", 0
-_hstr_5071:
+_hstr_5086:
     byte "light", 0
-_hstr_5081:
+_hstr_5096:
     byte 34, 10, "accent = ", 34, 0
-_hstr_5095:
+_hstr_5110:
     byte "purple", 0
-_hstr_5108:
+_hstr_5123:
     byte "pink", 0
-_hstr_5121:
+_hstr_5136:
     byte "red", 0
-_hstr_5134:
+_hstr_5149:
     byte "orange", 0
-_hstr_5147:
+_hstr_5162:
     byte "yellow", 0
-_hstr_5160:
+_hstr_5175:
     byte "green", 0
-_hstr_5173:
+_hstr_5188:
     byte "graphite", 0
-_hstr_5184:
+_hstr_5199:
     byte "blue", 0
-_hstr_5194:
+_hstr_5209:
     byte 34, 10, "scale = ", 0
-_hstr_5208:
+_hstr_5223:
     byte "100", 10, 0
-_hstr_5222:
+_hstr_5237:
     byte "125", 10, 0
-_hstr_5236:
+_hstr_5251:
     byte "150", 10, 0
-_hstr_5250:
+_hstr_5265:
     byte "200", 10, 0
-_hstr_5260:
+_hstr_5275:
     byte "300", 10, 0
-_hstr_5273:
+_hstr_5288:
     byte "night_light = ", 0
-_hstr_5291:
+_hstr_5306:
     byte 10, "dock_intellihide = ", 0
-_hstr_5309:
+_hstr_5324:
     byte 10, "onboarding_complete = ", 0
-_hstr_5327:
+_hstr_5342:
     byte 10, "clock_24h = ", 0
-_hstr_5345:
+_hstr_5360:
     byte 10, "dnd_enabled = ", 0
-_hstr_5363:
+_hstr_5378:
     byte 10, "hot_corners = ", 0
-_hstr_5381:
+_hstr_5396:
     byte 10, "dock_icon_size = ", 0
-_hstr_5399:
+_hstr_5414:
     byte 10, "text_scale = ", 0
-_hstr_5417:
+_hstr_5432:
     byte 10, "natural_scroll = ", 0
-_hstr_5435:
+_hstr_5450:
     byte 10, "reduce_motion = ", 0
-_hstr_5453:
+_hstr_5468:
     byte 10, "keymap = ", 34, 0
-_hstr_5470:
+_hstr_5485:
     byte "uk", 0
-_hstr_5487:
+_hstr_5502:
     byte "de", 0
-_hstr_5504:
+_hstr_5519:
     byte "fr", 0
-_hstr_5521:
+_hstr_5536:
     byte "es", 0
-_hstr_5538:
+_hstr_5553:
     byte "dvorak", 0
-_hstr_5555:
+_hstr_5570:
     byte "colemak", 0
-_hstr_5565:
-    byte "us", 0
 _hstr_5580:
+    byte "us", 0
+_hstr_5595:
     byte 34, 10, 0
-_hstr_5599:
+_hstr_5614:
     byte "system_font = ", 34, 0
-_hstr_5624:
+_hstr_5639:
     byte 34, 10, 0
-_hstr_5638:
+_hstr_5653:
     byte "system_font_role = ", 34, "sans", 34, 10, 0
-_hstr_5652:
+_hstr_5667:
     byte "system_font_role = ", 34, "mono", 34, 10, 0
-_hstr_5664:
+_hstr_5679:
     byte "wallpaper = ", 34, 0
-_hstr_5700:
+_hstr_5715:
     byte "default:auto", 0
-_hstr_5710:
+_hstr_5725:
     byte 34, 10, "wallpaper_fit = ", 34, 0
-_hstr_5727:
+_hstr_5742:
     byte "centered", 0
-_hstr_5744:
+_hstr_5759:
     byte "spanned", 0
-_hstr_5754:
+_hstr_5769:
     byte "zoom", 0
-_hstr_5765:
+_hstr_5780:
     byte 34, 10, "dim_wallpaper = ", 0
-_hstr_5785:
+_hstr_5800:
     byte 10, "window_buttons_side = ", 34, 0
-_hstr_5801:
+_hstr_5816:
     byte "right", 0
-_hstr_5811:
+_hstr_5826:
     byte "left", 0
-_hstr_5821:
+_hstr_5836:
     byte 34, 10, "window_buttons_order = ", 34, 0
-_hstr_5838:
+_hstr_5853:
     byte "minimize,maximize,close", 0
-_hstr_5855:
+_hstr_5870:
     byte "close,maximize,minimize", 0
-_hstr_5872:
+_hstr_5887:
     byte "maximize,minimize,close", 0
-_hstr_5889:
+_hstr_5904:
     byte "minimize,close,maximize", 0
-_hstr_5906:
+_hstr_5921:
     byte "maximize,close,minimize", 0
-_hstr_5916:
+_hstr_5931:
     byte "close,minimize,maximize", 0
-_hstr_5930:
+_hstr_5945:
     byte 34, 10, 0
-_hstr_5944:
+_hstr_5959:
     byte "dock_pins = [", 0
-_hstr_6015:
+_hstr_6030:
     byte ", ", 0
-_hstr_6028:
+_hstr_6043:
     byte 34, 0
-_hstr_6050:
+_hstr_6065:
     byte 34, 0
-_hstr_6061:
+_hstr_6076:
     byte "]", 10, 0
-_hstr_6071:
+_hstr_6086:
     byte 10, "[remote]", 10, "remote_enabled = ", 0
-_hstr_6089:
+_hstr_6104:
     byte 10, "remote_port = ", 0
-_hstr_6107:
+_hstr_6122:
     byte 10, 0
-_hstr_6164:
+_hstr_6179:
     byte ".vex", 0
-_hstr_6203:
+_hstr_6218:
     byte "ruby.terminal", 0
-_hstr_6209:
+_hstr_6224:
     byte "Terminal", 0
-_hstr_6223:
+_hstr_6238:
     byte "utilities-terminal", 0
-_hstr_6230:
+_hstr_6245:
     byte "ruby.files", 0
-_hstr_6236:
+_hstr_6251:
     byte "Files", 0
-_hstr_6250:
+_hstr_6265:
     byte "system-file-manager", 0
-_hstr_6257:
+_hstr_6272:
     byte "ruby.settings", 0
-_hstr_6263:
+_hstr_6278:
     byte "Settings", 0
-_hstr_6270:
+_hstr_6285:
     byte "System Settings", 0
-_hstr_6284:
+_hstr_6299:
     byte "preferences-system", 0
-_hstr_6291:
+_hstr_6306:
     byte "ruby.code", 0
-_hstr_6297:
+_hstr_6312:
     byte "Code", 0
-_hstr_6311:
+_hstr_6326:
     byte "accessories-text-editor", 0
-_hstr_6318:
+_hstr_6333:
     byte "ruby.showcase", 0
-_hstr_6324:
+_hstr_6339:
     byte "Showcase", 0
-_hstr_6338:
+_hstr_6353:
     byte "applications-development", 0
-_hstr_6345:
+_hstr_6360:
     byte "ruby.calculator", 0
-_hstr_6351:
+_hstr_6366:
     byte "Calculator", 0
-_hstr_6365:
+_hstr_6380:
     byte "accessories-calculator", 0
-_hstr_6372:
+_hstr_6387:
     byte "ruby.monitor", 0
-_hstr_6378:
+_hstr_6393:
     byte "System Monitor", 0
-_hstr_6385:
+_hstr_6400:
     byte "Monitor", 0
-_hstr_6399:
+_hstr_6414:
     byte "utilities-system-monitor", 0
-_hstr_6406:
+_hstr_6421:
     byte "ruby.viewer", 0
-_hstr_6412:
+_hstr_6427:
     byte "ruby.photos", 0
-_hstr_6419:
+_hstr_6434:
     byte "Photos", 0
-_hstr_6426:
+_hstr_6441:
     byte "Image Viewer", 0
-_hstr_6440:
+_hstr_6455:
     byte "multimedia-photo-viewer", 0
-_hstr_6447:
+_hstr_6462:
     byte "ruby.onboarding", 0
-_hstr_6453:
+_hstr_6468:
     byte "Onboarding", 0
-_hstr_6460:
+_hstr_6475:
     byte "Welcome", 0
-_hstr_6474:
+_hstr_6489:
     byte "preferences-desktop", 0
-_hstr_6481:
+_hstr_6496:
     byte "ruby.calendar", 0
-_hstr_6487:
+_hstr_6502:
     byte "Calendar", 0
-_hstr_6501:
+_hstr_6516:
     byte "office-calendar", 0
-_hstr_6508:
+_hstr_6523:
     byte "ruby.browser", 0
-_hstr_6514:
+_hstr_6529:
     byte "Web", 0
-_hstr_6528:
+_hstr_6543:
     byte "web-browser", 0
-_hstr_6535:
+_hstr_6550:
     byte "ruby.mail", 0
-_hstr_6541:
+_hstr_6556:
     byte "Mail", 0
-_hstr_6555:
+_hstr_6570:
     byte "internet-mail", 0
-_hstr_6569:
+_hstr_6584:
     byte "Development", 0
-_hstr_6582:
+_hstr_6597:
     byte "applications-development", 0
-_hstr_6596:
+_hstr_6611:
     byte "System", 0
-_hstr_6609:
+_hstr_6624:
     byte "applications-system", 0
-_hstr_6623:
+_hstr_6638:
     byte "application-default-icon", 0
-_hstr_6886:
+_hstr_6901:
     byte "permissions", 0
-_hstr_6947:
+_hstr_6962:
     byte "name", 0
-_hstr_6967:
+_hstr_6982:
     byte "identifier", 0
-_hstr_6987:
+_hstr_7002:
     byte "entry", 0
-_hstr_7007:
+_hstr_7022:
     byte "category", 0
-_hstr_7027:
+_hstr_7042:
     byte "icon", 0
-_hstr_7047:
+_hstr_7062:
     byte "runtime", 0
-_hstr_7054:
+_hstr_7069:
     byte "exe", 0
-_hstr_7065:
+_hstr_7080:
     byte "kahlua", 0
-_hstr_7078:
+_hstr_7093:
     byte "permissions", 0
-_hstr_7127:
+_hstr_7142:
     byte "main.exe", 0
-_hstr_7141:
+_hstr_7156:
     byte "main.lua", 0
-_hstr_7161:
+_hstr_7176:
     byte "Accessories", 0
-_hstr_7190:
+_hstr_7205:
     byte ".app", 0
-_hstr_7210:
+_hstr_7225:
     byte "Onboarding.app", 0
-_hstr_7590:
+_hstr_7605:
     byte "Applications/", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=a947b1f04a42a215dcd65a093832166e4e73f7254a1c6d88a5f4c55e09aba440 target=portable
-// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=e6ca2c01e7d87055cadbc7be44b1a6f822f17269087c96cc3b56c02cdfd17875
+// @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
+// @hydro-input kind=hydro path=session_core.hydro ver=0.0.0 blake3=5402344ed086afb38b852000adbbd8c0004b7c99f6b85695c4da78c8c6df9f78
 // @hydro-input kind=asm path=std/toml.asm ver=1.0.0 blake3=e828e2f8c281b49a724d2142835014482a887075c562d20a4d7d0acf2a8f3af7
-// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=86792ab3ff981538e98adb526143f236e549975314e5813e489979146ea4d13d
-// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=88e5d5078bf52fed8b46c583985ea821d07b67608d165fe8b3f6a44c9e9bd539
+// @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
+// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=8c1c1cbb85c101ab73bfa0b87293391f40f955ebdae12cf69acdd7c8d3857be6
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-provenance-end

@@ -450,6 +450,14 @@ contract mint_http_client
     stack_net 0
 end
 
+contract mint_audio_client
+    inputs    abi.arg0
+    outputs   abi.ret0
+    clobbers  abi.volatile_gp, flags
+    stack_max 512
+    stack_net 0
+end
+
 contract query_overseer_user_info
     inputs    none
     outputs   none
@@ -4731,7 +4739,7 @@ region text, exec, align=16
             let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
             let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
 
-            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, broker_ch: u64, broker_slot: u64, storage_ch: u64, vol_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, net_ch: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, abi.s5, locals(rel_len: u64, base_len: u64, b_total: u64, own_exec: u64, gcnt: u64, opt_ch: u64, opt_slot: u64, broker_ch: u64, broker_slot: u64, storage_ch: u64, vol_ch: u64, bundle_ch: u64, bundle_dir_id: u64, bundle_dir_flags: u64, tmp_vmo: u64, arg_ptr: u64, arg_len: u64, launch_arg_vmo: u64, net_ch: u64, audio_ch: u64, binfo: u8[sproto.ObjectInfo.SIZE]), align 16
                 bundle_vmo = 0
                 bundle_va = 0
                 bundle_mlen = 0
@@ -4753,6 +4761,7 @@ region text, exec, align=16
                 mem64[stack + frame.tmp_vmo] = t0
                 mem64[stack + frame.launch_arg_vmo] = t0
                 mem64[stack + frame.net_ch] = t0
+                mem64[stack + frame.audio_ch] = t0
 
                 // 1. Validate & normalize path -> rel_path_buf ("Applications/Showcase.app") + base_name_buf ("Showcase.app")
                 addr @a2, rel_path_buf
@@ -5469,6 +5478,35 @@ region text, exec, align=16
                     end
                 end
 
+                // Optional Slot 13 (HANDLE_AUDIO): attenuated per-app audio.exe ChannelEnd (GRANT_MOVE)
+                addr @t0, manifest_buf
+                t1:32 = mem32[t0 + core.AppManifest.permissions]
+                t1 &= core.PERM_AUDIO_STREAM
+                if t1 ~= 0 then
+                    addr @t0, sst
+                    t0:32 = mem32[t0 + SessionState.has_audio_ctl]
+                    if t0:32 ~= 0 then
+                        a0 = paud.CLIENT_FLAG_STREAM
+                        invoke mint_audio_client
+                        if r0 ~= 0 then
+                            mem64[stack + frame.audio_ch] = r0
+                            a0 = mem64[stack + frame.gcnt]
+                            movi @t0, st.HandleGrant.SIZE
+                            a0 *= t0
+                            addr @t0, grants_buf
+                            a0 += t0
+                            a1 = mem64[stack + frame.audio_ch]
+                            a2 = 13
+                            movi @a3, typ.RIGHT_ALL
+                            a4 = st.GRANT_MOVE
+                            invoke fill_grant
+                            t0 = mem64[stack + frame.gcnt]
+                            t0 += 1
+                            mem64[stack + frame.gcnt] = t0
+                        end
+                    end
+                end
+
                 // Pass diagnostic bundle name into ProcObj.name for Monitor telemetry
                 addr @t0, manifest_buf
                 t1:32 = mem32[t0 + core.AppManifest.name_len]
@@ -5500,6 +5538,7 @@ region text, exec, align=16
                 mem64[stack + frame.vol_ch] = t0
                 mem64[stack + frame.launch_arg_vmo] = t0
                 mem64[stack + frame.net_ch] = t0
+                mem64[stack + frame.audio_ch] = t0
 
                 a1 := r0
                 a0 := jh
@@ -5516,6 +5555,8 @@ region text, exec, align=16
             .fail:
                 addr @a0, str_launch_fail
                 invoke log_cstr
+                a0 = mem64[stack + frame.audio_ch]
+                invoke close_if_nonzero
                 a0 = mem64[stack + frame.net_ch]
                 invoke close_if_nonzero
                 a0 = mem64[stack + frame.launch_arg_vmo]
@@ -5796,6 +5837,142 @@ region text, exec, align=16
                     goto .fail_close
                 end
                 r0 = mem64[stack + frame.rxh]
+                goto .done
+
+            .fail_close:
+                a0 = mem64[stack + frame.rxh]
+                invoke close_if_nonzero
+                r0 = 0
+            .done:
+            end
+            ret
+        end
+
+    // mint_audio_client(flags) -> ret0 = attenuated per-app ChannelEnd handle (0 on timeout/error)
+    // Sends synchronous AUD_OP_OPEN_CLIENT RPC over HANDLE_AUDIO_CTL (Slot 12) with a 2000 ms timeout.
+    align 4
+    mint_audio_client:
+        do
+            let flg @ abi.s0, pt @ abi.s1, seq @ abi.s2, ddl @ abi.s3
+            let a0 @ abi.arg0, a1 @ abi.arg1, a2 @ abi.arg2, a3 @ abi.arg3, a4 @ abi.arg4, a5 @ abi.arg5
+            let r0 @ abi.ret0, r1 @ abi.ret1, t0 @ abi.t0, t1 @ abi.t1
+            frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, locals(req: u8[paud.AudReq.SIZE], resp: u8[paud.AudResp.SIZE], ev: u8[ipc.PortEvent.SIZE], rxh: u64), align 16
+                flg := a0
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
+
+                addr @t0, sst
+                t1:32 = mem32[t0 + SessionState.has_audio_ctl]
+                if t1:32 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+                pt = mem64[t0 + SessionState.audio_port_h]
+                if pt == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Drain any stale leftover replies (closing any moved handles!) before sending new request
+                movi @a0, HANDLE_AUDIO_CTL
+                invoke drain_stale_channel
+
+                // Monotonic 64-bit seq
+                addr @t0, sst
+                seq = mem64[t0 + SessionState.audio_req_seq]
+                seq += 1
+                mem64[t0 + SessionState.audio_req_seq] = seq
+
+                // Build AudReq(AUD_OP_OPEN_CLIENT)
+                addr_stack @t0, frame.req
+                movi @t1, paud.AUD_MAGIC
+                mem32[t0 + paud.AudReq.magic] = t1:32
+                t1 = paud.AUD_PROTO_VERSION
+                mem16[t0 + paud.AudReq.version] = t1
+                t1 = paud.AUD_OP_OPEN_CLIENT
+                mem16[t0 + paud.AudReq.op] = t1
+                mem64[t0 + paud.AudReq.seq] = seq
+                mem32[t0 + paud.AudReq.arg0] = flg:32
+                t1 = 0
+                mem32[t0 + paud.AudReq.arg1] = t1:32
+                mem32[t0 + paud.AudReq.arg2] = t1:32
+                mem32[t0 + paud.AudReq.arg3] = t1:32
+
+                movi @a0, HANDLE_AUDIO_CTL
+                addr_stack @a1, frame.req
+                a2 = paud.AudReq.SIZE
+                a3 = 0
+                invoke window.send_raw
+                if r0 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+
+                // Bounded 2000 ms timeout on audio_port_h
+                invoke usys.u_clock_monotonic
+                movi @ddl, 2000000000
+                ddl += r0
+
+            .wait_loop:
+                a0 = sc.SYS_PORT_WAIT
+                a1 := pt
+                addr_stack @a2, frame.ev
+                a3 = 1
+                a4 := ddl
+                a5 = 0
+                invoke usys.u_syscall5
+                if r1 ~= err.OK then
+                    r0 = 0
+                    goto .done
+                end
+                if r0 == 0 then
+                    r0 = 0
+                    goto .done
+                end
+
+            .recv_loop:
+                t0 = 0
+                mem64[stack + frame.rxh] = t0
+                movi @a0, HANDLE_AUDIO_CTL
+                addr_stack @a1, frame.resp
+                a2 = paud.AudResp.SIZE
+                addr_stack @a3, frame.rxh
+                invoke window.receive_event
+                t0 = err.ERR_AGAIN
+                if r1 == t0 then
+                    goto .wait_loop
+                end
+                if r1 ~= err.OK then
+                    goto .fail_close
+                end
+                if r0 <u paud.AudResp.SIZE then
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
+                end
+
+                addr_stack @t0, frame.resp
+                t1:32 = mem32[t0 + paud.AudResp.magic]
+                movi @a0, paud.AUD_MAGIC
+                if t1:32 ~= a0:32 then
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
+                end
+                t1 = mem64[t0 + paud.AudResp.seq]
+                if t1 ~= seq then
+                    a0 = mem64[stack + frame.rxh]
+                    invoke close_if_nonzero
+                    goto .recv_loop
+                end
+                t1 = smem32[t0 + paud.AudResp.status]
+                if t1 ~= err.OK then
+                    goto .fail_close
+                end
+                r0 = mem64[stack + frame.rxh]
+                if r0 == 0 then
+                    goto .fail_close
+                end
                 goto .done
 
             .fail_close:
