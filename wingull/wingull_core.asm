@@ -6139,25 +6139,11 @@ on_configure:
             t1 := t0
             t0 = mem64[stack + frame.e0]
             t0:32 := t0:32
-            t1 &= 31
-            if t1 >=u 16 then
-                t0 >>= 16
-                t1 -= 16
-            end
-            if t1 >=u 8 then
-                t0 >>= 8
-                t1 -= 8
-            end
-            if t1 >=u 4 then
-                t0 >>= 4
-                t1 -= 4
-            end
-            if t1 >=u 2 then
-                t0 >>= 2
-                t1 -= 2
-            end
-            if t1 >=u 1 then
-                t0 >>= 1
+            if_arch x86
+                mov ecx, @t1:32
+                shr @t0:32, cl
+            elseif_arch aarch64
+                lsrv @t0:32, @t0:32, @t1:32
             end
             r_s4 := t0
         // @loc wingull_core.hydro:1263
@@ -10586,13 +10572,10 @@ bar_blur_aux:
             r_s1 = 194
             end
         // @loc wingull_core.hydro:1990
-            t0 = 22
-            mem64[stack + frame.e0] = t0
             t0 := r_s0
             t0 <<= 8
             t0:32 := t0:32
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 22
             t0 |= t1
             mem64[stack + frame.e0] = t0
             t0 := r_s1
@@ -11036,12 +11019,9 @@ hit_test_top_bar:
                 goto .L246
             end
         // @loc wingull_core.hydro:2077
-            t0 = 600
-            mem64[stack + frame.e1] = t0
             t0 := r_s0
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 600
             t0 += t1
             t0 = sext32(t0)
             r0 := t0
@@ -11490,26 +11470,20 @@ hit_test:
             t0 = sext32(t0)
             mem64[stack + frame.l11] = t0
         // @loc wingull_core.hydro:2145
-            t0 = 14
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l11]
             t1 = 107
             t0 *= t1
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 14
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l12] = t0
         // @loc wingull_core.hydro:2146
-            t0 = 54
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l10]
             t1 = 102
             t0 *= t1
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 54
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l13] = t0
@@ -11540,12 +11514,9 @@ hit_test:
                 goto .L278
             end
         // @loc wingull_core.hydro:2148
-            t0 = 10000
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l8]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 10000
             t0 += t1
             t0 = sext32(t0)
             r0 := t0
@@ -11647,12 +11618,9 @@ hit_test:
                 goto .L283
             end
         // @loc wingull_core.hydro:2161
-            t0 = 5000
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l16]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 5000
             t0 += t1
             t0 = sext32(t0)
             r0 := t0
@@ -11727,13 +11695,10 @@ hit_test:
             end
             t0 = mem64[stack + frame.l5]
             mem64[stack + frame.e0] = t0
-            t0 = 54
-            mem64[stack + frame.e1] = t0
             t0 = 40
             t0 <<= 3
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 54
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -11912,14 +11877,11 @@ hit_test:
             end
             t0 = mem64[stack + frame.l24]
             mem64[stack + frame.e0] = t0
-            t0 = 18
-            mem64[stack + frame.e1] = t0
             t0 = 7
             t1 = 38
             t0 *= t1
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 18
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -11998,14 +11960,11 @@ hit_test:
                 goto .L294
             end
         // @loc wingull_core.hydro:2208
-            t0 = 150
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l31]
             t0 -= 1
             t0:32 := t0:32
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 150
             t0 += t1
             t0 = sext32(t0)
             r0 := t0
@@ -12315,14 +12274,11 @@ hit_test:
                 goto .L310
             end
         // @loc wingull_core.hydro:2270
-            t0 = 16
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l42]
             t1 = 30
             t0 *= t1
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 16
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l43] = t0
@@ -12375,14 +12331,11 @@ hit_test:
                 goto .L315
             end
         // @loc wingull_core.hydro:2278
-            t0 = 16
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l44]
             t1 = 60
             t0 *= t1
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 16
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l45] = t0
@@ -12458,14 +12411,11 @@ hit_test:
                 goto .L321
             end
         // @loc wingull_core.hydro:2289
-            t0 = 16
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l46]
             t1 = 80
             t0 *= t1
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 16
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l47] = t0
@@ -13145,12 +13095,9 @@ hit_test:
             t0 &= t1
             if t0 ~= 0 then
         // @loc wingull_core.hydro:2388
-            t0 = 20000
-            mem64[stack + frame.e1] = t0
             t0 = mem64[stack + frame.l58]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 20000
             t0 += t1
             t0 = sext32(t0)
             r0 := t0
@@ -13709,19 +13656,16 @@ zone_to_popover:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0
-        frame save abi.s0, locals(e0: u64, e1: u64), align 16
+        frame save abi.s0, locals(e0: u64), align 16
             r_s0 := a0
             r_s0 = sext32(r_s0)
         // @loc wingull_core.hydro:2555
             if r_s0 <s 600 then
                 goto .L372
             end
-            t0 = 600
-            mem64[stack + frame.e0] = t0
             t0 = 24
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 600
             t0 += t1
             t0 = sext32(t0)
             if r_s0 >=s t0 then
@@ -14865,12 +14809,9 @@ on_pointer:
             if r_s2 <s t0 then
                 goto .L413
             end
-            t0 = 10000
-            mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 208]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 10000
             t0 += t1
             t0 = sext32(t0)
             if r_s2 >=s t0 then
@@ -14922,12 +14863,9 @@ on_pointer:
             if r_s2 <s 400 then
                 goto .L417
             end
-            t0 = 400
-            mem64[stack + frame.e0] = t0
             t0 = 9
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 400
             t0 += t1
             t0 = sext32(t0)
             if r_s2 >=s t0 then
@@ -14963,12 +14901,9 @@ on_pointer:
             if r_s2 <s t0 then
                 goto .L419
             end
-            t0 = 10000
-            mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 208]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 10000
             t0 += t1
             t0 = sext32(t0)
             if r_s2 >=s t0 then
@@ -15005,12 +14940,9 @@ on_pointer:
             end
             t0 = mem64[stack + frame.l18]
             mem64[stack + frame.e0] = t0
-            t0 = 10000
-            mem64[stack + frame.e1] = t0
             t0 = mem32[r_s0 + 208]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t1 = 10000
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -15165,12 +15097,9 @@ on_pointer:
             if r_s2 <s 600 then
                 goto .L425
             end
-            t0 = 600
-            mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 264]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 600
             t0 += t1
             t0 = sext32(t0)
             if r_s2 >=s t0 then
@@ -15371,12 +15300,9 @@ on_pointer:
             if r_s2 <s 400 then
                 goto .L433
             end
-            t0 = 400
-            mem64[stack + frame.e0] = t0
             t0 = 9
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 400
             t0 += t1
             t0 = sext32(t0)
             if r_s2 >=s t0 then
@@ -16167,12 +16093,9 @@ on_pointer:
             if r_s3 <s 20 then
                 goto .L467
             end
-            t0 = 20
-            mem64[stack + frame.e0] = t0
             t0 = 6
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 20
             t0 += t1
             t0 = sext32(t0)
             if r_s3 >=s t0 then
@@ -16214,12 +16137,9 @@ on_pointer:
             if r_s3 <s 400 then
                 goto .L468
             end
-            t0 = 400
-            mem64[stack + frame.e0] = t0
             t0 = 9
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 400
             t0 += t1
             t0 = sext32(t0)
             if r_s3 >=s t0 then
@@ -16302,12 +16222,9 @@ on_pointer:
             if r_s3 <s t0 then
                 goto .L471
             end
-            t0 = 10000
-            mem64[stack + frame.e0] = t0
             t0 = mem32[r_s0 + 208]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 10000
             t0 += t1
             t0 = sext32(t0)
             if r_s3 >=s t0 then
@@ -19900,13 +19817,10 @@ render_launcher_card:
             t0 = sext32(t0)
             mem64[stack + frame.l22] = t0
         // @loc wingull_core.hydro:3657
-            movi @t0, 1426063360
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l6]
             movi @t1, 16777215
             t0 &= t1
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            movi @t1, 1426063360
             t0 |= t1
             mem64[stack + frame.l23] = t0
         // @loc wingull_core.hydro:3658
@@ -20699,13 +20613,10 @@ render_launcher_card:
             addr_stack @t0, frame.l7
             t0 = mem32[t0 + 56]
             mem64[stack + frame.e4] = t0
-            movi @t0, 1677721600
-            mem64[stack + frame.e5] = t0
             t0 = mem64[stack + frame.l6]
             movi @t1, 16777215
             t0 &= t1
-            t1 := t0
-            t0 = mem64[stack + frame.e5]
+            movi @t1, 1677721600
             t0 |= t1
             mem64[stack + frame.e5] = t0
             t0 = 0
@@ -21020,22 +20931,19 @@ render_launcher_card:
             mem64[stack + frame.l48] = t0
             end
         // @loc wingull_core.hydro:3764
-            t0 = 8
-            mem64[stack + frame.e0] = t0
             t0 = 560
-            mem64[stack + frame.e1] = t0
+            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l48]
             t0 = sext32(t0)
             t1 = 20
             t0 *= t1
             t0 = sext32(t0)
             t1 := t0
-            t0 = mem64[stack + frame.e1]
+            t0 = mem64[stack + frame.e0]
             t0 -= t1
             t0 = sext32(t0)
             t0 >>>= 1
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 8
             t0 += t1
             t0 = sext32(t0)
             mem64[stack + frame.l49] = t0
@@ -21068,12 +20976,9 @@ render_launcher_card:
         // @loc wingull_core.hydro:3769
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
-            t0 = 5000
-            mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l50]
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e2]
+            t1 = 5000
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -21342,12 +21247,9 @@ render_launcher_card:
             end
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
-            t0 = 20
-            mem64[stack + frame.e2] = t0
             t0 := r_s3
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e2]
+            t1 = 20
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -23546,14 +23448,11 @@ render_calendar_card:
         // @loc wingull_core.hydro:4015
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
-            t0 = 150
-            mem64[stack + frame.e2] = t0
             t0 = mem64[stack + frame.l33]
             t0 -= 1
             t0:32 := t0:32
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e2]
+            t1 = 150
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -27363,12 +27262,9 @@ render_quick_card:
         // @loc wingull_core.hydro:4328
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
-            t0 = 220
-            mem64[stack + frame.e2] = t0
             t0 := r_s4
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e2]
+            t1 = 220
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -31005,12 +30901,9 @@ render_omega_card:
             end
             t0 = smem32[r_s3 + 48]
             mem64[stack + frame.e1] = t0
-            t0 = 400
-            mem64[stack + frame.e2] = t0
             t0 := r_s1
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e2]
+            t1 = 400
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -32419,12 +32312,9 @@ render_app_menu_card:
             end
             t0 = smem32[r_s2 + 48]
             mem64[stack + frame.e1] = t0
-            t0 = 20000
-            mem64[stack + frame.e2] = t0
             t0 := r_s4
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e2]
+            t1 = 20000
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -37980,12 +37870,9 @@ render:
         // @loc wingull_core.hydro:5363
             t0 = smem32[r_s1 + 48]
             mem64[stack + frame.e1] = t0
-            t0 = 600
-            mem64[stack + frame.e2] = t0
             t0 := r_s3
             t0 = sext32(t0)
-            t1 := t0
-            t0 = mem64[stack + frame.e2]
+            t1 = 600
             t0 += t1
             t0 = sext32(t0)
             t1 := t0
@@ -40420,23 +40307,23 @@ _hstr_29690:
     byte "preferences-desktop-display-symbolic", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
+// @hydro-tool ver=0.1.0 commit=dev blake3=d9e24c3fe22b5a2cd8949d4e905677b3c94edb9b5f4b4eb693619ac75e0aa362 target=portable
 // @hydro-input kind=asm path=src/l0_abi/dev_types.asm ver=0.0.0 blake3=8286cabaedaf6e573378e7fb3352caaae4163851782b709273c33162c6249a3f
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
 // @hydro-input kind=asm path=std/gfx/blit.asm ver=1.0.0 blake3=028d70e5b112ae5bba9ef8102e43eab1cfcc50bc358c873015b5c6186f26ebdf
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=std/mem.asm ver=1.0.0 blake3=fd1f6813a4ebc53f61a3d3b344443c6f9a4699fafd712cd1757ffbb641b735e3
-// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=1420a8a20b7669e384b66abc45229787170375d02726d1397295bcc64f953cb9
+// @hydro-input kind=hydro path=user/emerald/common/panel_ui.hydro ver=0.0.0 blake3=8dc205b52a2a2868aa5c991b99289eda1c0bde9cd513f3e58d49abf23e7f9796
 // @hydro-input kind=asm path=user/lib/emerald/protocol.asm ver=0.0.0 blake3=0e92c20a0e0c3e27125df8b34a09747e54ac2d483558108d57dac23937ce31a9
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=e3ac5880a333d55ca19c534f2937d5b31ab8db14cdc3352361938ef82829a859
-// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=d968bd30acff7a3c0dc7e14e8107184c9615a702db902d432a6e776aac3ed09a
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=06ec7e96295bd105b5487da9c46f256827eb9d55b546c13355992a3e30bdf0a3
+// @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=8c1c1cbb85c101ab73bfa0b87293391f40f955ebdae12cf69acdd7c8d3857be6
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=e3c5a82ec04157b7c41742209356b6ce3f018b1bd399b600828b9344a22a3415
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
 // @hydro-input kind=asm path=user/lib/gfx/motion.asm ver=0.0.0 blake3=53509cf421746ace410e17a41fa2b452b9f24dd21963e1bc7a0b4ab565e3d53d
-// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=37a7a6f53426cab11dc4ceef7db71af17e3ccb9a142aeb039b6cd1c749dd126e
-// @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
-// @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
-// @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7
+// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=0e89e8b859146ab3f6d6eaada70dcf13c3cc7949d34ccffd9b388ee6a750914a
+// @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=86df64f639dfd035da4bbe09e4abc6c85c5f0a3d7ffd088b45395fc4b465254c
+// @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=a2e69431b644940a06e68d93f03fe8913ea3595a539bc68742bc4cef4019afcd
+// @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=9582b05cea9ad2b947be4ceb2369e3257516b5512596e0b8b4e6b1a5dda05469
 // @hydro-input kind=hydro path=wingull_core.hydro ver=0.0.0 blake3=41c882a728488e8d1bf994356fcf8c2e58f0f8ecdc779b823aafe10d17ac38cb
 // @hydro-provenance-end

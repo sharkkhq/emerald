@@ -3715,25 +3715,11 @@ draw_button_pill_ex:
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e0]
-            t1 &= 31
-            if t1 >=u 16 then
-                t0 <<= 16
-                t1 -= 16
-            end
-            if t1 >=u 8 then
-                t0 <<= 8
-                t1 -= 8
-            end
-            if t1 >=u 4 then
-                t0 <<= 4
-                t1 -= 4
-            end
-            if t1 >=u 2 then
-                t0 <<= 2
-                t1 -= 2
-            end
-            if t1 >=u 1 then
-                t0 <<= 1
+            if_arch x86
+                mov ecx, @t1:32
+                shl @t0:32, cl
+            elseif_arch aarch64
+                lslv @t0:32, @t0:32, @t1:32
             end
             t0:32 := t0:32
             mem64[stack + frame.l10] = t0
@@ -3929,25 +3915,11 @@ draw_recessed_box:
             t0:32 := t0:32
             t1 := t0
             t0 = mem64[stack + frame.e0]
-            t1 &= 31
-            if t1 >=u 16 then
-                t0 <<= 16
-                t1 -= 16
-            end
-            if t1 >=u 8 then
-                t0 <<= 8
-                t1 -= 8
-            end
-            if t1 >=u 4 then
-                t0 <<= 4
-                t1 -= 4
-            end
-            if t1 >=u 2 then
-                t0 <<= 2
-                t1 -= 2
-            end
-            if t1 >=u 1 then
-                t0 <<= 1
+            if_arch x86
+                mov ecx, @t1:32
+                shl @t0:32, cl
+            elseif_arch aarch64
+                lslv @t0:32, @t0:32, @t1:32
             end
             t0:32 := t0:32
             r_s4 := t0
@@ -5136,7 +5108,7 @@ compute_icon_glow_rgb:
         let r0 @ abi.ret0, r1 @ abi.ret1
         let t0 @ abi.t0, t1 @ abi.t1
         let r_s0 @ abi.s0, r_s1 @ abi.s1, r_s2 @ abi.s2, r_s3 @ abi.s3, r_s4 @ abi.s4
-        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l3: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l19: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, e0: u64, e1: u64, e2: u64, e3: u64), align 16
+        frame save abi.lr, abi.s0, abi.s1, abi.s2, abi.s3, abi.s4, locals(l0: u64, l1: u64, l2: u64, l3: u64, l4: u64, l5: u64, l6: u64, l7: u64, l8: u64, l9: u64, l10: u64, l11: u64, l12: u64, l13: u64, l14: u64, l19: u64, l21: u64, l22: u64, l23: u64, l24: u64, l25: u64, l26: u64, l27: u64, l28: u64, l29: u64, l30: u64, l31: u64, e0: u64, e1: u64, e2: u64), align 16
             mem64[stack + frame.l0] = a0
             t0 := a1
             t0 = sext32(t0)
@@ -5278,13 +5250,10 @@ compute_icon_glow_rgb:
         // @loc panel_ui.hydro:856
             t0 = mem64[stack + frame.l13]
             mem64[stack + frame.e2] = t0
-            t0 = 12
-            mem64[stack + frame.e3] = t0
             t0 = mem64[stack + frame.l19]
             t1 = 5
             t0 *= t1
-            t1 := t0
-            t0 = mem64[stack + frame.e3]
+            t1 = 12
             t0 += t1
             t1 := t0
             t0 = mem64[stack + frame.e2]
@@ -5477,14 +5446,11 @@ compute_icon_glow_rgb:
             end
             mem64[stack + frame.l26] = t0
         // @loc panel_ui.hydro:880
-            t0 = 1500
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l26]
             t1 = 1400
             t0 *= t1
             t0 >>>= 8
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            t1 = 1500
             t0 += t1
             mem64[stack + frame.l27] = t0
         // @loc panel_ui.hydro:881
@@ -5997,13 +5963,10 @@ draw_radial_light:
             mem64[stack + frame.l12] = t0
             end
         // @loc panel_ui.hydro:930
-            movi @t0, 4278190080
-            mem64[stack + frame.e0] = t0
             t0 = mem64[stack + frame.l5]
             movi @t1, 16777215
             t0 &= t1
-            t1 := t0
-            t0 = mem64[stack + frame.e0]
+            movi @t1, 4278190080
             t0 |= t1
             mem64[stack + frame.l13] = t0
         // @loc panel_ui.hydro:931
@@ -7903,29 +7866,11 @@ draw_icon:
             t0 <<= 3
             t1 := t0
             t0 = mem64[stack + frame.e2]
-            t1 &= 63
-            if t1 >=u 32 then
-                t0 <<= 32
-                t1 -= 32
-            end
-            if t1 >=u 16 then
-                t0 <<= 16
-                t1 -= 16
-            end
-            if t1 >=u 8 then
-                t0 <<= 8
-                t1 -= 8
-            end
-            if t1 >=u 4 then
-                t0 <<= 4
-                t1 -= 4
-            end
-            if t1 >=u 2 then
-                t0 <<= 2
-                t1 -= 2
-            end
-            if t1 >=u 1 then
-                t0 <<= 1
+            if_arch x86
+                mov rcx, @t1
+                shl @t0, cl
+            elseif_arch aarch64
+                lslv @t0, @t0, @t1
             end
             t1 := t0
             t0 = mem64[stack + frame.e1]
@@ -8802,29 +8747,11 @@ resolve_icon_glow:
             t0 <<= 3
             t1 := t0
             t0 = mem64[stack + frame.e2]
-            t1 &= 63
-            if t1 >=u 32 then
-                t0 <<= 32
-                t1 -= 32
-            end
-            if t1 >=u 16 then
-                t0 <<= 16
-                t1 -= 16
-            end
-            if t1 >=u 8 then
-                t0 <<= 8
-                t1 -= 8
-            end
-            if t1 >=u 4 then
-                t0 <<= 4
-                t1 -= 4
-            end
-            if t1 >=u 2 then
-                t0 <<= 2
-                t1 -= 2
-            end
-            if t1 >=u 1 then
-                t0 <<= 1
+            if_arch x86
+                mov rcx, @t1
+                shl @t0, cl
+            elseif_arch aarch64
+                lslv @t0, @t0, @t1
             end
             t1 := t0
             t0 = mem64[stack + frame.e1]
@@ -9371,7 +9298,7 @@ _hstr_6669:
     byte "application-default-icon", 0
 end
 // @hydro-provenance v1
-// @hydro-tool ver=0.1.0 commit=dev blake3=2a159512175f43ef00950a84ce76892c5eb1cf645b2151b208c4caa16e9fa8c5 target=portable
+// @hydro-tool ver=0.1.0 commit=dev blake3=d9e24c3fe22b5a2cd8949d4e905677b3c94edb9b5f4b4eb693619ac75e0aa362 target=portable
 // @hydro-input kind=hydro path=panel_ui.hydro ver=0.0.0 blake3=8dc205b52a2a2868aa5c991b99289eda1c0bde9cd513f3e58d49abf23e7f9796
 // @hydro-input kind=asm path=std/compress/deflate.asm ver=1.0.0 blake3=16c935687b53547d24bfe4bc9b273b8ec3a05d8821a9e9f5df9da35b25ba85af
 // @hydro-input kind=asm path=std/enc/codec.asm ver=1.0.0 blake3=2f81331ad9060f63d790cb1e2a501cff905f5846e617666b3fea2cc41ba6aa1f
@@ -9379,10 +9306,10 @@ end
 // @hydro-input kind=asm path=std/gfx/png.asm ver=1.0.0 blake3=7c2cace90717e871aad783673b60a63000ce7302427e246c302f980be409a4bc
 // @hydro-input kind=asm path=user/lib/gfx/blur_shadow.asm ver=0.0.0 blake3=e3ac5880a333d55ca19c534f2937d5b31ab8db14cdc3352361938ef82829a859
 // @hydro-input kind=asm path=user/lib/gfx/color.asm ver=0.0.0 blake3=8c1c1cbb85c101ab73bfa0b87293391f40f955ebdae12cf69acdd7c8d3857be6
-// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=fd920f266b0344b8299815f4e5e3ab1e647ae68f86a4ad00175a06b194c49625
+// @hydro-input kind=asm path=user/lib/gfx/font.asm ver=0.0.0 blake3=e3c5a82ec04157b7c41742209356b6ce3f018b1bd399b600828b9344a22a3415
 // @hydro-input kind=asm path=user/lib/gfx/math.asm ver=0.0.0 blake3=06535cec65054152e8645d41987e6302074632b601c580d33adbff3872dd6da3
-// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=37a7a6f53426cab11dc4ceef7db71af17e3ccb9a142aeb039b6cd1c749dd126e
-// @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=6bc4714d9961e08b85fc8934ec81744999faac86757fb0e5f4c78c02babdf5ec
-// @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=0801a12dbd2c6f6303135ad32cb560522d961b9d7b748829bdf5d58fc70da3d3
-// @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=6bdde931aa1f915f9e3929d9d1e04e513cc10ad45b60630f1b36e9044e945ca7
+// @hydro-input kind=asm path=user/lib/gfx/surface.asm ver=0.0.0 blake3=0e89e8b859146ab3f6d6eaada70dcf13c3cc7949d34ccffd9b388ee6a750914a
+// @hydro-input kind=asm path=user/vex/vector.asm ver=0.0.0 blake3=86df64f639dfd035da4bbe09e4abc6c85c5f0a3d7ffd088b45395fc4b465254c
+// @hydro-input kind=asm path=user/vex/vector_parse.asm ver=0.0.0 blake3=a2e69431b644940a06e68d93f03fe8913ea3595a539bc68742bc4cef4019afcd
+// @hydro-input kind=asm path=user/vex/vector_rast.asm ver=0.0.0 blake3=9582b05cea9ad2b947be4ceb2369e3257516b5512596e0b8b4e6b1a5dda05469
 // @hydro-provenance-end
